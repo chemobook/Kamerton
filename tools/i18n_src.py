@@ -205,10 +205,10 @@ TR = {
 'Загрузить': ('Upload', 'Hochladen', 'I-upload'),
 'Журнал': ('Log', 'Protokoll', 'Log'),
 'Перезапуск': ('Restart', 'Neustart', 'I-restart'),
-'Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на GitHub.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>':
- ('Made free of charge, as a gift to marine engineers.<br>The source code is on GitHub.<br>Contact: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>',
-  'Kostenlos und unentgeltlich für Schiffsingenieure gemacht.<br>Der Quellcode ist auf GitHub.<br>Kontakt: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>',
-  'Ginawa nang libre at walang bayad para sa mga marine engineer.<br>Nasa GitHub ang source code.<br>Contact: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>'),
+'Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на <a href="https://github.com/chemobook/Vibroscope" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>':
+ ('Made free of charge, as a gift to marine engineers.<br>The source code is on <a href="https://github.com/chemobook/Vibroscope" target="_blank">GitHub</a>.<br>Contact: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>',
+  'Kostenlos und unentgeltlich für Schiffsingenieure gemacht.<br>Der Quellcode ist auf <a href="https://github.com/chemobook/Vibroscope" target="_blank">GitHub</a>.<br>Kontakt: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>',
+  'Ginawa nang libre at walang bayad para sa mga marine engineer.<br>Nasa <a href="https://github.com/chemobook/Vibroscope" target="_blank">GitHub</a> ang source code.<br>Contact: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a>'),
 '{0}: работаю на встроенном': ('{0}: using the built-in sensor', '{0}: arbeite mit dem eingebauten Sensor', '{0}: gamit ang built-in na sensor'),
 '≈ {0}, вал ≈ {1} мм или меньше': ('≈ {0}, shaft ≈ {1} mm or less', '≈ {0}, Welle ≈ {1} mm oder kleiner', '≈ {0}, shaft ≈ {1} mm o mas maliit'),
 'порядок': ('order', 'Ordnung', 'order'),

@@ -544,23 +544,67 @@ int query_int(httpd_req_t *r, const char *key, int def) {
 }
 
 // Last s seconds of raw samples as CSV: t (s), x, y, z (g).
+// Up to 30 s is ~2 MB: sending it takes seconds, so it runs in its own task and
+// the server keeps answering the page and the WebSocket meanwhile. One at a time.
+struct Capture {
+    httpd_req_t *req;
+    float *buf;
+    int n;
+    float rate;
+    char head[96];
+};
+std::atomic<bool> s_capturing{false};
+
+void capture_task(void *arg) {
+    Capture *c = static_cast<Capture *>(arg);
+    std::string chunk;
+    chunk.reserve(8192);
+    chunk += c->head;
+    char line[96];
+    esp_err_t err = ESP_OK;
+    for (int i = 0; i < c->n && err == ESP_OK; ++i) {
+        int len = snprintf(line, sizeof(line), "%.6f,%.5f,%.5f,%.5f\n", i / c->rate, c->buf[i * 3], c->buf[i * 3 + 1],
+                           c->buf[i * 3 + 2]);
+        chunk.append(line, len);
+        if (chunk.size() > 7800) {
+            err = httpd_resp_send_chunk(c->req, chunk.data(), chunk.size());
+            chunk.clear();
+        }
+    }
+    if (err == ESP_OK && !chunk.empty()) err = httpd_resp_send_chunk(c->req, chunk.data(), chunk.size());
+    if (err == ESP_OK) httpd_resp_send_chunk(c->req, nullptr, 0);
+    else httpd_sess_trigger_close(s_server, httpd_req_to_sockfd(c->req));
+    httpd_req_async_handler_complete(c->req);
+    free(c->buf);
+    delete c;
+    s_capturing = false;
+    vTaskDelete(nullptr);
+}
+
 esp_err_t h_capture(httpd_req_t *r) {
     int secs = std::clamp(query_int(r, "s", 10), 1, cfg::MAX_CAPTURE_S);
     int ch = acq::main_ch();
     acq::Status st = acq::status(ch);
     if (!st.running) return bad(r, "sensor is not running");
+    bool idle = false;
+    if (!s_capturing.compare_exchange_strong(idle, true)) {
+        httpd_resp_set_status(r, "503 Service Unavailable");
+        return httpd_resp_sendstr(r, "busy: another CSV is being sent");
+    }
     float rate = acq::rate(ch);
     uint32_t session = acq::session(ch);
     uint64_t head = acq::head(ch);
     int n = int(std::min<uint64_t>(head, uint64_t(secs * rate)));
-    float *buf = static_cast<float *>(heap_caps_malloc(size_t(n) * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
-    if (!buf) return bad(r, "no memory");
-    if (n <= 0 || !acq::copy(ch, head - n, n, buf, session)) {
+    float *buf = n > 0 ? static_cast<float *>(heap_caps_malloc(size_t(n) * 3 * sizeof(float), MALLOC_CAP_SPIRAM)) : nullptr;
+    if (!buf || !acq::copy(ch, head - n, n, buf, session)) {
+        const char *why = buf || n <= 0 ? "no data yet" : "no memory";
         free(buf);
-        return bad(r, "no data yet");
+        s_capturing = false;
+        return bad(r, why);
     }
     httpd_resp_set_type(r, "text/csv; charset=utf-8");
-    char disp[96];
+    // Header strings must outlive this handler: the async copy keeps pointers to them.
+    static char disp[96];
     time_t now = time(nullptr);
     tm t;
     localtime_r(&now, &t);
@@ -568,24 +612,22 @@ esp_err_t h_capture(httpd_req_t *r) {
     strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &t);
     snprintf(disp, sizeof(disp), "attachment; filename=\"vibro-raw-%s.csv\"", stamp);
     httpd_resp_set_hdr(r, "Content-Disposition", disp);
-    std::string chunk;
-    chunk.reserve(8192);
-    char line[96];
-    snprintf(line, sizeof(line), "# %s, %.3f Hz, +-%d g\nt_s,x_g,y_g,z_g\n", st.info.name, rate, st.info.range_g);
-    chunk += line;
-    esp_err_t err = ESP_OK;
-    for (int i = 0; i < n && err == ESP_OK; ++i) {
-        int len = snprintf(line, sizeof(line), "%.6f,%.5f,%.5f,%.5f\n", i / rate, buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]);
-        chunk.append(line, len);
-        if (chunk.size() > 7800) {
-            err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
-            chunk.clear();
-        }
+    Capture *c = new Capture{nullptr, buf, n, rate, {}};
+    snprintf(c->head, sizeof(c->head), "# %s, %.3f Hz, +-%d g\nt_s,x_g,y_g,z_g\n", st.info.name, rate, st.info.range_g);
+    if (httpd_req_async_handler_begin(r, &c->req) != ESP_OK) {
+        free(buf);
+        delete c;
+        s_capturing = false;
+        return bad(r, "no memory");
     }
-    if (err == ESP_OK && !chunk.empty()) err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
-    free(buf);
-    httpd_resp_send_chunk(r, nullptr, 0);
-    return err;
+    if (xTaskCreate(capture_task, "csv", 6144, c, 3, nullptr) != pdPASS) {
+        httpd_req_async_handler_complete(c->req);
+        free(buf);
+        delete c;
+        s_capturing = false;
+        return ESP_FAIL;
+    }
+    return ESP_OK;
 }
 
 // Latest averaged spectra as CSV: f (Hz), acceleration and velocity per axis.

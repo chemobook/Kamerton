@@ -113,6 +113,23 @@ p{margin:0 0 12px}
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .cols div{border-top:2px solid var(--brass);padding-top:12px}
 .cols h3{font-size:15px}.cols p{color:var(--mut);font-size:14.5px;margin:0}
+.start{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:st;margin:0 0 48px;padding:0;list-style:none}
+.start li{counter-increment:st}
+.start figure{margin:0 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:7/4;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.start figure img{display:block;width:100%;height:100%}
+.start h3:before{content:counter(st);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#0E2A47;font-size:13px;margin-right:10px;vertical-align:2px}
+.start p{color:var(--mut);font-size:15px;margin:0}
+.need{display:grid;grid-template-columns:300px 1fr;gap:48px;align-items:start;border-top:1px solid var(--line);padding-top:40px}
+.stickfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.stickrow{display:flex;align-items:center;gap:10px}
+.stick{position:relative;width:48mm;height:24mm;background:#2A323C;border-radius:3.5mm;padding:2.2mm 6.5mm 2.2mm 2.2mm;box-shadow:0 10px 24px -10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)}
+.stick img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:1mm}
+.stick i{position:absolute;right:2mm;top:50%;width:2.6mm;height:9mm;margin-top:-4.5mm;border-radius:1.3mm;background:#C9A24B;opacity:.85}
+.dimw,.dimh{font-size:12px;color:var(--mut);letter-spacing:.04em}
+.dimw{width:48mm;text-align:center;border-bottom:1px solid var(--mut);line-height:1.3;margin-bottom:4px}
+.dimh{border-left:1px solid var(--mut);height:24mm;display:flex;align-items:center;padding-left:6px}
+.stickfig .small{margin:10px 0 0}
+@media (max-width:900px){.start{grid-template-columns:1fr;max-width:460px}.need{grid-template-columns:1fr;gap:28px}}
 .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
 .panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
 .panel .meta{color:var(--mut);font-size:14px}
@@ -170,6 +187,7 @@ footer a{color:var(--brass)}
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Виброскоп</a>
   <nav class="nav">
+    <a href="#start">С чего начать</a>
     <a href="#install">Установка</a>
     <a href="#update">Обновление</a>
     <a href="#screens">Экраны</a>
@@ -189,15 +207,15 @@ footer a{color:var(--brass)}
 
 <div class="hero"><div class="wrap">
   <div>
-    <p class="eyebrow">Бесплатная прошивка для M5StickS3</p>
+    <p class="eyebrow">Открытые инструменты для машинного отделения</p>
     <h1>Карманный виброметр для судовых инженеров</h1>
     <p class="lead">
-      Достаньте из кармана, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты. Без приложений и интернета.
+      Бесплатная прошивка для карманного компьютера M5StickS3. Прошейте его по кабелю прямо с этой страницы, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты.
 
     </p>
     <div class="cta">
       <a class="btn" href="#install">Установить из браузера</a>
-      <a class="btn ghost" href="#about">Что это такое</a>
+      <a class="btn ghost" href="#start">С чего начать</a>
     </div>
     <ul class="facts">
       <li><b>0.2.2</b>версия</li>
@@ -212,6 +230,43 @@ footer a{color:var(--brass)}
     <span class="cap">M5StickS3 · ISO 10816</span>
   </div>
 </div></div>
+
+<section id="start"><div class="wrap">
+  <h2>С чего начать</h2>
+  <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство M5StickS3. Паять и программировать ничего не нужно.</p>
+  <ol class="start">
+    <li><figure><img src="img/start-1.svg" alt="" width="280" height="160"></figure>
+      <h3>Купите M5StickS3</h3>
+      <p>Готовый мини-компьютер в корпусе: экран, аккумулятор и датчик вибрации уже внутри.</p></li>
+    <li><figure><img src="img/start-2.svg" alt="" width="280" height="160"></figure>
+      <h3>Прошейте с этой страницы</h3>
+      <p>Подключите стик кабелем к компьютеру и нажмите «Установить». Две минуты, без программ.</p></li>
+    <li><figure><img src="img/start-3.svg" alt="" width="280" height="160"></figure>
+      <h3>Приложите к насосу</h3>
+      <p>Закрепите стик на корпусе подшипника и откройте его страницу на телефоне по Wi-Fi.</p></li>
+  </ol>
+
+  <div class="need">
+    <div class="stickfig" aria-hidden="true">
+      <div class="dimw">48 мм</div>
+      <div class="stickrow">
+        <div class="stick"><img src="img/stick-ru-0.png" alt=""><i></i></div>
+        <div class="dimh">24 мм</div>
+      </div>
+      <p class="small">Размер M5StickS3 — 48 × 24 × 15 мм, вес 20 г: меньше спичечного коробка.</p>
+    </div>
+    <div>
+      <h3>Что понадобится</h3>
+      <ul class="list">
+        <li><b>M5StickS3</b> — готовый мини-компьютер на ESP32-S3 с цветным экраном, аккумулятором 250 мА·ч и встроенным датчиком вибрации (акселерометр BMI270). Стоит около 20–30 долларов. Продаётся в <a href="https://shop.m5stack.com/">магазине M5Stack</a>, на AliExpress и Amazon: ищите «M5StickS3». Нужна именно эта модель, старые M5StickC не подойдут.</li>
+        <li><b>Кабель USB-C</b> с передачей данных. Многие кабели только заряжают — если стик не определяется, попробуйте другой.</li>
+        <li><b>Компьютер с Chrome или Edge</b> (Windows, macOS, Linux) — только для установки. Потом хватит телефона с любым браузером.</li>
+        <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Как подключить</a>.</li>
+      </ul>
+
+    </div>
+  </div>
+</div></section>
 
 <section id="about"><div class="wrap">
   <h2>Помощник, а не лабораторный прибор</h2>

@@ -113,6 +113,23 @@ p{margin:0 0 12px}
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .cols div{border-top:2px solid var(--brass);padding-top:12px}
 .cols h3{font-size:15px}.cols p{color:var(--mut);font-size:14.5px;margin:0}
+.start{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:st;margin:0 0 48px;padding:0;list-style:none}
+.start li{counter-increment:st}
+.start figure{margin:0 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:7/4;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.start figure img{display:block;width:100%;height:100%}
+.start h3:before{content:counter(st);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#0E2A47;font-size:13px;margin-right:10px;vertical-align:2px}
+.start p{color:var(--mut);font-size:15px;margin:0}
+.need{display:grid;grid-template-columns:300px 1fr;gap:48px;align-items:start;border-top:1px solid var(--line);padding-top:40px}
+.stickfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.stickrow{display:flex;align-items:center;gap:10px}
+.stick{position:relative;width:48mm;height:24mm;background:#2A323C;border-radius:3.5mm;padding:2.2mm 6.5mm 2.2mm 2.2mm;box-shadow:0 10px 24px -10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)}
+.stick img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:1mm}
+.stick i{position:absolute;right:2mm;top:50%;width:2.6mm;height:9mm;margin-top:-4.5mm;border-radius:1.3mm;background:#C9A24B;opacity:.85}
+.dimw,.dimh{font-size:12px;color:var(--mut);letter-spacing:.04em}
+.dimw{width:48mm;text-align:center;border-bottom:1px solid var(--mut);line-height:1.3;margin-bottom:4px}
+.dimh{border-left:1px solid var(--mut);height:24mm;display:flex;align-items:center;padding-left:6px}
+.stickfig .small{margin:10px 0 0}
+@media (max-width:900px){.start{grid-template-columns:1fr;max-width:460px}.need{grid-template-columns:1fr;gap:28px}}
 .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
 .panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
 .panel .meta{color:var(--mut);font-size:14px}
@@ -170,6 +187,7 @@ footer a{color:var(--brass)}
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Vibroscope</a>
   <nav class="nav">
+    <a href="#start">Start</a>
     <a href="#install">Install</a>
     <a href="#update">Update</a>
     <a href="#screens">Screens</a>
@@ -189,15 +207,15 @@ footer a{color:var(--brass)}
 
 <div class="hero"><div class="wrap">
   <div>
-    <p class="eyebrow">Free firmware for the M5StickS3</p>
+    <p class="eyebrow">Open tools for the engine room</p>
     <h1>Pocket vibration meter for marine engineers</h1>
     <p class="lead">
 
-      Take it out of your pocket, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed. No apps, no internet.
+      Free firmware for the M5StickS3 pocket computer. Flash it by cable right from this page, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed.
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
-      <a class="btn ghost" href="#about">What it is</a>
+      <a class="btn ghost" href="#start">Getting started</a>
     </div>
     <ul class="facts">
       <li><b>0.2.2</b>version</li>
@@ -212,6 +230,43 @@ footer a{color:var(--brass)}
     <span class="cap">M5StickS3 · ISO 10816</span>
   </div>
 </div></div>
+
+<section id="start"><div class="wrap">
+  <h2>Getting started</h2>
+  <p class="sub">Vibroscope is software, not hardware. You write it once onto a ready-made M5StickS3. No soldering, no programming.</p>
+  <ol class="start">
+    <li><figure><img src="../img/start-1.svg" alt="" width="280" height="160"></figure>
+      <h3>Get an M5StickS3</h3>
+      <p>A ready-made mini computer in a case: screen, battery and vibration sensor are already inside.</p></li>
+    <li><figure><img src="../img/start-2.svg" alt="" width="280" height="160"></figure>
+      <h3>Flash it from this page</h3>
+      <p>Connect the stick to a computer and press Install. Two minutes, no software to install.</p></li>
+    <li><figure><img src="../img/start-3.svg" alt="" width="280" height="160"></figure>
+      <h3>Put it on the pump</h3>
+      <p>Fix the stick to the bearing housing and open its page on your phone over Wi-Fi.</p></li>
+  </ol>
+
+  <div class="need">
+    <div class="stickfig" aria-hidden="true">
+      <div class="dimw">48 mm</div>
+      <div class="stickrow">
+        <div class="stick"><img src="../img/stick-en-0.png" alt=""><i></i></div>
+        <div class="dimh">24 mm</div>
+      </div>
+      <p class="small">The M5StickS3 is 48 × 24 × 15 mm and weighs 20 g: smaller than a matchbox.</p>
+    </div>
+    <div>
+      <h3>What you need</h3>
+
+      <ul class="list">
+        <li><b>M5StickS3</b> — a ready-made ESP32-S3 mini computer with a colour screen, a 250 mAh battery and a built-in vibration sensor (BMI270 accelerometer). About 20–30 US dollars. Sold at the <a href="https://shop.m5stack.com/">M5Stack store</a>, on AliExpress and Amazon: search for “M5StickS3”. It must be this model; older M5StickC units will not work.</li>
+        <li><b>A USB-C data cable.</b> Many cables only charge — if the stick is not detected, try another one.</li>
+        <li><b>A computer with Chrome or Edge</b> (Windows, macOS, Linux), for installing only. After that a phone with any browser is enough.</li>
+        <li>Optional: an <b>external LIS3DSH sensor</b> on the bearing, to separate pump vibration from foundation vibration. <a href="https://github.com/chemobook/Vibroscope">How to connect it</a>.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
 
 <section id="about"><div class="wrap">
   <h2>An assistant, not a lab instrument</h2>

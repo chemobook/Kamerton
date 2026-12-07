@@ -106,7 +106,7 @@ section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
 h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
 h2:before{content:"";display:block;width:36px;height:3px;background:var(--brass);border-radius:2px;margin:0 0 14px}
-.sub{color:var(--mut);margin:0 0 32px;max-width:46em}
+.sub{color:var(--mut);margin:0 0 32px;max-width:46em}.sub p{margin:0}
 h3{font-size:18px;margin:0 0 6px;font-weight:650}
 p{margin:0 0 12px}
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
@@ -191,12 +191,12 @@ footer a{color:var(--brass)}
     <p class="eyebrow"><span class="ru">Бесплатная прошивка для M5StickS3</span><span class="en">Free firmware for the M5StickS3</span></p>
     <h1><span class="ru">Карманный виброметр для судовых инженеров</span><span class="en">Pocket vibration meter for marine engineers</span></h1>
     <p class="lead">
-      <span class="ru">Стик крепится к корпусу подшипника и измеряет вибрацию насоса. Спектр, обороты и оценка по ISO 10816 видны на телефоне в браузере — без приложения и без интернета.</span>
-      <span class="en">The stick is fixed to a pump’s bearing housing and measures vibration. The spectrum, running speed and ISO 10816 assessment are shown on a phone in the browser — no app and no internet needed.</span>
+      <span class="ru">Достаньте из кармана, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты. Без приложений и интернета.</span>
+      <span class="en">Take it out of your pocket, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed. No apps, no internet.</span>
     </p>
     <div class="cta">
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
-      <a class="btn ghost" href="#update"><span class="ru">Обновить</span><span class="en">Update</span></a>
+      <a class="btn ghost" href="#about"><span class="ru">Что это такое</span><span class="en">What it is</span></a>
     </div>
     <ul class="facts">
       <li><b>0.2.2</b><span class="ru">версия</span><span class="en">version</span></li>
@@ -212,81 +212,85 @@ footer a{color:var(--brass)}
   </div>
 </div></div>
 
-<section><div class="wrap">
-  <h2><span class="ru">Что умеет</span><span class="en">What it does</span></h2>
-  <p class="sub"><span class="ru">Прибор для вибродиагностики, оценки и тренда, а не сертифицированное средство измерений.</span><span class="en">A tool for vibration assessment and trending, not a certified measuring instrument.</span></p>
-  <div class="cols">
-    <div><h3><span class="ru">Оценка по ISO 10816</span><span class="en">ISO 10816 assessment</span></h3><p><span class="ru">Виброскорость RMS по трём осям, зоны A–D, эксцесс, ВЧ-энергия.</span><span class="en">Velocity RMS on three axes, zones A–D, kurtosis, HF energy.</span></p></div>
-    <div><h3><span class="ru">Обороты и сеть</span><span class="en">Speed and mains</span></h3><p><span class="ru">Находятся сами по спектру; частоты подшипника и зубцовая — по кВт и оборотам.</span><span class="en">Found from the spectrum; bearing and gear mesh frequencies from kW and speed.</span></p></div>
-    <div><h3><span class="ru">Чужая вибрация</span><span class="en">Foreign vibration</span></h3><p><span class="ru">Линии ГД, ДГ, валопровода и винта отмечаются и не портят оценку насоса.</span><span class="en">Lines of the main engine, generators, shafting and propeller are marked and left out.</span></p></div>
-    <div><h3><span class="ru">Без интернета</span><span class="en">No internet</span></h3><p><span class="ru">Стик сам раздаёт Wi-Fi Vibro-Setup; страница на 4 языках, экран — RU/EN.</span><span class="en">The stick runs its own Wi-Fi, Vibro-Setup; the page is in 4 languages, the screen in RU/EN.</span></p></div>
+<section id="about"><div class="wrap">
+  <h2><span class="ru">Помощник, а не лабораторный прибор</span><span class="en">An assistant, not a lab instrument</span></h2>
+  <div class="sub">
+    <p class="ru">Виброскоп сделан для инженера, которому нужно быстро понять, что происходит с насосом: в норме он, пора планировать ремонт или пора останавливать. Это не профессиональный анализатор за тысячи долларов, а карманный помощник: измерение занимает минуту, результат и подсказки к причине — на экране телефона. Со вторым, внешним датчиком на подшипнике Виброскоп отделяет вибрацию насоса от вибрации фундамента и выходит на полупрофессиональный уровень.</p>
+    <p class="en">Vibroscope is made for an engineer who needs a quick answer about a pump: fine, plan a repair, or stop it now. It is not a professional analyser costing thousands, but a pocket assistant: a reading takes a minute, and the result with hints to the cause is on your phone. With a second, external sensor on the bearing, Vibroscope separates the pump’s vibration from the foundation’s and reaches a semi-professional level.</p>
   </div>
+  <div class="cols">
+    <div><h3><span class="ru">Оценка по ISO 10816</span><span class="en">ISO 10816 assessment</span></h3><p><span class="ru">СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</span><span class="en">Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</span></p></div>
+    <div><h3><span class="ru">Поиск причины</span><span class="en">Finding the cause</span></h3><p><span class="ru">Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</span><span class="en">Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</span></p></div>
+    <div><h3><span class="ru">Судовой фон</span><span class="en">Ship background</span></h3><p><span class="ru">Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</span><span class="en">Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</span></p></div>
+    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi Vibro-Setup. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, Vibro-Setup. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
+  </div>
+  <p class="note"><span class="ru">Виброскоп — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</span><span class="en">Vibroscope is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor reaches ~740 Hz: enough for unbalance, misalignment, looseness and developed bearing defects, but not for early bearing damage (2–20 kHz).</span></p>
 </div></section>
 
 <section id="install" class="alt"><div class="wrap">
   <h2><span class="ru">Установка</span><span class="en">Installation</span></h2>
   <p class="sub">
-    <span class="ru">Нужны стик M5StickS3, кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox не поддерживают подключение к USB-порту.</span>
-    <span class="en">You need an M5StickS3, a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot connect to a USB serial port.</span>
+    <span class="ru">Понадобятся M5StickS3, кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox работать с USB-портом не умеют.</span>
+    <span class="en">You need an M5StickS3, a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot talk to a USB serial port.</span>
   </p>
   <div class="notice">
-    <span class="ru"><b>Установка заменяет текущую прошивку стика.</b> Чтобы сохранить старую, сначала сделайте копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Vibroscope">репозитория</a>.</span>
-    <span class="en"><b>Installing replaces the firmware on the stick.</b> To keep the old one, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Vibroscope">repository</a>.</span>
+    <span class="ru"><b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Vibroscope">репозитория</a>.</span>
+    <span class="en"><b>Installing replaces the firmware on the stick.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Vibroscope">repository</a>.</span>
   </div>
   <div class="panel">
     <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
       <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.2</span><span class="en">Install Vibroscope 0.2.2</span></button>
-      <span slot="unsupported"><span class="ru">Этот браузер не поддерживает прошивку. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
-      <span slot="not-allowed"><span class="ru">Прошивка возможна только со страницы https.</span><span class="en">Flashing works only from an https page.</span></span>
+      <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
+      <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
     </esp-web-install-button>
-    <span class="meta"><span class="ru">Окна установщика — на английском. Шаги ниже.</span><span class="en">Takes 1–2 minutes. Steps below.</span></span>
+    <span class="meta"><span class="ru">Занимает 1–2 минуты. Окна установщика на английском, шаги показаны ниже.</span><span class="en">Takes 1–2 minutes. The steps are shown below.</span></span>
   </div>
   <ol class="steps">
     <li><figure><img src="{{ROOT}}img/flash-1.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Подключите стик</span><span class="en">Connect the stick</span></h3>
-      <p><span class="ru">Подключите стик кабелем к компьютеру и нажмите «Установить Виброскоп».</span><span class="en">Connect the stick with the cable and press Install Vibroscope.</span></p></li>
+      <p><span class="ru">Соедините стик с компьютером кабелем и нажмите «Установить Виброскоп».</span><span class="en">Connect the stick to the computer and press Install Vibroscope.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-2.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Выберите порт</span><span class="en">Choose the port</span></h3>
-      <p><span class="ru">Выберите «USB JTAG/serial debug unit» (в Windows — порт COM) и нажмите Connect.</span><span class="en">Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</span></p></li>
+      <p><span class="ru">В списке выберите «USB JTAG/serial debug unit» (в Windows — COM-порт) и нажмите Connect.</span><span class="en">Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-3.png" alt="" loading="lazy"></figure>
-      <h3><span class="ru">Подтвердите установку</span><span class="en">Confirm</span></h3>
-      <p><span class="ru">При первой установке оставьте галочку Erase device. Нажмите Next, затем Install.</span><span class="en">For the first install keep Erase device ticked. Press Next, then Install.</span></p></li>
+      <h3><span class="ru">Подтвердите</span><span class="en">Confirm</span></h3>
+      <p><span class="ru">При первой установке оставьте отметку Erase device, затем нажмите Next и Install.</span><span class="en">For the first install keep Erase device ticked, then press Next and Install.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-4.png" alt="" loading="lazy"></figure>
-      <h3><span class="ru">Дождитесь записи</span><span class="en">Wait for writing</span></h3>
-      <p><span class="ru">Запись занимает 1–2 минуты. Не отключайте кабель.</span><span class="en">Writing takes 1–2 minutes. Keep the cable connected.</span></p></li>
+      <h3><span class="ru">Дождитесь окончания</span><span class="en">Wait for it to finish</span></h3>
+      <p><span class="ru">Запись идёт 1–2 минуты. Кабель в это время не отключайте.</span><span class="en">Writing takes 1–2 minutes. Keep the cable connected.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-5.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Готово</span><span class="en">Done</span></h3>
-      <p><span class="ru">Стик перезапустится и покажет экран Виброскопа.</span><span class="en">The stick restarts and shows the Vibroscope screen.</span></p></li>
+      <p><span class="ru">Стик перезагрузится и откроет главный экран Виброскопа.</span><span class="en">The stick restarts into the Vibroscope main screen.</span></p></li>
   </ol>
-  <p class="note"><span class="ru">Иллюстрации схематичны: окна браузера могут выглядеть немного иначе.</span><span class="en">Illustrations are schematic: the browser windows may look slightly different.</span></p>
+  <p class="note"><span class="ru">Иллюстрации схематичные: в вашем браузере окна могут выглядеть немного иначе.</span><span class="en">Illustrations are schematic: the windows in your browser may look slightly different.</span></p>
 
   <div class="two" style="margin-top:40px">
     <div>
-      <h3><span class="ru">Стик не появляется в списке портов</span><span class="en">The stick is not in the port list</span></h3>
+      <h3><span class="ru">Стика нет в списке портов</span><span class="en">The stick is not in the port list</span></h3>
       <ul class="list ru">
-        <li>Попробуйте другой кабель: многие кабели только заряжают.</li>
-        <li>Включите режим загрузки: при подключённом кабеле держите боковую кнопку около 2 секунд, пока внутри не замигает зелёный светодиод. Затем снова нажмите «Установить». После записи нажмите боковую кнопку один раз.</li>
-        <li>Закройте программы, которые могут занимать порт: Arduino IDE, монитор порта, другую вкладку с установщиком.</li>
-        <li>Драйвер не нужен: USB встроен в процессор стика.</li>
+        <li>Замените кабель: многие кабели USB-C годятся только для зарядки.</li>
+        <li>Переведите стик в режим загрузки: при подключённом кабеле удерживайте боковую кнопку около 2 секунд, пока внутри не замигает зелёный светодиод, и снова нажмите «Установить». После записи один раз нажмите боковую кнопку.</li>
+        <li>Закройте программы, которые могут занять порт: Arduino IDE, монитор порта, вторую вкладку с установщиком.</li>
+        <li>Драйвер ставить не нужно: USB встроен в процессор стика.</li>
       </ul>
       <ul class="list en">
-        <li>Try another cable: many cables only charge.</li>
-        <li>Enter download mode: with the cable connected, hold the side button for about 2 seconds until the green LED inside blinks. Press Install again. After writing, press the side button once.</li>
-        <li>Close programs that may hold the port: Arduino IDE, a serial monitor, another tab with the installer.</li>
+        <li>Try another cable: many USB-C cables only charge.</li>
+        <li>Put the stick into download mode: with the cable connected, hold the side button for about 2 seconds until the green LED inside blinks, then press Install again. After writing, press the side button once.</li>
+        <li>Close anything that may hold the port: Arduino IDE, a serial monitor, another tab with the installer.</li>
         <li>No driver is needed: USB is built into the stick’s chip.</li>
       </ul>
     </div>
     <div>
       <h3><span class="ru">Первое включение</span><span class="en">First start</span></h3>
       <ol class="list ru">
-        <li>Стик сразу включает свою Wi-Fi сеть <b>Vibro-Setup</b>. Она открытая; пароль можно задать в настройках.</li>
-        <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон сообщит, что в сети нет интернета, оставайтесь подключённым.</li>
-        <li>Закрепите стик жёстко на корпусе подшипника: магнитом, струбциной или скотчем 3M VHB.</li>
+        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>Vibro-Setup</b>. Она открыта; пароль можно задать в настройках.</li>
+        <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
+        <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
       </ol>
       <ol class="list en">
-        <li>The stick turns on its own Wi-Fi network, <b>Vibro-Setup</b>. It is open; a password can be set in the settings.</li>
-        <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone reports no internet, stay connected.</li>
-        <li>Fix the stick rigidly to the bearing housing: with a magnet, a clamp or 3M VHB tape.</li>
+        <li>The stick starts its own Wi-Fi network, <b>Vibro-Setup</b>, right away. It is open; you can set a password in the settings.</li>
+        <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
+        <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
     </div>
   </div>
@@ -294,33 +298,33 @@ footer a{color:var(--brass)}
 
 <section id="update"><div class="wrap">
   <h2><span class="ru">Обновление</span><span class="en">Updating</span></h2>
-  <p class="sub"><span class="ru">Настройки, насосы, данные судна и список Wi-Fi при обновлении сохраняются.</span><span class="en">Settings, pumps, ship data and the Wi-Fi list are kept.</span></p>
+  <p class="sub"><span class="ru">Настройки, насосы, данные судна и список сетей Wi-Fi при обновлении сохраняются.</span><span class="en">Settings, pumps, ship data and saved Wi-Fi networks are kept.</span></p>
   <div class="two">
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.2) заранее: в сети Vibro-Setup интернета нет.</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.2): в сети Vibro-Setup интернета нет.</li>
         <li>Подключитесь к Vibro-Setup и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
-        <li>Выберите файл и нажмите «Загрузить». Если новая версия не проработает минуту, стик сам вернётся к прежней.</li>
+        <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
         <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.2) in advance: Vibro-Setup has no internet.</li>
         <li>Join Vibro-Setup and open http://192.168.4.1 → Settings → Firmware.</li>
-        <li>Choose the file and press Upload. If the new version does not run for a minute, the stick goes back to the previous one.</li>
+        <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
     </div>
     <div class="shot"><img class="ru" src="{{ROOT}}img/phone-ru-fw.png" alt="Раздел «Прошивка» в настройках" loading="lazy"><img class="en" src="{{ROOT}}img/phone-en-fw.png" alt="Firmware section in the settings" loading="lazy"></div>
   </div>
   <div style="margin-top:32px;max-width:46em">
     <h3><span class="ru">Кабелем, с этой страницы</span><span class="en">By cable, from this page</span></h3>
-    <p class="ru">Так же, как установка, но на шаге 3 снимите галочку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети Vibro-Setup, галочку оставьте: стик вернётся к исходным настройкам.</p>
-    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the Vibro-Setup password is lost, keep it ticked: the stick returns to its defaults.</p>
+    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети Vibro-Setup, отметку оставьте: стик вернётся к заводским настройкам.</p>
+    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the Vibro-Setup password is lost, leave it ticked: the stick returns to its defaults.</p>
   </div>
 </div></section>
 
 <section id="screens" class="alt"><div class="wrap">
   <h2><span class="ru">Экраны</span><span class="en">Screens</span></h2>
-  <p class="sub"><span class="ru">Экран стика снят с настоящего устройства. Боковая кнопка переключает экраны, большая — пауза (удержание сбрасывает усреднение).</span><span class="en">Stick screens are taken from a real device. The side button switches screens; the big one pauses (hold to reset averaging).</span></p>
+  <p class="sub"><span class="ru">Снимки экрана сделаны с настоящего стика. Боковая кнопка листает экраны, большая ставит измерение на паузу, а долгое нажатие сбрасывает усреднение.</span><span class="en">Screenshots are taken from a real stick. The side button pages through the screens; the big one pauses, and a long press resets averaging.</span></p>
   <div class="screens ru">
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Обзор</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
@@ -333,8 +337,8 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Signal</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-3.png" alt="Network screen" loading="lazy"></div><figcaption>Network</figcaption></figure>
   </div>
-  <h3><span class="ru">Страница на телефоне</span><span class="en">Phone page</span></h3>
-  <p class="small" style="margin-bottom:16px"><span class="ru">Снято с имитатора стика: насос 1476 об/мин.</span><span class="en">Taken from the stick simulator: a pump at 1476 rpm.</span></p>
+  <h3><span class="ru">На телефоне</span><span class="en">On the phone</span></h3>
+  <p class="small" style="margin-bottom:16px"><span class="ru">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</span><span class="en">Taken with the stick simulator: a pump running at 1476 rpm.</span></p>
   <div class="phones ru">
     <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-top.jpg" alt="Показатели вибрации на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-spec.jpg" alt="Спектр вибрации на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
@@ -353,12 +357,12 @@ footer a{color:var(--brass)}
   <div>
     <h2 style="font-size:22px"><span class="ru">Документация</span><span class="en">Documentation</span></h2>
     <ul class="list ru">
-      <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Описание и сборка из исходников</a></li>
+      <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>
       <li><a href="{{ROOT}}Vibroscope-FAQ.pdf">Краткий FAQ (PDF)</a></li>
       <li><a href="https://github.com/chemobook/Vibroscope/releases">Все версии</a> · <a href="{{ROOT}}firmware/SHA256.txt">контрольные суммы</a></li>
     </ul>
     <ul class="list en">
-      <li><a href="https://github.com/chemobook/Vibroscope">Description and building from source</a></li>
+      <li><a href="https://github.com/chemobook/Vibroscope">Full description and building from source</a></li>
       <li><a href="{{ROOT}}Vibroscope-FAQ.pdf">Short FAQ (PDF, Russian)</a></li>
       <li><a href="https://github.com/chemobook/Vibroscope/releases">All versions</a> · <a href="{{ROOT}}firmware/SHA256.txt">checksums</a></li>
     </ul>
@@ -373,7 +377,7 @@ footer a{color:var(--brass)}
 
 <footer><div class="wrap">
   <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-    <span class="ru"><b>Виброскоп</b> · сделано бесплатно и безвозмездно для судовых механиков.</span><span class="en"><b>Vibroscope</b> · made free of charge for marine engineers.</span></div>
+    <span class="ru"><b>Виброскоп</b> · открытые инструменты для машинного отделения. Бесплатно и без рекламы.</span><span class="en"><b>Vibroscope</b> · open tools for the engine room. Free, no ads.</span></div>
   <div><span class="ru">Исходники на </span><span class="en">Source code on </span><a href="https://github.com/chemobook/Vibroscope">GitHub</a> · <span class="ru">лицензия MIT</span><span class="en">MIT license</span></div>
 </div></footer>
 

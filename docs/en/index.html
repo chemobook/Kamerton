@@ -106,7 +106,7 @@ section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
 h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
 h2:before{content:"";display:block;width:36px;height:3px;background:var(--brass);border-radius:2px;margin:0 0 14px}
-.sub{color:var(--mut);margin:0 0 32px;max-width:46em}
+.sub{color:var(--mut);margin:0 0 32px;max-width:46em}.sub p{margin:0}
 h3{font-size:18px;margin:0 0 6px;font-weight:650}
 p{margin:0 0 12px}
 .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
@@ -192,11 +192,11 @@ footer a{color:var(--brass)}
     <h1>Pocket vibration meter for marine engineers</h1>
     <p class="lead">
 
-      The stick is fixed to a pump’s bearing housing and measures vibration. The spectrum, running speed and ISO 10816 assessment are shown on a phone in the browser — no app and no internet needed.
+      Take it out of your pocket, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed. No apps, no internet.
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
-      <a class="btn ghost" href="#update">Update</a>
+      <a class="btn ghost" href="#about">What it is</a>
     </div>
     <ul class="facts">
       <li><b>0.2.2</b>version</li>
@@ -212,26 +212,30 @@ footer a{color:var(--brass)}
   </div>
 </div></div>
 
-<section><div class="wrap">
-  <h2>What it does</h2>
-  <p class="sub">A tool for vibration assessment and trending, not a certified measuring instrument.</p>
-  <div class="cols">
-    <div><h3>ISO 10816 assessment</h3><p>Velocity RMS on three axes, zones A–D, kurtosis, HF energy.</p></div>
-    <div><h3>Speed and mains</h3><p>Found from the spectrum; bearing and gear mesh frequencies from kW and speed.</p></div>
-    <div><h3>Foreign vibration</h3><p>Lines of the main engine, generators, shafting and propeller are marked and left out.</p></div>
-    <div><h3>No internet</h3><p>The stick runs its own Wi-Fi, Vibro-Setup; the page is in 4 languages, the screen in RU/EN.</p></div>
+<section id="about"><div class="wrap">
+  <h2>An assistant, not a lab instrument</h2>
+  <div class="sub">
+
+    <p>Vibroscope is made for an engineer who needs a quick answer about a pump: fine, plan a repair, or stop it now. It is not a professional analyser costing thousands, but a pocket assistant: a reading takes a minute, and the result with hints to the cause is on your phone. With a second, external sensor on the bearing, Vibroscope separates the pump’s vibration from the foundation’s and reaches a semi-professional level.</p>
   </div>
+  <div class="cols">
+    <div><h3>ISO 10816 assessment</h3><p>Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</p></div>
+    <div><h3>Finding the cause</h3><p>Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</p></div>
+    <div><h3>Ship background</h3><p>Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</p></div>
+    <div><h3>Fully standalone</h3><p>The stick runs its own Wi-Fi network, Vibro-Setup. The phone interface speaks four languages; the stick screen is in Russian or English.</p></div>
+  </div>
+  <p class="note">Vibroscope is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor reaches ~740 Hz: enough for unbalance, misalignment, looseness and developed bearing defects, but not for early bearing damage (2–20 kHz).</p>
 </div></section>
 
 <section id="install" class="alt"><div class="wrap">
   <h2>Installation</h2>
   <p class="sub">
 
-    You need an M5StickS3, a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot connect to a USB serial port.
+    You need an M5StickS3, a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot talk to a USB serial port.
   </p>
   <div class="notice">
 
-    <b>Installing replaces the firmware on the stick.</b> To keep the old one, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Vibroscope">repository</a>.
+    <b>Installing replaces the firmware on the stick.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Vibroscope">repository</a>.
   </div>
   <div class="panel">
     <esp-web-install-button manifest="../firmware/manifest.json">
@@ -239,35 +243,35 @@ footer a{color:var(--brass)}
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
-    <span class="meta">Takes 1–2 minutes. Steps below.</span>
+    <span class="meta">Takes 1–2 minutes. The steps are shown below.</span>
   </div>
   <ol class="steps">
     <li><figure><img src="../img/flash-1.png" alt="" loading="lazy"></figure>
       <h3>Connect the stick</h3>
-      <p>Connect the stick with the cable and press Install Vibroscope.</p></li>
+      <p>Connect the stick to the computer and press Install Vibroscope.</p></li>
     <li><figure><img src="../img/flash-2.png" alt="" loading="lazy"></figure>
       <h3>Choose the port</h3>
       <p>Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</p></li>
     <li><figure><img src="../img/flash-3.png" alt="" loading="lazy"></figure>
       <h3>Confirm</h3>
-      <p>For the first install keep Erase device ticked. Press Next, then Install.</p></li>
+      <p>For the first install keep Erase device ticked, then press Next and Install.</p></li>
     <li><figure><img src="../img/flash-4.png" alt="" loading="lazy"></figure>
-      <h3>Wait for writing</h3>
+      <h3>Wait for it to finish</h3>
       <p>Writing takes 1–2 minutes. Keep the cable connected.</p></li>
     <li><figure><img src="../img/flash-5.png" alt="" loading="lazy"></figure>
       <h3>Done</h3>
-      <p>The stick restarts and shows the Vibroscope screen.</p></li>
+      <p>The stick restarts into the Vibroscope main screen.</p></li>
   </ol>
-  <p class="note">Illustrations are schematic: the browser windows may look slightly different.</p>
+  <p class="note">Illustrations are schematic: the windows in your browser may look slightly different.</p>
 
   <div class="two" style="margin-top:40px">
     <div>
       <h3>The stick is not in the port list</h3>
 
       <ul class="list">
-        <li>Try another cable: many cables only charge.</li>
-        <li>Enter download mode: with the cable connected, hold the side button for about 2 seconds until the green LED inside blinks. Press Install again. After writing, press the side button once.</li>
-        <li>Close programs that may hold the port: Arduino IDE, a serial monitor, another tab with the installer.</li>
+        <li>Try another cable: many USB-C cables only charge.</li>
+        <li>Put the stick into download mode: with the cable connected, hold the side button for about 2 seconds until the green LED inside blinks, then press Install again. After writing, press the side button once.</li>
+        <li>Close anything that may hold the port: Arduino IDE, a serial monitor, another tab with the installer.</li>
         <li>No driver is needed: USB is built into the stick’s chip.</li>
       </ul>
     </div>
@@ -275,9 +279,9 @@ footer a{color:var(--brass)}
       <h3>First start</h3>
 
       <ol class="list">
-        <li>The stick turns on its own Wi-Fi network, <b>Vibro-Setup</b>. It is open; a password can be set in the settings.</li>
-        <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone reports no internet, stay connected.</li>
-        <li>Fix the stick rigidly to the bearing housing: with a magnet, a clamp or 3M VHB tape.</li>
+        <li>The stick starts its own Wi-Fi network, <b>Vibro-Setup</b>, right away. It is open; you can set a password in the settings.</li>
+        <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
+        <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
     </div>
   </div>
@@ -285,7 +289,7 @@ footer a{color:var(--brass)}
 
 <section id="update"><div class="wrap">
   <h2>Updating</h2>
-  <p class="sub">Settings, pumps, ship data and the Wi-Fi list are kept.</p>
+  <p class="sub">Settings, pumps, ship data and saved Wi-Fi networks are kept.</p>
   <div class="two">
     <div>
       <h3>Over Wi-Fi, no cable</h3>
@@ -293,7 +297,7 @@ footer a{color:var(--brass)}
       <ol class="list">
         <li>Download <a href="../firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.2) in advance: Vibro-Setup has no internet.</li>
         <li>Join Vibro-Setup and open http://192.168.4.1 → Settings → Firmware.</li>
-        <li>Choose the file and press Upload. If the new version does not run for a minute, the stick goes back to the previous one.</li>
+        <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
     </div>
     <div class="shot"><img src="../img/phone-en-fw.png" alt="Firmware section in the settings" loading="lazy"></div>
@@ -301,13 +305,13 @@ footer a{color:var(--brass)}
   <div style="margin-top:32px;max-width:46em">
     <h3>By cable, from this page</h3>
 
-    <p>Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the Vibro-Setup password is lost, keep it ticked: the stick returns to its defaults.</p>
+    <p>Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the Vibro-Setup password is lost, leave it ticked: the stick returns to its defaults.</p>
   </div>
 </div></section>
 
 <section id="screens" class="alt"><div class="wrap">
   <h2>Screens</h2>
-  <p class="sub">Stick screens are taken from a real device. The side button switches screens; the big one pauses (hold to reset averaging).</p>
+  <p class="sub">Screenshots are taken from a real stick. The side button pages through the screens; the big one pauses, and a long press resets averaging.</p>
 
   <div class="screens">
     <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Overview</figcaption></figure>
@@ -315,8 +319,8 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="../img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Signal</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-3.png" alt="Network screen" loading="lazy"></div><figcaption>Network</figcaption></figure>
   </div>
-  <h3>Phone page</h3>
-  <p class="small" style="margin-bottom:16px">Taken from the stick simulator: a pump at 1476 rpm.</p>
+  <h3>On the phone</h3>
+  <p class="small" style="margin-bottom:16px">Taken with the stick simulator: a pump running at 1476 rpm.</p>
 
   <div class="phones">
     <figure><div class="frame"><img src="../img/phone-en-top.jpg" alt="Vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
@@ -331,7 +335,7 @@ footer a{color:var(--brass)}
     <h2 style="font-size:22px">Documentation</h2>
 
     <ul class="list">
-      <li><a href="https://github.com/chemobook/Vibroscope">Description and building from source</a></li>
+      <li><a href="https://github.com/chemobook/Vibroscope">Full description and building from source</a></li>
       <li><a href="../Vibroscope-FAQ.pdf">Short FAQ (PDF, Russian)</a></li>
       <li><a href="https://github.com/chemobook/Vibroscope/releases">All versions</a> · <a href="../firmware/SHA256.txt">checksums</a></li>
     </ul>
@@ -346,7 +350,7 @@ footer a{color:var(--brass)}
 
 <footer><div class="wrap">
   <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-    <b>Vibroscope</b> · made free of charge for marine engineers.</div>
+    <b>Vibroscope</b> · open tools for the engine room. Free, no ads.</div>
   <div>Source code on <a href="https://github.com/chemobook/Vibroscope">GitHub</a> · MIT license</div>
 </div></footer>
 

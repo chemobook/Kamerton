@@ -1,5 +1,5 @@
 #!/bin/bash
-# Сборка Виброскопа на Mac. Нужен ESP-IDF v5.5.6 (tools/setup_idf55.command, общий с Анной 2).
+# Сборка Виброскопа на Mac. Нужен ESP-IDF v5.5.6 (tools/setup_idf55.command).
 # Результат: ../release/vibroscope.bin и остальные файлы для flash.command.
 set -e
 cd "$(dirname "$0")/.."

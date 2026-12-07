@@ -102,14 +102,10 @@ std::vector<WifiNet> wifi_from_string(const std::string &s) {
     return list;
 }
 
-// First start: take the networks an earlier firmware on this stick already knows
-// (namespace "anna2", or stock xiaozhi), read-only.
+// First start: take the networks the stock xiaozhi firmware on this stick already
+// knows, read-only.
 std::vector<WifiNet> import_wifi() {
-    auto list = wifi_from_string(nvs_str("anna2", "wifi"));
-    if (!list.empty()) {
-        ESP_LOGI(TAG, "Wi-Fi list taken from the earlier firmware (%u networks)", unsigned(list.size()));
-        return list;
-    }
+    std::vector<WifiNet> list;
     for (int i = 0; i < int(MAX_WIFI); ++i) {
         std::string sk = i ? "ssid" + std::to_string(i) : "ssid";
         std::string pk = i ? "password" + std::to_string(i) : "password";

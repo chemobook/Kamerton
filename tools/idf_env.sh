@@ -1,4 +1,4 @@
-# Подключает ESP-IDF 5.5 (общий с Анной 2). Подключается из build.command: . tools/idf_env.sh
+# Подключает ESP-IDF 5.5. Подключается из build.command: . tools/idf_env.sh
 # Если для текущего python3 нет окружения IDF (например, пришёл python 3.15, а IDF ставился
 # под 3.14), берёт python3.14 и его готовое окружение — без переустановки IDF.
 IDF=~/esp/esp-idf-5.5

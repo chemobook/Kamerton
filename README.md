@@ -5,7 +5,7 @@
 A pocket vibration meter for ship pumps. It is firmware for the M5StickS3: the stick is fixed to the bearing housing,
 measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
 
-Made free of charge, as a gift to marine engineers. Contact: chemabook@gmail.com
+Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
 
 **Install from the browser:** https://chemobook.github.io/Vibroscope/ (Chrome or Edge, USB cable, no software).
 One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).

@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:G;src:url(../docs/fonts/golos-text.woff2);font-weight:400 900}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{font-family:G,sans-serif;color:#F3F6FA;position:relative;
+  background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/40px 40px,
+  linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/40px 40px,
+  radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%)}
+.wave{position:absolute;left:0;width:1200px;bottom:30px;height:90px;opacity:.55}
+.l{position:absolute;left:72px;top:70px;width:600px}
+.brand{display:flex;align-items:center;gap:20px;font-size:40px;font-weight:750}
+.brand img{width:92px;height:92px}
+.eb{margin:56px 0 14px;color:#C9A24B;font-size:22px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1{margin:0;font-size:54px;line-height:1.08;font-weight:750;letter-spacing:-.01em}
+.f{margin-top:28px;font-size:24px;color:#A9B9CC}
+.dev{position:absolute;right:64px;top:150px;width:410px;background:#18222E;border-radius:22px;padding:20px 20px 22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 0 0 1.5px rgba(201,162,75,.45)}
+.dev img{display:block;width:100%;image-rendering:pixelated;border-radius:4px}
+.z{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.z i{font-style:normal;font-weight:700;font-size:16px;width:46px;text-align:center;border-radius:5px;padding:3px 0;color:#0E1A26}
+</style></head><body>
+<svg class="wave" viewBox="0 0 400 70" preserveAspectRatio="none"><path d="M0 40 C25 40 30 20 50 20 S75 60 100 60 125 30 150 30 175 50 200 50 225 25 250 25 275 55 300 55 325 35 350 35 375 40 400 40" fill="none" stroke="#C9A24B" stroke-width="1"/></svg>
+<div class="l">
+  <div class="brand"><img src="../docs/img/logo.svg"><span id="n"></span></div>
+  <div class="eb" id="e"></div>
+  <h1 id="t"></h1>
+  <div class="f" id="f"></div>
+</div>
+<div class="dev"><img id="s"><div class="z"><i style="background:#3FAE6A">A</i><i style="background:#A6C94B">B</i><i style="background:#E9B53E">C</i><i style="background:#E0583E">D</i></div></div>
+<script>
+var en=location.search.indexOf('en')>=0;
+var T=en?{n:'Vibroscope',e:'Free firmware · M5StickS3',t:'Pocket vibration meter for marine engineers',f:'ISO 10816 · spectrum · speed · bearings',s:'en'}
+        :{n:'Виброскоп',e:'Бесплатная прошивка · M5StickS3',t:'Карманный виброметр для судовых инженеров',f:'ISO 10816 · спектр · обороты · подшипники',s:'ru'};
+for(var k of ['n','e','t','f'])document.getElementById(k).textContent=T[k];
+document.getElementById('s').src='../docs/img/stick-'+T.s+'-0.png';
+</script></body></html>

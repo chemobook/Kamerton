@@ -1,8 +1,10 @@
-# Vibroscope for the M5StickS3
+<img src="docs/img/logo.svg" width="72" align="right" alt="Vibroscope logo">
+
+# Vibroscope: pocket vibration meter for marine engineers
 
 **English** · [Русский](README.ru.md)
 
-A pocket vibration meter for ship pumps. It is firmware for the M5StickS3: the stick is fixed to the bearing housing,
+Free firmware for the M5StickS3 that turns it into a vibration meter for ship pumps. The stick is fixed to the bearing housing,
 measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
 
 Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
@@ -89,6 +91,7 @@ python3 tools/sim_stick.py    # stick simulator: the web page without hardware, 
 ```
 
 Page translations live in `tools/i18n_src.py` (the source text is Russian). After editing run `python3 tools/i18n_src.py`.
+The install page (`docs/index.html`, `docs/en/index.html`) is built from `site/index.src.html`: run `python3 site/build.py`.
 Code comments are in English, user-facing texts in Russian.
 
 ### Layout

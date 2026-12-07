@@ -269,7 +269,7 @@ void start() {
 
     wifi_init_config_t wc = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&wc));
-    esp_wifi_set_storage(WIFI_STORAGE_RAM);   // our own list lives in NVS "anna2"
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);   // our own list lives in NVS
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, nullptr);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, nullptr);
     esp_wifi_set_mode(WIFI_MODE_AP);

@@ -1,8 +1,7 @@
 #pragma once
-// Wi-Fi (taken from Anna 2): up to 10 known networks, connects to the strongest
-// one in range and moves to the next on loss. With no known network nearby for
-// 20 s (or an empty list) it also opens its own network SETUP_AP_SSID with the
-// panel at http://192.168.4.1 (password optional, see settings). Time via SNTP,
+// Wi-Fi: the own network SETUP_AP_SSID with the panel at http://192.168.4.1 is
+// always on (password optional, see settings). Optionally it also joins the
+// strongest known network in range (up to 10) and moves to the next on loss. Time via SNTP,
 // name via mDNS (http://vibro.local).
 #include <cstdint>
 #include <string>

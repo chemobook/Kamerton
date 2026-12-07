@@ -2,7 +2,7 @@
 CONFIG_IDF_TARGET="esp32s3"
 CONFIG_APP_PROJECT_VER_FROM_CONFIG=n
 
-# Flash 8 MB, same partitions as Anna 2
+# Flash 8 MB, see partitions.csv
 CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
@@ -27,7 +27,7 @@ CONFIG_FREERTOS_USE_TICKLESS_IDLE=n
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 CONFIG_COMPILER_CXX_EXCEPTIONS=n
 
-# Reliability (as in Anna 2): watchdogs, rollback of a bad update, crash
+# Reliability: watchdogs, rollback of a bad update, crash
 # report in flash, shown in the web panel.
 CONFIG_ESP_TASK_WDT_EN=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=15

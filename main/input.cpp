@@ -9,6 +9,7 @@
 #include "analysis.h"
 #include "bus.h"
 #include "config.h"
+#include "settings.h"
 #include "ui.h"
 
 namespace input {
@@ -39,12 +40,12 @@ void task(void *) {
         if (a_click) {
             bool f = !analysis::frozen();
             analysis::freeze(f);
-            ui::toast(f ? "Пауза" : "Измерение");
+            ui::toast(settings::en() ? (f ? "Paused" : "Measuring") : (f ? "Пауза" : "Измерение"));
         }
         if (a_hold) {
             analysis::freeze(false);
             analysis::restart();
-            ui::toast("Усреднение сброшено");
+            ui::toast(settings::en() ? "Averaging reset" : "Усреднение сброшено");
         }
         if (b_click) ui::page_step(1);
         if (b_hold) ui::page_step(-1);

@@ -18,7 +18,7 @@ namespace {
 const char *TAG = "settings";
 const char *NS = "vibro";
 constexpr size_t MAX_WIFI = 10;
-constexpr size_t MAX_PROFILES_JSON = 3900;   // NVS string limit 4000; NVS is shared with Anna
+constexpr size_t MAX_PROFILES_JSON = 3900;   // NVS string limit 4000; NVS is shared with other firmware
 constexpr size_t MAX_VESSEL_JSON = 1500;
 constexpr int64_t SAVE_DELAY_US = 3 * 1000 * 1000;
 
@@ -71,7 +71,7 @@ T clampv(T v, T lo, T hi) { return std::max(lo, std::min(hi, v)); }
 
 bool pow2(int n) { return n > 0 && (n & (n - 1)) == 0; }
 
-// ---------- Wi-Fi list (same format as Anna 2) ----------
+// ---------- Wi-Fi list ----------
 std::string wifi_to_string(const std::vector<WifiNet> &list) {
     cJSON *arr = cJSON_CreateArray();
     for (auto &w : list) {
@@ -102,11 +102,12 @@ std::vector<WifiNet> wifi_from_string(const std::string &s) {
     return list;
 }
 
-// First start: take the networks Anna 2 (or stock xiaozhi) already knows.
+// First start: take the networks an earlier firmware on this stick already knows
+// (namespace "anna2", or stock xiaozhi), read-only.
 std::vector<WifiNet> import_wifi() {
     auto list = wifi_from_string(nvs_str("anna2", "wifi"));
     if (!list.empty()) {
-        ESP_LOGI(TAG, "Wi-Fi list taken from Anna 2 (%u networks)", unsigned(list.size()));
+        ESP_LOGI(TAG, "Wi-Fi list taken from the earlier firmware (%u networks)", unsigned(list.size()));
         return list;
     }
     for (int i = 0; i < int(MAX_WIFI); ++i) {
@@ -142,6 +143,7 @@ cJSON *cfg_to_json(const Config &c) {
     cJSON_AddStringToObject(o, "hostname", c.hostname.c_str());
     cJSON_AddStringToObject(o, "ap_pass", c.ap_pass.c_str());
     cJSON_AddBoolToObject(o, "sta", c.sta);
+    cJSON_AddStringToObject(o, "lang", c.en ? "en" : "ru");
     cJSON_AddStringToObject(o, "tz", c.tz.c_str());
     return o;
 }
@@ -186,6 +188,8 @@ void apply(Config &c, cJSON *o) {
     if (cJSON_IsBool(fl)) c.flip = cJSON_IsTrue(fl);
     cJSON *st = cJSON_GetObjectItem(o, "sta");
     if (cJSON_IsBool(st)) c.sta = cJSON_IsTrue(st);
+    cJSON *lg = cJSON_GetObjectItem(o, "lang");
+    if (cJSON_IsString(lg)) c.en = strcmp(lg->valuestring, "ru") != 0;
     str("hostname", c.hostname, 31);
     str("ap_pass", c.ap_pass, 63);
     str("tz", c.tz, 47);
@@ -300,6 +304,11 @@ std::string hostname() {
 std::string ap_pass() {
     std::lock_guard<std::mutex> l(s_mu);
     return s_cfg.ap_pass;
+}
+
+bool en() {
+    std::lock_guard<std::mutex> l(s_mu);
+    return s_cfg.en;
 }
 
 bool sta() {

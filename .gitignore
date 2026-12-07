@@ -12,6 +12,6 @@ release/SHA256.txt
 backup/
 versions/
 tools/.venv/
-release/back_to_anna.command
+release/back_to_*.command
 NOTES-for-project.md
 .DS_Store

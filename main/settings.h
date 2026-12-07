@@ -1,7 +1,7 @@
 #pragma once
-// Settings in NVS, namespace "vibro" (Anna 2 keeps hers in "anna2"; nothing of
-// Anna's is changed). On the first start the Wi-Fi list is copied from Anna 2
-// (read-only), so the stick joins the same networks right away.
+// Settings in NVS, namespace "vibro"; data of other firmware is not changed. On
+// the first start a Wi-Fi list saved by an earlier firmware is copied (read-only),
+// so the stick joins the same networks right away.
 #include <sdkconfig.h>
 #include <cstdint>
 #include <functional>
@@ -43,6 +43,7 @@ struct Config {
     bool sta = false;
 #endif
     std::string tz = "";
+    bool en = false;              // stick screen in English (else Russian); set by the page
 };
 
 namespace settings {
@@ -67,6 +68,7 @@ uint32_t machine_revision();                   // bumps when profiles or the shi
 std::string hostname();
 std::string ap_pass();
 bool sta();
+bool en();                                     // stick screen language: English
 std::string tz();
 
 void tick();                                   // saves pending changes when due

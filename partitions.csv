@@ -1,8 +1,6 @@
-# Same layout as Anna 2 (8 MB flash), on purpose:
-#  * nvs keeps its offset, so Anna's settings stay untouched next to ours
-#    (we use our own NVS namespace "vibro");
-#  * going back to Anna is just flashing anna2.bin (or uploading it in the
-#    web panel), nothing else changes.
+# 8 MB flash, two app slots for updates over Wi-Fi with rollback.
+# Vibroscope keeps its settings in its own NVS namespace "vibro", so data of
+# other firmware in nvs is left alone and going back to it is just flashing it.
 # Name,    Type, SubType,  Offset,   Size
 nvs,       data, nvs,      0x9000,   0x4000
 otadata,   data, ota,      0xd000,   0x2000

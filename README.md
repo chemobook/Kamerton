@@ -7,7 +7,10 @@ measures vibration and computes the spectrum and the figures. Charts are shown o
 
 Made free of charge, as a gift to marine engineers. Contact: chemabook@gmail.com
 
+**Install from the browser:** https://chemobook.github.io/Vibroscope/ (Chrome or Edge, USB cable, no software).
 One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
+
+![Stick screens](docs/img/stick-en-0.png) ![Spectrum](docs/img/stick-en-1.png)
 
 ## Features
 
@@ -20,7 +23,7 @@ One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
 | **Ship** | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). |
+| **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **Vibro-Setup** is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
@@ -35,6 +38,11 @@ not a certified measuring instrument.
 * A phone or laptop with a browser.
 
 ## Installing
+
+The easiest way: open **https://chemobook.github.io/Vibroscope/** in Chrome or Edge on a computer, connect the stick
+by USB-C and press **Install**. The page also shows how to update and what the screens look like.
+
+Without the browser:
 
 1. Download from the latest [release](../../releases/latest): `vibroscope.bin`, `bootloader.bin`,
    `partition-table.bin`, `ota_data_initial.bin`, `SHA256.txt`, and put them into the `release/` folder of this repository.
@@ -94,10 +102,12 @@ Code comments are in English, user-facing texts in Russian.
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
+* `GET /api/screen.bmp?page=0..3` the stick screen as a picture.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
 ## Version history
 
+* **0.2.2** install and update from the browser (GitHub page); stick screen in Russian or English; the raw CSV no longer stalls the page.
 * **0.2.1** own network Vibro-Setup always on, other Wi-Fi optional; the page in 4 languages.
 * **0.2** “ship mode”: automatic speed and mains, ship machinery, background, gear pumps,
   comparison of measurements, two sensors with coherence-based suppression.

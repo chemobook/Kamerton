@@ -1,5 +1,5 @@
 // Vibroscope for M5StickS3 - vibration of pumps and their bearings, with
-// live charts on a phone (web page, no app). Same base as Anna 2.
+// live charts on a phone (web page, no app).
 #include <M5Unified.h>
 #include <esp_event.h>
 #include <esp_log.h>
@@ -42,8 +42,7 @@ extern "C" void app_main(void) {
 
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        // Only for a corrupted/foreign NVS layout (Anna's data would be lost too,
-        // but such an NVS is unusable for her as well).
+        // Only for a corrupted or foreign NVS layout, unusable for anyone anyway.
         ESP_LOGW(TAG, "NVS unusable (%s), erasing", esp_err_to_name(err));
         nvs_flash_erase();
         nvs_flash_init();

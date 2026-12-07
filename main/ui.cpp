@@ -45,6 +45,7 @@ lgfx::VLWfont F14, F18, F26, F44;
 std::atomic<int> s_page{0};
 std::atomic<uint32_t> s_rev{1};
 std::mutex s_mu;
+std::mutex s_fb_mu;                         // the canvas, between drawing and a snapshot
 std::string s_toast;
 int64_t s_toast_until = 0;
 
@@ -67,10 +68,39 @@ std::string vfmt(float v) { return fmt(v < 10 ? "%.2f" : v < 100 ? "%.1f" : "%.0
 // Sensor tag: ВСТР internal, ВНЕШ external, 2Д both (external on the
 // bearing + internal as the foundation reference). "!" = the external sensor
 // was chosen but is not answering, so the internal one measures.
+// Stick screen language: Russian, or English for everyone else (set by the page).
+const char *L(const char *ru, const char *en) { return settings::en() ? en : ru; }
+
+// Sensor names and errors come from the drivers in Russian (the page translates
+// them itself); the screen needs them in English too.
+std::string msg(const std::string &ru) {
+    if (!settings::en()) return ru;
+    static const char *const MAP[][2] = {
+        {"LIS3DSH не найден: проверьте провода", "LIS3DSH not found: check wires"},
+        {"LIS3DSH не найден", "LIS3DSH not found"},
+        {"LIS3DSH: SPI не запустился", "LIS3DSH: SPI failed"},
+        {"LIS3DSH: чужой ID", "LIS3DSH: wrong ID"},
+        {"LIS3DSH: ошибка настройки", "LIS3DSH: setup error"},
+        {"LIS3DSH (внешний)", "LIS3DSH (external)"},
+        {"BMI270 не отвечает", "BMI270 not answering"},
+        {"BMI270: ошибка настройки", "BMI270: setup error"},
+        {"BMI270 (встроенный)", "BMI270 (built-in)"},
+        {"датчик перестал отвечать", "sensor stopped"},
+        {"перезапуск датчика", "restarting sensor"},
+        {"безопасный режим", "safe mode"},
+        {"нет памяти", "no memory"},
+        {"не выбран", "not selected"},
+        {"запуск…", "starting…"},
+    };
+    for (auto &m : MAP)
+        if (ru == m[0]) return m[1];
+    return ru;
+}
+
 void sensor_tag(int x, int y) {
     uint8_t mode = settings::get().sensor;
     bool ext_ok = acq::main_ch() == acq::CH_EXT;
-    const char *t = mode == SENSOR_BMI270 ? "ВСТР" : !ext_ok ? "ВСТР!" : mode == SENSOR_BOTH ? (acq::dual() ? "2Д" : "ВНЕШ") : "ВНЕШ";
+    const char *t = mode == SENSOR_BMI270 ? L("ВСТР", "INT") : !ext_ok ? L("ВСТР!", "INT!") : mode == SENSOR_BOTH ? (acq::dual() ? L("2Д", "2S") : L("ВНЕШ", "EXT")) : L("ВНЕШ", "EXT");
     text(t, x, y, &F14, mode != SENSOR_BMI270 && !ext_ok ? WARN : DIM);
 }
 
@@ -80,8 +110,8 @@ void status_bar(const char *title) {
     int b = bus::battery;
     std::string bs = b < 0 ? "" : (bus::charging ? "+" : "") + std::to_string(b) + "%";
     text(bs, 236, 2, &F14, b >= 0 && b < 15 ? BAD : MUTED, textdatum_t::top_right);
-    if (analysis::frozen()) text("ПАУЗА", 132, 2, &F14, WARN, textdatum_t::top_center);
-    else if (web::clients() > 0) text("телефон", 132, 2, &F14, ACCENT, textdatum_t::top_center);
+    if (analysis::frozen()) text(L("ПАУЗА", "PAUSE"), 132, 2, &F14, WARN, textdatum_t::top_center);
+    else if (web::clients() > 0) text(L("телефон", "phone"), 132, 2, &F14, ACCENT, textdatum_t::top_center);
 }
 
 // Joins pieces with two spaces while they fit in `w` pixels.
@@ -97,14 +127,14 @@ std::string fit(const std::vector<std::string> &parts, int w, const lgfx::IFont 
 }
 
 void page_overview(const acq::Status &st, const analysis::Result &r) {
-    status_bar("Обзор");
+    status_bar(L("Обзор", "Overview"));
     if (!st.running) {
-        text("Датчик", 120, 40, &F18, MUTED, textdatum_t::top_center);
-        text(st.error.empty() ? "запуск…" : st.error, 120, 66, &F18, WARN, textdatum_t::top_center);
+        text(L("Датчик", "Sensor"), 120, 40, &F18, MUTED, textdatum_t::top_center);
+        text(st.error.empty() ? L("запуск…", "starting…") : msg(st.error), 120, 66, &F18, WARN, textdatum_t::top_center);
         return;
     }
     if (!r.seq) {
-        text("Набираю данные…", 120, 56, &F18, MUTED, textdatum_t::top_center);
+        text(L("Набираю данные…", "Collecting data…"), 120, 56, &F18, MUTED, textdatum_t::top_center);
         return;
     }
     // Zone badge
@@ -113,8 +143,8 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
     text(analysis::zone_name(r.zone), 26, 32, &F26, BG, textdatum_t::top_center);
     // Headline velocity
     text(vfmt(r.v_rms), 56, 20, &F44, TEXT);
-    text("мм/с RMS", 236, 26, &F14, MUTED, textdatum_t::top_right);
-    text(std::string("ось ") + AXIS_NAME[r.worst], 236, 44, &F14, AXIS_COL[r.worst], textdatum_t::top_right);
+    text(L("мм/с RMS", "mm/s RMS"), 236, 26, &F14, MUTED, textdatum_t::top_right);
+    text(std::string(L("ось ", "axis ")) + AXIS_NAME[r.worst], 236, 44, &F14, AXIS_COL[r.worst], textdatum_t::top_right);
     for (int a = 0; a < 3; ++a) {
         float frac = std::min(1.0f, r.axis[a].v_rms_mms / std::max(0.1f, settings::get().zone_cd * 1.5f));
         s_c.fillRect(4 + a * 15, 75, 13, 3, DIM);
@@ -131,34 +161,34 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
         text("—", x, 80, &F26, DIM);
         x += s_c.textWidth("—", &F26) + 5;
     }
-    text("об/мин", x, 90, &F14, MUTED);
-    x += s_c.textWidth("об/мин", &F14) + 6;
+    text(L("об/мин", "rpm"), x, 90, &F14, MUTED);
+    x += s_c.textWidth(L("об/мин", "rpm"), &F14) + 6;
     bool sure = mo.rpm_src == machine::RPM_MANUAL || (mo.rpm_src == machine::RPM_AUTO && mo.rpm_conf >= 0.4f);
-    const char *src = mo.rpm_src == machine::RPM_MANUAL ? "ручн." : sure ? "авто" : "?";
+    const char *src = mo.rpm_src == machine::RPM_MANUAL ? L("ручн.", "manual") : sure ? L("авто", "auto") : "?";
     text(src, x, 90, &F14, sure ? ACCENT : WARN);
     // Right of the speed: background / coherence state.
-    if (r.bg_sub) text("фон вычтен", 236, 90, &F14, ACCENT, textdatum_t::top_right);
-    else if (r.dual) text("подавл. 2Д", 236, 90, &F14, ACCENT, textdatum_t::top_right);
-    else if (mo.mains_hz > 0) text(fmt("сеть %.0f", mo.mains_hz), 236, 90, &F14, DIM, textdatum_t::top_right);
+    if (r.bg_sub) text(L("фон вычтен", "bg removed"), 236, 90, &F14, ACCENT, textdatum_t::top_right);
+    else if (r.dual) text(L("подавл. 2Д", "2S cleaned"), 236, 90, &F14, ACCENT, textdatum_t::top_right);
+    else if (mo.mains_hz > 0) text(fmt(L("сеть %.0f", "mains %.0f"), mo.mains_hz), 236, 90, &F14, DIM, textdatum_t::top_right);
     // Bottom line: what matters most, as much as fits.
     const auto &m = r.axis[r.worst];
     uint8_t mode = settings::get().sensor;
     if (mode != SENSOR_BMI270 && r.main_ch != acq::CH_EXT) {
-        text("внешний датчик не найден", 4, 114, &F14, WARN);
+        text(L("внешний датчик не найден", "external sensor not found"), 4, 114, &F14, WARN);
         return;
     }
     std::vector<std::string> parts;
-    if (std::fabs(mo.v_pump[r.worst] - r.v_rms) > 0.01f) parts.push_back("насос " + vfmt(mo.v_pump[r.worst]));
-    if (mo.peak_hz > 0) parts.push_back("пик " + fmt("%.1f Гц", mo.peak_hz));
-    parts.push_back("эксц " + fmt("%.1f", m.kurtosis));
-    parts.push_back("ВЧ " + fmt("%.3f g", m.hf_rms_g));
+    if (std::fabs(mo.v_pump[r.worst] - r.v_rms) > 0.01f) parts.push_back(L("насос ", "pump ") + vfmt(mo.v_pump[r.worst]));
+    if (mo.peak_hz > 0) parts.push_back(L("пик ", "peak ") + fmt(L("%.1f Гц", "%.1f Hz"), mo.peak_hz));
+    parts.push_back(L("эксц ", "kurt ") + fmt("%.1f", m.kurtosis));
+    parts.push_back(L("ВЧ ", "HF ") + fmt("%.3f g", m.hf_rms_g));
     text(fit(parts, 232, &F14), 4, 114, &F14, m.kurtosis > 5 ? WARN : MUTED);
 }
 
 void page_spectrum(const analysis::Result &r) {
-    status_bar("Спектр");
+    status_bar(L("Спектр", "Spectrum"));
     if (!r.seq || r.spectrum[0].empty()) {
-        text("Нет данных", 120, 56, &F18, MUTED, textdatum_t::top_center);
+        text(L("Нет данных", "No data"), 120, 56, &F18, MUTED, textdatum_t::top_center);
         return;
     }
     const auto &sp = r.spectrum[r.worst];
@@ -189,16 +219,16 @@ void page_spectrum(const analysis::Result &r) {
         s_c.drawFastVLine(x0 + int(l.hz / fmax * (w - 1)), y0 + h + 1, 2, DIM);
     }
     if (r.mo.peak_hz > 0)
-        text(fmt("%.1f Гц", r.mo.peak_hz) + "  " + vfmt(r.mo.peak_v) + " мм/с", 236, 22, &F14, TEXT, textdatum_t::top_right);
+        text(fmt(L("%.1f Гц", "%.1f Hz"), r.mo.peak_hz) + "  " + vfmt(r.mo.peak_v) + L(" мм/с", " mm/s"), 236, 22, &F14, TEXT, textdatum_t::top_right);
     text("0", x0, 118, &F14, MUTED);
-    text(fmt("%.0f Гц", fmax), 236, 118, &F14, MUTED, textdatum_t::top_right);
-    text(std::string("ось ") + AXIS_NAME[r.worst], 120, 118, &F14, AXIS_COL[r.worst], textdatum_t::top_center);
+    text(fmt(L("%.0f Гц", "%.0f Hz"), fmax), 236, 118, &F14, MUTED, textdatum_t::top_right);
+    text(std::string(L("ось ", "axis ")) + AXIS_NAME[r.worst], 120, 118, &F14, AXIS_COL[r.worst], textdatum_t::top_center);
 }
 
 void page_wave(const acq::Status &st) {
-    status_bar("Сигнал");
+    status_bar(L("Сигнал", "Signal"));
     if (!st.running) {
-        text(st.error.empty() ? "датчик не запущен" : st.error, 120, 56, &F18, WARN, textdatum_t::top_center);
+        text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 56, &F18, WARN, textdatum_t::top_center);
         return;
     }
     const int w = 232, n = w;                      // one sample per pixel: ~145 ms at 1600 Hz
@@ -228,23 +258,24 @@ void page_wave(const acq::Status &st) {
 }
 
 void page_net(const acq::Status &st) {
-    status_bar("Сеть");
+    status_bar(L("Сеть", "Network"));
     // Own network first: on a ship it is the only way in.
-    text("Сеть " SETUP_AP_SSID, 4, 22, &F18, ACCENT);
+    text(L("Сеть " SETUP_AP_SSID, "Network " SETUP_AP_SSID), 4, 22, &F18, ACCENT);
     text("192.168.4.1", 4, 42, &F26, TEXT);
-    text(settings::ap_pass().empty() ? "без пароля" : "с паролем", 236, 50, &F14, MUTED, textdatum_t::top_right);
+    text(settings::ap_pass().empty() ? L("без пароля", "open") : L("с паролем", "password"), 236, 50, &F14, MUTED, textdatum_t::top_right);
     if (net::connected())
-        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + " дБм" : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, 76,
+        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, 76,
              &F14, MUTED);
     else if (settings::sta())
-        text("Wi-Fi: ищу знакомую сеть…", 4, 76, &F14, DIM);
-    text("Телефонов: " + std::to_string(web::clients()), 4, 96, &F14, MUTED);
-    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? "  БЕЗОПАСНЫЙ РЕЖИМ" : ""), 4, 114, &F14,
+        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, 76, &F14, DIM);
+    text(L("Телефонов: ", "Phones: ") + std::to_string(web::clients()), 4, 96, &F14, MUTED);
+    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  БЕЗОПАСНЫЙ РЕЖИМ", "  SAFE MODE") : ""), 4, 114, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
-    if (st.running) text(st.info.name, 236, 114, &F14, DIM, textdatum_t::top_right);
+    if (st.running) text(msg(st.info.name), 236, 114, &F14, DIM, textdatum_t::top_right);
 }
 
 void render(const analysis::Result &r) {
+    std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
     s_c.fillScreen(BG);
     switch (s_page.load()) {
@@ -299,6 +330,20 @@ void page_step(int dir) {
 #if CONFIG_HEAP_POISONING_COMPREHENSIVE
     ESP_LOGI("ui", "page %d", int(s_page));
 #endif
+}
+
+void show_page(int page) {
+    s_page = std::clamp(page, 0, PAGES - 1);
+    ++s_rev;
+}
+
+void snapshot(std::vector<uint8_t> &out, int &w, int &h) {
+    std::lock_guard<std::mutex> fb(s_fb_mu);
+    w = s_c.width();
+    h = s_c.height();
+    const uint8_t *p = static_cast<const uint8_t *>(s_c.getBuffer());
+    if (!p) { w = h = 0; out.clear(); return; }
+    out.assign(p, p + size_t(w) * h);
 }
 
 void toast(const std::string &t) {

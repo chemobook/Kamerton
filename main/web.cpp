@@ -27,6 +27,7 @@
 #include "net.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "ui.h"
 
 extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char index_html_end[] asm("_binary_index_html_end");
@@ -630,6 +631,43 @@ esp_err_t h_capture(httpd_req_t *r) {
     return ESP_OK;
 }
 
+// The stick screen as a 24-bit BMP. ?page=0..3 switches the screen first.
+esp_err_t h_screen(httpd_req_t *r) {
+    int page = query_int(r, "page", -1);
+    if (page >= 0) {
+        ui::show_page(page);
+        vTaskDelay(pdMS_TO_TICKS(1200));            // let the UI task draw it
+    }
+    std::vector<uint8_t> px;
+    int w = 0, h = 0;
+    ui::snapshot(px, w, h);
+    if (!w || !h) return bad(r, "no screen");
+    int row = (w * 3 + 3) & ~3;
+    std::vector<uint8_t> b(54 + size_t(row) * h, 0);
+    auto u32 = [&](int at, uint32_t v) { memcpy(b.data() + at, &v, 4); };
+    b[0] = 'B';
+    b[1] = 'M';
+    u32(2, b.size());
+    u32(10, 54);
+    u32(14, 40);
+    u32(18, w);
+    u32(22, uint32_t(-h));                          // top-down rows
+    b[26] = 1;
+    b[28] = 24;
+    u32(34, uint32_t(row) * h);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            uint8_t c = px[size_t(y) * w + x];      // RGB332
+            uint8_t *d = &b[54 + size_t(y) * row + x * 3];
+            d[2] = uint8_t((c >> 5) * 255 / 7);
+            d[1] = uint8_t(((c >> 2) & 7) * 255 / 7);
+            d[0] = uint8_t((c & 3) * 85);
+        }
+    httpd_resp_set_type(r, "image/bmp");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_send(r, reinterpret_cast<const char *>(b.data()), b.size());
+}
+
 // Latest averaged spectra as CSV: f (Hz), acceleration and velocity per axis.
 esp_err_t h_spectrum(httpd_req_t *r) {
     analysis::Result res = analysis::latest(true);
@@ -682,8 +720,8 @@ esp_err_t h_reboot(httpd_req_t *r) {
     return ESP_OK;
 }
 
-// Firmware update: raw .bin in the body. Works for both directions: a new
-// vibroscope.bin, or anna2.bin to go back to Anna 2. The new image boots on
+// Firmware update: raw .bin in the body: a new vibroscope.bin or any other
+// application image for the stick. The new image boots on
 // probation and is kept after a minute of normal work (rollback otherwise).
 esp_err_t h_ota(httpd_req_t *r) {
     const esp_partition_t *part = esp_ota_get_next_update_partition(nullptr);
@@ -763,6 +801,7 @@ void start() {
         {"/api/vessel", HTTP_GET, h_vessel_get, false},
         {"/api/vessel", HTTP_POST, h_vessel_post, false},
         {"/api/capture.csv", HTTP_GET, h_capture, false},
+        {"/api/screen.bmp", HTTP_GET, h_screen, false},
         {"/api/spectrum.csv", HTTP_GET, h_spectrum, false},
         {"/api/log", HTTP_GET, h_log, false},
         {"/api/reboot", HTTP_POST, h_reboot, false},

@@ -250,6 +250,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 
 <div class="pane card" id="p-set">
   <div class="two"><div><label class="f">Язык / Language</label><select id="cLang"><option value="auto">авто (по языку браузера)</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fil">Filipino</option></select></div></div>
+  <div class="hint">Экран самого стика — на русском, если выбран русский, иначе на английском.</div>
   <h3>Датчик</h3>
   <div class="two">
     <div><label class="f">Датчик</label><select id="cSensor"><option value="0">встроенный (BMI270)</option><option value="1">внешний LIS3DSH</option><option value="2">оба: внешний + встроенный опорный</option></select></div>
@@ -782,7 +783,8 @@ $('bReboot').onclick=()=>{if(confirm(T('Перезапустить стик?')))
 
 // ---------- start ----------
 (async()=>{
-  try{cfg=await api('/api/config');cfgForm()}catch(e){}
+  try{cfg=await api('/api/config');cfgForm();
+    const sl=LANG==='ru'?'ru':'en';if(cfg.lang!==sl){await api('/api/config',{lang:sl});cfg.lang=sl}}catch(e){}
   try{profiles=await api('/api/profiles')}catch(e){profiles=[]}
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
   profList();shipForm(vessel);

@@ -54,7 +54,9 @@ bool begin() {
         s_magic = MAGIC;
         s_quick_crashes = 0;
     }
-    if (is_crash(s_reason)) {
+    if (s_reason == ESP_RST_BROWNOUT) {
+        // A weak battery, not a software fault: power.cpp handles it; safe mode would not help.
+    } else if (is_crash(s_reason)) {
         ++s_quick_crashes;
     } else if (s_reason == ESP_RST_POWERON || s_reason == ESP_RST_SW) {
         s_quick_crashes = 0;

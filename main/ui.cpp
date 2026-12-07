@@ -22,6 +22,7 @@
 #include "fonts/font_26.h"
 #include "fonts/font_44.h"
 #include "net.h"
+#include "power.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "web.h"
@@ -44,6 +45,7 @@ lgfx::VLWfont F14, F18, F26, F44;
 
 std::atomic<int> s_page{0};
 std::atomic<uint32_t> s_rev{1};
+std::atomic<bool> s_hold{false};              // a power message owns the screen
 std::mutex s_mu;
 std::mutex s_fb_mu;                         // the canvas, between drawing and a snapshot
 std::string s_toast;
@@ -107,9 +109,9 @@ void sensor_tag(int x, int y) {
 void status_bar(const char *title) {
     text(title, 4, 2, &F14, MUTED);
     sensor_tag(4 + s_c.textWidth(title, &F14) + 8, 2);
-    int b = bus::battery;
-    std::string bs = b < 0 ? "" : (bus::charging ? "+" : "") + std::to_string(b) + "%";
-    text(bs, 236, 2, &F14, b >= 0 && b < 15 ? BAD : MUTED, textdatum_t::top_right);
+    power::State ps = power::state();
+    std::string bs = ps.pct < 0 ? "" : (ps.charging ? "+" : "") + std::to_string(ps.pct) + "%";
+    text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
     if (analysis::frozen()) text(L("ПАУЗА", "PAUSE"), 132, 2, &F14, WARN, textdatum_t::top_center);
     else if (web::clients() > 0) text(L("телефон", "phone"), 132, 2, &F14, ACCENT, textdatum_t::top_center);
 }
@@ -275,6 +277,7 @@ void page_net(const acq::Status &st) {
 }
 
 void render(const analysis::Result &r) {
+    if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
     s_c.fillScreen(BG);
@@ -306,7 +309,7 @@ void task(void *) {
         uint8_t want_rot = c.flip ? 3 : 1;
         if (want_rot != rot) { rot = want_rot; M5.Display.setRotation(rot); last_rev = 0; }
         uint8_t want_bright = uint8_t(c.brightness * 51);
-        if (want_bright != bright) {
+        if (want_bright != bright && !s_hold) {
             bright = want_bright;
             std::lock_guard<std::recursive_mutex> l(bus::i2c);   // backlight may sit on the power chip
             M5.Display.setBrightness(bright);
@@ -355,7 +358,10 @@ void toast(const std::string &t) {
     ++s_rev;
 }
 
-void start() {
+void init_canvas() {
+    static bool done = false;
+    if (done) return;
+    done = true;
     s_w14.set(font_14, sizeof(font_14));
     s_w18.set(font_18, sizeof(font_18));
     s_w26.set(font_26, sizeof(font_26));
@@ -367,6 +373,33 @@ void start() {
     s_c.setColorDepth(8);
     s_c.setPsram(true);
     if (!s_c.createSprite(cfg::SCREEN_W, cfg::SCREEN_H)) ESP_LOGE(TAG, "No memory for the frame buffer");
+}
+
+void power_screen(const std::string &title, const std::string &line1, const std::string &line2, int level,
+                  uint8_t brightness) {
+    init_canvas();
+    s_hold = true;
+    {
+        std::lock_guard<std::mutex> fb(s_fb_mu);
+        s_c.fillScreen(BG);
+        // Battery outline with the level inside.
+        const int bx = 92, by = 10, bw = 50, bh = 24;
+        s_c.drawRoundRect(bx, by, bw, bh, 4, MUTED);
+        s_c.fillRect(bx + bw, by + 7, 3, 10, MUTED);
+        int fill = std::clamp(level, 0, 100) * (bw - 6) / 100;
+        s_c.fillRect(bx + 3, by + 3, std::max(level > 0 ? 2 : 0, fill), bh - 6, level < 15 ? BAD : ACCENT);
+        text(title, 120, 42, &F26, level < 15 ? WARN : TEXT, textdatum_t::top_center);
+        text(line1, 120, 80, &F18, MUTED, textdatum_t::top_center);
+        text(line2, 120, 106, &F14, DIM, textdatum_t::top_center);
+        std::lock_guard<std::recursive_mutex> l(bus::i2c);
+        M5.Display.setRotation(settings::get().flip ? 3 : 1);
+        M5.Display.setBrightness(brightness);
+        s_c.pushSprite(0, 0);
+    }
+}
+
+void start() {
+    init_canvas();
     if (xTaskCreatePinnedToCoreWithCaps(task, "ui", 8192, nullptr, 3, nullptr, 1, MALLOC_CAP_SPIRAM) != pdPASS)
         ESP_LOGE(TAG, "No memory for the UI task");
 }

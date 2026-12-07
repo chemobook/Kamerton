@@ -9,6 +9,7 @@
 #include "analysis.h"
 #include "bus.h"
 #include "config.h"
+#include "power.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -29,8 +30,7 @@ void task(void *) {
             int64_t now = esp_timer_get_time();
             if (now - batt_at > 5000000) {   // the only place the power chip is polled
                 batt_at = now;
-                bus::battery = M5.Power.getBatteryLevel();
-                bus::charging = M5.Power.isCharging() == m5::Power_Class::is_charging;
+                power::poll();
             }
             a_click = M5.BtnA.wasClicked();
             a_hold = M5.BtnA.wasHold();

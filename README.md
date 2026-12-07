@@ -110,6 +110,7 @@ Code comments are in English, user-facing texts in Russian.
 
 ## Version history
 
+* **0.2.3** battery protection: an empty battery no longer makes the stick restart in a loop (it charges first, or switches off with “Charge me”); clean shutdown when the battery runs out; correct charge level from a Li-ion curve, voltage shown on the phone.
 * **0.2.2** install and update from the browser (GitHub page); stick screen in Russian or English; the raw CSV no longer stalls the page.
 * **0.2.1** own network Vibro-Setup always on, other Wi-Fi optional; the page in 4 languages.
 * **0.2** “ship mode”: automatic speed and mains, ship machinery, background, gear pumps,

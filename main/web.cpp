@@ -25,6 +25,7 @@
 #include "config.h"
 #include "log_ring.h"
 #include "net.h"
+#include "power.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "ui.h"
@@ -353,8 +354,12 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddStringToObject(o, "ssid", net::ssid().c_str());
     cJSON_AddNumberToObject(o, "rssi", net::rssi());
     cJSON_AddBoolToObject(o, "ap", net::ap_active());
-    cJSON_AddNumberToObject(o, "battery", bus::battery.load());
-    cJSON_AddBoolToObject(o, "charging", bus::charging.load());
+    power::State ps = power::state();
+    cJSON_AddNumberToObject(o, "battery", ps.pct);
+    cJSON_AddBoolToObject(o, "charging", ps.charging);
+    cJSON_AddNumberToObject(o, "battery_mv", ps.mv);
+    cJSON_AddBoolToObject(o, "usb", ps.usb);
+    cJSON_AddBoolToObject(o, "battery_low", ps.low || ps.shutting_down);
     cJSON_AddNumberToObject(o, "clients", clients());
     auto sensor_json = [](cJSON *s, const acq::Status &st) {
         cJSON_AddBoolToObject(s, "running", st.running);

@@ -576,7 +576,9 @@ async function poll(){try{const s=await api('/api/state');state=s;
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
   $('sens').style.color=s.notice?'var(--C)':'';
-  $('batt').textContent=s.battery>=0?(s.charging?'⚡':'')+s.battery+'%':'—';
+  {const b=$('batt');b.textContent=s.battery>=0?(s.charging?'⚡':'')+s.battery+'%'+(s.battery_mv?' · '+(s.battery_mv/1000).toFixed(2)+' '+T('В'):''):'—';
+   b.style.color=s.battery_low?'var(--D)':'';b.title=s.battery_low?T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'):(s.usb?T('Питание от USB'):T('От батареи'));
+   if(s.battery_low&&!window._lowWarned){window._lowWarned=1;toast(T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'))}}
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;

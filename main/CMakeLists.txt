@@ -4,6 +4,7 @@ idf_component_register(
         "log_ring.cpp"
         "settings.cpp"
         "safe_boot.cpp"
+        "power.cpp"
         "net.cpp"
         "sensor_bmi270.cpp"
         "sensor_lis3dsh.cpp"

@@ -7,6 +7,4 @@
 
 namespace bus {
 inline std::recursive_mutex i2c;
-inline std::atomic<int> battery{-1};       // percent, -1 unknown
-inline std::atomic<bool> charging{false};
 }

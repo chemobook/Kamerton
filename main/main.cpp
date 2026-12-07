@@ -14,6 +14,7 @@
 #include "input.h"
 #include "log_ring.h"
 #include "net.h"
+#include "power.h"
 #include "safe_boot.h"
 #include "settings.h"
 #include "ui.h"
@@ -64,6 +65,7 @@ extern "C" void app_main(void) {
     M5.begin(mc);
     ESP_LOGI(TAG, "Vibroscope %s, board %d, safe mode %d", VIBRO_VERSION, int(M5.getBoard()), safe);
 
+    power::boot_check();             // empty battery: charge first, before Wi-Fi and the sensor
     ui::start();
     net::start();
     acq::start();

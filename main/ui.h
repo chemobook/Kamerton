@@ -10,6 +10,9 @@
 
 namespace ui {
 void start();
+// Full-screen battery message (boot check, shutdown); the normal screens stop.
+void power_screen(const std::string &title, const std::string &line1, const std::string &line2, int level,
+                  uint8_t brightness);
 void page_step(int dir);
 void toast(const std::string &text);
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.

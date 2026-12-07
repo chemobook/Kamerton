@@ -153,6 +153,10 @@ TR = {
 'Лопастная частота винта = обороты вала × число лопастей. Без оборотов вала и передаточного числа берутся обороты ГД (прямая передача).':
  ('Propeller blade frequency = shaft speed × number of blades. Without shaft speed or ratio the ME speed is used (direct drive).', 'Flügelfrequenz = Wellendrehzahl × Flügelzahl. Ohne Wellendrehzahl und Übersetzung wird die HM-Drehzahl verwendet (Direktantrieb).', 'Blade frequency ng propeller = rpm ng shaft × bilang ng blade. Kung walang rpm ng shaft o ratio, ang rpm ng ME ang gagamitin (direct drive).'),
 'Экран самого стика — на русском, если выбран русский, иначе на английском.': ('The stick’s own screen is in Russian if Russian is chosen, otherwise in English.', 'Das Display des Sticks ist auf Russisch, wenn Russisch gewählt ist, sonst auf Englisch.', 'Ang screen ng stick ay Russian kapag Russian ang napili, kung hindi ay English.'),
+'В': ('V', 'V', 'V'),
+'Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.': ('Battery almost empty: connect USB. At 3.3 V the stick saves the settings and switches off.', 'Akku fast leer: USB anschließen. Bei 3,3 V speichert der Stick die Einstellungen und schaltet ab.', 'Halos ubos na ang baterya: ikabit ang USB. Sa 3.3 V ise-save ng stick ang settings at mamamatay.'),
+'Питание от USB': ('USB power', 'USB-Stromversorgung', 'Power mula sa USB'),
+'От батареи': ('On battery', 'Akkubetrieb', 'Sa baterya'),
 'авто (по языку браузера)': ('auto (browser language)', 'auto (Browsersprache)', 'auto (wika ng browser)'),
 'Датчик': ('Sensor', 'Sensor', 'Sensor'),
 'встроенный (BMI270)': ('built-in (BMI270)', 'eingebaut (BMI270)', 'built-in (BMI270)'),

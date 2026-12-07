@@ -97,11 +97,9 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .hero .btn.ghost{background:transparent;color:var(--on-navy);border-color:rgba(255,255,255,.3)}
 .facts{display:flex;gap:32px;margin:34px 0 0;padding:0;list-style:none;font-size:14px;color:var(--on-navy-mut)}
 .facts b{display:block;color:#fff;font-size:15px;font-weight:650}
-.device{background:var(--bezel);border-radius:18px;padding:18px 20px 22px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6),0 0 0 1px rgba(201,162,75,.35);max-width:460px;justify-self:end;width:100%}
-.device img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
-.device .cap{display:block;margin-top:12px;color:#8b929c;font-size:12px;text-align:center;letter-spacing:.08em}
-.zones{display:flex;gap:6px;margin-top:14px;justify-content:center}
-.zones i{font-style:normal;font-size:11px;font-weight:700;width:30px;text-align:center;border-radius:4px;padding:2px 0;color:#0E1A26}
+.device{margin:0;max-width:480px;justify-self:end;width:100%}
+.device svg{display:block;width:100%;height:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55))}
+.device figcaption{margin-top:18px;color:var(--on-navy-mut);font-size:12px;text-align:center;letter-spacing:.1em}
 /* sections */
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
@@ -116,15 +114,13 @@ p{margin:0 0 12px}
 .start{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:st;margin:0 0 48px;padding:0;list-style:none}
 .start li{counter-increment:st}
 .start figure{margin:0 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:7/4;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
-.start figure img{display:block;width:100%;height:100%}
+.start figure svg{display:block;width:100%;height:100%}
 .start h3:before{content:counter(st);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#0E2A47;font-size:13px;margin-right:10px;vertical-align:2px}
 .start p{color:var(--mut);font-size:15px;margin:0}
 .need{display:grid;grid-template-columns:300px 1fr;gap:48px;align-items:start;border-top:1px solid var(--line);padding-top:40px}
 .stickfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .stickrow{display:flex;align-items:center;gap:10px}
-.stick{position:relative;width:48mm;height:24mm;background:#2A323C;border-radius:3.5mm;padding:2.2mm 6.5mm 2.2mm 2.2mm;box-shadow:0 10px 24px -10px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.12)}
-.stick img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:1mm}
-.stick i{position:absolute;right:2mm;top:50%;width:2.6mm;height:9mm;margin-top:-4.5mm;border-radius:1.3mm;background:#C9A24B;opacity:.85}
+.stick{display:block;width:49.2mm;height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
 .dimw,.dimh{font-size:12px;color:var(--mut);letter-spacing:.04em}
 .dimw{width:48mm;text-align:center;border-bottom:1px solid var(--mut);line-height:1.3;margin-bottom:4px}
 .dimh{border-left:1px solid var(--mut);height:24mm;display:flex;align-items:center;padding-left:6px}
@@ -203,7 +199,39 @@ footer a{color:var(--brass)}
 
 </div></div>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0E2A47"/><circle cx="32" cy="32" r="21.5" fill="#133A60" stroke="#C9A24B" stroke-width="3"/><g fill="#C9A24B"><circle cx="32" cy="5.5" r="2.2"/><circle cx="32" cy="58.5" r="2.2"/><circle cx="5.5" cy="32" r="2.2"/><circle cx="58.5" cy="32" r="2.2"/><circle cx="13.3" cy="13.3" r="2.2"/><circle cx="50.7" cy="13.3" r="2.2"/><circle cx="13.3" cy="50.7" r="2.2"/><circle cx="50.7" cy="50.7" r="2.2"/></g><path d="M14 33h6l3.5-9 5 18 4-13 3 6 3-3h11" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0E2A47"/><circle cx="32" cy="32" r="21.5" fill="#133A60" stroke="#C9A24B" stroke-width="3"/><g fill="#C9A24B"><circle cx="32" cy="5.5" r="2.2"/><circle cx="32" cy="58.5" r="2.2"/><circle cx="5.5" cy="32" r="2.2"/><circle cx="58.5" cy="32" r="2.2"/><circle cx="13.3" cy="13.3" r="2.2"/><circle cx="50.7" cy="13.3" r="2.2"/><circle cx="13.3" cy="50.7" r="2.2"/><circle cx="50.7" cy="50.7" r="2.2"/></g><path d="M14 33h6l3.5-9 5 18 4-13 3 6 3-3h11" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<defs><pattern id="stgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".05"/></pattern></defs>
+<symbol id="dev" viewBox="0 0 480 240">
+  <defs>
+    <linearGradient id="devbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A5058"/><stop offset=".5" stop-color="#3A3F46"/><stop offset="1" stop-color="#2A2E34"/></linearGradient>
+    <linearGradient id="devglass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="devscr"><rect width="280" height="158" rx="3"/></clipPath>
+  </defs>
+  <rect x="396" y="-7" width="52" height="11" rx="4" fill="#2A2E34"/>
+  <rect x="1" y="1" width="470" height="238" rx="36" fill="url(#devbody)"/>
+  <rect x="1.5" y="1.5" width="469" height="237" rx="35.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+  <rect x="18" y="18" width="320" height="204" rx="18" fill="#0A0C0F"/>
+  <g transform="translate(38 41)" clip-path="url(#devscr)"><rect width="280" height="158" fill="#000"/>
+<g font-family="Golos Text,-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+  <text x="8" y="19" font-size="14" fill="#9AA3AE">Обзор <tspan fill="#5E666F">ВСТР</tspan> <tspan fill="#35D6B4">телефон</tspan></text>
+  <text x="272" y="19" font-size="14" fill="#C8CDD3" text-anchor="end">+100%</text>
+  <rect x="8" y="28" width="62" height="66" rx="8" fill="#FF3B1F"/>
+  <text x="39" y="76" font-size="40" font-weight="700" fill="#111" text-anchor="middle">D</text>
+  <rect x="8" y="99" width="18" height="3" fill="#E0583E"/><rect x="30" y="99" width="18" height="3" fill="#3FD16A"/><rect x="52" y="99" width="18" height="3" fill="#4C8DFF"/>
+  <text x="78" y="84" font-size="52" font-weight="700" fill="#fff" letter-spacing="-1.5">7.73</text>
+  <text x="272" y="44" font-size="13" fill="#9AA3AE" text-anchor="end">мм/с RMS</text>
+  <text x="272" y="64" font-size="13" fill="#3FD16A" text-anchor="end">ось Y</text>
+  <text x="8" y="130" font-size="30" font-weight="700" fill="#fff">2945 <tspan font-size="14" font-weight="400" fill="#9AA3AE">об/мин</tspan> <tspan font-size="14" font-weight="400" fill="#35D6B4">авто</tspan></text>
+  <text x="8" y="151" font-size="13" fill="#F2A900">пик 12.2 Гц<tspan dx="9">эксц 7.5</tspan><tspan dx="9">ВЧ 0.062 g</tspan></text>
+</g>
+
+  </g>
+  <rect x="18" y="18" width="320" height="204" rx="18" fill="url(#devglass)"/>
+  <rect x="372" y="78" width="40" height="84" rx="20" fill="#1C78E8"/>
+  <rect x="376" y="82" width="32" height="34" rx="16" fill="#fff" opacity=".18"/>
+  <rect x="466" y="98" width="13" height="44" rx="5" fill="#1A1D21"/>
+  <rect x="470" y="106" width="6" height="28" rx="3" fill="#8C939B"/>
+</symbol></svg>
 
 <div class="hero"><div class="wrap">
   <div>
@@ -223,25 +251,63 @@ footer a{color:var(--brass)}
       <li><b>MIT</b>открытый код</li>
     </ul>
   </div>
-  <div class="device">
-    <img src="img/stick-ru-0.png" alt="Экран стика: виброскорость 7,73 мм/с, зона D, 2945 об/мин" width="480" height="270">
-
-    <div class="zones" aria-hidden="true"><i style="background:#3FAE6A">A</i><i style="background:#A6C94B">B</i><i style="background:#E9B53E">C</i><i style="background:#E0583E">D</i></div>
-    <span class="cap">M5StickS3 · ISO 10816</span>
-  </div>
+  <figure class="device">
+    <svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3 с Виброскопом: виброскорость 7,73 мм/с, зона D, 2945 об/мин</title><use href="#dev"/></svg>
+    <figcaption>M5StickS3 · ISO 10816</figcaption>
+  </figure>
 </div></div>
 
 <section id="start"><div class="wrap">
   <h2>С чего начать</h2>
   <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство M5StickS3. Паять и программировать ничего не нужно.</p>
   <ol class="start">
-    <li><figure><img src="img/start-1.svg" alt="" width="280" height="160"></figure>
+    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
+<circle cx="140" cy="68" r="58" fill="#C9A24B" opacity=".10"/><circle cx="140" cy="68" r="40" fill="#C9A24B" opacity=".08"/>
+<ellipse cx="140" cy="104" rx="70" ry="7" fill="#000" opacity=".35"/>
+<g transform="translate(70 30)"><svg width="140" height="70" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
+<g font-family="Golos Text,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="10" font-weight="600" text-anchor="middle">
+<rect x="34" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="66" y="137.5" fill="#F3F6FA">M5Stack</text>
+<rect x="108" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="140" y="137.5" fill="#F3F6FA">AliExpress</text>
+<rect x="182" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="214" y="137.5" fill="#F3F6FA">Amazon</text>
+</g></svg></figure>
       <h3>Купите M5StickS3</h3>
       <p>Готовый мини-компьютер в корпусе: экран, аккумулятор и датчик вибрации уже внутри.</p></li>
-    <li><figure><img src="img/start-2.svg" alt="" width="280" height="160"></figure>
+    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
+<rect x="26" y="26" width="150" height="96" rx="7" fill="#1A1D21" stroke="#5E6670" stroke-width="1.5"/>
+<rect x="32" y="32" width="138" height="84" rx="2" fill="#F3F6FA"/>
+<rect x="32" y="32" width="138" height="12" fill="#DCE3EA"/><circle cx="39" cy="38" r="2" fill="#E0583E"/><circle cx="46" cy="38" r="2" fill="#E9B53E"/><circle cx="53" cy="38" r="2" fill="#3FAE6A"/><rect x="62" y="35" width="100" height="6" rx="3" fill="#fff"/>
+<rect x="32" y="44" width="138" height="22" fill="#0E2A47"/><g transform="translate(40 49)"><svg width="12" height="12" viewBox="0 0 64 64"><use href="#logo"/></svg></g>
+<rect x="58" y="52" width="60" height="5" rx="2" fill="#F3F6FA" opacity=".85"/>
+<rect x="44" y="76" width="74" height="18" rx="4" fill="#C9A24B"/><text x="81" y="88.5" font-family="Golos Text,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="9" font-weight="700" fill="#0E2A47" text-anchor="middle"><tspan>Установить</tspan></text>
+<rect x="44" y="100" width="100" height="4" rx="2" fill="#C5CDD6"/><rect x="44" y="108" width="70" height="4" rx="2" fill="#C5CDD6"/>
+<path d="M14 122 H188 L180 132 H22Z" fill="#3A3F46"/><path d="M14 122 H188" stroke="#6A727C" stroke-width="1.5"/>
+<path d="M188 114 C214 114 206 76 228 76" fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"/>
+<g transform="translate(176 58)"><svg width="86" height="43" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
+</svg></figure>
       <h3>Прошейте с этой страницы</h3>
       <p>Подключите стик кабелем к компьютеру и нажмите «Установить». Две минуты, без программ.</p></li>
-    <li><figure><img src="img/start-3.svg" alt="" width="280" height="160"></figure>
+    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
+<rect x="14" y="128" width="168" height="8" rx="2" fill="#0A2038" stroke="#5E7A99" stroke-width="1.2"/>
+<g stroke="#8FA8C4" stroke-width="1.3" stroke-linejoin="round">
+<rect x="20" y="70" width="70" height="52" rx="10" fill="#1F4A74"/>
+<rect x="14" y="80" width="8" height="32" rx="2" fill="#163F66"/>
+<rect x="90" y="84" width="14" height="24" fill="#163F66"/>
+<rect x="104" y="78" width="30" height="36" rx="4" fill="#24527F"/>
+<circle cx="154" cy="96" r="24" fill="#1F4A74"/>
+<rect x="148" y="58" width="14" height="16" fill="#163F66"/><rect x="143" y="54" width="24" height="6" rx="1.5" fill="#24527F"/>
+<rect x="176" y="90" width="12" height="12" fill="#163F66"/>
+<path d="M30 122v6M80 122v6M110 114v14M128 114v14M146 120v8M162 120v8"/>
+</g>
+<g stroke="#8FA8C4" stroke-width="1" opacity=".6"><path d="M30 76v40M40 76v40M50 76v40M60 76v40M70 76v40M80 76v40"/></g>
+<g transform="translate(98 62)"><svg width="42" height="21" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
+<g fill="none" stroke="#C9A24B" stroke-width="2.5" stroke-linecap="round"><path d="M146 52a12 12 0 0 1 12-12"/><path d="M140 52a20 20 0 0 1 22-20" opacity=".7"/><path d="M134 52a28 28 0 0 1 32-28" opacity=".45"/></g>
+<rect x="204" y="22" width="56" height="112" rx="10" fill="#1A1D21" stroke="#5E6670" stroke-width="1.5"/>
+<rect x="208" y="30" width="48" height="96" rx="4" fill="#0B1A2A"/>
+<rect x="212" y="35" width="15" height="11" rx="2" fill="#E9B53E"/><rect x="230" y="36" width="22" height="4" rx="1" fill="#F3F6FA"/><rect x="230" y="42" width="14" height="3" rx="1" fill="#6F86A0"/>
+<path d="M212 112 H252" stroke="#3B5470" stroke-width="1"/>
+<g fill="#C9A24B"><rect x="214" y="96" width="3" height="16"/><rect x="219" y="70" width="3" height="42"/><rect x="224" y="90" width="3" height="22"/><rect x="229" y="80" width="3" height="32"/><rect x="234" y="100" width="3" height="12"/><rect x="239" y="94" width="3" height="18"/><rect x="244" y="104" width="3" height="8"/><rect x="249" y="102" width="3" height="10"/></g>
+<rect x="214" y="58" width="38" height="2" fill="#35D6B4" opacity=".6"/>
+</svg></figure>
       <h3>Приложите к насосу</h3>
       <p>Закрепите стик на корпусе подшипника и откройте его страницу на телефоне по Wi-Fi.</p></li>
   </ol>
@@ -250,7 +316,7 @@ footer a{color:var(--brass)}
     <div class="stickfig" aria-hidden="true">
       <div class="dimw">48 мм</div>
       <div class="stickrow">
-        <div class="stick"><img src="img/stick-ru-0.png" alt=""><i></i></div>
+        <svg class="stick" viewBox="-6 -10 492 254"><use href="#dev"/></svg>
         <div class="dimh">24 мм</div>
       </div>
       <p class="small">Размер M5StickS3 — 48 × 24 × 15 мм, вес 20 г: меньше спичечного коробка.</p>

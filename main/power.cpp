@@ -116,22 +116,55 @@ void boot_check() {
     }
     if (usb && (mv < BOOT_MIN_USB_MV || s_brownouts >= 1)) {
         // Charging only: no Wi-Fi, no sensor, dim screen, until the cell can carry the load.
+        // The voltage under charge jumps (the charger pulses, power banks switch off at a
+        // low current), so the screen shows a slow, filtered level that only goes up.
         ESP_LOGW(TAG, "Charging-only mode");
-        int64_t t0 = esp_timer_get_time();
+        int64_t t0 = esp_timer_get_time(), last_draw = 0, usb_gone_at = 0;
+        int win[15] = {}, wn = 0, toggles = 0, shown_pct = -1;
+        bool last_chg = true;
+        float filt = 0;
+        int64_t toggle_window = t0;
         while (true) {
             l.lock();
-            mv = read_mv();
+            int raw = read_mv();
             usb = usb_present();
             bool chg = M5.Power.isCharging();
             l.unlock();
+            int64_t now = esp_timer_get_time();
+            if (raw > 0) win[wn++ % 15] = raw;
+            int n = std::min(wn, 15);
+            int sorted[15];
+            for (int i = 0; i < n; ++i) {   // insertion sort, n <= 15
+                int v = win[i], j = i;
+                for (; j > 0 && sorted[j - 1] > v; --j) sorted[j] = sorted[j - 1];
+                sorted[j] = v;
+            }
+            int med = n ? sorted[n / 2] : 0;
+            filt = filt <= 0 ? med : filt + (med - filt) * (1.0f / 30);   // ~30 s time constant at 1 sample/s
+            mv = int(filt + 0.5f);
+            if (chg != last_chg) { ++toggles; last_chg = chg; }
+            if (now - toggle_window > 60000000) { toggle_window = now; toggles = toggles / 2; }
             int pct = curve(mv - CHARGE_RISE_MV);
-            int mins = int((esp_timer_get_time() - t0) / 60000000);
-            ui::power_screen(en ? "Charging" : "Заряжаю", volts(mv) + (en ? " V  " : " В  ") + std::to_string(pct) + "%",
-                             en ? "starts by itself when charged" : "включусь сам, когда зарядится", pct, 40);
-            if (!usb) switch_off("USB removed while the battery is empty");
-            ESP_LOGI(TAG, "Charging-only: %d mV, %d min, USB %d, charging %d", mv, mins, usb, int(chg));
-            if (mv >= CHARGE_RESUME_MV + 100 || (mv >= CHARGE_RESUME_MV && mins >= 10)) break;
-            vTaskDelay(pdMS_TO_TICKS(5000));
+            shown_pct = std::max(shown_pct, pct);                           // only goes up while charging
+            int mins = int((now - t0) / 60000000);
+            if (!usb) {
+                if (!usb_gone_at) usb_gone_at = now;
+                if (now - usb_gone_at > 10000000) switch_off("USB removed while the battery is empty");
+            } else {
+                usb_gone_at = 0;
+            }
+            if (now - last_draw >= 2000000) {
+                last_draw = now;
+                std::string hint = !usb ? (en ? "no power from USB" : "нет питания от USB")
+                                 : toggles >= 6 ? (en ? "charging keeps stopping: try a charger" : "зарядка прерывается: попробуйте зарядник")
+                                 : (en ? "starts by itself when charged" : "включусь сам, когда зарядится");
+                ui::power_screen((en ? "Charging " : "Заряжается ") + std::to_string(shown_pct) + "%",
+                                 volts(mv) + (en ? " V" : " В"), hint, shown_pct, 40);
+                ESP_LOGI(TAG, "Charging-only: %d mV (raw %d), %d%%, %d min, USB %d, charging %d, toggles %d", mv, raw,
+                         shown_pct, mins, usb, int(chg), toggles);
+            }
+            if (wn >= 30 && (mv >= CHARGE_RESUME_MV + 100 || (mv >= CHARGE_RESUME_MV && mins >= 10))) break;
+            vTaskDelay(pdMS_TO_TICKS(1000));
         }
         s_brownouts = 0;
         ESP_LOGI(TAG, "Battery recovered (%d mV), restarting", mv);
@@ -141,11 +174,19 @@ void boot_check() {
 
 void poll() {   // bus::i2c is held by the caller
     int mv = read_mv();
-    bool usb = usb_present();
-    bool chg = M5.Power.isCharging();
+    bool usb_now = usb_present();
+    bool chg_now = M5.Power.isCharging();
     std::lock_guard<std::mutex> l(s_mu);
     State &s = s_st;
-    if (mv > 0) s_filt = s_filt <= 0 || std::fabs(mv - s_filt) > 300 ? mv : s_filt * 0.7f + mv * 0.3f;
+    // USB / charging state changes only after two equal readings in a row (10 s).
+    static bool usb_prev = usb_now, chg_prev = chg_now;
+    bool usb = usb_now == usb_prev ? usb_now : s.usb;
+    bool chg = chg_now == chg_prev ? chg_now : s.charging;
+    usb_prev = usb_now;
+    chg_prev = chg_now;
+    bool plugged = usb != s.usb;
+    // Slow filter (~1 min at a reading every 5 s); restart it when USB is plugged or pulled.
+    if (mv > 0) s_filt = s_filt <= 0 || plugged ? mv : s_filt + (mv - s_filt) * 0.08f;
     s.mv = int(s_filt + 0.5f);
     s.usb = usb;
     s.charging = chg;
@@ -155,8 +196,9 @@ void poll() {   // bus::i2c is held by the caller
         else if (usb) pct = std::min(99, curve(s.mv - CHARGE_RISE_MV));
         else pct = curve(s.mv + LOAD_COMP_MV);
     }
-    // On battery the level only goes down (load changes make the voltage wobble).
-    if (!usb && s.pct >= 0 && pct > s.pct && pct < s.pct + 8) pct = s.pct;
+    // On battery the level only goes down, on USB only up (the voltage wobbles with the load
+    // and with the charger); a big jump (plugging in, pulling out) is taken as it is.
+    if (!plugged && s.pct >= 0 && pct >= 0 && std::abs(pct - s.pct) < 10) pct = usb ? std::max(pct, s.pct) : std::min(pct, s.pct);
     s.pct = pct;
     s.low = !usb && s.mv > 0 && s.mv < LOW_MV;
     if (!usb && s.mv > 0 && mv < EMPTY_MV) ++s_empty_count;

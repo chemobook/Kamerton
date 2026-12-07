@@ -1,0 +1,6 @@
+## Versions are pinned (same as Anna 2): the same sources build the same firmware.
+dependencies:
+  idf: "~5.5.6"
+  m5stack/m5unified: "0.3.0"     # display, buttons, power chip, internal I2C
+  m5stack/m5gfx: "0.3.0"
+  espressif/mdns: "1.15.1"       # http://vibro.local

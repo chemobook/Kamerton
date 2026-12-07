@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Имитатор стика для проверки веб-страницы без железа (только стандартная библиотека Python).
+
+    python3 tools/sim_stick.py [--port 8080] [--dual] [--gear]
+    затем открыть http://localhost:8080
+
+Отдаёт main/web/index.html и uPlot, отвечает на /api/... и шлёт по WebSocket то же,
+что стик: метрики (JSON), спектры ('S': 3 или 9 массивов), сигнал ('W').
+Сигнал выдуманный: насос 1476 об/мин (24.6 Гц) с гармониками, линия 100 Гц,
+главный двигатель 600 об/мин (6 цил., 4 такта), фон корпуса. --dual — режим двух
+датчиков (очищенный спектр и когерентность), --gear — шестерённый насос (GMF 246 Гц).
+Цифры показателей грубые: имитатор проверяет страницу, а не математику (её проверяет test_dsp).
+"""
+import argparse, base64, hashlib, json, math, os, random, socket, struct, threading, time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main', 'web')
+A = argparse.ArgumentParser()
+A.add_argument('--port', type=int, default=8080)
+A.add_argument('--dual', action='store_true')
+A.add_argument('--gear', action='store_true')
+ARGS = A.parse_args()
+
+RATE, N = 1600.0, 4096
+DF = RATE / N
+BINS = N // 2 + 1
+FR = 24.6
+cfg = dict(sensor=2 if ARGS.dual else 0, range_g=4, fft_n=N, averages=4, axis=3, f_lo=10, f_hi=1000, hf_lo=300,
+           zone_ab=1.4, zone_bc=2.8, zone_cd=4.5, pin_sck=6, pin_mosi=7, pin_miso=8, pin_cs=5, brightness=3,
+           flip=False, hostname='', ap_pass='', tz='', hostname_effective='vibro')
+profiles = [dict(name='Насос охлаждения №1', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
+                 man=1476 if ARGS.gear else 0, z1=10, z2=12, kw=15)]
+vessel = dict(mains=50, me=dict(rpm=600, cyl=6, st=4))
+bg = dict(data=None, sub=False, rec_until=0, secs=0)
+seq = 0
+
+ME_LINES = [(10.0, 'ГД 1×'), (5.0, 'ГД 0.5×'), (20.0, 'ГД 2×')] + [(30.0 * h, 'ГД всп' + ('' if h == 1 else '×%d' % h)) for h in range(1, 25)]
+
+
+def line_amp(f):
+    """Synthetic line spectrum (RMS g per bin)."""
+    out = [0.0] * BINS
+    def add(fq, a_g):
+        k = fq / DF
+        for j in range(int(k) - 2, int(k) + 3):
+            if 0 < j < BINS:
+                out[j] += a_g * max(0.0, 1 - abs(j - k) / 1.6)
+    def vel(v_mms, fq):
+        return v_mms * 2 * math.pi * fq / 9806.65
+    add(FR, vel(2.0, FR) * f); add(2 * FR, vel(0.8, 2 * FR) * f); add(3 * FR, vel(0.4, 3 * FR) * f)
+    add(100.0, 0.004 * f)
+    for fq, _ in ME_LINES[:6]:
+        add(fq, vel(1.5, fq))
+    if ARGS.gear:
+        g = 10 * FR
+        for fq, a in ((g, 0.1), (g - FR, 0.02), (g + FR, 0.02), (2 * g, 0.03)):
+            add(fq, a)
+    return out
+
+
+def spectra():
+    base = [line_amp(1.0), line_amp(0.7), line_amp(0.3)]
+    for a in range(3):
+        for k in range(1, BINS):
+            base[a][k] += 0.0004 * (0.6 + random.random())
+    out = base
+    if ARGS.dual:
+        coh = [[0.0] * BINS for _ in range(3)]
+        for a in range(3):
+            for k in range(BINS):
+                f = k * DF
+                near_me = any(abs(f - fq) < 1.2 for fq, _ in ME_LINES)
+                coh[a][k] = 0.95 if near_me else 0.6 if 150 < f < 400 else 0.05 * random.random()
+        clean = [[base[a][k] * math.sqrt(1 - coh[a][k]) for k in range(BINS)] for a in range(3)]
+        out = base + clean + coh
+    return out
+
+
+def metrics():
+    global seq
+    seq += 1
+    auto = not ARGS.gear
+    lines = [[round(FR * h, 2), 0, '%d×' % h] for h in range(1, 5)] + [[100.0, 2, '2×сети']]
+    lines += [[fq, 1, lab] for fq, lab in ME_LINES if fq < 740]
+    corr = [['BPFO', round(2.98 * FR, 2), round(4.1 * FR, 2), 0.0021], ['BPFI', round(4.9 * FR, 2), round(6.1 * FR, 2), 0.0018],
+            ['BSF', round(1.9 * FR, 2), round(2.7 * FR, 2), 0.0012], ['FTF', round(0.37 * FR, 2), round(0.41 * FR, 2), 0.0003]]
+    m = dict(t='m', seq=seq, v=round(2.9 + random.random() * 0.1, 3), zone='C', worst=0, rate=1597.2, df=DF, n=N, avg=4,
+             f_lo=10, f_hi=740, hf_lo=300, ch='ext' if ARGS.dual else 'int', dual=ARGS.dual,
+             axes=[dict(v=2.95, a=0.04, pk=0.15, cr=3.6, ku=3.1, hf=0.004, fp=24.6, fv=2.0, ve=2.3 if ARGS.dual else 2.95, vp=2.19),
+                   dict(v=2.1, a=0.03, pk=0.1, cr=3.4, ku=3.0, hf=0.003, fp=24.6, fv=1.4, ve=1.8, vp=1.5),
+                   dict(v=1.2, a=0.02, pk=0.07, cr=3.3, ku=2.9, hf=0.002, fp=10.0, fv=0.9, ve=0.9, vp=0.7)],
+             rpm=dict(hz=FR, src='auto' if auto else 'man', conf=0.82, approx=auto), mains=dict(hz=50.0, src='set'),
+             peak=dict(hz=FR, v=2.0), o1=2.0, o2=0.8, bl=0, me_scale=1.0,
+             bg=dict(have=bg['data'] is not None, sub=bg['sub'] and bg['data'] is not None, match=True),
+             coh1x=0.62 if ARGS.dual else 0, cohN=20 if ARGS.dual else 0, corr=corr,
+             note='≈ 6209 / 6309, вал ≈ 45 мм или меньше', lines=sorted(lines), frozen=False)
+    if ARGS.gear:
+        m['gear'] = dict(hz=10 * FR, a=0.1, sb=0.4, h2=0.3, above=False)
+        m['lines'] += [[round(10 * FR, 2), 0, 'GMF'], [round(10 * FR - FR, 2), 0, '−1×'], [round(10 * FR + FR, 2), 0, '+1×'], [round(20 * FR, 2), 0, '2GMF']]
+        m['lines'].sort()
+    return m
+
+
+def state():
+    s = dict(running=True, error='', name='BMI270 (встроенный)', rate=1597.2, nominal=1600, bandwidth=740, range_g=4, lsb_mg=0.122,
+             frames=123456, overflows=0)
+    e = dict(s, name='LIS3DSH (внешний)', bandwidth=800) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
+                                                                              nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
+    rec = time.time() < bg['rec_until']
+    return dict(version='0.2.0-sim', uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+                crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
+                sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
+                dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
+                progress=1 - max(0, bg['rec_until'] - time.time()) / max(1, bg['secs']) if rec else 0, sub=bg['sub'],
+                match=True, seconds=bg['secs'], bins=BINS if bg['data'] else 0, df=DF),
+                frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
+
+
+def bg_packet():
+    d = bg['data']
+    return b'B\x03' + struct.pack('<Hffi', BINS, DF, bg['secs'], 0) + b''.join(struct.pack('<%df' % BINS, *d[a]) for a in range(3))
+
+
+def ws_frame(payload, text):
+    op = 0x81 if text else 0x82
+    n = len(payload)
+    hdr = bytes([op, n]) if n < 126 else bytes([op, 126]) + struct.pack('>H', n) if n < 65536 else bytes([op, 127]) + struct.pack('>Q', n)
+    return hdr + payload
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def send(self, code, body=b'', ctype='application/json', extra=None):
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def js(self, o):
+        self.send(200, json.dumps(o, ensure_ascii=False).encode())
+
+    def body(self):
+        return self.rfile.read(int(self.headers.get('Content-Length') or 0))
+
+    def do_GET(self):
+        p = self.path.split('?')[0]
+        if p == '/':
+            return self.send(200, open(os.path.join(ROOT, 'index.html'), 'rb').read(), 'text/html; charset=utf-8')
+        if p == '/i18n.js':
+            return self.send(200, open(os.path.join(ROOT, 'i18n.js'), 'rb').read(), 'application/javascript; charset=utf-8')
+        if p in ('/uplot.js', '/uplot.css'):
+            return self.send(200, open(os.path.join(ROOT, p[1:] + '.gz'), 'rb').read(),
+                             'application/javascript' if p.endswith('js') else 'text/css', {'Content-Encoding': 'gzip'})
+        if p == '/ws':
+            return self.websocket()
+        if p == '/api/state': return self.js(state())
+        if p == '/api/config': return self.js(cfg)
+        if p == '/api/profiles': return self.js(profiles)
+        if p == '/api/vessel': return self.js(vessel)
+        if p == '/api/wifi': return self.js([dict(ssid='sim', has_pass=True)])
+        if p == '/api/scan': return self.js([dict(ssid='sim', rssi=-50, open=False)])
+        if p == '/api/log': return self.send(200, b'sim log', 'text/plain')
+        if p == '/api/background':
+            return self.send(200, bg_packet(), 'application/octet-stream') if bg['data'] else self.send(204)
+        self.send(404, b'{}')
+
+    def do_POST(self):
+        global profiles, vessel
+        p, b = self.path, self.body()
+        if p == '/api/config': cfg.update(json.loads(b)); return self.js(dict(ok=True))
+        if p == '/api/profiles': profiles = json.loads(b); return self.js(dict(ok=True))
+        if p == '/api/vessel': vessel = json.loads(b); return self.js(dict(ok=True))
+        if p == '/api/wifi': return self.js(dict(ok=True))
+        if p == '/api/background':
+            bins = struct.unpack('<H', b[2:4])[0]
+            bg['data'] = [list(struct.unpack('<%df' % bins, b[16 + a * bins * 4:16 + (a + 1) * bins * 4])) for a in range(3)]
+            bg['secs'] = struct.unpack('<f', b[8:12])[0]
+            return self.js(dict(ok=True))
+        if p == '/api/control':
+            o = json.loads(b)
+            a = o.get('action')
+            if a == 'bg_record':
+                bg['secs'] = o.get('seconds', 10)
+                bg['rec_until'] = time.time() + min(4, bg['secs'])
+                def done():
+                    time.sleep(min(4, bg['secs']))
+                    bg['data'] = [[x * 0.5 for x in s] for s in spectra()[:3]]
+                threading.Thread(target=done, daemon=True).start()
+            elif a == 'bg_clear': bg['data'] = None
+            elif a == 'bg_sub': bg['sub'] = bool(o.get('on'))
+            return self.js(dict(ok=True))
+        self.js(dict(ok=True))
+
+    def websocket(self):
+        key = self.headers['Sec-WebSocket-Key']
+        acc = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
+        self.send_response(101)
+        self.send_header('Upgrade', 'websocket')
+        self.send_header('Connection', 'Upgrade')
+        self.send_header('Sec-WebSocket-Accept', acc)
+        self.end_headers()
+        sock = self.connection
+        sock.settimeout(0.05)
+        t_next, ph = 0, 0.0
+        try:
+            while True:
+                try:
+                    if not sock.recv(4096):
+                        return
+                except socket.timeout:
+                    pass
+                now = time.time()
+                n = 160
+                wave = []
+                for i in range(n):
+                    t = ph + i / RATE
+                    wave += [0.03 * math.sin(2 * math.pi * FR * t) + 0.002 * random.gauss(0, 1),
+                             0.02 * math.sin(2 * math.pi * 10 * t), 1 + 0.002 * random.gauss(0, 1)]
+                ph += n / RATE
+                sock.sendall(ws_frame(b'W\x00' + struct.pack('<HfI', n, 1597.2, 0) + struct.pack('<%df' % len(wave), *wave), False))
+                if now >= t_next:
+                    t_next = now + 1.28
+                    sock.sendall(ws_frame(json.dumps(metrics(), ensure_ascii=False).encode(), True))
+                    arrs = spectra()
+                    sock.sendall(ws_frame(b'S' + bytes([len(arrs)]) + struct.pack('<HffI', BINS, DF, 1597.2, seq) +
+                                          b''.join(struct.pack('<%df' % BINS, *a) for a in arrs), False))
+                time.sleep(0.1)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
+
+T0 = time.time()
+print('Имитатор стика: http://localhost:%d  (Ctrl+C — стоп)' % ARGS.port)
+ThreadingHTTPServer(('127.0.0.1', ARGS.port), H).serve_forever()

@@ -1,0 +1,86 @@
+// Vibroscope for M5StickS3 - vibration of pumps and their bearings, with
+// live charts on a phone (web page, no app). Same base as Anna 2.
+#include <M5Unified.h>
+#include <esp_event.h>
+#include <esp_log.h>
+#include <nvs_flash.h>
+
+#include <cstdlib>
+#include <ctime>
+
+#include "acq.h"
+#include "analysis.h"
+#include "config.h"
+#include "input.h"
+#include "log_ring.h"
+#include "net.h"
+#include "safe_boot.h"
+#include "settings.h"
+#include "ui.h"
+#include "web.h"
+
+static const char *TAG = "main";
+
+#if CONFIG_HEAP_POISONING_COMPREHENSIVE
+#include <esp_heap_caps.h>
+// Debug builds only: walk the whole heap often, so a corruption is caught
+// close to the moment it happens (the log then shows what ran just before).
+static void heap_guard(void *) {
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        if (!heap_caps_check_integrity_all(true)) {
+            ESP_LOGE(TAG, "HEAP CORRUPTED");
+            abort();
+        }
+    }
+}
+#endif
+
+extern "C" void app_main(void) {
+    log_ring::init();
+    bool safe = safe_boot::begin();
+
+    esp_err_t err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        // Only for a corrupted/foreign NVS layout (Anna's data would be lost too,
+        // but such an NVS is unusable for her as well).
+        ESP_LOGW(TAG, "NVS unusable (%s), erasing", esp_err_to_name(err));
+        nvs_flash_erase();
+        nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    settings::load();
+    setenv("TZ", settings::tz().c_str(), 1);
+    tzset();
+
+    auto mc = M5.config();
+    mc.fallback_board = m5::board_t::board_M5StickS3;
+    mc.external_display_value = 0;
+    mc.pmic_button = false;          // power key keeps its hardware meaning
+    mc.output_power = true;          // 3V3/5V on the Hat2 header for an external sensor
+    mc.internal_imu = true;          // M5Unified loads the BMI270 config blob; we take over after
+    mc.internal_mic = false;
+    mc.internal_spk = false;         // speaker off: it would shake the stick
+    mc.clear_display = true;
+    M5.begin(mc);
+    ESP_LOGI(TAG, "Vibroscope %s, board %d, safe mode %d", VIBRO_VERSION, int(M5.getBoard()), safe);
+
+    ui::start();
+    net::start();
+    acq::start();
+    if (!safe) analysis::start();
+    input::start();
+    web::start();
+    ESP_LOGI(TAG, "Started, free internal %u KB, PSRAM %u KB",
+             unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+#if CONFIG_HEAP_POISONING_COMPREHENSIVE
+    xTaskCreatePinnedToCore(heap_guard, "heapguard", 3072, nullptr, 2, nullptr, 0);
+    ESP_LOGW(TAG, "DEBUG BUILD: heap poisoning + integrity checks");
+#endif
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        settings::tick();
+        safe_boot::tick();
+    }
+}

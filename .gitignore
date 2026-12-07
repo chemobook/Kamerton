@@ -1,0 +1,17 @@
+# build output
+build/
+build_*/
+managed_components/
+sdkconfig
+sdkconfig.old
+# firmware binaries are published as GitHub Releases
+release/*.bin
+release/*.elf.gz
+release/SHA256.txt
+# local only
+backup/
+versions/
+tools/.venv/
+release/back_to_anna.command
+NOTES-for-project.md
+.DS_Store

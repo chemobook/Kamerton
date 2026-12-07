@@ -1,0 +1,8 @@
+menu "Vibroscope"
+config VIBRO_STA_DEFAULT
+    bool "Connect to known Wi-Fi networks by default"
+    default n
+    help
+        Off: the stick only runs its own network Vibro-Setup (ships have no Wi-Fi).
+        The option can be switched in the web panel; this is only the default.
+endmenu

@@ -1,0 +1,76 @@
+#pragma once
+// Settings in NVS, namespace "vibro" (Anna 2 keeps hers in "anna2"; nothing of
+// Anna's is changed). On the first start the Wi-Fi list is copied from Anna 2
+// (read-only), so the stick joins the same networks right away.
+#include <sdkconfig.h>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+struct WifiNet {
+    std::string ssid;
+    std::string pass;
+};
+
+enum SensorKind : uint8_t { SENSOR_BMI270 = 0, SENSOR_LIS3DSH = 1, SENSOR_BOTH = 2 };
+
+struct Config {
+    // Sensor
+    uint8_t sensor = SENSOR_BMI270;   // internal, external, both (external + internal as reference)
+    uint8_t range_g = 4;          // 2, 4, 8, 16 (LIS3DSH also 6)
+    // Analysis
+    uint16_t fft_n = 4096;        // 512..8192, power of two
+    uint8_t averages = 4;         // spectra averaged per result (1..32)
+    uint8_t axis = 3;             // 0 X, 1 Y, 2 Z, 3 all (worst axis)
+    float f_lo = 10.0f;           // velocity band, Hz (ISO 10816: 10..1000)
+    float f_hi = 1000.0f;         // clipped to what the sensor can see
+    float hf_lo = 300.0f;         // "HF energy" band start (bearing indicator)
+    // ISO 10816 zone limits, mm/s RMS (A/B, B/C, C/D). Default: group 2, rigid.
+    float zone_ab = 1.4f, zone_bc = 2.8f, zone_cd = 4.5f;
+    // External sensor pins on the Hat2 header
+    int8_t pin_sck = 6, pin_mosi = 7, pin_miso = 8, pin_cs = 5;
+    // Device
+    uint8_t brightness = 3;       // 1..5
+    bool flip = false;            // screen rotated 180 degrees
+    std::string hostname = "";    // empty = "vibro"
+    std::string ap_pass = "";     // own network password, empty = open
+    // Own network Vibro-Setup is always on (ships have no Wi-Fi). Optionally
+    // also join a known network (home, port office) for updates and the clock.
+#ifdef CONFIG_VIBRO_STA_DEFAULT
+    bool sta = true;
+#else
+    bool sta = false;
+#endif
+    std::string tz = "";
+};
+
+namespace settings {
+void load();                                   // once at boot, after nvs_flash_init
+Config get();                                  // copy
+void update(const std::function<void(Config &)> &change);
+uint32_t revision();                           // bumps on every change
+
+std::vector<WifiNet> wifi();
+void set_wifi(const std::vector<WifiNet> &list);
+
+// Pump profiles (name, rpm, bearing geometry...) are kept as an opaque JSON
+// array written by the web page, so the page can grow without firmware changes.
+std::string profiles();
+bool set_profiles(const std::string &json);
+// The ship (main engine, diesel generators, shaft, propeller, mains): one
+// JSON object for the whole device, also written by the web page.
+std::string vessel();
+bool set_vessel(const std::string &json);
+uint32_t machine_revision();                   // bumps when profiles or the ship change
+
+std::string hostname();
+std::string ap_pass();
+bool sta();
+std::string tz();
+
+void tick();                                   // saves pending changes when due
+void save_now();
+std::string config_json();                     // for the web panel
+bool apply_json(const std::string &json);      // partial update from the web panel
+}  // namespace settings

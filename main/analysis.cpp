@@ -1,0 +1,436 @@
+#include "analysis.h"
+
+#include <cJSON.h>
+#include <esp_heap_caps.h>
+#include <esp_log.h>
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+
+#include "acq.h"
+#include "config.h"
+#include "settings.h"
+
+namespace analysis {
+namespace {
+const char *TAG = "analysis";
+
+std::mutex s_mu;
+Result s_res;
+std::atomic<uint32_t> s_seq{0};
+std::atomic<bool> s_frozen{false}, s_restart{false};
+
+// Background, guarded by s_bg_mu.
+std::mutex s_bg_mu;
+std::vector<float> s_bg[3];        // energy per bin, g^2
+std::vector<double> s_bg_acc[3];
+float s_bg_df = 0, s_bg_secs = 0, s_bg_target = 0, s_bg_got = 0;
+int s_bg_count = 0;
+bool s_bg_rec = false, s_bg_sub = false;
+float s_enbw = 1.5f;
+
+Zone zone_of(float v, const Config &c) {
+    if (v < c.zone_ab) return ZONE_A;
+    if (v < c.zone_bc) return ZONE_B;
+    if (v < c.zone_cd) return ZONE_C;
+    return ZONE_D;
+}
+
+// ---------- pump profile and ship from the JSON the web page wrote ----------
+double jnum(cJSON *o, const char *k, double def = 0) {
+    cJSON *v = cJSON_GetObjectItem(o, k);
+    if (cJSON_IsNumber(v) && std::isfinite(v->valuedouble)) return v->valuedouble;
+    if (cJSON_IsString(v) && v->valuestring[0]) return atof(v->valuestring);
+    return def;
+}
+
+machine::Engine engine_of(cJSON *o) {
+    machine::Engine e;
+    if (!cJSON_IsObject(o)) return e;
+    e.rpm = float(std::clamp(jnum(o, "rpm"), 0.0, 5000.0));
+    e.cyl = int(std::clamp(jnum(o, "cyl"), 0.0, 24.0));
+    e.stroke = jnum(o, "st", 4) == 2 ? 2 : 4;
+    return e;
+}
+
+void load_machine(machine::Pump &p, machine::Vessel &v) {
+    p = machine::Pump();
+    v = machine::Vessel();
+    std::string ps = settings::profiles(), vs = settings::vessel();
+    cJSON *arr = cJSON_Parse(ps.c_str());
+    cJSON *act = nullptr, *it;
+    if (cJSON_IsArray(arr)) {
+        cJSON_ArrayForEach(it, arr) {
+            if (cJSON_IsTrue(cJSON_GetObjectItem(it, "active"))) { act = it; break; }
+        }
+    }
+    if (act) {
+        cJSON *au = cJSON_GetObjectItem(act, "auto");
+        p.all_auto = au ? cJSON_IsTrue(au) : false;
+        p.type = uint8_t(std::clamp(jnum(act, "type"), 0.0, 3.0));
+        p.kw = float(std::clamp(jnum(act, "kw"), 0.0, 10000.0));
+        int m = int(jnum(act, "mains"));
+        p.mains = m == 50 || m == 60 ? m : 0;
+        p.poles = int(std::clamp(jnum(act, "poles"), 0.0, 48.0));
+        p.rpm_nom = float(std::clamp(jnum(act, "nom"), 0.0, 30000.0));
+        p.rpm_man = float(std::clamp(jnum(act, "man"), 0.0, 30000.0));
+        p.blades = int(std::clamp(jnum(act, "blades"), 0.0, 64.0));
+        p.z1 = int(std::clamp(jnum(act, "z1"), 0.0, 200.0));
+        p.z2 = int(std::clamp(jnum(act, "z2"), 0.0, 200.0));
+        cJSON *brg = cJSON_GetObjectItem(act, "brg");
+        p.bearing_auto = !cJSON_IsString(brg) || !strcmp(brg->valuestring, "auto");
+        p.bpfo = float(jnum(act, "bpfo"));
+        p.bpfi = float(jnum(act, "bpfi"));
+        p.bsf = float(jnum(act, "bsf"));
+        p.ftf = float(jnum(act, "ftf"));
+        if (p.bearing_auto) p.bpfo = p.bpfi = p.bsf = p.ftf = 0;
+    }
+    cJSON_Delete(arr);
+    cJSON *o = cJSON_Parse(vs.c_str());
+    if (cJSON_IsObject(o)) {
+        int m = int(jnum(o, "mains"));
+        v.mains = m == 50 || m == 60 ? m : 0;
+        v.me = engine_of(cJSON_GetObjectItem(o, "me"));
+        cJSON *dg = cJSON_GetObjectItem(o, "dg");
+        if (cJSON_IsArray(dg))
+            for (int i = 0; i < 3 && i < cJSON_GetArraySize(dg); ++i) v.dg[i] = engine_of(cJSON_GetArrayItem(dg, i));
+        v.shaft_rpm = float(std::clamp(jnum(o, "sh_rpm"), 0.0, 3000.0));
+        v.shaft_ratio = float(std::clamp(jnum(o, "sh_ratio"), 0.0, 100.0));
+        v.prop_blades = int(std::clamp(jnum(o, "prop"), 0.0, 12.0));
+    }
+    cJSON_Delete(o);
+}
+
+void task(void *) {
+    dsp::Analyzer an;
+    machine::Tracker tracker;
+    machine::Pump pump;
+    machine::Vessel vessel;
+    float *block = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
+    float *refraw = static_cast<float *>(heap_caps_malloc((cfg::MAX_FFT * 11 / 10 + 16) * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
+    float *refgrid = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
+    if (!block || !refraw || !refgrid) {
+        ESP_LOGE(TAG, "No memory for the analysis buffers");
+        vTaskDelete(nullptr);
+    }
+    uint32_t sess_main = 0, sess_ref = 0, rev = 0, mrev = 0;
+    int mch = -1;
+    uint64_t next = 0;
+    int64_t ref_wait_since = 0;
+    Config c = settings::get();
+    acq::Status st;
+    bool configured = false;
+    std::vector<float> e_raw[3], e_eff[3], gam[3];
+
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        if (settings::machine_revision() != mrev) {
+            mrev = settings::machine_revision();
+            load_machine(pump, vessel);
+            tracker.reset();
+        }
+        int want_ch = acq::main_ch();
+        bool want_dual = acq::dual() && want_ch == acq::CH_EXT;
+        if (settings::revision() != rev || want_ch != mch || acq::session(want_ch) != sess_main ||
+            (want_dual && acq::session(acq::CH_INT) != sess_ref) || s_restart.exchange(false)) {
+            rev = settings::revision();
+            c = settings::get();
+            if (want_ch != mch) tracker.reset();
+            mch = want_ch;
+            sess_main = acq::session(mch);
+            sess_ref = acq::session(acq::CH_INT);
+            st = acq::status(mch);
+            configured = st.running;
+            if (configured) {
+                an.configure(c.fft_n, acq::rate(mch), c.f_lo, c.f_hi, c.hf_lo, st.info.bandwidth_hz, c.averages);
+                an.reset();
+                next = acq::head(mch);
+                std::lock_guard<std::mutex> l(s_bg_mu);
+                s_enbw = an.enbw();
+            }
+        }
+        if (!configured) {
+            st = acq::status(mch);
+            if (st.running) rev = 0;          // sensor came up: configure next round
+            continue;
+        }
+        const int n = an.n();
+        uint64_t head = acq::head(mch);
+        if (head < next + n) continue;
+        if (head - next > uint64_t(cfg::RING_FRAMES / 2)) next = head - n;   // far behind: jump
+        // Reference sensor on the same time grid (cubic interpolation).
+        const float *ref = nullptr;
+        if (want_dual) {
+            double t0, t1, p0, p1;
+            if (acq::frame_time(mch, next, t0) && acq::frame_time(mch, next + n - 1, t1) &&
+                acq::frame_at(acq::CH_INT, t0, p0) && acq::frame_at(acq::CH_INT, t1, p1) && p0 > 4) {
+                int64_t first = int64_t(std::floor(p0)) - 2, last = int64_t(std::ceil(p1)) + 3;
+                int cnt = int(last - first);
+                uint64_t rh = acq::head(acq::CH_INT);
+                if (last > int64_t(rh)) {
+                    // Reference not read yet (its FIFO is polled less often): wait a little.
+                    int64_t now = esp_timer_get_time();
+                    if (!ref_wait_since) ref_wait_since = now;
+                    if (now - ref_wait_since < 300000) continue;
+                } else if (cnt > 0 && cnt <= cfg::MAX_FFT * 11 / 10 + 16 &&
+                           acq::copy(acq::CH_INT, uint64_t(first), cnt, refraw, sess_ref)) {
+                    dsp::resample3(refraw, cnt, p0 - double(first), (p1 - p0) / double(n - 1), refgrid, n);
+                    ref = refgrid;
+                }
+            }
+        }
+        ref_wait_since = 0;
+        if (!acq::copy(mch, next, n, block, sess_main)) {
+            next = acq::head(mch) - std::min<uint64_t>(acq::head(mch), n);
+            continue;
+        }
+        next += n / 2;                         // 50 % overlap
+        // Follow the measured sample rate (it settles during the first seconds).
+        float r = acq::rate(mch);
+        if (std::fabs(r - an.df() * n) > 0.5f)
+            an.configure(n, r, c.f_lo, c.f_hi, c.hf_lo, st.info.bandwidth_hz, c.averages);
+        an.add_block(block, ref);
+
+        const int nb = an.bins();
+        for (int a = 0; a < 3; ++a) {
+            e_raw[a].resize(nb);
+            e_eff[a].resize(nb);
+            an.energy(a, e_raw[a].data());
+            e_eff[a] = e_raw[a];
+        }
+        // Background: record (mean of the averaged spectra) and subtract.
+        bool bg_sub = false, bg_match = false, bg_have = false;
+        {
+            std::lock_guard<std::mutex> l(s_bg_mu);
+            if (s_bg_rec) {
+                if (s_bg_acc[0].size() != size_t(nb)) {
+                    for (auto &v : s_bg_acc) v.assign(nb, 0.0);
+                    s_bg_count = 0;
+                    s_bg_got = 0;
+                }
+                for (int a = 0; a < 3; ++a)
+                    for (int k = 0; k < nb; ++k) s_bg_acc[a][k] += e_raw[a][k];
+                ++s_bg_count;
+                s_bg_got += 0.5f * n / r;
+                if (s_bg_got >= s_bg_target) {
+                    for (int a = 0; a < 3; ++a) {
+                        s_bg[a].resize(nb);
+                        for (int k = 0; k < nb; ++k) s_bg[a][k] = float(s_bg_acc[a][k] / s_bg_count);
+                        s_bg_acc[a].clear();
+                    }
+                    s_bg_df = an.df();
+                    s_bg_secs = s_bg_got;
+                    s_bg_rec = false;
+                    ESP_LOGI(TAG, "Background recorded: %.1f s, %d spectra", s_bg_secs, s_bg_count);
+                }
+            }
+            bg_have = !s_bg[0].empty();
+            bg_match = bg_have && s_bg[0].size() == size_t(nb) && std::fabs(s_bg_df - an.df()) < 0.01f * an.df();
+            bg_sub = s_bg_sub && bg_match;
+            if (bg_sub)
+                for (int a = 0; a < 3; ++a)
+                    for (int k = 0; k < nb; ++k) e_eff[a][k] = std::max(0.0f, e_eff[a][k] - s_bg[a][k]);
+        }
+        bool dual = an.has_ref() && want_dual;
+        if (dual) {
+            for (int a = 0; a < 3; ++a) {
+                gam[a].resize(nb);
+                an.coherence(a, gam[a].data());
+                for (int k = 0; k < nb; ++k) e_eff[a][k] *= 1.0f - gam[a][k];
+            }
+        }
+        if (s_frozen) continue;
+
+        Result res;
+        res.seq = s_seq + 1;
+        res.time_us = esp_timer_get_time();
+        res.rate = r;
+        res.df = an.df();
+        res.n = n;
+        res.f_lo = c.f_lo;
+        res.f_hi = an.f_hi();
+        res.hf_lo = c.hf_lo;
+        res.enbw = an.enbw();
+        res.averages = std::min(an.blocks(), int(c.averages));
+        res.main_ch = mch;
+        res.dual = dual;
+        res.coh_blocks = an.ref_blocks();
+        for (int a = 0; a < 3; ++a) res.axis[a] = an.axis(a);
+        if (c.axis < 3) {
+            res.worst = c.axis;
+        } else {
+            res.worst = 0;
+            for (int a = 1; a < 3; ++a)
+                if (res.axis[a].v_rms_mms > res.axis[res.worst].v_rms_mms) res.worst = a;
+        }
+        res.v_rms = res.axis[res.worst].v_rms_mms;
+        res.zone = zone_of(res.v_rms, c);
+        res.bg_have = bg_have;
+        res.bg_sub = bg_sub;
+        res.bg_match = bg_match;
+        for (int a = 0; a < 3; ++a)
+            res.v_eff[a] = dsp::band_metrics(e_eff[a].data(), nb, an.df(), c.f_lo, an.f_hi(), c.hf_lo, an.enbw()).v_rms_mms;
+
+        machine::Input in;
+        for (int a = 0; a < 3; ++a) in.e[a] = e_eff[a].data();
+        in.bins = nb;
+        in.df = an.df();
+        in.f_lo = c.f_lo;
+        in.f_hi = an.f_hi();
+        in.hf_lo = c.hf_lo;
+        in.enbw = an.enbw();
+        in.head = res.worst;
+        res.mo = tracker.update(pump, vessel, in);
+
+        for (int a = 0; a < 3; ++a) {
+            res.spectrum[a].resize(nb);
+            an.spectrum(a, res.spectrum[a].data());
+        }
+        if (dual) {
+            for (int a = 0; a < 3; ++a) {
+                res.coh[a] = gam[a];
+                res.clean[a].resize(nb);
+                for (int k = 0; k < nb; ++k) res.clean[a][k] = res.spectrum[a][k] * std::sqrt(1.0f - res.coh[a][k]);
+            }
+            if (res.mo.rpm_hz > 0) {
+                int k = int(std::lround(res.mo.rpm_hz / an.df()));
+                for (int j = std::max(1, k - 1); j <= std::min(nb - 1, k + 1); ++j)
+                    res.coh_1x = std::max(res.coh_1x, res.coh[res.worst][j]);
+            }
+        }
+        {
+            std::lock_guard<std::mutex> l(s_mu);
+            s_res = std::move(res);
+        }
+        ++s_seq;
+    }
+}
+}  // namespace
+
+void start() {
+    // Core 0 next to Wi-Fi, below it in priority: the math may wait, sampling may not.
+    if (xTaskCreatePinnedToCoreWithCaps(task, "analysis", 10240, nullptr, 4, nullptr, 0, MALLOC_CAP_SPIRAM) != pdPASS)
+        ESP_LOGE(TAG, "No memory for the analysis task");
+}
+
+Result latest(bool with_spectrum) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (with_spectrum) return s_res;
+    Result r;
+    r.seq = s_res.seq;
+    r.time_us = s_res.time_us;
+    r.rate = s_res.rate;
+    r.df = s_res.df;
+    r.f_lo = s_res.f_lo;
+    r.f_hi = s_res.f_hi;
+    r.hf_lo = s_res.hf_lo;
+    r.enbw = s_res.enbw;
+    r.n = s_res.n;
+    r.averages = s_res.averages;
+    r.main_ch = s_res.main_ch;
+    r.dual = s_res.dual;
+    for (int a = 0; a < 3; ++a) {
+        r.axis[a] = s_res.axis[a];
+        r.v_eff[a] = s_res.v_eff[a];
+    }
+    r.worst = s_res.worst;
+    r.v_rms = s_res.v_rms;
+    r.zone = s_res.zone;
+    r.bg_have = s_res.bg_have;
+    r.bg_sub = s_res.bg_sub;
+    r.bg_match = s_res.bg_match;
+    r.coh_1x = s_res.coh_1x;
+    r.coh_blocks = s_res.coh_blocks;
+    r.mo = s_res.mo;
+    r.mo.skip.clear();
+    return r;
+}
+
+uint32_t seq() { return s_seq; }
+void freeze(bool on) { s_frozen = on; }
+bool frozen() { return s_frozen; }
+void restart() { s_restart = true; }
+
+const char *zone_name(Zone z) {
+    switch (z) {
+    case ZONE_A: return "A";
+    case ZONE_B: return "B";
+    case ZONE_C: return "C";
+    case ZONE_D: return "D";
+    default: return "-";
+    }
+}
+
+void bg_record(float seconds) {
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    s_bg_target = std::clamp(seconds, 2.0f, 120.0f);
+    s_bg_got = 0;
+    s_bg_count = 0;
+    for (auto &v : s_bg_acc) v.clear();
+    s_bg_rec = true;
+}
+
+void bg_clear() {
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    for (auto &v : s_bg) v.clear();
+    s_bg_rec = false;
+    s_bg_secs = 0;
+}
+
+void bg_subtract(bool on) {
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    s_bg_sub = on;
+}
+
+BgInfo bg_info() {
+    BgInfo b;
+    Result r = latest(false);
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    b.have = !s_bg[0].empty();
+    b.recording = s_bg_rec;
+    b.sub = s_bg_sub;
+    b.seconds = s_bg_secs;
+    b.progress = s_bg_rec && s_bg_target > 0 ? std::min(1.0f, s_bg_got / s_bg_target) : 0;
+    b.df = s_bg_df;
+    b.bins = int(s_bg[0].size());
+    b.match = b.have && r.seq && std::fabs(r.df - s_bg_df) < 0.01f * r.df && b.bins == r.n / 2 + 1;
+    return b;
+}
+
+bool bg_get(std::vector<float> line[3], float &df, float &seconds) {
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    if (s_bg[0].empty()) return false;
+    for (int a = 0; a < 3; ++a) {
+        line[a].resize(s_bg[a].size());
+        for (size_t k = 0; k < s_bg[a].size(); ++k) line[a][k] = std::sqrt(s_bg[a][k] * s_enbw);
+    }
+    df = s_bg_df;
+    seconds = s_bg_secs;
+    return true;
+}
+
+bool bg_put(const std::vector<float> line[3], float df, float seconds) {
+    size_t nb = line[0].size();
+    if (nb < 257 || nb > size_t(cfg::MAX_FFT / 2 + 1) || line[1].size() != nb || line[2].size() != nb || !(df > 0))
+        return false;
+    std::lock_guard<std::mutex> l(s_bg_mu);
+    for (int a = 0; a < 3; ++a) {
+        s_bg[a].resize(nb);
+        for (size_t k = 0; k < nb; ++k) {
+            float v = std::isfinite(line[a][k]) ? std::max(0.0f, line[a][k]) : 0.0f;
+            s_bg[a][k] = v * v / s_enbw;
+        }
+    }
+    s_bg_df = df;
+    s_bg_secs = seconds;
+    s_bg_rec = false;
+    return true;
+}
+}  // namespace analysis

@@ -1,0 +1,260 @@
+#include "acq.h"
+
+#include <esp_heap_caps.h>
+#include <esp_log.h>
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+#include <memory>
+#include <mutex>
+
+#include "config.h"
+#include "safe_boot.h"
+#include "settings.h"
+
+namespace acq {
+namespace {
+const char *TAG = "acq";
+
+struct Chan {
+    float *ring = nullptr;                  // RING_FRAMES * 3 floats
+    std::atomic<uint64_t> head{0};
+    std::atomic<uint32_t> session{0};
+    std::atomic<float> rate{0};
+    std::atomic<bool> enabled{false};
+    Status st;                              // guarded by s_mu
+    // frame -> time map: t(i) = t_a + (i - i_a) / rate (guarded by s_mu)
+    double t_a = 0;
+    uint64_t i_a = 0;
+    bool timed = false;
+    // task-local
+    std::unique_ptr<sensor::Driver> drv;
+    int64_t t0 = 0, retry_at = 0, next_poll = 0;
+    uint64_t f0 = 0;
+};
+
+Chan s_ch[CH_COUNT];
+std::mutex s_mu;                            // guards Status strings and the time maps
+std::atomic<uint8_t> s_mode{SENSOR_BMI270};
+
+// Fields whose change needs a sensor restart.
+bool same_sensor(const Config &a, const Config &b) {
+    return a.range_g == b.range_g && a.pin_sck == b.pin_sck && a.pin_mosi == b.pin_mosi && a.pin_miso == b.pin_miso &&
+           a.pin_cs == b.pin_cs;
+}
+
+void set_error(Chan &c, const std::string &e) {
+    std::lock_guard<std::mutex> l(s_mu);
+    c.st.running = false;
+    c.st.error = e;
+    c.timed = false;
+}
+
+void stop(Chan &c, const char *why) {
+    if (c.drv) {
+        c.drv->end();
+        c.drv.reset();
+    }
+    set_error(c, why);
+    c.retry_at = 0;
+}
+
+void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now) {
+    Chan &c = s_ch[idx];
+    if (!c.drv) {
+        if (now < c.retry_at) return;
+        if (!c.ring) {
+            c.ring = static_cast<float *>(heap_caps_calloc(size_t(cfg::RING_FRAMES) * 3, sizeof(float), MALLOC_CAP_SPIRAM));
+            if (!c.ring) {
+                set_error(c, "нет памяти");
+                c.retry_at = now + 10000000;
+                return;
+            }
+        }
+        c.drv = idx == CH_EXT ? sensor::make_lis3dsh() : sensor::make_bmi270();
+        std::string err;
+        if (!c.drv->begin(cur, err)) {
+            c.drv->end();
+            c.drv.reset();
+            set_error(c, err);
+            c.retry_at = now + 3000000;    // try again in 3 s (cable plugged in later...)
+            return;
+        }
+        sensor::Info inf = c.drv->info();
+        c.rate = inf.rate_hz;
+        ++c.session;
+        {
+            std::lock_guard<std::mutex> l(s_mu);
+            c.st = Status();
+            c.st.running = true;
+            c.st.info = inf;
+            c.st.rate = inf.rate_hz;
+            c.st.session = c.session;
+            c.timed = false;
+        }
+        c.t0 = 0;
+        c.next_poll = now;
+        return;
+    }
+    if (now < c.next_poll) return;
+    c.next_poll = now + int64_t(c.drv->info().poll_ms) * 1000 - 500;
+
+    bool over = false;
+    int n = c.drv->read(buf, chunk, over);
+    int64_t t_read = esp_timer_get_time();
+    if (n < 0) {
+        ESP_LOGW(TAG, "sensor %d read failed, restarting it", idx);
+        stop(c, "датчик перестал отвечать");
+        c.retry_at = now + 1000000;
+        return;
+    }
+    if (over) {
+        std::lock_guard<std::mutex> l(s_mu);
+        ++c.st.overflows;
+        c.t0 = 0;                           // lost samples: restart the rate window
+        c.timed = false;                    // and the time map
+    }
+    uint64_t h = c.head.load();
+    for (int i = 0; i < n; ++i) memcpy(c.ring + ((h + i) % cfg::RING_FRAMES) * 3, buf + i * 3, 3 * sizeof(float));
+    c.head.store(h + n);
+
+    // Measured rate: frames / time over a growing window (accuracy improves
+    // the longer it runs; the sensor clock is typically +-1 %).
+    if (c.t0 == 0) {
+        c.t0 = now;
+        c.f0 = h + n;
+    } else if (now - c.t0 > 3000000) {
+        float r = float(double(h + n - c.f0) * 1e6 / double(now - c.t0));
+        float nominal = c.drv->info().rate_hz;
+        if (r > nominal * 0.8f && r < nominal * 1.2f) c.rate = r;
+        if (now - c.t0 > 120000000LL) { c.t0 = now; c.f0 = h + n; }   // follow slow drift
+    }
+    std::lock_guard<std::mutex> l(s_mu);
+    c.st.frames += n;
+    c.st.rate = c.rate;
+    // Time map: the newest frame was sampled just before the read. The
+    // estimate is smoothed (FIFO reads jitter by a frame or so).
+    if (n > 0) {
+        uint64_t last = h + n - 1;
+        double per = 1e6 / double(c.rate.load());
+        if (!c.timed) {
+            c.t_a = double(t_read);
+            c.i_a = last;
+            c.timed = true;
+        } else {
+            double pred = c.t_a + double(int64_t(last - c.i_a)) * per;
+            c.t_a = pred + 0.02 * (double(t_read) - pred);
+            c.i_a = last;
+        }
+    }
+}
+
+void task(void *) {
+    constexpr int CHUNK = 400;              // frames per read call (250 ms at 1600 Hz)
+    float *buf = static_cast<float *>(heap_caps_malloc(CHUNK * 3 * sizeof(float), MALLOC_CAP_INTERNAL));
+    Config cur = settings::get();
+    uint32_t rev = 0;
+    TickType_t wake = xTaskGetTickCount();
+
+    while (true) {
+        // LIS3DSH FIFO holds 20 ms: tick every 2 ms while it is in use.
+        vTaskDelayUntil(&wake, pdMS_TO_TICKS(s_ch[CH_EXT].enabled ? 2 : 10));
+        int64_t now = esp_timer_get_time();
+
+        if (settings::revision() != rev) {
+            rev = settings::revision();
+            Config c = settings::get();
+            if (!same_sensor(c, cur)) {
+                for (auto &ch : s_ch) if (ch.drv) stop(ch, "перезапуск датчика");
+            }
+            cur = c;
+            s_mode = cur.sensor;
+            bool ext = cur.sensor == SENSOR_LIS3DSH || cur.sensor == SENSOR_BOTH;
+            if (!ext && s_ch[CH_EXT].drv) stop(s_ch[CH_EXT], "не выбран");
+            if (!ext) set_error(s_ch[CH_EXT], "не выбран");
+            s_ch[CH_EXT].enabled = ext;
+            s_ch[CH_INT].enabled = true;
+            wake = xTaskGetTickCount();
+        }
+        for (int i = 0; i < CH_COUNT; ++i)
+            if (s_ch[i].enabled) poll_channel(i, cur, buf, CHUNK, now);
+    }
+}
+}  // namespace
+
+void start() {
+    for (auto &c : s_ch) {
+        c.st.error = "запуск…";
+    }
+    if (safe_boot::safe_mode()) {
+        set_error(s_ch[CH_INT], "безопасный режим");
+        return;
+    }
+    // Core 1, high priority: sampling must not wait for Wi-Fi or the screen.
+    if (xTaskCreatePinnedToCore(task, "acq", 6144, nullptr, 10, nullptr, 1) != pdPASS)
+        ESP_LOGE(TAG, "No memory for the acquisition task");
+}
+
+Status status(int ch) {
+    std::lock_guard<std::mutex> l(s_mu);
+    return s_ch[ch].st;
+}
+
+uint64_t head(int ch) { return s_ch[ch].head.load(); }
+uint32_t session(int ch) { return s_ch[ch].session.load(); }
+float rate(int ch) { return s_ch[ch].rate.load(); }
+
+bool copy(int ch, uint64_t from, int n, float *out, uint32_t session) {
+    Chan &c = s_ch[ch];
+    if (!c.ring || n <= 0 || n > cfg::RING_FRAMES) return false;
+    uint64_t h = c.head.load();
+    if (from + n > h || h - from > uint64_t(cfg::RING_FRAMES)) return false;
+    size_t start = from % cfg::RING_FRAMES;
+    size_t first = std::min<size_t>(n, cfg::RING_FRAMES - start);
+    memcpy(out, c.ring + start * 3, first * 3 * sizeof(float));
+    if (first < size_t(n)) memcpy(out + first * 3, c.ring, (n - first) * 3 * sizeof(float));
+    // The writer may have lapped us while copying.
+    h = c.head.load();
+    if (h - from > uint64_t(cfg::RING_FRAMES) - 64) return false;
+    return session == c.session.load();
+}
+
+bool frame_time(int ch, uint64_t frame, double &t_us) {
+    std::lock_guard<std::mutex> l(s_mu);
+    const Chan &c = s_ch[ch];
+    if (!c.timed || !c.st.running) return false;
+    t_us = c.t_a + double(int64_t(frame - c.i_a)) * 1e6 / double(c.rate.load());
+    return true;
+}
+
+bool frame_at(int ch, double t_us, double &frame) {
+    std::lock_guard<std::mutex> l(s_mu);
+    const Chan &c = s_ch[ch];
+    if (!c.timed || !c.st.running) return false;
+    frame = double(c.i_a) + (t_us - c.t_a) * double(c.rate.load()) / 1e6;
+    return true;
+}
+
+int main_ch() {
+    uint8_t m = s_mode;
+    if ((m == SENSOR_LIS3DSH || m == SENSOR_BOTH) && s_ch[CH_EXT].session.load() && status(CH_EXT).running) return CH_EXT;
+    return CH_INT;
+}
+
+bool dual() {
+    return s_mode == SENSOR_BOTH && status(CH_EXT).running && status(CH_INT).running;
+}
+
+std::string notice() {
+    uint8_t m = s_mode;
+    if (m == SENSOR_BMI270) return "";
+    Status e = status(CH_EXT);
+    if (!e.running) return (e.error.empty() ? std::string("LIS3DSH не найден") : e.error) + ": работаю на встроенном";
+    if (m == SENSOR_BOTH && !status(CH_INT).running) return "встроенный не работает: без подавления";
+    return "";
+}
+}  // namespace acq

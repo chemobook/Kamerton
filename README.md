@@ -1,0 +1,111 @@
+# Vibroscope for the M5StickS3
+
+**English** · [Русский](README.ru.md)
+
+A pocket vibration meter for ship pumps. It is firmware for the M5StickS3: the stick is fixed to the bearing housing,
+measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
+
+Made free of charge, as a gift to marine engineers. Contact: chemabook@gmail.com
+
+One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
+
+## Features
+
+| | |
+|---|---|
+| **Figures** | velocity RMS (mm/s) with ISO 10816-3 zones A/B/C/D; “pump without foreign lines” (without the main engine, diesel generators, shafting, propeller and mains); acceleration RMS and peak; crest factor; kurtosis; HF energy; main peak. All three axes. |
+| **Speed** | found from the spectrum by itself: 1× near a synchronous speed (slip 0–6 %) or near the rated speed, checked against 2× and 3×. Can be entered by hand. The mains frequency (50/60 Hz) is found too. |
+| **Bearing** | defect frequencies BPFO, BPFI, BSF, FTF: from a catalogue, from the geometry, from a template or **automatically from kW and speed** (the spectrum then shows bands where to look for a defect). |
+| **Gear pumps** | gear mesh frequency GMF, harmonics, sidebands, signs of wear. |
+| **Ship** | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
+| **Background** | record the vibration with the pump stopped and subtract it. |
+| **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
+| **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). |
+| **Network** | the stick’s own Wi-Fi network **Vibro-Setup** is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
+| **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
+
+The built-in sensor sees vibration up to ~740 Hz. That is enough for unbalance, misalignment, looseness and developed
+bearing defects; early bearing damage (2–20 kHz) is out of its reach. It is a tool for assessment and trending,
+not a certified measuring instrument.
+
+## What you need
+
+* **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM).
+* Optional: a **LIS3DSH** accelerometer on SPI at the Hat2 header (see below).
+* A phone or laptop with a browser.
+
+## Installing
+
+1. Download from the latest [release](../../releases/latest): `vibroscope.bin`, `bootloader.bin`,
+   `partition-table.bin`, `ota_data_initial.bin`, `SHA256.txt`, and put them into the `release/` folder of this repository.
+2. Connect the stick by USB and run `release/flash.command` (macOS; on Linux `bash release/flash.command`).
+   The script installs esptool, saves a full copy of the stick’s flash into `backup/` once, and writes Vibroscope.
+   The same by hand:
+   ```bash
+   python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 vibroscope.bin
+   ```
+3. Join the Wi-Fi network **Vibro-Setup** with your phone and open **http://192.168.4.1**.
+
+Later versions can be installed without a cable: Settings → Firmware → `vibroscope.bin`.
+If the new firmware does not run for a minute, the stick returns to the previous one by itself.
+
+## Using it
+
+* Fix the stick **rigidly** to the bearing housing: a magnet, a clamp or 3M VHB double-sided tape.
+  Held in the hand it gives only a rough estimate.
+* Always measure at the same point and axis, so the trend and the comparison are fair.
+* On the “Pump” tab enter at least kW and mains, or turn on “All automatic”. Peaks get labels: 1×, 2×, blade pass, BPFO…
+* On the “Ship” tab enter the machinery running nearby: its lines turn grey.
+* For the bearing watch the kurtosis (≈3 is normal, above 4–5 means impacts) and a rising HF energy.
+
+### Stick buttons
+
+* **Big button**: click to pause; hold to reset averaging.
+* **Side button**: click for the next screen; hold for the previous one. Screens: Overview · Spectrum · Signal · Network.
+
+### External LIS3DSH
+
+Hat2: **3V3** pin 13, **GND** pin 1, **SCK** G6, **MOSI/SDA** G7, **MISO/SDO** G8, **CS** G5
+(pins can be changed in the settings). 4-wire SPI. In the settings choose “external LIS3DSH” or “both”.
+If the sensor does not answer, Vibroscope keeps working on the built-in one and says so.
+
+## Building from source
+
+ESP-IDF **v5.5.6** (no Arduino, no LVGL).
+
+```bash
+tools/setup_idf55.command     # once: installs ESP-IDF 5.5.6 into ~/esp/esp-idf-5.5
+tools/build.command           # build; the result goes to release/
+tools/test_dsp.command        # checks the maths on a Mac/Linux (only a C++ compiler needed)
+python3 tools/sim_stick.py    # stick simulator: the web page without hardware, http://localhost:8080
+```
+
+Page translations live in `tools/i18n_src.py` (the source text is Russian). After editing run `python3 tools/i18n_src.py`.
+Code comments are in English, user-facing texts in Russian.
+
+### Layout
+
+* `main/sensor_*.cpp` sensor drivers, `acq.cpp` acquisition into a ring buffer (32 s, two channels).
+* `main/dsp.cpp` FFT, figures, coherence. `machine.cpp` speed, mains, foreign lines, bearing, gears.
+* `main/analysis.cpp` processing, background. `web.cpp` + `web/index.html` the phone page. `ui.cpp` the stick screen.
+* `main/net.cpp` Wi-Fi: own network and optional connection to another one.
+
+### API
+
+* `GET /api/state` status and figures (JSON).
+* `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
+* `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
+
+## Version history
+
+* **0.2.1** own network Vibro-Setup always on, other Wi-Fi optional; the page in 4 languages.
+* **0.2** “ship mode”: automatic speed and mains, ship machinery, background, gear pumps,
+  comparison of measurements, two sensors with coherence-based suppression.
+* **0.1** first version: spectrum, ISO 10816, pump profiles.
+
+Known issue in 0.2.x: a rare restart of the stick (a crash in the web server) is being investigated. No data is lost;
+the stick comes back by itself within seconds.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Charts: uPlot (MIT). Font: Golos Text (SIL OFL 1.1).

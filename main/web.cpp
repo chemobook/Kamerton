@@ -1,0 +1,755 @@
+#include "web.h"
+
+#include <M5Unified.h>
+#include <cJSON.h>
+#include <esp_heap_caps.h>
+#include <esp_http_server.h>
+#include <esp_log.h>
+#include <esp_ota_ops.h>
+#include <esp_system.h>
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <vector>
+
+#include "acq.h"
+#include "analysis.h"
+#include "bus.h"
+#include "config.h"
+#include "log_ring.h"
+#include "net.h"
+#include "safe_boot.h"
+#include "settings.h"
+
+extern const char index_html_start[] asm("_binary_index_html_start");
+extern const char index_html_end[] asm("_binary_index_html_end");
+extern const char i18n_js_start[] asm("_binary_i18n_js_start");
+extern const char i18n_js_end[] asm("_binary_i18n_js_end");
+extern const uint8_t uplot_js_start[] asm("_binary_uplot_js_gz_start");
+extern const uint8_t uplot_js_end[] asm("_binary_uplot_js_gz_end");
+extern const uint8_t uplot_css_start[] asm("_binary_uplot_css_gz_start");
+extern const uint8_t uplot_css_end[] asm("_binary_uplot_css_gz_end");
+
+namespace web {
+namespace {
+const char *TAG = "web";
+
+httpd_handle_t s_server = nullptr;
+std::mutex s_ws_mu;
+std::vector<int> s_ws;                      // WebSocket client sockets
+std::atomic<int> s_pending{0};              // send jobs queued in the server task
+
+// ---------- helpers ----------
+std::string to_str(cJSON *j) {
+    char *p = cJSON_PrintUnformatted(j);
+    std::string s = p ? p : "null";
+    cJSON_free(p);
+    cJSON_Delete(j);
+    return s;
+}
+
+esp_err_t send_json(httpd_req_t *r, const std::string &s) {
+    httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_send(r, s.data(), s.size());
+}
+
+esp_err_t send_ok(httpd_req_t *r) { return send_json(r, "{\"ok\":true}"); }
+
+bool read_body(httpd_req_t *r, std::string &out, size_t max) {
+    if (r->content_len > max) return false;
+    out.resize(r->content_len);
+    size_t got = 0;
+    while (got < r->content_len) {
+        int n = httpd_req_recv(r, out.data() + got, r->content_len - got);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n <= 0) return false;
+        got += n;
+    }
+    return true;
+}
+
+esp_err_t bad(httpd_req_t *r, const char *msg) {
+    httpd_resp_send_err(r, HTTPD_400_BAD_REQUEST, msg);
+    return ESP_FAIL;
+}
+
+// Rounded numbers keep the JSON short (cJSON prints doubles with 15+ digits).
+void num(cJSON *o, const char *k, double v, int dec = 4) {
+    if (!std::isfinite(v)) v = 0;
+    double p = std::pow(10.0, dec);
+    cJSON_AddNumberToObject(o, k, std::round(v * p) / p);
+}
+
+const char *rpm_src(machine::RpmSource s) {
+    switch (s) {
+    case machine::RPM_AUTO: return "auto";
+    case machine::RPM_MANUAL: return "man";
+    case machine::RPM_NOMINAL: return "nom";
+    default: return "none";
+    }
+}
+
+// full = with the list of labelled lines (WebSocket); /api/state skips it.
+void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
+    cJSON_AddNumberToObject(o, "seq", r.seq);
+    num(o, "v", r.v_rms);
+    cJSON_AddStringToObject(o, "zone", analysis::zone_name(r.zone));
+    cJSON_AddNumberToObject(o, "worst", r.worst);
+    num(o, "rate", r.rate, 3);
+    num(o, "df", r.df, 5);
+    cJSON_AddNumberToObject(o, "n", r.n);
+    cJSON_AddNumberToObject(o, "avg", r.averages);
+    num(o, "f_lo", r.f_lo, 1);
+    num(o, "f_hi", r.f_hi, 1);
+    num(o, "hf_lo", r.hf_lo, 1);
+    cJSON_AddStringToObject(o, "ch", r.main_ch == acq::CH_EXT ? "ext" : "int");
+    cJSON_AddBoolToObject(o, "dual", r.dual);
+    cJSON *ax = cJSON_AddArrayToObject(o, "axes");
+    for (int a = 0; a < 3; ++a) {
+        const auto &m = r.axis[a];
+        cJSON *x = cJSON_CreateObject();
+        num(x, "v", m.v_rms_mms);
+        num(x, "a", m.a_rms_g, 5);
+        num(x, "pk", m.a_peak_g, 5);
+        num(x, "cr", m.crest, 2);
+        num(x, "ku", m.kurtosis, 2);
+        num(x, "hf", m.hf_rms_g, 5);
+        num(x, "fp", m.peak_hz, 2);
+        num(x, "fv", m.peak_v_mms);
+        num(x, "ve", r.v_eff[a]);
+        num(x, "vp", r.mo.v_pump[a]);
+        cJSON_AddItemToArray(ax, x);
+    }
+    const machine::Output &mo = r.mo;
+    cJSON *rpm = cJSON_AddObjectToObject(o, "rpm");
+    num(rpm, "hz", mo.rpm_hz, 4);
+    cJSON_AddStringToObject(rpm, "src", rpm_src(mo.rpm_src));
+    num(rpm, "conf", mo.rpm_conf, 2);
+    cJSON_AddBoolToObject(rpm, "approx", mo.approx);
+    cJSON *mn = cJSON_AddObjectToObject(o, "mains");
+    num(mn, "hz", mo.mains_hz, 2);
+    cJSON_AddStringToObject(mn, "src", mo.mains_src == 2 ? "set" : mo.mains_src == 1 ? "auto" : "none");
+    cJSON *pk = cJSON_AddObjectToObject(o, "peak");
+    num(pk, "hz", mo.peak_hz, 2);
+    num(pk, "v", mo.peak_v);
+    num(o, "o1", mo.o1_v);
+    num(o, "o2", mo.o2_v);
+    num(o, "bl", mo.blade_v);
+    if (mo.gmf_hz > 0) {
+        cJSON *g = cJSON_AddObjectToObject(o, "gear");
+        num(g, "hz", mo.gmf_hz, 2);
+        num(g, "a", mo.gmf_a, 5);
+        num(g, "sb", mo.sb_ratio, 3);
+        num(g, "h2", mo.gmf2_ratio, 3);
+        cJSON_AddBoolToObject(g, "above", mo.gmf_above);
+    }
+    num(o, "me_scale", mo.me_scale, 4);
+    cJSON *bg = cJSON_AddObjectToObject(o, "bg");
+    cJSON_AddBoolToObject(bg, "have", r.bg_have);
+    cJSON_AddBoolToObject(bg, "sub", r.bg_sub);
+    cJSON_AddBoolToObject(bg, "match", r.bg_match);
+    num(o, "coh1x", r.coh_1x, 3);
+    cJSON_AddNumberToObject(o, "cohN", r.coh_blocks);
+    cJSON *co = cJSON_AddArrayToObject(o, "corr");
+    for (auto &c : mo.corr) {
+        cJSON *x = cJSON_CreateArray();
+        cJSON_AddItemToArray(x, cJSON_CreateString(c.name.c_str()));
+        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.lo * 100) / 100));
+        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.hi * 100) / 100));
+        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.a_g * 1e6) / 1e6));
+        cJSON_AddItemToArray(co, x);
+    }
+    cJSON_AddStringToObject(o, "note", mo.bearing_note.c_str());
+    if (!full) return;
+    cJSON *ls = cJSON_AddArrayToObject(o, "lines");
+    for (auto &l : mo.lines) {
+        cJSON *x = cJSON_CreateArray();
+        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(l.hz * 100) / 100));
+        cJSON_AddItemToArray(x, cJSON_CreateNumber(l.kind));
+        cJSON_AddItemToArray(x, cJSON_CreateString(l.label.c_str()));
+        cJSON_AddItemToArray(ls, x);
+    }
+}
+
+// ---------- WebSocket push ----------
+struct Job {
+    httpd_ws_type_t type;
+    std::vector<uint8_t> data;
+};
+
+void send_job(void *arg) {
+    Job *j = static_cast<Job *>(arg);
+    std::vector<int> fds;
+    {
+        std::lock_guard<std::mutex> l(s_ws_mu);
+        fds = s_ws;
+    }
+    httpd_ws_frame_t f = {};
+    f.type = j->type;
+    f.final = true;
+    f.payload = j->data.data();
+    f.len = j->data.size();
+    for (int fd : fds) {
+        bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
+                  httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
+        if (!ok) {
+            std::lock_guard<std::mutex> l(s_ws_mu);
+            s_ws.erase(std::remove(s_ws.begin(), s_ws.end(), fd), s_ws.end());
+            ESP_LOGI(TAG, "WebSocket %d closed", fd);
+        }
+    }
+    delete j;
+    --s_pending;
+}
+
+void push(httpd_ws_type_t type, std::vector<uint8_t> &&data) {
+    Job *j = new Job{type, std::move(data)};
+    ++s_pending;
+    if (httpd_queue_work(s_server, send_job, j) != ESP_OK) {
+        delete j;
+        --s_pending;
+    }
+}
+
+template <typename T>
+void put(std::vector<uint8_t> &b, size_t at, T v) { memcpy(b.data() + at, &v, sizeof(T)); }
+
+// Pushes the waveform every 100 ms and every new analysis result.
+void stream_task(void *) {
+    uint64_t wave_next = 0;
+    uint32_t session = 0, seq = 0;
+    int ch = -1;
+    constexpr int MAX_WAVE = 480;            // frames per packet (300 ms at 1600 Hz)
+    while (true) {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        int mch = acq::main_ch();
+        if (clients() == 0) {
+            wave_next = acq::head(mch);
+            continue;
+        }
+        // Waveform: 'W', 0, u16 count, f32 rate, u32 first index, then count*3 f32 (g)
+        if (s_pending < 3) {
+            uint64_t head = acq::head(mch);
+            if (acq::session(mch) != session || mch != ch) { session = acq::session(mch); ch = mch; wave_next = head; }
+            if (head > wave_next + MAX_WAVE) wave_next = head - MAX_WAVE;   // slow link: skip ahead
+            int n = int(head - wave_next);
+            if (n > 0) {
+                std::vector<uint8_t> b(12 + size_t(n) * 12);
+                b[0] = 'W';
+                b[1] = 0;
+                put<uint16_t>(b, 2, uint16_t(n));
+                put<float>(b, 4, acq::rate(mch));
+                put<uint32_t>(b, 8, uint32_t(wave_next));
+                if (acq::copy(mch, wave_next, n, reinterpret_cast<float *>(b.data() + 12), session)) push(HTTPD_WS_TYPE_BINARY, std::move(b));
+                wave_next = head;
+            }
+        }
+        // New result: metrics (JSON text) + spectra
+        //   'S', count, u16 bins, f32 df, f32 rate, u32 seq, count*bins f32
+        //   arrays: 3 x line RMS (g); with two sensors also 3 x cleaned, 3 x gamma^2.
+        if (analysis::seq() != seq && s_pending < 4) {
+            analysis::Result r = analysis::latest(true);
+            seq = r.seq;
+            if (!r.seq || r.spectrum[0].empty()) continue;
+            cJSON *o = cJSON_CreateObject();
+            cJSON_AddStringToObject(o, "t", "m");
+            add_metrics(o, r, true);
+            cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
+            std::string js = to_str(o);
+            push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js.begin(), js.end()));
+            size_t bins = r.spectrum[0].size();
+            int count = r.dual && r.clean[0].size() == bins && r.coh[0].size() == bins ? 9 : 3;
+            std::vector<uint8_t> b(16 + bins * count * 4);
+            b[0] = 'S';
+            b[1] = uint8_t(count);
+            put<uint16_t>(b, 2, uint16_t(bins));
+            put<float>(b, 4, r.df);
+            put<float>(b, 8, r.rate);
+            put<uint32_t>(b, 12, r.seq);
+            for (int a = 0; a < 3; ++a) memcpy(b.data() + 16 + a * bins * 4, r.spectrum[a].data(), bins * 4);
+            if (count == 9)
+                for (int a = 0; a < 3; ++a) {
+                    memcpy(b.data() + 16 + (3 + a) * bins * 4, r.clean[a].data(), bins * 4);
+                    memcpy(b.data() + 16 + (6 + a) * bins * 4, r.coh[a].data(), bins * 4);
+                }
+            push(HTTPD_WS_TYPE_BINARY, std::move(b));
+        }
+    }
+}
+
+// ---------- handlers ----------
+esp_err_t h_index(httpd_req_t *r) {
+    httpd_resp_set_type(r, "text/html; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+    return httpd_resp_send(r, index_html_start, index_html_end - index_html_start - 1);   // minus the added NUL
+}
+
+esp_err_t send_gz(httpd_req_t *r, const char *type, const uint8_t *a, const uint8_t *b) {
+    httpd_resp_set_type(r, type);
+    httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
+    httpd_resp_set_hdr(r, "Cache-Control", "max-age=86400");
+    return httpd_resp_send(r, reinterpret_cast<const char *>(a), b - a);
+}
+esp_err_t h_i18n_js(httpd_req_t *r) {
+    httpd_resp_set_type(r, "application/javascript; charset=utf-8");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
+    return httpd_resp_send(r, i18n_js_start, i18n_js_end - i18n_js_start - 1);
+}
+esp_err_t h_uplot_js(httpd_req_t *r) { return send_gz(r, "application/javascript", uplot_js_start, uplot_js_end); }
+esp_err_t h_uplot_css(httpd_req_t *r) { return send_gz(r, "text/css", uplot_css_start, uplot_css_end); }
+
+void ws_add(int fd) {
+    std::lock_guard<std::mutex> l(s_ws_mu);
+    if (std::find(s_ws.begin(), s_ws.end(), fd) != s_ws.end()) return;
+    s_ws.push_back(fd);
+    ESP_LOGI(TAG, "WebSocket %d open (%u clients)", fd, unsigned(s_ws.size()));
+}
+
+// ESP-IDF 5.5 does not call the handler on the handshake (0.1 counted on that
+// and never streamed on the real stick): the client is registered by the
+// post-handshake callback and, as a fallback, by its first message ("hi").
+esp_err_t ws_post_handshake(httpd_req_t *r) {
+    ws_add(httpd_req_to_sockfd(r));
+    return ESP_OK;
+}
+
+esp_err_t h_ws(httpd_req_t *r) {
+    if (r->method == HTTP_GET) {
+        ws_add(httpd_req_to_sockfd(r));
+        return ESP_OK;
+    }
+    httpd_ws_frame_t f = {};
+    if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
+    if (f.len && f.len < 256) {
+        uint8_t buf[256];
+        f.payload = buf;
+        httpd_ws_recv_frame(r, &f, f.len);
+    }
+    if (f.type != HTTPD_WS_TYPE_CLOSE) ws_add(httpd_req_to_sockfd(r));
+    return ESP_OK;
+}
+
+esp_err_t h_state(httpd_req_t *r) {
+    analysis::Result res = analysis::latest(false);
+    cJSON *o = cJSON_CreateObject();
+    cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
+    cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(o, "heap_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(o, "psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    cJSON_AddStringToObject(o, "reset", safe_boot::last_reset().c_str());
+    cJSON_AddStringToObject(o, "crash", safe_boot::crash_info().c_str());
+    cJSON_AddBoolToObject(o, "safe_mode", safe_boot::safe_mode());
+    cJSON_AddStringToObject(o, "ip", net::ip().c_str());
+    cJSON_AddStringToObject(o, "ssid", net::ssid().c_str());
+    cJSON_AddNumberToObject(o, "rssi", net::rssi());
+    cJSON_AddBoolToObject(o, "ap", net::ap_active());
+    cJSON_AddNumberToObject(o, "battery", bus::battery.load());
+    cJSON_AddBoolToObject(o, "charging", bus::charging.load());
+    cJSON_AddNumberToObject(o, "clients", clients());
+    auto sensor_json = [](cJSON *s, const acq::Status &st) {
+        cJSON_AddBoolToObject(s, "running", st.running);
+        cJSON_AddStringToObject(s, "error", st.error.c_str());
+        cJSON_AddStringToObject(s, "name", st.info.name);
+        num(s, "rate", st.rate, 3);
+        cJSON_AddNumberToObject(s, "nominal", st.info.rate_hz);
+        cJSON_AddNumberToObject(s, "bandwidth", st.info.bandwidth_hz);
+        cJSON_AddNumberToObject(s, "range_g", st.info.range_g);
+        num(s, "lsb_mg", st.info.lsb_mg, 4);
+        cJSON_AddNumberToObject(s, "frames", double(st.frames));
+        cJSON_AddNumberToObject(s, "overflows", st.overflows);
+    };
+    int mch = acq::main_ch();
+    // "sensor" = the one measuring (as in 0.1); "sensors" = both channels.
+    sensor_json(cJSON_AddObjectToObject(o, "sensor"), acq::status(mch));
+    cJSON *ss = cJSON_AddObjectToObject(o, "sensors");
+    sensor_json(cJSON_AddObjectToObject(ss, "int"), acq::status(acq::CH_INT));
+    sensor_json(cJSON_AddObjectToObject(ss, "ext"), acq::status(acq::CH_EXT));
+    cJSON_AddNumberToObject(o, "mode", settings::get().sensor);
+    cJSON_AddStringToObject(o, "main", mch == acq::CH_EXT ? "ext" : "int");
+    cJSON_AddBoolToObject(o, "dual", acq::dual());
+    cJSON_AddStringToObject(o, "notice", acq::notice().c_str());
+    analysis::BgInfo bi = analysis::bg_info();
+    cJSON *bg = cJSON_AddObjectToObject(o, "bg");
+    cJSON_AddBoolToObject(bg, "have", bi.have);
+    cJSON_AddBoolToObject(bg, "recording", bi.recording);
+    num(bg, "progress", bi.progress, 2);
+    cJSON_AddBoolToObject(bg, "sub", bi.sub);
+    cJSON_AddBoolToObject(bg, "match", bi.match);
+    num(bg, "seconds", bi.seconds, 1);
+    cJSON_AddNumberToObject(bg, "bins", bi.bins);
+    num(bg, "df", bi.df, 5);
+    cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
+    if (res.seq) add_metrics(cJSON_AddObjectToObject(o, "metrics"), res, false);
+    cJSON *stacks = cJSON_AddObjectToObject(o, "stacks");
+    for (const char *n : {"acq", "analysis", "stream", "ui", "input", "httpd", "wifi_mgr", "main", "sys_evt", "tiT", "esp_timer", "wifi", "mdns"}) {
+        TaskHandle_t t = xTaskGetHandle(n);
+        if (t) cJSON_AddNumberToObject(stacks, n, uxTaskGetStackHighWaterMark(t));
+    }
+    return send_json(r, to_str(o));
+}
+
+esp_err_t h_config_get(httpd_req_t *r) { return send_json(r, settings::config_json()); }
+
+esp_err_t h_config_post(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 2048)) return bad(r, "too big");
+    bool sta = settings::sta();
+    std::string pass = settings::ap_pass();
+    if (!settings::apply_json(body)) return bad(r, "bad json");
+    if (settings::sta() != sta || settings::ap_pass() != pass) net::reload();
+    setenv("TZ", settings::tz().c_str(), 1);
+    tzset();
+    settings::save_now();
+    return send_ok(r);
+}
+
+esp_err_t h_wifi_get(httpd_req_t *r) {
+    cJSON *arr = cJSON_CreateArray();
+    for (auto &w : settings::wifi()) {
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "ssid", w.ssid.c_str());
+        cJSON_AddBoolToObject(o, "has_pass", !w.pass.empty());
+        cJSON_AddItemToArray(arr, o);
+    }
+    return send_json(r, to_str(arr));
+}
+
+// Body: [{"ssid":"..","pass":".."|null}] - null keeps the saved password.
+esp_err_t h_wifi_post(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 4096)) return bad(r, "too big");
+    cJSON *arr = cJSON_Parse(body.c_str());
+    if (!cJSON_IsArray(arr)) { cJSON_Delete(arr); return bad(r, "bad json"); }
+    auto old = settings::wifi();
+    std::vector<WifiNet> list;
+    cJSON *o;
+    cJSON_ArrayForEach(o, arr) {
+        cJSON *s = cJSON_GetObjectItem(o, "ssid"), *p = cJSON_GetObjectItem(o, "pass");
+        if (!cJSON_IsString(s) || !s->valuestring[0] || strlen(s->valuestring) > 32) continue;
+        WifiNet w{s->valuestring, ""};
+        if (cJSON_IsString(p)) {
+            if (strlen(p->valuestring) > 64) continue;
+            w.pass = p->valuestring;
+        } else {
+            for (auto &x : old) if (x.ssid == w.ssid) w.pass = x.pass;
+        }
+        list.push_back(w);
+        if (list.size() >= 10) break;
+    }
+    cJSON_Delete(arr);
+    settings::set_wifi(list);
+    settings::save_now();
+    net::reload();
+    return send_ok(r);
+}
+
+esp_err_t h_scan(httpd_req_t *r) { return send_json(r, net::scan_json()); }
+
+esp_err_t h_profiles_get(httpd_req_t *r) { return send_json(r, settings::profiles()); }
+
+esp_err_t h_profiles_post(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 4096)) return bad(r, "too big");
+    if (!settings::set_profiles(body)) return bad(r, "bad json or too big");
+    settings::save_now();
+    return send_ok(r);
+}
+
+esp_err_t h_control(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 256)) return bad(r, "too big");
+    cJSON *o = cJSON_Parse(body.c_str());
+    cJSON *a = cJSON_GetObjectItem(o, "action");
+    std::string act = cJSON_IsString(a) ? a->valuestring : "";
+    cJSON *sec = cJSON_GetObjectItem(o, "seconds");
+    float seconds = cJSON_IsNumber(sec) ? float(sec->valuedouble) : 10.0f;
+    bool on = cJSON_IsTrue(cJSON_GetObjectItem(o, "on"));
+    cJSON_Delete(o);
+    if (act == "freeze") analysis::freeze(true);
+    else if (act == "run") analysis::freeze(false);
+    else if (act == "restart") analysis::restart();
+    else if (act == "bg_record") analysis::bg_record(seconds);
+    else if (act == "bg_clear") analysis::bg_clear();
+    else if (act == "bg_sub") analysis::bg_subtract(on);
+    else return bad(r, "unknown action");
+    return send_ok(r);
+}
+
+// Background spectrum: 'B', 3, u16 bins, f32 df, f32 seconds, u32 0, 3*bins f32 (line RMS, g).
+esp_err_t h_bg_get(httpd_req_t *r) {
+    std::vector<float> line[3];
+    float df = 0, secs = 0;
+    if (!analysis::bg_get(line, df, secs)) {
+        httpd_resp_set_status(r, "204 No Content");
+        return httpd_resp_send(r, nullptr, 0);
+    }
+    size_t bins = line[0].size();
+    std::vector<uint8_t> b(16 + bins * 12);
+    b[0] = 'B';
+    b[1] = 3;
+    put<uint16_t>(b, 2, uint16_t(bins));
+    put<float>(b, 4, df);
+    put<float>(b, 8, secs);
+    put<uint32_t>(b, 12, 0);
+    for (int a = 0; a < 3; ++a) memcpy(b.data() + 16 + a * bins * 4, line[a].data(), bins * 4);
+    httpd_resp_set_type(r, "application/octet-stream");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_send(r, reinterpret_cast<const char *>(b.data()), b.size());
+}
+
+// Restore a background kept in the browser (the stick keeps it in RAM only).
+esp_err_t h_bg_post(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 16 + (cfg::MAX_FFT / 2 + 1) * 12)) return bad(r, "too big");
+    if (body.size() < 16 || body[0] != 'B' || body[1] != 3) return bad(r, "bad format");
+    uint16_t bins;
+    float df, secs;
+    memcpy(&bins, body.data() + 2, 2);
+    memcpy(&df, body.data() + 4, 4);
+    memcpy(&secs, body.data() + 8, 4);
+    if (body.size() != 16 + size_t(bins) * 12) return bad(r, "bad size");
+    std::vector<float> line[3];
+    for (int a = 0; a < 3; ++a) {
+        line[a].resize(bins);
+        memcpy(line[a].data(), body.data() + 16 + a * bins * 4, bins * 4);
+    }
+    if (!analysis::bg_put(line, df, secs)) return bad(r, "bad background");
+    return send_ok(r);
+}
+
+esp_err_t h_vessel_get(httpd_req_t *r) { return send_json(r, settings::vessel()); }
+
+esp_err_t h_vessel_post(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 2048)) return bad(r, "too big");
+    if (!settings::set_vessel(body)) return bad(r, "bad json or too big");
+    settings::save_now();
+    return send_ok(r);
+}
+
+int query_int(httpd_req_t *r, const char *key, int def) {
+    char q[64], v[16];
+    if (httpd_req_get_url_query_str(r, q, sizeof(q)) == ESP_OK && httpd_query_key_value(q, key, v, sizeof(v)) == ESP_OK)
+        return atoi(v);
+    return def;
+}
+
+// Last s seconds of raw samples as CSV: t (s), x, y, z (g).
+esp_err_t h_capture(httpd_req_t *r) {
+    int secs = std::clamp(query_int(r, "s", 10), 1, cfg::MAX_CAPTURE_S);
+    int ch = acq::main_ch();
+    acq::Status st = acq::status(ch);
+    if (!st.running) return bad(r, "sensor is not running");
+    float rate = acq::rate(ch);
+    uint32_t session = acq::session(ch);
+    uint64_t head = acq::head(ch);
+    int n = int(std::min<uint64_t>(head, uint64_t(secs * rate)));
+    float *buf = static_cast<float *>(heap_caps_malloc(size_t(n) * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
+    if (!buf) return bad(r, "no memory");
+    if (n <= 0 || !acq::copy(ch, head - n, n, buf, session)) {
+        free(buf);
+        return bad(r, "no data yet");
+    }
+    httpd_resp_set_type(r, "text/csv; charset=utf-8");
+    char disp[96];
+    time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    char stamp[24];
+    strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &t);
+    snprintf(disp, sizeof(disp), "attachment; filename=\"vibro-raw-%s.csv\"", stamp);
+    httpd_resp_set_hdr(r, "Content-Disposition", disp);
+    std::string chunk;
+    chunk.reserve(8192);
+    char line[96];
+    snprintf(line, sizeof(line), "# %s, %.3f Hz, +-%d g\nt_s,x_g,y_g,z_g\n", st.info.name, rate, st.info.range_g);
+    chunk += line;
+    esp_err_t err = ESP_OK;
+    for (int i = 0; i < n && err == ESP_OK; ++i) {
+        int len = snprintf(line, sizeof(line), "%.6f,%.5f,%.5f,%.5f\n", i / rate, buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]);
+        chunk.append(line, len);
+        if (chunk.size() > 7800) {
+            err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+            chunk.clear();
+        }
+    }
+    if (err == ESP_OK && !chunk.empty()) err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+    free(buf);
+    httpd_resp_send_chunk(r, nullptr, 0);
+    return err;
+}
+
+// Latest averaged spectra as CSV: f (Hz), acceleration and velocity per axis.
+esp_err_t h_spectrum(httpd_req_t *r) {
+    analysis::Result res = analysis::latest(true);
+    if (!res.seq) return bad(r, "no data yet");
+    httpd_resp_set_type(r, "text/csv; charset=utf-8");
+    httpd_resp_set_hdr(r, "Content-Disposition", "attachment; filename=\"vibro-spectrum.csv\"");
+    std::string chunk;
+    char line[160];
+    snprintf(line, sizeof(line), "# N=%d, df=%.4f Hz, averages=%d, line RMS\nf_hz,ax_g,ay_g,az_g,vx_mms,vy_mms,vz_mms\n",
+             res.n, res.df, res.averages);
+    chunk += line;
+    size_t bins = res.spectrum[0].size();
+    for (size_t k = 1; k < bins; ++k) {
+        float f = k * res.df;
+        float w = 9806.65f / (2 * 3.14159265f * f);
+        int len = snprintf(line, sizeof(line), "%.4f,%.6g,%.6g,%.6g,%.6g,%.6g,%.6g\n", f, res.spectrum[0][k],
+                           res.spectrum[1][k], res.spectrum[2][k], res.spectrum[0][k] * w, res.spectrum[1][k] * w,
+                           res.spectrum[2][k] * w);
+        chunk.append(line, len);
+        if (chunk.size() > 7800) {
+            if (httpd_resp_send_chunk(r, chunk.data(), chunk.size()) != ESP_OK) return ESP_FAIL;
+            chunk.clear();
+        }
+    }
+    if (!chunk.empty()) httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+    return httpd_resp_send_chunk(r, nullptr, 0);
+}
+
+esp_err_t h_log(httpd_req_t *r) {
+    std::string s = log_ring::dump();
+    httpd_resp_set_type(r, "text/plain; charset=utf-8");
+    return httpd_resp_send(r, s.data(), s.size());
+}
+
+void restart_soon() {
+    settings::save_now();
+    static esp_timer_handle_t t = nullptr;
+    if (!t) {
+        esp_timer_create_args_t a = {};
+        a.callback = [](void *) { esp_restart(); };
+        a.name = "restart";
+        esp_timer_create(&a, &t);
+    }
+    if (t) esp_timer_start_once(t, 1500000);
+}
+
+esp_err_t h_reboot(httpd_req_t *r) {
+    send_ok(r);
+    restart_soon();
+    return ESP_OK;
+}
+
+// Firmware update: raw .bin in the body. Works for both directions: a new
+// vibroscope.bin, or anna2.bin to go back to Anna 2. The new image boots on
+// probation and is kept after a minute of normal work (rollback otherwise).
+esp_err_t h_ota(httpd_req_t *r) {
+    const esp_partition_t *part = esp_ota_get_next_update_partition(nullptr);
+    if (!part || r->content_len < 100000 || r->content_len > part->size) return bad(r, "wrong file size");
+    esp_ota_handle_t h;
+    if (esp_ota_begin(part, r->content_len, &h) != ESP_OK) return bad(r, "ota begin failed");
+    analysis::freeze(true);
+    char *buf = static_cast<char *>(malloc(4096));
+    size_t left = r->content_len;
+    bool ok = buf != nullptr;
+    while (ok && left) {
+        int n = httpd_req_recv(r, buf, std::min<size_t>(left, 4096));
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n <= 0 || esp_ota_write(h, buf, n) != ESP_OK) { ok = false; break; }
+        left -= n;
+    }
+    free(buf);
+    if (!ok) {
+        esp_ota_abort(h);
+        analysis::freeze(false);
+        return bad(r, "upload failed");
+    }
+    if (esp_ota_end(h) != ESP_OK || esp_ota_set_boot_partition(part) != ESP_OK) {
+        analysis::freeze(false);
+        return bad(r, "image invalid");
+    }
+    ESP_LOGI(TAG, "Update written to %s, restarting", part->label);
+    send_ok(r);
+    restart_soon();
+    return ESP_OK;
+}
+
+// Unknown address (captive portal checks of phones): send them to the panel.
+esp_err_t h_404(httpd_req_t *r, httpd_err_code_t) {
+    httpd_resp_set_status(r, "302 Found");
+    httpd_resp_set_hdr(r, "Location", "http://192.168.4.1/");
+    return httpd_resp_send(r, nullptr, 0);
+}
+}  // namespace
+
+int clients() {
+    std::lock_guard<std::mutex> l(s_ws_mu);
+    return int(s_ws.size());
+}
+
+void start() {
+    httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+    c.stack_size = 8192;
+    c.max_uri_handlers = 32;
+    c.max_open_sockets = 10;
+    c.lru_purge_enable = true;
+    c.recv_wait_timeout = 15;
+    c.send_wait_timeout = 10;
+    c.core_id = 0;
+    if (httpd_start(&s_server, &c) != ESP_OK) {
+        ESP_LOGE(TAG, "Web server failed to start");
+        return;
+    }
+    struct Route { const char *uri; httpd_method_t m; esp_err_t (*fn)(httpd_req_t *); bool ws; };
+    static const Route routes[] = {
+        {"/", HTTP_GET, h_index, false},
+        {"/uplot.js", HTTP_GET, h_uplot_js, false},
+        {"/i18n.js", HTTP_GET, h_i18n_js, false},
+        {"/uplot.css", HTTP_GET, h_uplot_css, false},
+        {"/ws", HTTP_GET, h_ws, true},
+        {"/api/state", HTTP_GET, h_state, false},
+        {"/api/config", HTTP_GET, h_config_get, false},
+        {"/api/config", HTTP_POST, h_config_post, false},
+        {"/api/wifi", HTTP_GET, h_wifi_get, false},
+        {"/api/wifi", HTTP_POST, h_wifi_post, false},
+        {"/api/scan", HTTP_GET, h_scan, false},
+        {"/api/profiles", HTTP_GET, h_profiles_get, false},
+        {"/api/profiles", HTTP_POST, h_profiles_post, false},
+        {"/api/control", HTTP_POST, h_control, false},
+        {"/api/background", HTTP_GET, h_bg_get, false},
+        {"/api/background", HTTP_POST, h_bg_post, false},
+        {"/api/vessel", HTTP_GET, h_vessel_get, false},
+        {"/api/vessel", HTTP_POST, h_vessel_post, false},
+        {"/api/capture.csv", HTTP_GET, h_capture, false},
+        {"/api/spectrum.csv", HTTP_GET, h_spectrum, false},
+        {"/api/log", HTTP_GET, h_log, false},
+        {"/api/reboot", HTTP_POST, h_reboot, false},
+        {"/api/ota", HTTP_POST, h_ota, false},
+    };
+    for (auto &rt : routes) {
+        httpd_uri_t u = {};
+        u.uri = rt.uri;
+        u.method = rt.m;
+        u.handler = rt.fn;
+        u.is_websocket = rt.ws;
+#if CONFIG_HEAP_POISONING_COMPREHENSIVE
+        // Debug builds: log every request, to see what ran before a corruption.
+        if (!rt.ws) {
+            u.user_ctx = reinterpret_cast<void *>(rt.fn);
+            u.handler = [](httpd_req_t *r) {
+                ESP_LOGI("req", "%s %s", r->method == HTTP_GET ? "GET" : "POST", r->uri);
+                return reinterpret_cast<esp_err_t (*)(httpd_req_t *)>(r->user_ctx)(r);
+            };
+        }
+#endif
+#ifdef CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
+        if (rt.ws) u.ws_post_handshake_cb = ws_post_handshake;
+#endif
+        httpd_register_uri_handler(s_server, &u);
+    }
+    httpd_register_err_handler(s_server, HTTPD_404_NOT_FOUND, h_404);
+    if (xTaskCreatePinnedToCore(stream_task, "stream", 7168, nullptr, 5, nullptr, 0) != pdPASS)
+        ESP_LOGE(TAG, "No memory for the stream task");
+    ESP_LOGI(TAG, "Web panel ready");
+}
+}  // namespace web

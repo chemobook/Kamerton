@@ -1,0 +1,12 @@
+# Same layout as Anna 2 (8 MB flash), on purpose:
+#  * nvs keeps its offset, so Anna's settings stay untouched next to ours
+#    (we use our own NVS namespace "vibro");
+#  * going back to Anna is just flashing anna2.bin (or uploading it in the
+#    web panel), nothing else changes.
+# Name,    Type, SubType,  Offset,   Size
+nvs,       data, nvs,      0x9000,   0x4000
+otadata,   data, ota,      0xd000,   0x2000
+phy_init,  data, phy,      0xf000,   0x1000
+ota_0,     app,  ota_0,    0x20000,  0x3E0000
+ota_1,     app,  ota_1,    0x400000, 0x3E0000
+coredump,  data, coredump, 0x7E0000, 0x20000

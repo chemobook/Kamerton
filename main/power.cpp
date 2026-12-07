@@ -41,6 +41,9 @@ std::mutex s_mu;
 State s_st;
 float s_filt = 0;
 int s_empty_count = 0;
+int s_unplug_cap = -1;        // level when USB was pulled out
+int64_t s_unplug_at = 0;
+constexpr int64_t SETTLE_US = 30LL * 60 * 1000000;   // the cell settles after charging
 
 // Rest voltage -> percent, typical small Li-ion cell at room temperature.
 int curve(int mv) {
@@ -185,6 +188,11 @@ void poll() {   // bus::i2c is held by the caller
     usb_prev = usb_now;
     chg_prev = chg_now;
     bool plugged = usb != s.usb;
+    if (plugged && !usb) {   // just unplugged: remember what charging showed
+        s_unplug_cap = s.pct;
+        s_unplug_at = esp_timer_get_time();
+    }
+    if (usb) s_unplug_cap = -1;
     // Slow filter (~1 min at a reading every 5 s); restart it when USB is plugged or pulled.
     if (mv > 0) s_filt = s_filt <= 0 || plugged ? mv : s_filt + (mv - s_filt) * 0.08f;
     s.mv = int(s_filt + 0.5f);
@@ -199,6 +207,13 @@ void poll() {   // bus::i2c is held by the caller
     // On battery the level only goes down, on USB only up (the voltage wobbles with the load
     // and with the charger); a big jump (plugging in, pulling out) is taken as it is.
     if (!plugged && s.pct >= 0 && pct >= 0 && std::abs(pct - s.pct) < 10) pct = usb ? std::max(pct, s.pct) : std::min(pct, s.pct);
+    // Right after charging the voltage is lifted and sinks for many minutes: the
+    // level would show more than charging did, then slide down. Not above the
+    // level at unplugging until the cell has settled.
+    if (!usb && pct >= 0 && s_unplug_cap >= 0) {
+        if (esp_timer_get_time() - s_unplug_at < SETTLE_US) pct = std::min(pct, s_unplug_cap);
+        else s_unplug_cap = -1;
+    }
     s.pct = pct;
     s.low = !usb && s.mv > 0 && s.mv < LOW_MV;
     if (!usb && s.mv > 0 && mv < EMPTY_MV) ++s_empty_count;

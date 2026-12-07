@@ -192,10 +192,12 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
       <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
       <div><label class="f">Сеть</label><select id="pMains"><option value="0">авто (с судна или по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
       <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
+      <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
       <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
       <div><label class="f">Обороты вручную, об/мин</label><input id="pMan" type="number" inputmode="decimal" placeholder="пусто = искать"></div>
     </div>
     <div class="hint">Номинал или полюса сужают поиск оборотов (±6 % от номинала, скольжение 0–6 % от синхронной). «Вручную» — точное значение без поиска, например с тахометра.</div>
+    <div class="hint">Частотный преобразователь или инвертор (компрессор кондиционера): обороты ищутся в полосе 480–7200 об/мин по гармоникам 1×, 2×, 3×. В «авто» сначала около синхронных, потом в широкой полосе.</div>
     <div class="two" id="pBladeRow">
       <div><label class="f" id="pBladesL">Лопаток рабочего колеса</label><input id="pBlades" type="number" inputmode="numeric" placeholder="6"></div>
     </div>
@@ -689,9 +691,9 @@ const PRESETS={'6205':{bpfo:3.5848,bpfi:5.4152,bsf:2.357,ftf:0.3983},'6309':{bpf
 function migrate(p){if(p.auto===undefined){p.auto=!(p.rpm>0);if(p.rpm>0&&!p.nom)p.nom=p.rpm}delete p.rpm;
   if(!p.brg)p.brg=(p.bpfo||p.bpfi||p.bsf||p.ftf)?'man':'auto';return p}
 function profForm(p){p=p||{auto:true};$('pName').value=p.name||'';$('pAuto').checked=p.auto!==false;$('pType').value=p.type||0;setNum('pKw',p.kw);
-  $('pMains').value=p.mains||0;$('pPoles').value=p.poles||0;setNum('pNom',p.nom);setNum('pMan',p.man);setNum('pBlades',p.blades);setNum('pZ1',p.z1);setNum('pZ2',p.z2);
+  $('pMains').value=p.mains||0;$('pPoles').value=p.poles||0;$('pDrive').value=p.drive||0;setNum('pNom',p.nom);setNum('pMan',p.man);setNum('pBlades',p.blades);setNum('pZ1',p.z1);setNum('pZ2',p.z2);
   $('pBrg').value=p.brg||'auto';for(const k of['BPFO','BPFI','BSF','FTF'])setNum('p'+k,p[k.toLowerCase()]);profVis();freqTable()}
-function profRead(){const p={name:$('pName').value.trim()||T('Насос'),auto:$('pAuto').checked,type:+$('pType').value,kw:num('pKw'),mains:+$('pMains').value,poles:+$('pPoles').value,
+function profRead(){const p={name:$('pName').value.trim()||T('Насос'),auto:$('pAuto').checked,type:+$('pType').value,kw:num('pKw'),mains:+$('pMains').value,poles:+$('pPoles').value,drive:+$('pDrive').value,
   nom:num('pNom'),man:num('pMan'),blades:num('pBlades'),z1:num('pZ1'),z2:num('pZ2'),brg:$('pBrg').value};
   for(const k of['BPFO','BPFI','BSF','FTF'])p[k.toLowerCase()]=num('p'+k);
   for(const k in p)if(p[k]===0&&k!=='type'&&k!=='mains'&&k!=='poles')delete p[k];return p}

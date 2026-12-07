@@ -15,3 +15,5 @@ tools/.venv/
 release/back_to_*.command
 NOTES-for-project.md
 .DS_Store
+# field recordings: local only
+samples/

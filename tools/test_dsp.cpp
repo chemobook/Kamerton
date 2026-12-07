@@ -213,6 +213,121 @@ int main() {
         check("60 Гц, 2 полюса: обороты, Гц", o.rpm_hz, 59.0, 0.002);
     }
 
+    // The new checks draw their own noise: the checks below keep theirs.
+    std::mt19937 rng_new(7);
+    section("Переменная скорость (частотник, инвертор)");
+    {
+        // Inverter compressor at 37 Hz (2220 rpm): far from any synchronous speed.
+        const float F = 37.0f;
+        auto comp = [&](double t, int a) {
+            float k = a == 2 ? 1.0f : 0.5f;
+            return 0.0008f * gauss(rng_new) + k * (acc_pk(1.2f, F) * float(std::sin(2 * PI * F * t)) +
+                                               acc_pk(0.5f, 2 * F) * float(std::sin(2 * PI * 2 * F * t + 0.3)) +
+                                               acc_pk(0.3f, 3 * F) * float(std::sin(2 * PI * 3 * F * t + 0.7)) +
+                                               acc_pk(0.4f, 6 * F) * float(std::sin(2 * PI * 6 * F * t + 1.1)));
+        };
+        dsp::Analyzer an;
+        an.configure(N, FS, 10, 1000, 300, 740, 4);
+        std::vector<float> e[3];
+        machine::Vessel none;
+        machine::Pump autop;   // "всё авто": near synchronous speeds nothing, then any speed
+        machine::Tracker ta;
+        machine::Output o;
+        std::vector<float> seen;
+        for (int r = 0; r < 7; ++r) {
+            feed(an, 1, FS, [&](double t, int a) { return comp(t + r * 1.28, a); });
+            o = ta.update(autop, none, input_of(an, e, 2));
+            seen.push_back(o.rpm_hz);
+        }
+        check_true("Авто: первые 2 результата оборотов ещё нет (подтверждение 3 раза)", seen[0] == 0 && seen[1] == 0,
+                   std::to_string(seen[0]) + " " + std::to_string(seen[1]));
+        check("Авто: инвертор 37 Гц найден, Гц", o.rpm_hz, F, 0.003);
+        machine::Pump vfd;
+        vfd.all_auto = false;
+        vfd.drive = machine::DRIVE_VFD;
+        vfd.rpm_nom = 2900;   // nameplate of the motor: means nothing on a converter
+        machine::Tracker tv;
+        for (int r = 0; r < 5; ++r) o = tv.update(vfd, none, input_of(an, e, 2));
+        check("Привод «частотник»: 37 Гц, Гц", o.rpm_hz, F, 0.003);
+        machine::Pump mains = vfd;
+        mains.drive = machine::DRIVE_MAINS;
+        mains.rpm_nom = 0;
+        mains.poles = 2;
+        machine::Tracker tm;
+        for (int r = 0; r < 5; ++r) o = tm.update(mains, none, input_of(an, e, 2));
+        check_true("Привод «от сети», 2 полюса: 37 Гц не выдаётся за обороты", o.rpm_hz == 0, std::to_string(o.rpm_hz));
+        // Strong 2x (misalignment): the speed is still 1x.
+        dsp::Analyzer a2;
+        a2.configure(N, FS, 10, 1000, 300, 740, 4);
+        machine::Tracker t2;
+        for (int r = 0; r < 7; ++r) {
+            feed(a2, 1, FS, [&](double t, int a) {
+                double tt = t + r * 1.28;
+                return 0.0008f * gauss(rng_new) + (a == 0 ? acc_pk(0.6f, F) * float(std::sin(2 * PI * F * tt)) +
+                                                            acc_pk(1.5f, 2 * F) * float(std::sin(2 * PI * 2 * F * tt)) +
+                                                            acc_pk(0.4f, 4 * F) * float(std::sin(2 * PI * 4 * F * tt))
+                                                      : 0.0f);
+            });
+            o = t2.update(autop, none, input_of(a2, e, 0));
+        }
+        check("Сильная 2×: обороты = 1×, Гц", o.rpm_hz, F, 0.003);
+        // A quiet table with knocks now and then: no speed out of nothing.
+        dsp::Analyzer aq;
+        aq.configure(N, FS, 10, 1000, 300, 740, 4);
+        machine::Tracker tq;
+        int found = 0;
+        for (int r = 0; r < 20; ++r) {
+            feed(aq, 1, FS, [&](double t, int a) {
+                double tt = t + r * 1.28, d = std::fmod(tt, 3.7);
+                return 0.003f * gauss(rng_new) + (d < 0.05 ? 0.05f * float(std::exp(-d * 60) * std::sin(2 * PI * 23 * d)) : 0.0f);
+            });
+            found += tq.update(autop, none, input_of(aq, e, 0)).rpm_hz > 0;
+        }
+        check_true("Спокойный стол со стуками: оборотов нет", found == 0, std::to_string(found) + " из 20");
+    }
+
+    section("Главный пик не прыгает между близкими линиями");
+    {
+        // 1x and 6x of nearly equal velocity, taking turns at the top (both on a
+        // bin, so that the window does not favour one of them).
+        const float F = 124 * FS / N;   // 48.44 Hz
+        dsp::Analyzer an;
+        an.configure(N, FS, 10, 1000, 300, 740, 2);
+        std::vector<float> e[3];
+        machine::Vessel none;
+        machine::Pump autop;
+        machine::Tracker tr;
+        std::vector<float> peaks;
+        for (int r = 0; r < 12; ++r) {
+            float v6 = r % 2 ? 1.06f : 0.94f;   // 6x a little above, then a little below 1x
+            feed(an, 2, FS, [&](double t, int a) {
+                double tt = t + r * 2.56;
+                return 0.0008f * gauss(rng_new) + (a == 2 ? acc_pk(1.0f, F) * float(std::sin(2 * PI * F * tt)) +
+                                                            acc_pk(v6, 6 * F) * float(std::sin(2 * PI * 6 * F * tt))
+                                                      : 0.0f);
+            });
+            peaks.push_back(tr.update(autop, none, input_of(an, e, 2)).peak_hz);
+        }
+        int changes = 0;
+        for (size_t i = 3; i < peaks.size(); ++i) changes += std::fabs(peaks[i] - peaks[i - 1]) > 1;
+        check_true("Пик не меняется при разнице меньше 15 %", changes == 0, std::to_string(changes) + " смен");
+        // A line that really grows takes over after 3 results.
+        float last = 0;
+        int took = -1;
+        for (int r = 0; r < 6; ++r) {
+            feed(an, 2, FS, [&](double t, int a) {
+                double tt = t + (12 + r) * 2.56;
+                return 0.0008f * gauss(rng_new) + (a == 2 ? acc_pk(1.0f, F) * float(std::sin(2 * PI * F * tt)) +
+                                                            acc_pk(2.0f, 6 * F) * float(std::sin(2 * PI * 6 * F * tt))
+                                                      : 0.0f);
+            });
+            last = tr.update(autop, none, input_of(an, e, 2)).peak_hz;
+            if (took < 0 && std::fabs(last - 6 * F) < 1) took = r;
+        }
+        check("Выросшая вдвое линия становится главным пиком, Гц", last, 6 * F, 0.005);
+        check_true("…не раньше 3-го результата", took >= 2, std::to_string(took));
+    }
+
     section("Чужие линии");
     {
         dsp::Analyzer both, pump_only;

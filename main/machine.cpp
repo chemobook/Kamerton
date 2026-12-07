@@ -186,6 +186,8 @@ std::vector<Line> other_lines(const Vessel &v, float f_hi, float df, const float
 void Tracker::reset() {
     rpm_ = conf_ = cand_ = 0;
     cand_n_ = 0;
+    peak_ = peak_cand_ = 0;
+    peak_n_ = 0;
     mains_vote_ = 0;
     mains_exact_ = 0;
     for (float &s : scale_) s = 1;
@@ -288,7 +290,10 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
         o.approx = false;
     } else {
         std::vector<Range> ranges;
-        if (nominal > 0) {
+        const bool vfd = !p.all_auto && p.drive == DRIVE_VFD;
+        if (vfd) {
+            // Any speed: synchronous speeds and the nameplate mean nothing here.
+        } else if (nominal > 0) {
             ranges.push_back({nominal * 0.94f, nominal * 1.06f});
         } else {
             std::vector<float> mains;
@@ -313,26 +318,45 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
             if (k >= nb - 2 || f >= in.f_hi || rskip[k]) return 1.0f;
             return std::max(1.0f, sp.snr(f, 2));
         };
-        for (auto &r : ranges) {
+        auto search = [&](const Range &r, bool skip_mains, bool any_speed) {
             for (int k = std::max(2, int(r.lo / df)); k <= int(r.hi / df) + 1 && k < nb - 2; ++k) {
                 if (rskip[k]) continue;
                 if (sp.tot[k] < sp.tot[k - 1] || sp.tot[k] < sp.tot[k + 1]) continue;
                 float f = sp.interp(k);
                 if (f < r.lo || f > r.hi) continue;
+                if (skip_mains && o.mains_hz > 0 && std::fabs(f - o.mains_hz) < std::max(0.4f, 1.5f * df)) continue;
                 float s1 = sp.snr(f, 0);
                 if (s1 < 4) continue;
+                // Any speed: far more chances to pick up a stray line (a knock,
+                // a neighbour): a clear line of its own, a harmonic, a real level.
+                if (any_speed && (s1 < 6 || std::max(harm_snr(2 * f), harm_snr(3 * f)) < 3 ||
+                                  sp.amp(f, 0) * dsp::G_MM / (2 * dsp::PI * f) < 0.05f))
+                    continue;
                 float score = std::log(s1) + 0.6f * std::log(harm_snr(2 * f)) + 0.4f * std::log(harm_snr(3 * f));
                 cands.push_back({f, score, s1});
             }
-        }
+        };
+        for (auto &r : ranges) search(r, false, false);
+        // Any speed: asked for (frequency converter), or nothing near a
+        // synchronous speed while the drive is not known. A comb of 1x+2x+3x
+        // picks the running speed out of the lines; the line at the mains
+        // frequency itself is left out when the drive is unknown (it is
+        // usually the motor's electrical line, not a speed).
+        bool wide = vfd || (cands.empty() && nominal <= 0 && (p.all_auto || p.drive == DRIVE_AUTO) &&
+                            (p.all_auto || p.poles < 2));
+        if (wide) search({WIDE_LO_HZ, std::min(WIDE_HI_HZ, in.f_hi / 2)}, !vfd, true);
         float m_hz = 0, m_conf = 0;
         if (!cands.empty()) {
             auto best = *std::max_element(cands.begin(), cands.end(),
                                           [](const Cand &a, const Cand &b) { return a.score < b.score; });
-            // A strong 2x (misalignment) can outscore 1x: prefer the half if it
-            // is a clear line of its own.
-            for (auto &c : cands)
-                if (std::fabs(2 * c.hz - best.hz) < 2 * df && c.s1 >= 4 && c.score >= 0.5f * best.score) best = c;
+            // A strong 2x (misalignment) or 3x can outscore 1x: prefer the
+            // half or the third if it is a clear line of its own.
+            Cand top = best;
+            for (int div : {2, 3})
+                for (auto &c : cands)
+                    if (std::fabs(div * c.hz - top.hz) < 2 * df && c.s1 >= 4 && c.score >= 0.5f * top.score &&
+                        c.hz < best.hz)
+                        best = c;
             m_hz = best.hz;
             m_conf = std::max(0.0f, std::min(1.0f, (best.score - 1.4f) / 3.0f));
         }
@@ -342,7 +366,7 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
                 rpm_ += 0.3f * (m_hz - rpm_);
                 conf_ = 0.7f * conf_ + 0.3f * std::min(1.0f, m_conf + 0.3f);
                 cand_n_ = 0;
-            } else if (rpm_ <= 0 || conf_ < 0.15f) {
+            } else if ((rpm_ <= 0 || conf_ < 0.15f) && !wide) {
                 rpm_ = m_hz;
                 conf_ = 0.5f * m_conf;
                 cand_n_ = 0;
@@ -350,10 +374,11 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
                 if (cand_ > 0 && std::fabs(m_hz - cand_) < 0.01f * cand_) ++cand_n_;
                 else { cand_ = m_hz; cand_n_ = 1; }
                 conf_ *= 0.85f;
+                // Any speed has many more lines to mistake: 3 times in a row also to start.
                 if (cand_n_ >= 3) { rpm_ = cand_; conf_ = 0.5f * m_conf; cand_n_ = 0; }
             }
         } else {
-            conf_ *= 0.85f;
+            conf_ *= wide ? 0.5f : 0.85f;   // any speed: let a lost line go within seconds
             if (conf_ < 0.05f) rpm_ = 0;
         }
         if (rpm_ > 0) {
@@ -458,6 +483,31 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
     if (o.peak_hz > 0 && in.e[in.head]) {
         float a = sp.amp(o.peak_hz, 1, in.head), fl = sp.floor_at(o.peak_hz, in.head);
         if (a < PEAK_SNR * fl) o.peak_hz = o.peak_v = 0;
+    }
+    // Two near-equal lines (1x and 6x of a compressor) take turns at the top:
+    // the peak shown changes only when another line is clearly higher (15 %)
+    // three results in a row, or when the held line is gone.
+    if (in.e[in.head]) {
+        const int h = in.head;
+        bool held = peak_ > df && peak_ < in.f_hi && sp.amp(peak_, 1, h) >= PEAK_SNR * sp.floor_at(peak_, h);
+        bool same = o.peak_hz > 0 && std::fabs(o.peak_hz - peak_) <= 2 * df;
+        if (!held || same) {
+            peak_ = o.peak_hz;   // nothing held, or the same line
+            peak_n_ = 0;
+        } else {
+            float held_v = sp.amp(peak_, 1, h) * dsp::G_MM / (2 * dsp::PI * peak_);
+            if (o.peak_hz > 0 && o.peak_v > 1.15f * held_v) {
+                if (std::fabs(o.peak_hz - peak_cand_) <= 2 * df) ++peak_n_;
+                else { peak_cand_ = o.peak_hz; peak_n_ = 1; }
+                if (peak_n_ >= 3) { peak_ = o.peak_hz; peak_n_ = 0; }
+            } else {
+                peak_n_ = 0;
+            }
+            if (peak_ != o.peak_hz) {
+                o.peak_hz = peak_;
+                o.peak_v = held_v;
+            }
+        }
     }
     return o;
 }

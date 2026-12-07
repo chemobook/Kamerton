@@ -79,6 +79,8 @@ void load_machine(machine::Pump &p, machine::Vessel &v) {
         int m = int(jnum(act, "mains"));
         p.mains = m == 50 || m == 60 ? m : 0;
         p.poles = int(std::clamp(jnum(act, "poles"), 0.0, 48.0));
+        int dr = int(jnum(act, "drive"));
+        p.drive = dr == machine::DRIVE_MAINS || dr == machine::DRIVE_VFD ? uint8_t(dr) : uint8_t(machine::DRIVE_AUTO);
         p.rpm_nom = float(std::clamp(jnum(act, "nom"), 0.0, 30000.0));
         p.rpm_man = float(std::clamp(jnum(act, "man"), 0.0, 30000.0));
         p.blades = int(std::clamp(jnum(act, "blades"), 0.0, 64.0));

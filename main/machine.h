@@ -14,6 +14,9 @@
 namespace machine {
 
 enum PumpType : uint8_t { PUMP_CENTRIFUGAL = 0, PUMP_GEAR = 1, PUMP_SCREW = 2, PUMP_OTHER = 3 };
+// How the motor is fed: straight from the mains (asynchronous, just below a
+// synchronous speed) or through a frequency converter / inverter (any speed).
+enum Drive : uint8_t { DRIVE_AUTO = 0, DRIVE_MAINS = 1, DRIVE_VFD = 2 };
 
 struct Engine {
     float rpm = 0;      // 0 = not given
@@ -36,6 +39,7 @@ struct Pump {
     float kw = 0;
     int mains = 0;          // 50 / 60, 0 = auto (vessel, then spectrum)
     int poles = 0;          // motor poles (2, 4, 6, 8)
+    uint8_t drive = DRIVE_AUTO;   // auto: synchronous speeds first, then any speed
     float rpm_nom = 0;      // nameplate rpm: search +-6 % around it
     float rpm_man = 0;      // typed-in rpm: used as is
     int blades = 0;         // impeller vanes (or screw starts)
@@ -97,10 +101,15 @@ public:
 private:
     float rpm_ = 0, conf_ = 0, cand_ = 0;
     int cand_n_ = 0;
+    float peak_ = 0, peak_cand_ = 0;   // main peak held against a near-equal rival
+    int peak_n_ = 0;
     int mains_vote_ = 0;      // >0 votes for 50 Hz, <0 for 60 Hz
     float mains_exact_ = 0;
     float scale_[5] = {1, 1, 1, 1, 1};   // ME, DG1..3, shaft
 };
+
+// Any-speed search (frequency converter, inverter compressor): 1x in this band.
+constexpr float WIDE_LO_HZ = 8, WIDE_HI_HZ = 120;
 
 // Helpers, exposed for the tests and the web panel.
 float line_v(const Input &in, float hz, int axis, int search_bins);    // velocity line, mm/s

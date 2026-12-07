@@ -110,6 +110,7 @@ Code comments are in English, user-facing texts in Russian.
 
 ## Version history
 
+* **0.2.6** running speed at any speed: a "drive" field in the pump passport (auto / mains / frequency converter); a converter or an inverter compressor is found in 480–7200 rpm by the 1×, 2×, 3× harmonics (confirmed 3 times in a row); in "auto" the synchronous speeds come first. The main peak no longer jumps between two near-equal lines (another line has to be 15 % higher 3 times in a row). After unplugging USB the charge level does not show more than charging did while the cell settles.
 * **0.2.5** steady readings at rest: "at rest / no vibration" instead of digits dancing on noise; the main peak is named only when it stands out of the noise (no more random 10-16 Hz); the headline value, the axis and the kurtosis are smoothed on the stick screen.
 * **0.2.4** the 5 V boost on Grove/Hat2 is off (it ran from the battery all the time, drained it and made charging stop and start; the external LIS3DSH uses 3V3); steady charge level while charging (filtered, only rises); short USB drop-outs no longer switch the stick off; a hint when charging keeps stopping.
 * **0.2.3** battery protection: an empty battery no longer makes the stick restart in a loop (it charges first, or switches off with “Charge me”); clean shutdown when the battery runs out; correct charge level from a Li-ion curve, voltage shown on the phone.

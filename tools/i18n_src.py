@@ -237,6 +237,7 @@ TR = {
 'авто': ('auto', 'auto', 'auto'),
 '(уверенность {0} %)': ('(confidence {0} %)', '(Sicherheit {0} %)', '(kumpiyansa {0} %)'),
 'неуверенно': ('uncertain', 'unsicher', 'hindi tiyak'),
+'нет явного пика: только шум': ('no clear peak: noise only', 'keine deutliche Spitze: nur Rauschen', 'walang malinaw na peak: ingay lang'),
 'приблизительно': ('approximate', 'ungefähr', 'tantiya'),
 'сеть {0} Гц': ('mains {0} Hz', 'Netz {0} Hz', 'mains {0} Hz'),
 'задана': ('set', 'eingestellt', 'itinakda'),

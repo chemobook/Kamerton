@@ -9,6 +9,7 @@
 
 namespace machine {
 namespace {
+constexpr float PEAK_SNR = 4;   // a named peak: line height over the local noise floor
 
 std::string fmt(const char *f, double v) {
     char b[48];
@@ -451,6 +452,12 @@ Output Tracker::update(const Pump &p, const Vessel &vs, const Input &in) {
             o.peak_hz = b.peak_hz;
             o.peak_v = b.peak_v_mms;
         }
+    }
+    // A "peak" in plain noise (a machine at rest, a quiet table) wanders from
+    // one result to the next: name it only when it stands out of its neighbours.
+    if (o.peak_hz > 0 && in.e[in.head]) {
+        float a = sp.amp(o.peak_hz, 1, in.head), fl = sp.floor_at(o.peak_hz, in.head);
+        if (a < PEAK_SNR * fl) o.peak_hz = o.peak_v = 0;
     }
     return o;
 }

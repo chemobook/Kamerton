@@ -523,8 +523,8 @@ function showMetrics(m){
   let ps=[];if(Math.abs(a.vp-a.v)>0.005)ps.push(T('общая {0}',vf(a.v)));
   if(m.bg&&m.bg.sub)ps.push(T('без фона {0} (было {1})',vf(a.ve),vf(a.v)));else if(m.dual)ps.push(T('очищено {0} (было {1})',vf(a.ve),vf(a.v)));
   $('mPumpS').textContent=ps.length?ps.join(' · '):T('чужих линий нет или судно не задано');
-  const pk=m.peak||{};$('mPeak').textContent=f(pk.hz,1)+' '+T('Гц');
-  let s=vf(pk.v)+' '+T('мм/с');if(r.hz>0&&pk.hz>0)s+=' · '+T('{0}× оборотной',(pk.hz/r.hz).toFixed(2));$('mPeakS').textContent=s;
+  const pk=m.peak||{};$('mPeak').textContent=pk.hz>0?f(pk.hz,1)+' '+T('Гц'):'—';
+  let s=pk.hz>0?vf(pk.v)+' '+T('мм/с'):T('нет явного пика: только шум');if(r.hz>0&&pk.hz>0)s+=' · '+T('{0}× оборотной',(pk.hz/r.hz).toFixed(2));$('mPeakS').textContent=s;
   $('mOrd').textContent=r.hz>0?`${vf(m.o1)} / ${vf(m.o2)}`:'—';
   $('mOrdS').textContent=r.hz>0?T('мм/с · 1× — дисбаланс, 2× — расцентровка')+(m.bl>0?' · '+T('лопаточная {0}',vf(m.bl)):''):T('обороты неизвестны');
   $('mAcc').textContent=f(a.a,3)+' g';$('mAccS').textContent=T('пик {0} g · пик-фактор {1}',f(a.pk,3),f(a.cr,1));

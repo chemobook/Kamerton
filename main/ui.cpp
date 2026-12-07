@@ -128,6 +128,45 @@ std::string fit(const std::vector<std::string> &parts, int w, const lgfx::IFont 
     return out;
 }
 
+// What the overview shows, steadied: the analysis gives a new result about once
+// a second, and at rest every figure dances in its last digit.
+struct Steady {
+    uint32_t seq = 0;
+    float v = -1, shown = -1, kurt = -1;
+    int axis = -1;
+    bool rest = false;
+    int rest_votes = 0;
+} s_steady;
+
+void steady_update(const analysis::Result &r) {
+    Steady &d = s_steady;
+    if (r.seq == d.seq) return;
+    bool restart = r.seq < d.seq || r.seq > d.seq + 5;   // sensor restarted, or a long pause
+    d.seq = r.seq;
+    float v = r.v_rms;
+    // Filter (~2 results); a big change (the pump starts or stops) goes through at once.
+    if (d.v < 0 || restart || std::fabs(v - d.v) > std::max(0.1f, 0.3f * d.v)) d.v = v;
+    else d.v += 0.45f * (v - d.v);
+    // Change the digits only when the filtered value has really moved.
+    float step = d.v < 10 ? 0.01f : d.v < 100 ? 0.1f : 1.0f;
+    if (d.shown < 0 || restart || std::fabs(d.v - d.shown) >= 1.5f * step + 0.03f * d.shown) d.shown = d.v;
+    // Axis: another one has to be clearly stronger to take over.
+    int w = r.worst;
+    if (d.axis < 0 || restart || r.axis[w].v_rms_mms > 1.15f * r.axis[d.axis].v_rms_mms) d.axis = w;
+    // Kurtosis of a short block jumps with every knock on the table: smoothed.
+    float ku = r.axis[d.axis].kurtosis;
+    d.kurt = d.kurt < 0 || restart ? ku : d.kurt + 0.3f * (ku - d.kurt);
+    // At rest: no line stands out, no speed, and the level is a small part of
+    // zone A (the sensor's own noise: 0.05-0.1 mm/s built-in, more external).
+    // Three results in a row either way; a level above the limit ends it at once.
+    float lim = 0.25f * settings::get().zone_ab;
+    bool quiet = r.mo.peak_hz <= 0 && r.mo.rpm_hz <= 0 && d.shown < lim;
+    d.rest_votes = quiet ? std::min(3, std::max(0, d.rest_votes) + 1) : std::max(-3, std::min(0, d.rest_votes) - 1);
+    if (restart) d.rest = false;
+    if (d.rest_votes >= 3) d.rest = true;
+    if (d.rest_votes <= -3 || d.shown >= lim) d.rest = false;
+}
+
 void page_overview(const acq::Status &st, const analysis::Result &r) {
     status_bar(L("Обзор", "Overview"));
     if (!st.running) {
@@ -139,23 +178,30 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
         text(L("Набираю данные…", "Collecting data…"), 120, 56, &F18, MUTED, textdatum_t::top_center);
         return;
     }
+    steady_update(r);
+    const Steady &d = s_steady;
+    const auto &mo = r.mo;
+    bool rest = d.rest;
     // Zone badge
     uint32_t zc = ZONE_COL[r.zone];
     s_c.fillRoundRect(4, 22, 44, 50, 8, zc);
     text(analysis::zone_name(r.zone), 26, 32, &F26, BG, textdatum_t::top_center);
     // Headline velocity
-    text(vfmt(r.v_rms), 56, 20, &F44, TEXT);
+    text(vfmt(d.shown), 56, 20, &F44, rest ? MUTED : TEXT);
     text(L("мм/с RMS", "mm/s RMS"), 236, 26, &F14, MUTED, textdatum_t::top_right);
-    text(std::string(L("ось ", "axis ")) + AXIS_NAME[r.worst], 236, 44, &F14, AXIS_COL[r.worst], textdatum_t::top_right);
+    if (!rest) text(std::string(L("ось ", "axis ")) + AXIS_NAME[d.axis], 236, 44, &F14, AXIS_COL[d.axis], textdatum_t::top_right);
     for (int a = 0; a < 3; ++a) {
         float frac = std::min(1.0f, r.axis[a].v_rms_mms / std::max(0.1f, settings::get().zone_cd * 1.5f));
         s_c.fillRect(4 + a * 15, 75, 13, 3, DIM);
         s_c.fillRect(4 + a * 15, 75, std::max(1, int(13 * frac)), 3, AXIS_COL[a]);
     }
     // Running speed: big, with where it comes from.
-    const auto &mo = r.mo;
     int x = 4;
-    if (mo.rpm_hz > 0) {
+    if (rest) {
+        text(L("покой", "at rest"), x, 80, &F26, MUTED);
+        x += s_c.textWidth(L("покой", "at rest"), &F26) + 8;
+        text(L("вибрации нет", "no vibration"), x, 90, &F14, DIM);
+    } else if (mo.rpm_hz > 0) {
         std::string rpm = fmt("%.0f", mo.rpm_hz * 60);
         text(rpm, x, 80, &F26, TEXT);
         x += s_c.textWidth(rpm.c_str(), &F26) + 5;
@@ -163,28 +209,31 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
         text("—", x, 80, &F26, DIM);
         x += s_c.textWidth("—", &F26) + 5;
     }
-    text(L("об/мин", "rpm"), x, 90, &F14, MUTED);
-    x += s_c.textWidth(L("об/мин", "rpm"), &F14) + 6;
-    bool sure = mo.rpm_src == machine::RPM_MANUAL || (mo.rpm_src == machine::RPM_AUTO && mo.rpm_conf >= 0.4f);
-    const char *src = mo.rpm_src == machine::RPM_MANUAL ? L("ручн.", "manual") : sure ? L("авто", "auto") : "?";
-    text(src, x, 90, &F14, sure ? ACCENT : WARN);
+    if (!rest) {
+        text(L("об/мин", "rpm"), x, 90, &F14, MUTED);
+        x += s_c.textWidth(L("об/мин", "rpm"), &F14) + 6;
+        bool sure = mo.rpm_src == machine::RPM_MANUAL || (mo.rpm_src == machine::RPM_AUTO && mo.rpm_conf >= 0.4f);
+        const char *src = mo.rpm_src == machine::RPM_MANUAL ? L("ручн.", "manual") : sure ? L("авто", "auto") : "?";
+        text(src, x, 90, &F14, sure ? ACCENT : WARN);
+    }
     // Right of the speed: background / coherence state.
     if (r.bg_sub) text(L("фон вычтен", "bg removed"), 236, 90, &F14, ACCENT, textdatum_t::top_right);
     else if (r.dual) text(L("подавл. 2Д", "2S cleaned"), 236, 90, &F14, ACCENT, textdatum_t::top_right);
     else if (mo.mains_hz > 0) text(fmt(L("сеть %.0f", "mains %.0f"), mo.mains_hz), 236, 90, &F14, DIM, textdatum_t::top_right);
     // Bottom line: what matters most, as much as fits.
-    const auto &m = r.axis[r.worst];
+    const auto &m = r.axis[d.axis];
     uint8_t mode = settings::get().sensor;
     if (mode != SENSOR_BMI270 && r.main_ch != acq::CH_EXT) {
         text(L("внешний датчик не найден", "external sensor not found"), 4, 114, &F14, WARN);
         return;
     }
     std::vector<std::string> parts;
-    if (std::fabs(mo.v_pump[r.worst] - r.v_rms) > 0.01f) parts.push_back(L("насос ", "pump ") + vfmt(mo.v_pump[r.worst]));
+    if (std::fabs(mo.v_pump[d.axis] - m.v_rms_mms) > 0.01f) parts.push_back(L("насос ", "pump ") + vfmt(mo.v_pump[d.axis]));
     if (mo.peak_hz > 0) parts.push_back(L("пик ", "peak ") + fmt(L("%.1f Гц", "%.1f Hz"), mo.peak_hz));
-    parts.push_back(L("эксц ", "kurt ") + fmt("%.1f", m.kurtosis));
+    parts.push_back(L("эксц ", "kurt ") + fmt("%.1f", d.kurt));
     parts.push_back(L("ВЧ ", "HF ") + fmt("%.3f g", m.hf_rms_g));
-    text(fit(parts, 232, &F14), 4, 114, &F14, m.kurtosis > 5 ? WARN : MUTED);
+    // At rest the kurtosis is the sensor's noise and the knocks on the table: no warning.
+    text(fit(parts, 232, &F14), 4, 114, &F14, rest ? DIM : d.kurt > 5 ? WARN : MUTED);
 }
 
 void page_spectrum(const analysis::Result &r) {

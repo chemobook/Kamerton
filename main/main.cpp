@@ -57,7 +57,9 @@ extern "C" void app_main(void) {
     mc.fallback_board = m5::board_t::board_M5StickS3;
     mc.external_display_value = 0;
     mc.pmic_button = false;          // power key keeps its hardware meaning
-    mc.output_power = true;          // 3V3/5V on the Hat2 header for an external sensor
+    // No 5 V boost on Grove/Hat2: the LIS3DSH runs from 3V3 (always on). The boost ran from the
+    // battery all the time, drained it and made charging stop and start (0.2.3 and older).
+    mc.output_power = false;
     mc.internal_imu = true;          // M5Unified loads the BMI270 config blob; we take over after
     mc.internal_mic = false;
     mc.internal_spk = false;         // speaker off: it would shake the stick

@@ -14,13 +14,18 @@ void start();
 // Full-screen battery message (boot check, shutdown); the normal screens stop.
 void power_screen(const std::string &title, const std::string &line1, const std::string &line2, int level,
                   uint8_t brightness);
-void page_step(int dir);
+// Functions (Виброметр, Оборотометр, Звукометр, Связь) and the pages inside the current one.
+void func_step(int dir);
+void show_func(int f);          // 0 vibration, 1 tachometer, 2 sound, 3 link
+int func();
+int pages_in_func();
+void page_step(int dir);        // next/previous page inside the current function
 void toast(const std::string &text);
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
 // The same, one row at a time (RGB332), with the screen held; stop by returning false.
 void snapshot_rows(const std::function<bool(const uint8_t *row, int w, int h, int y)> &fn);
-// Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick).
+// Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick), 6 sound.
 void show_page(int page);
 int page();
 // Keyboard text entry (Cardputer): a title, the value typed so far, a hint; until entry_end().

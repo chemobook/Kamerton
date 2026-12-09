@@ -25,7 +25,8 @@ namespace input {
 namespace {
 const char *TAG = "input";
 
-// Keyboard (Cardputer ADV). Pages: , and / (the arrows), or Tab. Space/Enter: pause.
+// Keyboard (Cardputer ADV). Functions: , and / (left/right arrows) or Tab; 1-4 jump to one.
+// Pages inside a function: ; and . (up/down arrows). Enter/Space: pause; resuming starts a new reading.
 // R: reset averaging. W: add a Wi-Fi network (name, then password, Enter after each; Esc cancels).
 struct Typing {
     int step = 0;              // 0 none, 1 network name, 2 password
@@ -41,6 +42,31 @@ void typing_show() {
     else
         ui::entry(en ? "Wi-Fi: password" : "Wi-Fi: пароль", s_typing.pass,
                   (en ? "for " : "для ") + s_typing.ssid + (en ? ". Enter: save and connect" : ". Enter: сохранить и подключиться"));
+}
+
+// Long press of the front button (Enter on the Cardputer): pause; again: a new reading from scratch.
+void pause_toggle() {
+    bool en = settings::en();
+    if (!analysis::frozen()) {
+        analysis::freeze(true);
+        ui::toast(en ? "Paused" : "Пауза");
+    } else {
+        analysis::freeze(false);
+        analysis::restart();
+        tacho::reset();
+        ui::toast(en ? "New reading" : "Новый замер");
+    }
+}
+
+// Short press of the front button: the next page of the function; the tachometer has one page,
+// there it clears the graph.
+void front_click() {
+    if (ui::pages_in_func() > 1) {
+        ui::page_step(1);
+    } else if (ui::func() == 1) {
+        tacho::reset();
+        ui::toast(settings::en() ? "Graph cleared" : "График сброшен");
+    }
 }
 
 void on_key(int k) {
@@ -78,14 +104,11 @@ void on_key(int k) {
         return;
     }
     switch (k) {
-    case ',': case keyboard::LEFT: ui::page_step(-1); break;
-    case '/': case keyboard::RIGHT: case keyboard::TAB: ui::page_step(1); break;
-    case ' ': case keyboard::ENTER: {
-        bool f = !analysis::frozen();
-        analysis::freeze(f);
-        ui::toast(en ? (f ? "Paused" : "Measuring") : (f ? "Пауза" : "Измерение"));
-        break;
-    }
+    case ',': case keyboard::LEFT: ui::func_step(-1); break;
+    case '/': case keyboard::RIGHT: case keyboard::TAB: ui::func_step(1); break;
+    case ';': case keyboard::UP: ui::page_step(-1); break;
+    case '.': case keyboard::DOWN: front_click(); break;
+    case ' ': case keyboard::ENTER: pause_toggle(); break;
     case 's': case 'S':
         if (sdcard::recording()) {
             sdcard::rec_stop();
@@ -106,7 +129,7 @@ void on_key(int k) {
         s_typing.step = 1;
         typing_show();
         break;
-    case '1': case '2': case '3': case '4': case '5': ui::show_page(k - '1'); break;
+    case '1': case '2': case '3': case '4': ui::show_func(k - '1'); break;
     default: break;
     }
 }
@@ -144,19 +167,11 @@ void task(void *) {
             continue;
         }
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
-        if (a_click) {
-            bool f = !analysis::frozen();
-            analysis::freeze(f);
-            ui::toast(settings::en() ? (f ? "Paused" : "Measuring") : (f ? "Пауза" : "Измерение"));
-        }
-        if (a_hold) {
-            analysis::freeze(false);
-            analysis::restart();
-            tacho::reset();
-            ui::toast(settings::en() ? "Averaging reset" : "Усреднение сброшено");
-        }
-        if (b_click) ui::page_step(1);
-        if (b_hold) ui::page_step(-1);
+        // Front button: pages, hold to pause. Side button: functions, hold to go back.
+        if (a_click) front_click();
+        if (a_hold) pause_toggle();
+        if (b_click) ui::func_step(1);
+        if (b_hold) ui::func_step(-1);
     }
 }
 }  // namespace

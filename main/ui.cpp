@@ -40,14 +40,44 @@ constexpr uint32_t ACCENT = 0x00DBAAu, WARN = 0xFFB600u, BAD = 0xFF2400u;
 constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0xFF2400u};
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
-constexpr int PAGES = tacho::AVAILABLE ? 6 : 5;   // 5 = IR tachometer (stick only)
-constexpr int PAGE_TACHO = 5;
+// Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
+// 5 IR tachometer (stick only), 6 sound meter (in development).
+constexpr int PAGES = 7;
+constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6;
+
+// Functions, switched with the side button (Cardputer: arrows left/right); each has its pages,
+// switched with the front button (Cardputer: arrows up/down). Link comes last: it is for setting up.
+struct Func {
+    const char *ru, *en;
+    int pages[3];
+    int n;
+};
+const Func FUNCS_ALL[] = {
+    {"Виброметр", "Vibration", {0, 1, 2}, 3},
+    {"Оборотометр", "Tachometer", {PAGE_TACHO}, 1},
+    {"Звукометр", "Sound meter", {PAGE_SOUND}, 1},
+    {"Связь", "Link", {3, 4}, 2},
+};
+constexpr int NFUNCS = 4;
+bool func_on(int f) { return f != 1 || tacho::AVAILABLE; }
+int func_of(int page) {
+    for (int f = 0; f < NFUNCS; ++f)
+        for (int i = 0; i < FUNCS_ALL[f].n; ++i)
+            if (FUNCS_ALL[f].pages[i] == page) return f;
+    return 0;
+}
+int index_in(int f, int page) {
+    for (int i = 0; i < FUNCS_ALL[f].n; ++i)
+        if (FUNCS_ALL[f].pages[i] == page) return i;
+    return 0;
+}
+int s_last[NFUNCS] = {0, PAGE_TACHO, PAGE_SOUND, 3};   // the page each function was left on
 
 M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
 lgfx::VLWfont F14, F18, F26, F44;
 
-std::atomic<int> s_page{3};                 // starts on the network screen: name, password, address
+std::atomic<int> s_page{0};                 // starts on the vibration meter
 std::atomic<uint32_t> s_rev{1};
 std::atomic<bool> s_hold{false};              // a power message owns the screen
 std::mutex s_mu;
@@ -109,37 +139,54 @@ std::string msg(const std::string &ru) {
     return ru;
 }
 
-void sensor_tag(int x, int y) {
+[[maybe_unused]] void sensor_tag(int x, int y) {
     uint8_t mode = settings::get().sensor;
     bool ext_ok = acq::main_ch() == acq::CH_EXT;
     const char *t = mode == SENSOR_BMI270 ? L("ВСТР", "INT") : !ext_ok ? L("ВСТР!", "INT!") : mode == SENSOR_BOTH ? (acq::dual() ? L("2Д", "2S") : L("ВНЕШ", "EXT")) : L("ВНЕШ", "EXT");
     text(t, x, y, &F14, mode != SENSOR_BMI270 && !ext_ok ? WARN : DIM);
 }
 
-void status_bar(const char *title) {
-    text(title, 4, 2, &F14, MUTED);
+// Wi-Fi mark: three bars. Accent: a phone has the page open; white: on the ship's Wi-Fi; grey: own network only.
+int wifi_mark(int right) {
+    uint32_t c = web::clients() > 0 ? ACCENT : net::connected() ? TEXT : DIM;
+    int x = right - 13;
+    for (int i = 0; i < 3; ++i) s_c.fillRect(x + i * 5, 13 - (i + 1) * 3 - 1, 3, (i + 1) * 3 + 1, c);
+    return x;
+}
+
+// Top line: the function's name, dots for its pages, a pause or recording mark, Wi-Fi and the charge.
+void status_bar(const char *) {
+    int page = s_page;
+    int f = func_of(page);
+    const Func &fn = FUNCS_ALL[f];
+    const char *title = settings::en() ? fn.en : fn.ru;
+    text(title, 4, 2, &F14, TEXT);
+    int x = 4 + (int)s_c.textWidth(title, &F14) + 8;
+    if (fn.n > 1) {
+        int cur = index_in(f, page);
+        for (int i = 0; i < fn.n; ++i) {
+            if (i == cur) s_c.fillCircle(x + 3, 10, 3, ACCENT);
+            else s_c.drawCircle(x + 3, 10, 3, DIM);
+            x += 10;
+        }
+        x += 4;
+    }
     power::State ps = power::state();
     std::string bs = ps.pct < 0 ? "" : (ps.charging ? "+" : "") + std::to_string(ps.pct) + "%";
     text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
-    std::string rec = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s") : "";
-    const char *mark = sdcard::recording() ? rec.c_str() : analysis::frozen() ? L("ПАУЗА", "PAUSE") : web::clients() > 0 ? L("телефон", "phone") : nullptr;
-    // the mark in the middle moves right when the title and the sensor tag are long; when it still
-    // runs into the charge level, the sensor tag gives way, and then a "phone" mark is left out
-    int title_end = 4 + (int)s_c.textWidth(title, &F14) + 8;
-    int right = 236 - (int)s_c.textWidth(bs.c_str(), &F14) - 6;
-    bool tag = true;
-    int cx = 0;
-    if (mark) {
-        int half = s_c.textWidth(mark, &F14) / 2;
-        cx = std::max(132, title_end + (int)s_c.textWidth(L("ВСТР!", "INT!"), &F14) + 8 + half);
-        if (cx + half > right) {
-            tag = false;
-            cx = std::max(132, title_end + half);
-            if (cx + half > right && !sdcard::recording() && !analysis::frozen()) mark = nullptr;
-        }
+    int right = wifi_mark(236 - (int)s_c.textWidth(bs.c_str(), &F14) - 6) - 6;
+    std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")
+                       : analysis::frozen() && f == 0 ? L("ПАУЗА", "PAUSE") : "";
+    if (!mark.empty()) {
+        text(mark, right, 2, &F14, sdcard::recording() ? BAD : WARN, textdatum_t::top_right);
+        right -= (int)s_c.textWidth(mark.c_str(), &F14) + 6;
     }
-    if (tag) sensor_tag(title_end, 2);
-    if (mark) text(mark, cx, 2, &F14, sdcard::recording() ? BAD : analysis::frozen() ? WARN : ACCENT, textdatum_t::top_center);
+    // Sensor: shown on the vibration pages only when it is not the built-in one, or the external one is missing.
+    if (f == 0 && settings::get().sensor != SENSOR_BMI270) {
+        bool ext_ok = acq::main_ch() == acq::CH_EXT;
+        const char *t = !ext_ok ? L("ВСТР!", "INT!") : settings::get().sensor == SENSOR_BOTH && acq::dual() ? L("2Д", "2S") : L("ВНЕШ", "EXT");
+        if (x + (int)s_c.textWidth(t, &F14) < right) text(t, x, 2, &F14, ext_ok ? DIM : WARN);
+    }
 }
 
 // Draws `s` word-wrapped into `w` pixels from (x, y); returns the y below the last line.
@@ -428,6 +475,14 @@ void page_soundtest(const soundtest::State &t) {
     else wrap(t.reason, 4, 98, 232, &F14, WARN, 17);
 }
 
+void page_sound() {
+    status_bar("");
+    text(L("В разработке", "In development"), 4, 24, &F18, WARN);
+    static const char *const RU[] = {"Микрофон будет слушать", "агрегат: уровень шума,", "кавитация, подшипники,", "удары. В следующей версии."};
+    static const char *const EN[] = {"The microphone will listen", "to the machine: noise level,", "cavitation, bearings,", "impacts. In the next version."};
+    for (int i = 0; i < 4; ++i) text(settings::en() ? EN[i] : RU[i], 4, 52 + i * 17, &F14, i < 4 ? MUTED : DIM);
+}
+
 void page_tacho(const analysis::Result &r) {
     status_bar(L("Оборотометр", "Tachometer"));
     tacho::State t = tacho::state();
@@ -518,6 +573,7 @@ void render(const analysis::Result &r) {
     case 2: page_wave(st); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
+    case PAGE_SOUND: page_sound(); break;
     default: page_net(st); break;
     }
     if (stt.phase == soundtest::RUNNING) {
@@ -571,15 +627,35 @@ void task(void *) {
 }  // namespace
 
 void page_step(int dir) {
-    s_page = (s_page + dir + PAGES) % PAGES;
+    int page = s_page, f = func_of(page);
+    const Func &fn = FUNCS_ALL[f];
+    int i = (index_in(f, page) + dir + fn.n) % fn.n;
+    s_page = s_last[f] = fn.pages[i];
     ++s_rev;
-#if CONFIG_HEAP_POISONING_COMPREHENSIVE
-    ESP_LOGI("ui", "page %d", int(s_page));
-#endif
 }
 
+void func_step(int dir) {
+    int f = func_of(s_page);
+    do f = (f + dir + NFUNCS) % NFUNCS;
+    while (!func_on(f));
+    s_page = s_last[f];
+    ++s_rev;
+}
+
+void show_func(int f) {
+    if (f < 0 || f >= NFUNCS || !func_on(f)) return;
+    s_page = s_last[f];
+    ++s_rev;
+}
+
+int func() { return func_of(s_page); }
+int pages_in_func() { return FUNCS_ALL[func_of(s_page)].n; }
+
 void show_page(int page) {
-    s_page = std::clamp(page, 0, PAGES - 1);
+    page = std::clamp(page, 0, PAGES - 1);
+    if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
+    s_page = page;
+    s_last[func_of(page)] = page;
     ++s_rev;
 }
 

@@ -36,7 +36,7 @@ struct Config {
     bool flip = false;            // screen rotated 180 degrees
     std::string hostname = "";    // empty = "vibro"
     std::string ap_pass = "";     // own network password, empty = DEFAULT_AP_PASS
-    // Own network VIBROMETER is always on (ships have no Wi-Fi). Optionally
+    // Own network KAMERTON is always on (ships have no Wi-Fi). Optionally
     // also join a known network (home, port office) for updates and the clock.
 #ifdef CONFIG_VIBRO_STA_DEFAULT
     bool sta = true;

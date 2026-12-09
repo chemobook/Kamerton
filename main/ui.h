@@ -28,7 +28,8 @@ void snapshot_rows(const std::function<bool(const uint8_t *row, int w, int h, in
 // Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick), 6 sound.
 void show_page(int page);
 int page();
-bool intro_key();               // a key on the boot title / key hint: moves on; true = the key is used up
+bool intro_key();
+void show_func_key(int n);   // n-th available function (Cardputer keys 1..)               // a key on the boot title / key hint: moves on; true = the key is used up
 // Keyboard text entry (Cardputer): a title, the value typed so far, a hint; until entry_end().
 void entry(const std::string &title, const std::string &value, const std::string &hint);
 void entry_end();

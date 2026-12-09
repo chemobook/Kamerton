@@ -60,7 +60,7 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, 1, 2, PAGE_VTEST}, 4},
+    {"Виброметр", "Vibration", {0, 2, PAGE_VTEST}, 3},
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
@@ -181,9 +181,20 @@ void status_bar(const char *) {
         x += 4;
     }
     power::State ps = power::state();
-    std::string bs = ps.pct < 0 ? "" : (ps.charging ? "+" : "") + std::to_string(ps.pct) + "%";
-    text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
-    int right = wifi_mark(236 - (int)s_c.textWidth(bs.c_str(), &F14) - 6) - 6;
+    // Battery: an outline with the charge number inside (no % sign), a fill behind it by the charge.
+    int bx = 236;
+    if (ps.pct >= 0) {
+        uint32_t bc = ps.low ? BAD : ps.charging ? ACCENT : MUTED;
+        const int bw = 32, bh = 17, by = 1;
+        bx = 236 - 3 - bw;
+        s_c.drawRoundRect(bx, by, bw, bh, 3, bc);
+        s_c.fillRect(bx + bw, by + 4, 3, bh - 8, bc);
+        int fw = (bw - 4) * std::clamp(ps.pct, 0, 100) / 100;
+        if (fw > 0) s_c.fillRect(bx + 2, by + 2, fw, bh - 4, ps.low ? 0x5A1010u : ps.charging ? 0x0B4A3Au : 0x2A3340u);
+        std::string n = std::to_string(std::clamp(ps.pct, 0, 100));
+        text(n, bx + bw / 2, by + bh / 2 + 1, &F14, ps.low ? BAD : TEXT, textdatum_t::middle_center);
+    }
+    int right = wifi_mark(bx - 6) - 6;
     std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")
                        : analysis::frozen() && f == 0 ? L("ПАУЗА", "PAUSE") : "";
     if (!mark.empty()) {
@@ -505,18 +516,23 @@ void page_sound() {
     std::string v = fmt("%.0f", m.dba);
     text(v, 4, 16, &F44, m.quiet ? MUTED : TEXT);
     text(L("дБ(A)", "dB(A)"), 8 + (int)s_c.textWidth(v.c_str(), &F44), 38, &F18, MUTED);
-    const char *st = m.learning ? L("запись фона…", "recording bg…") : m.bg ? L("фон вычтен", "bg removed") : L("ориентир", "approx.");
-    text(st, 236, 24, &F14, m.learning ? WARN : m.bg ? ACCENT : DIM, textdatum_t::top_right);
-    if (!m.learning && !m.bg) text(L("удерж.: фон", "hold: bg"), 236, 42, &F14, DIM, textdatum_t::top_right);
+    // Right of the level: what the bars mean now, or how to record the background.
+    const char *l1, *l2;
+    uint32_t c1 = MUTED;
+    if (m.learning) l1 = L("запись", "recording"), l2 = L("фона…", "bg…"), c1 = WARN;
+    else if (m.quiet) l1 = L("тихо:", "quiet:"), l2 = L("< 42 дБ(A)", "< 42 dB(A)");
+    else if (m.bg) l1 = L("фон", "bg"), l2 = L("вычтен", "removed"), c1 = ACCENT;
+    else l1 = board::CARDPUTER ? "Enter:" : L("держать:", "hold:"), l2 = L("запись фона", "record bg");
+    text(l1, 236, 24, &F14, c1, textdatum_t::top_right);
+    text(l2, 236, 42, &F14, c1, textdatum_t::top_right);
     static const char *const RU[] = {"Кавитация", "Подшипники", "Удары"};
     static const char *const EN[] = {"Cavitation", "Bearings", "Impacts"};
     float vals[3] = {m.cav, m.bear, m.imp};
     for (int i = 0; i < 3; ++i) {
         int y = 68 + i * 22;
-        text(settings::en() ? EN[i] : RU[i], 4, y, &F14, m.quiet ? DIM : TEXT);
+        text(settings::en() ? EN[i] : RU[i], 4, y, &F14, m.quiet ? MUTED : TEXT);
         bar(104, y + 3, 132, 11, m.quiet ? 0 : vals[i]);
     }
-    if (m.quiet) text(L("тихо", "quiet"), 170, 90, &F14, DIM, textdatum_t::top_center);
 }
 
 // Instructions on a test page while it waits: hand-split lines.
@@ -682,9 +698,9 @@ void page_keys() {
                                            "Режимы: вибрация, обороты,", "звук, мостик, связь"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
                                            "Modes: vibration, rpm,", "sound, bridge, link"};
-    static const char *const CP_RU[] = {"← →  режим,  1–5  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Звукометр: фон)",
+    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Звукометр: фон)",
                                         "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
-    static const char *const CP_EN[] = {"← →  mode,  1–5  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Sound meter: bg)",
+    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Sound meter: bg)",
                                         "S  record to the card,  W  Wi-Fi", "R  reset averaging"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
@@ -702,12 +718,25 @@ void ship_scheme(int cx, const bridge::Ship &sh, const bridge::State &b) {
     text(L("КОРМА", "STERN"), cx, 118, &F14, MUTED, textdatum_t::top_center);
     text(L("ЛБ", "P"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
     text(L("ПБ", "S"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
-    // Hull: pointed bow, square stern.
-    s_c.drawLine(cx, top, cx + hw, top + 24, MUTED);
-    s_c.drawLine(cx + hw, top + 24, cx + hw, bot, MUTED);
-    s_c.drawLine(cx + hw, bot, cx - hw, bot, MUTED);
-    s_c.drawLine(cx - hw, bot, cx - hw, top + 24, MUTED);
-    s_c.drawLine(cx - hw, top + 24, cx, top, MUTED);
+    // Hull, seen from above: a rounded bow, straight sides, a transom with rounded corners.
+    auto half = [&](float t) {   // half breadth at t = 0 (bow) .. 1 (stern)
+        float w = t < 0.45f ? std::sqrt(std::max(0.f, 1.f - (1.f - t / 0.45f) * (1.f - t / 0.45f))) : 1.f;
+        if (t > 0.9f) w *= 1.f - 0.22f * ((t - 0.9f) / 0.1f) * ((t - 0.9f) / 0.1f);
+        return w * hw;
+    };
+    const int len = bot - top;
+    for (int y = top; y <= bot; ++y) {   // fill
+        int w = int(half(float(y - top) / len) + 0.5f);
+        if (w > 0) s_c.drawFastHLine(cx - w, y, 2 * w + 1, 0x141C33u);
+    }
+    float px = 0, py = top;
+    for (int i = 1; i <= 40; ++i) {   // outline, smooth
+        float t = i / 40.f, x = half(t), y = top + t * len;
+        s_c.drawWideLine(cx + px, py, cx + x, y, 0.8f, MUTED);
+        s_c.drawWideLine(cx - px, py, cx - x, y, 0.8f, MUTED);
+        px = x, py = y;
+    }
+    s_c.drawWideLine(cx - px, py, cx + px, py, 0.8f, MUTED);   // transom
     // Device: a small screen; the bright edge is its top.
     int dw = sh.mount % 2 ? 12 : 20, dh = sh.mount % 2 ? 20 : 12, dx = cx - dw / 2, dy = 74 - dh / 2;
     s_c.fillRect(dx, dy, dw, dh, SURF);
@@ -952,6 +981,12 @@ void show_func(int f) {
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = s_last[f];
     ++s_rev;
+}
+
+// Keys 1..n on the Cardputer: the n-th function the device has (the tachometer is absent there).
+void show_func_key(int n) {
+    for (int f = 0; f < NFUNCS; ++f)
+        if (func_on(f) && n-- == 0) { show_func(f); return; }
 }
 
 int func() { return func_of(s_page); }

@@ -58,7 +58,7 @@ void rec_task(void *) {
     }
     setvbuf(f, io, _IOFBF, 2048);
     acq::Status st = acq::status(ch);
-    fprintf(f, "# Vibroscope %s, %s, %.3f Hz, +-%d g\nt_s,x_g,y_g,z_g\n", VIBRO_VERSION, st.info.name, rate, st.info.range_g);
+    fprintf(f, "# Kamerton %s, %s, %.3f Hz, +-%d g\nt_s,x_g,y_g,z_g\n", VIBRO_VERSION, st.info.name, rate, st.info.range_g);
     uint64_t next = acq::head(ch), first = next;
     bool ok = true;
     while (!s_stop && ok) {

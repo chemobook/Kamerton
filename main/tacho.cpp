@@ -17,6 +17,17 @@
 #include <driver/rmt_tx.h>
 #endif
 
+#if defined(BOARD_CARDPUTER)
+// The Cardputer ADV has no IR receiver: no tachometer in its firmware at all.
+namespace tacho {
+void enable(bool) {}
+bool enabled() { return false; }
+State state() { return {}; }
+void reset() {}
+void test_enable(bool) {}
+Test test() { return {}; }
+}  // namespace tacho
+#else
 namespace tacho {
 namespace {
 const char *TAG = "tacho";
@@ -267,3 +278,4 @@ State state() {
     return st;
 }
 }  // namespace tacho
+#endif

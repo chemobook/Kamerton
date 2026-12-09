@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title class="ru">Виброскоп — карманный диагност судовых механизмов на M5StickS3 и Cardputer ADV</title>
-<title class="en">Vibroscope — pocket diagnostic tool for ship machinery (M5StickS3, Cardputer ADV)</title>
-<meta class="ru" name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера.">
-<meta class="en" name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser.">
+<title class="ru">Камертон — карманный диагност судовых механизмов на M5StickS3 и Cardputer ADV</title>
+<title class="en">Kamerton — pocket diagnostic tool for ship machinery (M5StickS3, Cardputer ADV)</title>
+<meta class="ru" name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера. Прежнее название — Виброскоп.">
+<meta class="en" name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser. Formerly Vibroscope.">
 <meta class="ru" name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, Cardputer, Cardputer ADV, оборотометр, звукометр, шумомер, кавитация, ESP32-S3">
 <meta class="en" name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, sound meter, noise level, cavitation, ESP32-S3">
-<link class="ru" rel="canonical" href="https://chemobook.github.io/Vibroscope/">
-<link class="en" rel="canonical" href="https://chemobook.github.io/Vibroscope/en/">
-<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Vibroscope/">
-<link rel="alternate" hreflang="en" href="https://chemobook.github.io/Vibroscope/en/">
-<link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Vibroscope/en/">
+<link class="ru" rel="canonical" href="https://chemobook.github.io/Kamerton/">
+<link class="en" rel="canonical" href="https://chemobook.github.io/Kamerton/en/">
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/">
+<link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/">
 <meta name="yandex-verification" content="9617bdfb7c3bb82a">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0E2A47">
@@ -21,30 +21,30 @@
 <link rel="icon" href="{{ROOT}}img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{{ROOT}}img/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Vibroscope">
+<meta property="og:site_name" content="Kamerton">
 <meta class="ru" property="og:locale" content="ru_RU">
 <meta class="en" property="og:locale" content="en_US">
 <meta class="ru" property="og:locale:alternate" content="en_US">
 <meta class="en" property="og:locale:alternate" content="ru_RU">
-<meta class="ru" property="og:url" content="https://chemobook.github.io/Vibroscope/">
-<meta class="en" property="og:url" content="https://chemobook.github.io/Vibroscope/en/">
-<meta class="ru" property="og:title" content="Виброскоп — карманный диагност судовых механизмов">
-<meta class="en" property="og:title" content="Vibroscope — pocket diagnostic tool for ship machinery">
+<meta class="ru" property="og:url" content="https://chemobook.github.io/Kamerton/">
+<meta class="en" property="og:url" content="https://chemobook.github.io/Kamerton/en/">
+<meta class="ru" property="og:title" content="Камертон — карманный диагност судовых механизмов">
+<meta class="en" property="og:title" content="Kamerton — pocket diagnostic tool for ship machinery">
 <meta class="ru" property="og:description" content="Бесплатная прошивка для M5StickS3 и Cardputer ADV: ISO 10816, спектр и обороты на телефоне, без интернета. Установка из браузера.">
 <meta class="en" property="og:description" content="Free firmware for the M5StickS3 and Cardputer ADV: ISO 10816, spectrum and speed on a phone, no internet. Install from the browser.">
-<meta class="ru" property="og:image" content="https://chemobook.github.io/Vibroscope/img/og-ru.png">
-<meta class="en" property="og:image" content="https://chemobook.github.io/Vibroscope/img/og-en.png">
+<meta class="ru" property="og:image" content="https://chemobook.github.io/Kamerton/img/og-ru.png">
+<meta class="en" property="og:image" content="https://chemobook.github.io/Kamerton/img/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta class="ru" property="og:image:alt" content="Логотип Виброскопа и экран стика с виброскоростью">
-<meta class="en" property="og:image:alt" content="Vibroscope logo and the stick screen with velocity RMS">
+<meta class="ru" property="og:image:alt" content="Логотип Камертона и экран стика с виброскоростью">
+<meta class="en" property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
-<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.0","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
-<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.0","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="{{ROOT}}fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
-/* Vibroscope brand: deep navy, brass, signal white; Golos Text (SIL OFL) */
+/* Kamerton brand: deep navy, brass, signal white; Golos Text (SIL OFL) */
 @font-face{font-family:"Golos Text";src:url({{ROOT}}fonts/golos-text.woff2) format("woff2");font-weight:400 900;font-display:swap}
 :root{
   --navy:#0E2A47;--navy2:#133A60;--brass:#C9A24B;--on-navy:#F3F6FA;--on-navy-mut:#A9B9CC;
@@ -220,7 +220,7 @@ footer a{color:var(--brass)}
 <body>
 
 <header class="top"><div class="wrap">
-  <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span class="ru">Виброскоп</span><span class="en">Vibroscope</span></a>
+  <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span class="ru">Камертон</span><span class="en">Kamerton</span></a>
   <nav class="nav">
     <a href="#vibro"><span class="ru">Виброметр</span><span class="en">Vibration</span></a>
     <a href="#tacho"><span class="ru">Оборотометр</span><span class="en">Tachometer</span></a>
@@ -229,7 +229,7 @@ footer a{color:var(--brass)}
     <a href="#devices"><span class="ru">Устройства</span><span class="en">Devices</span></a>
     <a href="#bot"><span class="ru">Бот</span><span class="en">Bot</span></a>
     <a href="#install"><span class="ru">Установка</span><span class="en">Install</span></a>
-    <a href="https://github.com/chemobook/Vibroscope">GitHub</a>
+    <a href="https://github.com/chemobook/Kamerton">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
     <a class="ru" href="./" hreflang="ru" lang="ru" aria-current="page">RU</a><a class="ru" href="en/" hreflang="en" lang="en" data-pick="en">EN</a>
@@ -458,13 +458,13 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Новости в Telegram</span><span class="en">News on Telegram</span></a>
     </div>
     <ul class="facts">
-      <li><b>0.3.0</b><span class="ru">версия</span><span class="en">version</span></li>
+      <li><b>0.3.1</b><span class="ru">версия</span><span class="en">version</span></li>
       <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два устройства</span><span class="en">two devices</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
   </div>
   <figure class="device">
-    <svg viewBox="-10 -14 500 268" role="img"><title class="ru">M5StickS3 с Виброскопом: виброскорость 7,73 мм/с, зона D, 2945 об/мин</title><title class="en">M5StickS3 running Vibroscope: 3.44 mm/s, zone C, 2948 rpm</title><use href="#dev"/></svg>
+    <svg viewBox="-10 -14 500 268" role="img"><title class="ru">M5StickS3 с Камертоном: виброскорость 7,73 мм/с, зона D, 2945 об/мин</title><title class="en">M5StickS3 running Kamerton: 3.44 mm/s, zone C, 2948 rpm</title><use href="#dev"/></svg>
     <figcaption>M5StickS3 · ISO 10816</figcaption>
   </figure>
 </div></div>
@@ -518,9 +518,9 @@ footer a{color:var(--brass)}
     <div><h3><span class="ru">Оценка по ISO 10816</span><span class="en">ISO 10816 assessment</span></h3><p><span class="ru">СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</span><span class="en">Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</span></p></div>
     <div><h3><span class="ru">Поиск причины</span><span class="en">Finding the cause</span></h3><p><span class="ru">Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</span><span class="en">Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</span></p></div>
     <div><h3><span class="ru">Судовой фон</span><span class="en">Ship background</span></h3><p><span class="ru">Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</span><span class="en">Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</span></p></div>
-    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi VIBROMETER. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, VIBROMETER. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
+    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi KAMERTON. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, KAMERTON. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
   </div>
-  <p class="note"><span class="ru">Виброскоп — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</span><span class="en">Vibroscope is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor reaches ~740 Hz: enough for unbalance, misalignment, looseness and developed bearing defects, but not for early bearing damage (2–20 kHz).</span></p>
+  <p class="note"><span class="ru">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</span><span class="en">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor reaches ~740 Hz: enough for unbalance, misalignment, looseness and developed bearing defects, but not for early bearing damage (2–20 kHz).</span></p>
 </div></section>
 
 <section id="tacho" class="alt"><div class="wrap">
@@ -616,26 +616,24 @@ footer a{color:var(--brass)}
 <section id="bridge" class="alt"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 4</span><span class="en">Mode 4</span></p>
   <h2><span class="ru">Мостик</span><span class="en">Bridge</span></h2>
-  <p class="sub"><span class="ru">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема «нос, корма, борта», чтобы прибор легко было правильно положить. Подробности, данные судна и журнал — на странице в браузере, вкладка «Мостик».</span><span class="en">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and a bow, stern and sides scheme so the device is easy to place correctly. Details, the ship's data and the log are on the browser page, tab "Bridge".</span></p>
+  <p class="sub"><span class="ru">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема «нос, корма, борта», чтобы прибор легко было правильно положить. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</span><span class="en">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and a bow, stern and sides scheme so the device is easy to place correctly. Details and the ship's data are on the browser page, tab "Bridge".</span></p>
   <div class="sound">
     <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-12.png" alt="Экран «Мостик»: крен, дифферент и схема судна" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-12.png" alt="Bridge screen: heel, trim and the ship scheme" loading="lazy"></div>
     <div>
       <h3><span class="ru">Что считает</span><span class="en">What it works out</span></h3>
       <ul class="list ru">
-        <li>Крен и дифферент — средние за минуту, без качки.</li>
+        <li>Крен и дифферент: в покое обновляются за 2 секунды, при качке показывается среднее за минуту, без размахов.</li>
         <li>Бортовая и килевая качка: период и размах за последние 2 минуты; вертикальные ускорения и удары о волну за час.</li>
         <li>Оценка метацентрической высоты GM по периоду качки и ширине судна. Это грубая оценка (ошибка 20–30 % и больше): она показывает тенденцию, но не заменяет расчёт остойчивости.</li>
         <li>Предупреждение о параметрическом резонансе, когда период качки примерно вдвое больше периода встречи с волной, и об обычном резонансе.</li>
         <li>Вибрация корпуса от главного двигателя, вала и винта (лопастная частота) по заданным оборотам и числу лопастей.</li>
-        <li>Журнал рейса: каждые 10 минут, за сутки, выгрузка в CSV.</li>
       </ul>
       <ul class="list en">
-        <li>Heel and trim as one-minute means, without the rolling.</li>
+        <li>Heel and trim: at rest they follow within 2 seconds; when the ship rolls, a one-minute mean without the swings.</li>
         <li>Roll and pitch: period and amplitude over the last 2 minutes; vertical accelerations and slamming per hour.</li>
         <li>A GM estimate from the roll period and the beam. It is rough (20–30 % off or more): it shows the trend but does not replace a stability calculation.</li>
         <li>A warning of parametric resonance, when the roll period is about twice the wave encounter period, and of ordinary resonance.</li>
         <li>Hull vibration from the main engine, shaft and propeller (blade rate) from the set speeds and blade count.</li>
-        <li>A voyage log: every 10 minutes, one day, CSV export.</li>
       </ul>
       <p class="small"><span class="ru">Обнулять прибор на борту не нужно. Собственный наклон датчика убирается один раз на берегу: по уровню или разворотом на 180°. Чтобы крен и дифферент считались относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой. Без этого экран честно пишет «Крен (к месту)».</span><span class="en">No zeroing on board is needed. The sensor's own tilt is removed once ashore, with a spirit level or by a 180° turn. To refer heel and trim to the ship, enter once in the browser the heel from the ship's clinometer and the draughts forward and aft. Until then the screen says "Heel (to mount)".</span></p>
     </div>
@@ -644,7 +642,7 @@ footer a{color:var(--brass)}
 
 <section id="devices"><div class="wrap">
   <h2><span class="ru">Два устройства — одна программа</span><span class="en">Two devices, one program</span></h2>
-  <p class="sub"><span class="ru">Виброскоп работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</span><span class="en">Vibroscope runs on two ready-made M5Stack pocket computers. The measurements, the ISO 10816 assessment and the phone page are the same; size, memory and the way to install differ.</span></p>
+  <p class="sub"><span class="ru">Камертон работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</span><span class="en">Kamerton runs on two ready-made M5Stack pocket computers. The measurements, the ISO 10816 assessment and the phone page are the same; size, memory and the way to install differ.</span></p>
   <div class="devs">
     <div class="devcard">
       <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
@@ -683,7 +681,7 @@ footer a{color:var(--brass)}
 
 <section id="start" class="alt"><div class="wrap">
   <h2><span class="ru">С чего начать</span><span class="en">Getting started</span></h2>
-  <p class="sub"><span class="ru">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</span><span class="en">Vibroscope is software, not hardware. You write it once onto a ready-made M5StickS3 or Cardputer ADV. No soldering, no programming.</span></p>
+  <p class="sub"><span class="ru">Камертон — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</span><span class="en">Kamerton is software, not hardware. You write it once onto a ready-made M5StickS3 or Cardputer ADV. No soldering, no programming.</span></p>
   <ol class="start">
     <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
 <circle cx="140" cy="68" r="58" fill="#C9A24B" opacity=".10"/><circle cx="140" cy="68" r="40" fill="#C9A24B" opacity=".08"/>
@@ -751,13 +749,13 @@ footer a{color:var(--brass)}
         <li><b>M5StickS3</b> — готовый мини-компьютер на ESP32-S3 с цветным экраном, аккумулятором 250 мА·ч и встроенным датчиком вибрации (акселерометр BMI270). Стоит около 20–30 долларов. Продаётся в <a href="https://shop.m5stack.com/">магазине M5Stack</a>, на AliExpress и Amazon: ищите «M5StickS3». Нужна именно эта модель, старые M5StickC не подойдут.</li>
         <li><b>Кабель USB-C</b> с передачей данных. Многие кабели только заряжают; если стик не определяется, возьмите другой.</li>
         <li><b>Компьютер с Chrome или Edge</b> (Windows, macOS, Linux) — только для установки. Потом хватит телефона с любым браузером.</li>
-        <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Как подключить</a>.</li>
+        <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Kamerton/blob/main/README.ru.md">Как подключить</a>.</li>
       </ul>
       <ul class="list en">
         <li><b>M5StickS3</b> — a ready-made ESP32-S3 mini computer with a colour screen, a 250 mAh battery and a built-in vibration sensor (BMI270 accelerometer). About 20–30 US dollars. Sold at the <a href="https://shop.m5stack.com/">M5Stack store</a>, on AliExpress and Amazon: search for “M5StickS3”. It must be this model; older M5StickC units will not work.</li>
         <li><b>A USB-C data cable.</b> Many cables only charge; if the stick is not detected, use another one.</li>
         <li><b>A computer with Chrome or Edge</b> (Windows, macOS, Linux), for installing only. After that a phone with any browser is enough.</li>
-        <li>Optional: an <b>external LIS3DSH sensor</b> on the bearing, to separate pump vibration from foundation vibration. <a href="https://github.com/chemobook/Vibroscope">How to connect it</a>.</li>
+        <li>Optional: an <b>external LIS3DSH sensor</b> on the bearing, to separate pump vibration from foundation vibration. <a href="https://github.com/chemobook/Kamerton">How to connect it</a>.</li>
       </ul>
     </div>
   </div>
@@ -769,7 +767,7 @@ footer a{color:var(--brass)}
   <div class="botgrid">
     <div>
       <h3><span class="ru">Отчёт в PDF</span><span class="en">PDF report</span></h3>
-      <p><span class="ru">Привяжите стик по QR-коду с экрана «Telegram». Сохранённые замеры насоса отправляются на анализ, и через 1–3 минуты в чат приходит отчёт PDF с оценкой и вероятными причинами.</span><span class="en">Link the stick with the QR code on its “Telegram” screen. Saved pump readings are sent for analysis, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</span></p>
+      <p><span class="ru">Привяжите стик по QR-коду с экрана «Telegram». Сохранённые замеры насоса отправляются на ИИ-анализ (платная функция) со вкладки «Анализ данных» на странице прибора, и через 1–3 минуты в чат приходит отчёт PDF с оценкой и вероятными причинами.</span><span class="en">Link the stick with the QR code on its “Telegram” screen. Saved pump readings are sent for AI analysis (a paid feature) from the “Data analysis” tab of the device page, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</span></p>
       <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener"><span class="ru">Открыть бота</span><span class="en">Open the bot</span></a>
     </div>
     <div>
@@ -799,7 +797,6 @@ footer a{color:var(--brass)}
   <p class="sub"><span class="ru">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки и подсказку по кнопкам. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Мостик, Связь), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</span><span class="en">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version and a key hint. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Link), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</span></p>
   <div class="screens ru">
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Виброметр · спектр</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-7.png" alt="Экран «Тест» виброметра" loading="lazy"></div><figcaption>Виброметр · тест</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
@@ -815,7 +812,6 @@ footer a{color:var(--brass)}
   </div>
   <div class="screens en">
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-1.png" alt="Vibration spectrum screen" loading="lazy"></div><figcaption>Vibration · spectrum</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-7.png" alt="Vibration meter test screen" loading="lazy"></div><figcaption>Vibration · test</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
@@ -850,7 +846,7 @@ footer a{color:var(--brass)}
   <p class="sub"><span class="ru">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</span><span class="en">The M5StickS3 is flashed from this page: a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot use the USB port. The Cardputer ADV is installed with M5Launcher. Details are in the sections below.</span></p>
   <div class="panel">
     <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
-      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.3.0</span><span class="en">Install Vibroscope 0.3.0</span></button>
+      <button slot="activate" class="btn"><span class="ru">Установить Камертон 0.3.1</span><span class="en">Install Kamerton 0.3.1</span></button>
       <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
       <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
     </esp-web-install-button>
@@ -858,13 +854,13 @@ footer a{color:var(--brass)}
   </div>
   <details class="sp" id="steps"><summary><span><span class="ru">Пошаговая установка на M5StickS3</span><span class="en">Step-by-step install on the M5StickS3</span><span class="small"><span class="ru">5 шагов, 1–2 минуты</span><span class="en">5 steps, 1–2 minutes</span></span></span></summary><div class="db">
   <div class="notice">
-    <span class="ru"><b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Vibroscope">репозитория</a>.</span>
-    <span class="en"><b>Installing replaces the firmware on the stick.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Vibroscope">repository</a>.</span>
+    <span class="ru"><b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Kamerton">репозитория</a>.</span>
+    <span class="en"><b>Installing replaces the firmware on the stick.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Kamerton">repository</a>.</span>
   </div>
   <ol class="steps">
     <li><figure><img src="{{ROOT}}img/flash-1.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Подключите стик</span><span class="en">Connect the stick</span></h3>
-      <p><span class="ru">Соедините стик с компьютером кабелем и нажмите «Установить Виброскоп».</span><span class="en">Connect the stick to the computer and press Install Vibroscope.</span></p></li>
+      <p><span class="ru">Соедините стик с компьютером кабелем и нажмите «Установить Камертон».</span><span class="en">Connect the stick to the computer and press Install Kamerton.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-2.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Выберите порт</span><span class="en">Choose the port</span></h3>
       <p><span class="ru">В списке выберите «USB JTAG/serial debug unit» (в Windows — COM-порт) и нажмите Connect.</span><span class="en">Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</span></p></li>
@@ -876,7 +872,7 @@ footer a{color:var(--brass)}
       <p><span class="ru">Запись идёт 1–2 минуты. Кабель в это время не отключайте.</span><span class="en">Writing takes 1–2 minutes. Keep the cable connected.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-5.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Готово</span><span class="en">Done</span></h3>
-      <p><span class="ru">Стик перезагрузится и откроет главный экран Виброскопа.</span><span class="en">The stick restarts into the Vibroscope main screen.</span></p></li>
+      <p><span class="ru">Стик перезагрузится и откроет главный экран Камертона.</span><span class="en">The stick restarts into the Kamerton main screen.</span></p></li>
   </ol>
   <p class="note"><span class="ru">Иллюстрации схематичные: в вашем браузере окна могут выглядеть немного иначе.</span><span class="en">Illustrations are schematic: the windows in your browser may look slightly different.</span></p>
   <div style="margin-top:32px;max-width:46em">
@@ -896,37 +892,37 @@ footer a{color:var(--brass)}
       </ul>
   </div>
   </div></details>
-  <details class="sp" id="first"><summary><span><span class="ru">Первое включение и сеть VIBROMETER</span><span class="en">First start and the VIBROMETER network</span></span></summary><div class="db">
+  <details class="sp" id="first"><summary><span><span class="ru">Первое включение и сеть KAMERTON</span><span class="en">First start and the KAMERTON network</span></span></summary><div class="db">
     <div>
 
       <ol class="list ru">
-        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>VIBROMETER</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране стика «Сеть»; пароль можно сменить в настройках.</li>
+        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране стика «Сеть»; пароль можно сменить в настройках.</li>
         <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
         <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
       </ol>
       <ol class="list en">
-        <li>The stick starts its own Wi-Fi network, <b>VIBROMETER</b>, right away; the password is <b>12345678</b>. The name, password and address are on the stick’s “Network” screen; the password can be changed in the settings.</li>
+        <li>The stick starts its own Wi-Fi network, <b>KAMERTON</b>, right away; the password is <b>12345678</b>. The name, password and address are on the stick’s “Network” screen; the password can be changed in the settings.</li>
         <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
         <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
     </div>
   </div></details>
   <details class="sp" id="launcher"><summary><span><span class="ru">Cardputer ADV: установка через M5Launcher</span><span class="en">Cardputer ADV: installing with M5Launcher</span></span></summary><div class="db">
-    <p class="small" style="max-width:46em"><span class="ru">M5Launcher — бесплатная оболочка для Cardputer: держит несколько программ и ставит их с карты microSD. Виброскоп запускается из неё как обычное приложение, а Enter на заставке возвращает в Launcher.</span><span class="en">M5Launcher is a free shell for the Cardputer: it keeps several programs and installs them from a microSD card. Vibroscope starts from it like any app, and Enter on the splash screen returns to the Launcher.</span></p>
+    <p class="small" style="max-width:46em"><span class="ru">M5Launcher — бесплатная оболочка для Cardputer: держит несколько программ и ставит их с карты microSD. Камертон запускается из неё как обычное приложение, а Enter на заставке возвращает в Launcher.</span><span class="en">M5Launcher is a free shell for the Cardputer: it keeps several programs and installs them from a microSD card. Kamerton starts from it like any app, and Enter on the splash screen returns to the Launcher.</span></p>
     <div class="two" style="margin-top:20px">
       <ol class="lsteps ru">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
+        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
-        <li>После установки выберите Виброскоп в Launcher. Сеть VIBROMETER, пароль 12345678 — как у стика.</li>
+        <li>После установки выберите Камертон в Launcher. Сеть KAMERTON, пароль 12345678 — как у стика.</li>
       </ol>
       <ol class="lsteps en">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (the latest GitHub release).</li>
+        <li><b>Download</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (the latest GitHub release).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
-        <li>After that start Vibroscope from the Launcher. Network VIBROMETER, password 12345678, as on the stick.</li>
+        <li>After that start Kamerton from the Launcher. Network KAMERTON, password 12345678, as on the stick.</li>
       </ol>
       <div>
         <h3><span class="ru">Клавиши</span><span class="en">Keys</span></h3>
@@ -951,13 +947,13 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.3.0): в сети VIBROMETER интернета нет.</li>
-        <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.3.1): в сети KAMERTON интернета нет.</li>
+        <li>Подключитесь к KAMERTON и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.3.0) in advance: VIBROMETER has no internet.</li>
-        <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
+        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.3.1) in advance: KAMERTON has no internet.</li>
+        <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
     </div>
@@ -965,12 +961,12 @@ footer a{color:var(--brass)}
   </div>
   <div style="margin-top:32px;max-width:46em">
     <h3><span class="ru">Кабелем, с этой страницы</span><span class="en">By cable, from this page</span></h3>
-    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети VIBROMETER, отметку оставьте: стик вернётся к заводским настройкам.</p>
-    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the VIBROMETER password is lost, leave it ticked: the stick returns to its defaults.</p>
+    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети KAMERTON, отметку оставьте: стик вернётся к заводским настройкам.</p>
+    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the KAMERTON password is lost, leave it ticked: the stick returns to its defaults.</p>
   </div>
   </div></details>
   <details class="sp" id="cli"><summary><span><span class="ru">Из командной строки</span><span class="en">From the command line</span></span></summary><div class="db">
-    <p class="small"><span class="ru">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Vibroscope/releases">выпусках на GitHub</a>.</span><span class="en">For esptool users. The files are in the <a href="https://github.com/chemobook/Vibroscope/releases">GitHub releases</a>.</span></p>
+    <p class="small"><span class="ru">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Kamerton/releases">выпусках на GitHub</a>.</span><span class="en">For esptool users. The files are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>.</span></p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
   0xd000 ota_data_initial.bin 0x20000 vibroscope.bin</pre>
@@ -980,21 +976,21 @@ footer a{color:var(--brass)}
 <section class="alt"><div class="wrap">
   <h2 style="font-size:22px"><span class="ru">Документация</span><span class="en">Documentation</span></h2>
   <ul class="list ru">
-    <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>
-    <li><a href="{{ROOT}}Vibroscope-FAQ.pdf">Краткий FAQ (PDF)</a></li>
-    <li><a href="https://github.com/chemobook/Vibroscope/releases">Все версии</a> · <a href="{{ROOT}}firmware/SHA256.txt">контрольные суммы</a></li>
+    <li><a href="https://github.com/chemobook/Kamerton/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>
+    <li><a href="{{ROOT}}Kamerton-FAQ.pdf">Краткий FAQ (PDF)</a></li>
+    <li><a href="https://github.com/chemobook/Kamerton/releases">Все версии</a> · <a href="{{ROOT}}firmware/SHA256.txt">контрольные суммы</a></li>
   </ul>
   <ul class="list en">
-    <li><a href="https://github.com/chemobook/Vibroscope">Full description and building from source</a></li>
-    <li><a href="{{ROOT}}Vibroscope-FAQ.pdf">Short FAQ (PDF, Russian)</a></li>
-    <li><a href="https://github.com/chemobook/Vibroscope/releases">All versions</a> · <a href="{{ROOT}}firmware/SHA256.txt">checksums</a></li>
+    <li><a href="https://github.com/chemobook/Kamerton">Full description and building from source</a></li>
+    <li><a href="{{ROOT}}Kamerton-FAQ.pdf">Short FAQ (PDF, Russian)</a></li>
+    <li><a href="https://github.com/chemobook/Kamerton/releases">All versions</a> · <a href="{{ROOT}}firmware/SHA256.txt">checksums</a></li>
   </ul>
 </div></section>
 
 <footer><div class="wrap">
   <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-    <span class="ru"><b>Виброскоп</b> · открытые инструменты для машинного отделения.</span><span class="en"><b>Vibroscope</b> · open tools for the engine room.</span></div>
-  <div><span class="ru">Исходники на </span><span class="en">Source code on </span><a href="https://github.com/chemobook/Vibroscope">GitHub</a> · <span class="ru">лицензия MIT</span><span class="en">MIT license</span></div>
+    <span class="ru"><b>Камертон</b> · открытые инструменты для машинного отделения.</span><span class="en"><b>Kamerton</b> · open tools for the engine room.</span></div>
+  <div><span class="ru">Исходники на </span><span class="en">Source code on </span><a href="https://github.com/chemobook/Kamerton">GitHub</a> · <span class="ru">лицензия MIT</span><span class="en">MIT license</span></div>
 </div></footer>
 
 <script>

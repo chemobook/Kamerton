@@ -81,9 +81,16 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .fsec{display:none}.fsec.on{display:block}
 .bigrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
 .bigrow>div{min-width:130px}
-.lvl{height:8px;border-radius:4px;background:var(--card2);overflow:hidden;margin-top:6px}.lvl i{display:block;height:100%;background:var(--accent)}
+.lvl{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.srow{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;margin:12px 0}.srow b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.lvl i{display:block;height:100%;background:var(--accent)}
 .alarm{background:#3a1414;border:1px solid #7a2a2a;color:#ffb3ad;border-radius:10px;padding:9px 11px;margin:8px 0;font-weight:600}
 .scheme{width:150px;flex:none}
+html,body{overflow-x:hidden;max-width:100%}
+.two>*,.three>*,.grid>*,.bigrow>*{min-width:0}
+input,select{font-size:16px}
+details.more{margin:8px 0 0}
+@media (max-width:620px){.ftabs{flex-wrap:wrap;overflow:visible}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
+ .three{grid-template-columns:1fr 1fr}.big{font-size:40px}.card{padding:12px}.wrap{padding:0 10px}}
+@media (max-width:360px){.ftabs button{flex-basis:45%}.two{grid-template-columns:1fr}}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
 </style>
 </head>
@@ -94,7 +101,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <span class="chip" id="sens">—</span>
   <span class="chip" id="batt" style="margin-left:auto">—</span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="4">Связь</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="5">Анализ данных</button><button data-f="4">Связь</button></nav>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -116,13 +123,17 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 <div class="grid">
   <div class="m"><div class="l">Насос без чужих линий</div><div class="v" id="mPump">—</div><div class="s" id="mPumpS">виброскорость без ГД, ДГ, винта</div></div>
   <div class="m"><div class="l">Главный пик насоса</div><div class="v" id="mPeak">—</div><div class="s" id="mPeakS">—</div></div>
-  <div class="m"><div class="l">1× и 2× оборотной</div><div class="v" id="mOrd">—</div><div class="s" id="mOrdS">1× — дисбаланс, 2× — расцентровка</div></div>
-  <div class="m"><div class="l">Ускорение RMS</div><div class="v" id="mAcc">—</div><div class="s" id="mAccS">пик —</div></div>
   <div class="m"><div class="l">Эксцесс (удары)</div><div class="v" id="mKu">—</div><div class="s">≈3 норма, &gt;5 удары в подшипнике</div></div>
   <div class="m"><div class="l">ВЧ-энергия</div><div class="v" id="mHf">—</div><div class="s" id="mHfS">—</div></div>
+</div>
+<details class="more"><summary class="hint">Ещё показатели: 1× и 2×, ускорение, шестерни, подшипник</summary>
+<div class="grid" style="margin-top:6px">
+  <div class="m"><div class="l">1× и 2× оборотной</div><div class="v" id="mOrd">—</div><div class="s" id="mOrdS">1× — дисбаланс, 2× — расцентровка</div></div>
+  <div class="m"><div class="l">Ускорение RMS</div><div class="v" id="mAcc">—</div><div class="s" id="mAccS">пик —</div></div>
   <div class="m hide" id="cGear"><div class="l">Зацепление шестерён</div><div class="v" id="mGmf">—</div><div class="s" id="mGmfS">—</div></div>
   <div class="m hide" id="cBrg"><div class="l">Подшипник: коридоры дефектов</div><div class="s" id="mBrg">—</div></div>
 </div>
+</details>
 
 <div class="row" style="margin-top:10px">
   <button class="btn" id="bFreeze">Пауза</button>
@@ -131,7 +142,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 </div>
 
 <div class="tabs" id="tabs">
-  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">Тренд</button><button data-p="hist">Замеры</button><button data-p="ai">ИИ-анализ</button><button data-p="pump">Насос</button><button data-p="sens">Датчик</button>
+  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">Тренд</button><button data-p="pump">Насос</button><button data-p="sens">Датчик</button>
 </div>
 
 <div class="pane on card" id="p-spec">
@@ -177,21 +188,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <div id="cTrend" class="chart"></div>
 </div>
 
-<div class="pane card" id="p-hist">
-  <div class="hint">Замеры хранятся в этом браузере (кнопка «Сохранить замер»). Снимайте в одной точке и по одной оси, тогда тренд и сравнение честные.</div>
-  <div class="row"><select id="hFilter" style="width:auto"></select><button class="btn" id="hCsv">Экспорт CSV</button><button class="btn dng" id="hClear">Очистить</button></div>
-  <div id="cHist" class="chart" style="min-height:200px"></div>
-  <h3>Сравнить два насоса</h3>
-  <div class="hint">Отметьте в таблице замер A и замер B (например, основной и резервный насос) — ниже появится наложение спектров и таблица. Спектр хранится у последних 60 замеров.</div>
-  <div style="overflow-x:auto"><table id="hTable"></table></div>
-  <div id="cmp" class="hide">
-    <div class="row"><span class="seg" id="cX"><button data-v="hz" class="on">Гц</button><button data-v="ord">порядки</button></span><span class="seg" id="cUnit"><button data-v="v" class="on">мм/с</button><button data-v="a">g</button></span></div>
-    <div id="cCmp" class="chart"></div>
-    <div class="verdict" id="cmpVerdict"></div>
-    <div style="overflow-x:auto"><table id="cmpTable"></table></div>
-    <div class="hint">Отношение B/A. Жёлтым — разница больше 1,6 раза, красным — больше 2,5 раза.</div>
-  </div>
-</div>
+
 
 <div class="pane card" id="p-pump">
   <div class="row"><select id="pSel" style="flex:1"></select><button class="btn" id="pNew">Новый</button><button class="btn dng" id="pDel">Удалить</button></div>
@@ -252,63 +249,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <table id="pFreq" style="margin-top:8px"></table>
 </div>
 
-<div class="pane card" id="p-ai">
-  <div class="hint">Сервер Виброскопа разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.</div>
-  <fieldset><legend>1. Telegram</legend>
-    <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.</div>
-    <div class="row"><a class="btn pri" id="aiBot" target="_blank" rel="noopener">Открыть бота</a></div>
-    <div class="verdict" id="aiNet">Проверяю связь с сервером…</div>
-    <div class="hint" id="aiQuota"></div>
-  </fieldset>
-  <div id="aiForm">
-    <fieldset><legend>2. Замеры</legend>
-      <div class="row"><select id="aiPump" style="flex:1"></select></div>
-      <div class="hint">Отметьте замеры одного агрегата (до 20). Лучше несколько замеров в разных точках или по разным осям; со спектром ИИ видит больше.</div>
-      <div style="overflow-x:auto;max-height:260px"><table id="aiMeas"></table></div>
-    </fieldset>
-    <fieldset><legend>3. Что измеряли</legend>
-      <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
-      <div class="two">
-        <div><label class="f">Судно</label><input id="aiVessel" placeholder="MV Nordic Star"></div>
-        <div><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
-        <div><label class="f">Система</label><input id="aiSystem" placeholder="HT cooling water"></div>
-        <div><label class="f">Агрегат</label><input id="aiUnit" placeholder="HT water pump"></div>
-        <div><label class="f">Номер</label><input id="aiNo" placeholder="1"></div>
-      </div>
-      <label class="f">Фото таблички мотора или насоса (до 3)</label><input id="aiPhoto" type="file" accept="image/*" multiple>
-      <div class="hint">ИИ прочитает мощность, обороты, частоту, иногда номера подшипников.</div>
-      <details><summary class="hint">Паспорт вручную</summary>
-        <div class="three">
-          <div><label class="f">Мощность, кВт</label><input id="aiKw" inputmode="decimal"></div>
-          <div><label class="f">Обороты по табличке</label><input id="aiRpm" inputmode="decimal"></div>
-          <div><label class="f">Частота, Гц</label><input id="aiHz" inputmode="decimal"></div>
-          <div><label class="f">Напряжение, В</label><input id="aiVolt" inputmode="decimal"></div>
-          <div><label class="f">Ток, А</label><input id="aiAmp" inputmode="decimal"></div>
-          <div><label class="f">Лопаток колеса</label><input id="aiVanes" inputmode="numeric"></div>
-        </div>
-        <div class="two">
-          <div><label class="f">Подшипник со стороны муфты</label><input id="aiDe" placeholder="6309 C3"></div>
-          <div><label class="f">Подшипник с другой стороны</label><input id="aiNde" placeholder="6209"></div>
-          <div><label class="f">Диаметр вала, мм</label><input id="aiShaft" inputmode="decimal"></div>
-          <div><label class="f">Муфта</label><input id="aiCoup" placeholder="упругая, кулачковая…"></div>
-        </div>
-      </details>
-      <label class="f">Заметка для ИИ</label><input id="aiNote" maxlength="1000" placeholder="что беспокоит, что меняли, где стоял стик">
-    </fieldset>
-    <fieldset><legend>4. Анализ</legend>
-      <label class="f">Язык отчёта</label><select id="aiLang"></select>
-      <div class="row" style="margin-top:10px"><button class="btn pri hide" id="aiSend">Отправить на анализ</button><button class="btn" id="aiFile">Скачать файл отчёта</button></div>
-      <div class="hint">Нет интернета на телефоне? Скачайте файл отчёта и перешлите его боту в Telegram, когда связь появится.</div>
-      <div class="hint">Замеры, данные агрегата и фото таблички попадут на сервер Виброскопа и к поставщику ИИ, который их разбирает. Хранятся 180 дней. Подробно и удаление данных: команды /privacy и /delete в боте.</div>
-      <div class="hint" id="aiStatus"></div>
-      <div class="hint bad" id="aiErr"></div>
-    </fieldset>
-  </div>
-  <details><summary class="hint">Адрес сервера</summary>
-    <div class="row"><input id="aiSrv" style="flex:1" placeholder="авто"><button class="btn" id="aiSrvB">Сохранить</button></div>
-    <div class="hint">Менять не нужно: стик сам узнаёт адрес на странице проекта. Пусто — авто.</div>
-  </details>
-</div>
+
 
 <div class="pane card" id="p-sens">
   <div class="two">
@@ -366,19 +307,21 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <div class="row"><span class="chip" id="tEcho">отражение: —</span><span class="chip" id="tRevs">оборотов: —</span></div>
   <div class="hint">Наклейте на вал светлую отражающую метку и держите прибор ИК-окном к валу на 2–10 см. Один проход метки — один оборот. Пока открыт этот режим, прибор меряет обороты, а не вибрацию.</div>
   <div class="hint" id="tTest"></div>
+  <div class="row"><button class="btn pri" id="tSave">Сохранить запись</button></div>
 </div>
 </section>
 
 <section class="fsec" id="f2">
 <div class="card">
-  <div><span class="big" id="sDba">—</span> <span class="unit">дБА</span></div>
+  <div><span class="big" id="sDba">—</span> <span class="unit">дБ(A)</span></div>
   <div class="unit" id="sSub">уровень звука, приблизительно (не класс точности шумомера)</div>
-  <div class="grid" style="margin-top:12px">
-    <div class="m"><div class="l">Кавитация</div><div class="v" id="sCav">—</div><div class="lvl"><i id="sCavB" style="width:0"></i></div></div>
-    <div class="m"><div class="l">Подшипники</div><div class="v" id="sBear">—</div><div class="lvl"><i id="sBearB" style="width:0"></i></div></div>
-    <div class="m"><div class="l">Удары</div><div class="v" id="sImp">—</div><div class="lvl"><i id="sImpB" style="width:0"></i></div></div>
+  <div style="margin-top:14px">
+    <div class="srow"><span>Кавитация</span><div class="lvl"><i id="sCavB" style="width:0"></i></div><b id="sCav">—</b></div>
+    <div class="srow"><span>Подшипники</span><div class="lvl"><i id="sBearB" style="width:0"></i></div><b id="sBear">—</b></div>
+    <div class="srow"><span>Удары</span><div class="lvl"><i id="sImpB" style="width:0"></i></div><b id="sImp">—</b></div>
   </div>
-  <div class="row" style="margin-top:10px"><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
+  <div class="hint hide" id="sQuiet">Тихо: полосы загораются, когда шум громче 42 дБ(A).</div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="sSave">Сохранить запись</button><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
   <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум машинного отделения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
 </div>
 </section>
@@ -421,7 +364,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
     <div><label class="f">От прибора до носа, м</label><input id="vToBow" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">От прибора до кормы, м</label><input id="vToStern" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
   </div>
-  <div class="hint">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу. Скорость и высота пишутся в журнал.</div>
+  <div class="hint">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу.</div>
   <h3>Крен и дифферент: привязка к судну</h3>
   <div class="hint">Качка, её период, GM, резонанс и удары считаются от среднего положения и привязки не требуют. Привязка нужна только для статического крена и дифферента. Без неё они показываются относительно поверхности, на которой стоит прибор.</div>
   <div class="hint">Один раз на стоянке введите крен по судовому креномеру и осадки носом и кормой, затем нажмите «Привязать». Прибор возьмёт своё среднее положение за последние 30 секунд и запомнит поправку места установки. Переставили прибор — привяжите заново.</div>
@@ -463,11 +406,90 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <table id="vFreq"></table>
 </div>
 
-<div class="card">
-  <h3 style="margin-top:0">Журнал рейса</h3>
-  <div class="hint">Каждые 10 минут прибор записывает крен, дифферент, качку, ускорения и удары. Хранится 144 записи (сутки), переживает перезапуск.</div>
-  <div class="row"><button class="btn" id="jLoad">Обновить</button><button class="btn" id="jCsv">Журнал в CSV</button><button class="btn dng" id="jClear">Очистить журнал</button></div>
-  <div style="overflow-x:auto;max-height:340px"><table id="jTable"></table></div>
+</section>
+
+<section class="fsec" id="f5">
+<div class="card" id="p-hist">
+  <h3 style="margin-top:0">Замеры виброметра</h3>
+  <div class="hint">Замеры хранятся в этом браузере (кнопка «Сохранить замер»). Снимайте в одной точке и по одной оси, тогда тренд и сравнение честные.</div>
+  <div class="row"><select id="hFilter" style="width:auto"></select><button class="btn" id="hCsv">Экспорт CSV</button><button class="btn dng" id="hClear">Очистить</button></div>
+  <div id="cHist" class="chart" style="min-height:200px"></div>
+  <h3>Сравнить два насоса</h3>
+  <div class="hint">Отметьте в таблице замер A и замер B (например, основной и резервный насос) — ниже появится наложение спектров и таблица. Спектр хранится у последних 60 замеров.</div>
+  <div style="overflow-x:auto"><table id="hTable"></table></div>
+  <div id="cmp" class="hide">
+    <div class="row"><span class="seg" id="cX"><button data-v="hz" class="on">Гц</button><button data-v="ord">порядки</button></span><span class="seg" id="cUnit"><button data-v="v" class="on">мм/с</button><button data-v="a">g</button></span></div>
+    <div id="cCmp" class="chart"></div>
+    <div class="verdict" id="cmpVerdict"></div>
+    <div style="overflow-x:auto"><table id="cmpTable"></table></div>
+    <div class="hint">Отношение B/A. Жёлтым — разница больше 1,6 раза, красным — больше 2,5 раза.</div>
+  </div>
+</div>
+<div class="card" id="p-rec">
+  <h3 style="margin-top:0">Записи оборотометра и звукометра</h3>
+  <div class="hint">Записи сохраняются в этом браузере кнопкой «Сохранить запись» на вкладках Оборотометр и Звукометр. Название — из выбранного насоса (вкладка Виброметр → Насос).</div>
+  <div class="row"><span class="seg" id="rKind"><button data-v="*" class="on">все</button><button data-v="tacho">оборотометр</button><button data-v="sound">звукометр</button></span><button class="btn" id="rCsv">Экспорт CSV</button><button class="btn dng" id="rClear">Очистить</button></div>
+  <div style="overflow-x:auto"><table id="rTable"></table></div>
+</div>
+
+<div class="card" id="p-ai">
+  <h3 style="margin-top:0">ИИ-анализ <span class="tag">платная функция</span></h3>
+  <div class="hint">Сейчас ИИ разбирает замеры виброметра. Разбор записей оборотометра и звукометра появится со следующим обновлением сервера.</div>
+  <div class="hint">Сервер Камертона разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.</div>
+  <fieldset><legend>1. Telegram</legend>
+    <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.</div>
+    <div class="row"><a class="btn pri" id="aiBot" target="_blank" rel="noopener">Открыть бота</a></div>
+    <div class="verdict" id="aiNet">Проверяю связь с сервером…</div>
+    <div class="hint" id="aiQuota"></div>
+  </fieldset>
+  <div id="aiForm">
+    <fieldset><legend>2. Замеры</legend>
+      <div class="row"><select id="aiPump" style="flex:1"></select></div>
+      <div class="hint">Отметьте замеры одного агрегата (до 20). Лучше несколько замеров в разных точках или по разным осям; со спектром ИИ видит больше.</div>
+      <div style="overflow-x:auto;max-height:260px"><table id="aiMeas"></table></div>
+    </fieldset>
+    <fieldset><legend>3. Что измеряли</legend>
+      <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
+      <div class="two">
+        <div><label class="f">Судно</label><input id="aiVessel" placeholder="MV Nordic Star"></div>
+        <div><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
+        <div><label class="f">Система</label><input id="aiSystem" placeholder="HT cooling water"></div>
+        <div><label class="f">Агрегат</label><input id="aiUnit" placeholder="HT water pump"></div>
+        <div><label class="f">Номер</label><input id="aiNo" placeholder="1"></div>
+      </div>
+      <label class="f">Фото таблички мотора или насоса (до 3)</label><input id="aiPhoto" type="file" accept="image/*" multiple>
+      <div class="hint">ИИ прочитает мощность, обороты, частоту, иногда номера подшипников.</div>
+      <details><summary class="hint">Паспорт вручную</summary>
+        <div class="three">
+          <div><label class="f">Мощность, кВт</label><input id="aiKw" inputmode="decimal"></div>
+          <div><label class="f">Обороты по табличке</label><input id="aiRpm" inputmode="decimal"></div>
+          <div><label class="f">Частота, Гц</label><input id="aiHz" inputmode="decimal"></div>
+          <div><label class="f">Напряжение, В</label><input id="aiVolt" inputmode="decimal"></div>
+          <div><label class="f">Ток, А</label><input id="aiAmp" inputmode="decimal"></div>
+          <div><label class="f">Лопаток колеса</label><input id="aiVanes" inputmode="numeric"></div>
+        </div>
+        <div class="two">
+          <div><label class="f">Подшипник со стороны муфты</label><input id="aiDe" placeholder="6309 C3"></div>
+          <div><label class="f">Подшипник с другой стороны</label><input id="aiNde" placeholder="6209"></div>
+          <div><label class="f">Диаметр вала, мм</label><input id="aiShaft" inputmode="decimal"></div>
+          <div><label class="f">Муфта</label><input id="aiCoup" placeholder="упругая, кулачковая…"></div>
+        </div>
+      </details>
+      <label class="f">Заметка для ИИ</label><input id="aiNote" maxlength="1000" placeholder="что беспокоит, что меняли, где стоял стик">
+    </fieldset>
+    <fieldset><legend>4. Анализ</legend>
+      <label class="f">Язык отчёта</label><select id="aiLang"></select>
+      <div class="row" style="margin-top:10px"><button class="btn pri hide" id="aiSend">Отправить на анализ</button><button class="btn" id="aiFile">Скачать файл отчёта</button></div>
+      <div class="hint">Нет интернета на телефоне? Скачайте файл отчёта и перешлите его боту в Telegram, когда связь появится.</div>
+      <div class="hint">Замеры, данные агрегата и фото таблички попадут на сервер Камертона и к поставщику ИИ, который их разбирает. Хранятся 180 дней. Подробно и удаление данных: команды /privacy и /delete в боте.</div>
+      <div class="hint" id="aiStatus"></div>
+      <div class="hint bad" id="aiErr"></div>
+    </fieldset>
+  </div>
+  <details><summary class="hint">Адрес сервера</summary>
+    <div class="row"><input id="aiSrv" style="flex:1" placeholder="авто"><button class="btn" id="aiSrvB">Сохранить</button></div>
+    <div class="hint">Менять не нужно: стик сам узнаёт адрес на странице проекта. Пусто — авто.</div>
+  </details>
 </div>
 </section>
 
@@ -480,21 +502,21 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
     <div><label class="f">Яркость</label><select id="cBright"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
     <div><label class="f">Экран</label><select id="cFlip"><option value="0">обычно</option><option value="1">повёрнут на 180°</option></select></div>
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="vibro"></div>
-    <div><label class="f">Пароль сети VIBROMETER</label><input id="cAp" placeholder="пусто = 12345678, от 8 символов"></div>
+    <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = 12345678, от 8 символов"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
   <h3 style="margin:18px 0 4px">Wi-Fi</h3>
-  <div class="hint">Своя сеть <b>VIBROMETER</b> (http://192.168.4.1) работает всегда: на судне другой нет.
+  <div class="hint">Своя сеть <b>KAMERTON</b> (http://192.168.4.1) работает всегда: на судне другой нет.
     Подключение к Wi-Fi из списка — по желанию (дома, в порту): тогда стик доступен и по адресу из этой сети.</div>
   <label class="f">Режим</label>
-  <select id="cSta"><option value="0">только своя сеть VIBROMETER</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
+  <select id="cSta"><option value="0">только своя сеть KAMERTON</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
   <table id="wList"></table>
   <div class="two"><div><label class="f">Сеть</label><input id="wSsid" list="wScan"><datalist id="wScan"></datalist></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
   <div class="row"><button class="btn" id="wAdd">Добавить</button><button class="btn" id="wScanB">Найти сети</button></div>
 
   <h3 style="margin:18px 0 4px">Прошивка</h3>
-  <div class="hint">Файл прошивки .bin: новая версия Виброскопа (<b>vibroscope.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
+  <div class="hint">Файл прошивки .bin: новая версия Камертона (<b>vibroscope.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
   <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button class="btn" id="fwB">Загрузить</button></div>
   <div class="hint" id="fwMsg"></div>
   <div class="row"><a class="btn" href="/api/log" target="_blank">Журнал</a><button class="btn dng" id="bReboot">Перезапуск</button></div>
@@ -503,7 +525,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 
 </section>
 
-<footer class="foot">Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на <a href="https://github.com/chemobook/Vibroscope" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
+<footer class="foot">Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
 </div>
 <div class="toast" id="toast"></div>
 <script src="/uplot.js"></script>
@@ -563,7 +585,7 @@ function rpmSure(m){return m&&m.rpm&&(m.rpm.src==='man'||(m.rpm.src==='auto'&&m.
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of $('tabs').children)x.classList.toggle('on',x===b);
   $('f0').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
-  resize();if(b.dataset.p==='hist')drawHist();if(b.dataset.p==='ai')aiOpen();if(b.dataset.p==='trend'&&uTrend)uTrend.setData([tr.t,tr.v,tr.vp,tr.hf])};
+  resize();if(b.dataset.p==='trend'&&uTrend)uTrend.setData([tr.t,tr.v,tr.vp,tr.hf])};
 function seg(id,fn,multi){$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(multi){b.classList.toggle('on')}else{for(const x of $(id).children)x.classList.toggle('on',x===b)}fn(b)}}
 function segSet(id,v){for(const x of $(id).children)x.classList.toggle('on',x.dataset.v===v)}
@@ -826,7 +848,7 @@ function drawHist(){const all=hist(),sel=$('hFilter'),pumps=[...new Set(all.map(
   $('hTable').innerHTML=`<tr><th>A</th><th>B</th><th>${T('Когда')}</th><th>${T('Насос')}</th><th>${T('мм/с')}</th><th>${T('насос')}</th><th>${T('Зона')}</th><th>${T('об/мин')}</th><th>${T('Эксц.')}</th><th>${T('ВЧ, g')}</th></tr>`+
     h.slice().reverse().slice(0,200).map(x=>`<tr><td><input type="radio" name="cA" value="${x.t}" ${cmpA==x.t?'checked':''} ${x.sp?'':'disabled'}></td><td><input type="radio" name="cB" value="${x.t}" ${cmpB==x.t?'checked':''} ${x.sp?'':'disabled'}></td><td>${dt(x.t)}</td><td>${esc(x.pump||'')}</td><td>${vf(x.v)}</td><td>${vf(x.vp)}</td><td style="color:${ZC[x.zone]}">${x.zone}</td><td>${x.rpm?Math.round(x.rpm):'—'}</td><td>${f(x.ku,1)}</td><td>${f(x.hf,4)}</td></tr>`).join('');
   if(uHist)uHist.destroy();uHist=null;
-  if($('p-hist').classList.contains('on'))
+  if(fCur===5)
     uHist=new uPlot({width:width('cHist'),height:220,scales:{x:{time:true}},axes:[axisStyle,{...axisStyle,label:T('мм/с'),size:50}],
       series:[{},{label:T('общая, мм/с'),stroke:'#2ee6b0',width:2,points:{show:true,size:6}},{label:T('насос, мм/с'),stroke:'#ffffff',width:1,dash:[5,3],points:{show:true,size:4}}]},[h.map(x=>x.t/1000),h.map(x=>x.v),h.map(x=>x.vp??null)],$('cHist'));
   drawCmp()}
@@ -963,7 +985,7 @@ async function wifiLoad(){const l=await api('/api/wifi');$('wList').innerHTML=l.
   $('wAdd').onclick=async()=>{const s=$('wSsid').value.trim();if(!s)return;const nl=l.filter(w=>w.ssid!==s).map(w=>({ssid:w.ssid,pass:null}));nl.unshift({ssid:s,pass:$('wPass').value});
     await api('/api/wifi',nl);$('wPass').value='';toast(T('Сеть добавлена'));wifiLoad()}}
 $('cSta').onchange=async e=>{const sta=e.target.value==='1';
-  try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть VIBROMETER'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
+  try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть KAMERTON'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
 $('wScanB').onclick=async()=>{if(!cfg.sta){toast(T('Сначала включите режим «своя сеть + Wi-Fi из списка»'));return}toast(T('Ищу сети…'));const l=await api('/api/scan');$('wScan').innerHTML=l.map(n=>`<option value="${esc(n.ssid)}">${n.rssi} ${T('дБм')}</option>`).join('');toast(T('Найдено')+': '+l.length)};
 
 {let p='auto';try{p=localStorage.getItem('vibro_lang')||'auto'}catch(e){}$('cLang').value=LANGS[p]?p:'auto'}
@@ -974,9 +996,9 @@ $('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHtt
   x.onerror=()=>$('fwMsg').textContent=T('Связь прервалась');x.send(fl)};
 $('bReboot').onclick=()=>{if(confirm(T('Перезапустить стик?')))api('/api/reboot',{}).then(()=>toast(T('Перезапуск…')))};
 
-// ---------- AI analysis: the phone sends to the Vibroscope server, the Telegram bot brings the PDF ----------
+// ---------- AI analysis: the phone sends to the Kamerton server, the Telegram bot brings the PDF ----------
 // The server address is read from the project page, so a move of the server needs no new firmware.
-const SRV_CFG='https://chemobook.github.io/Vibroscope/server.json',SRV_DEF='https://vibroscope.tail96c9b8.ts.net';
+const SRV_CFG='https://chemobook.github.io/Kamerton/server.json',SRV_DEF='https://vibroscope.tail96c9b8.ts.net';
 const RLANGS={ru:'Русский',en:'English',de:'Deutsch',fil:'Filipino',uk:'Українська',es:'Español',fr:'Français',it:'Italiano',pt:'Português',pl:'Polski',
   nl:'Nederlands',el:'Ελληνικά',tr:'Türkçe',hr:'Hrvatski',ro:'Română',bg:'Български',lv:'Latviešu',lt:'Lietuvių',et:'Eesti',no:'Norsk',sv:'Svenska',
   da:'Dansk',fi:'Suomi',id:'Bahasa Indonesia',vi:'Tiếng Việt'};
@@ -1003,7 +1025,7 @@ function aiQuota(q){if(!q){$('aiQuota').textContent='';return}
     (q.left<=0?'. '+T('Бесплатные отчёты в этом месяце кончились. Новые будут с {0}.',q.resets||''):'');
   $('aiSend').disabled=q.left<=0}
 function aiBotLink(){const d=aiDev();$('aiBot').href=`https://t.me/${aiBot}?start=${d.id}_${d.key}`}
-async function aiOpen(){clearTimeout(aiNetT);if(!$('p-ai').classList.contains('on'))return;
+async function aiOpen(){clearTimeout(aiNetT);if(fCur!==5)return;
   if(!aiInit){aiInit=true;const sel=$('aiLang');sel.innerHTML=Object.entries(RLANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
     sel.value=localStorage.getItem('vibro_rlang')||LANG;$('aiSrv').value=localStorage.getItem('vibro_srv')||''}
   aiPumps();
@@ -1074,15 +1096,36 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // The live stream (spectrum, signal) only for the vibration meter: the device has little memory to spare.
   if(n===0){resize();if(!ws||ws.readyState>1)connect()}else if(ws&&ws.readyState<2){clearTimeout(wsTimer);ws.close()}
-  if(n===3)jLoad();clearInterval(fPollT);fPollT=setInterval(poll,n===1||n===2||n===3?1000:3000)}
-let fPollT=setInterval(poll,3000);
+  if(n===5){drawHist();recList();aiOpen()}
+  clearInterval(fPollT);fPollT=setInterval(poll,1000)}
+let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
-  if(n<4)api('/api/control',{action:'func',seconds:n}).catch(()=>{})};
+  if(n<=4)api('/api/control',{action:'func',seconds:n}).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
-function fFollow(s){if(s.func==null||Date.now()-fClick<6000)return;const n=s.func;if(n<4&&n!==fCur&&s.page<10)fShow(n)}
+function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5)return;const n=s.func;if(n<=4&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+
+// ---------- records of the tachometer and the sound meter (browser) ----------
+function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}
+function recPut(r){try{localStorage.setItem('kam_rec',JSON.stringify(r.slice(-1000)));return true}catch(e){toast(T('Память браузера заполнена'));return false}}
+let recKind='*';
+function recAdd(o){const r=recs();r.push({t:Date.now(),pump:activeProf?activeProf.name:'',...o});if(recPut(r))toast(T('Запись сохранена'));if(fCur===5)recList()}
+function recList(){const r=recs().filter(x=>recKind==='*'||x.kind===recKind).slice().reverse().slice(0,300);
+  const what=x=>x.kind==='tacho'?`${f(x.rpm,x.rpm<100?1:0)} ${T('об/мин')} · ${T('среднее')} ${f(x.avg,0)} · ±${f(x.spread,1)}`:
+    `${f(x.dba,0)} ${T('дБА')} · ${T('Кавитация')} ${f(x.cav,2)} · ${T('Подшипники')} ${f(x.bear,2)} · ${T('Удары')} ${f(x.imp,2)}${x.bg?' · '+T('фон вычтен'):''}`;
+  $('rTable').innerHTML=r.length?`<tr><th>${T('Когда')}</th><th>${T('Режим')}</th><th>${T('Насос')}</th><th>${T('Значения')}</th><th></th></tr>`+
+    r.map(x=>`<tr><td>${dt(x.t)}</td><td>${x.kind==='tacho'?T('Оборотометр'):T('Звукометр')}</td><td>${esc(x.pump||'')}</td><td>${what(x)}</td><td><button class="btn" data-del="${x.t}" style="padding:2px 8px">✕</button></td></tr>`).join(''):
+    `<tr><td class="hint">${T('Записей пока нет.')}</td></tr>`}
+seg('rKind',b=>{recKind=b.dataset.v;recList()});
+$('rTable').onclick=e=>{const t=e.target.dataset&&e.target.dataset.del;if(!t)return;recPut(recs().filter(x=>x.t!=+t));recList()};
+$('rCsv').onclick=()=>{const c=['t','kind','pump','rpm','avg','spread','dba','cav','bear','imp','bg'];
+  const csv=c.join(',')+'\n'+recs().map(x=>c.map(k=>k==='t'?new Date(x.t).toISOString():JSON.stringify(x[k]??'')).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='kamerton-zapisi.csv';a.click()};
+$('rClear').onclick=()=>{if(confirm(T('Удалить все записи оборотометра и звукометра в этом браузере?'))){localStorage.removeItem('kam_rec');recList()}};
+$('tSave').onclick=()=>{const t=state&&state.tacho;if(!t||!(t.avg>0))return toast(T('Нет данных'));recAdd({kind:'tacho',rpm:t.rpm,avg:t.avg,spread:t.spread,revs:t.revs})};
+$('sSave').onclick=()=>{const o=state&&state.sound;if(!o)return toast(T('Нет данных'));recAdd({kind:'sound',dba:o.dba,cav:o.cavitation||0,bear:o.bearings||0,imp:o.impacts||0,bg:!!o.background})};
 
 // ---------- tachometer ----------
-function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);const t=s.tacho;
+function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);document.querySelector('#ftabs [data-f="1"]').classList.toggle('hide',s.tacho_hw===false);const t=s.tacho;
   if(!t){$('tRpm').textContent='—';return}
   $('tRpm').textContent=t.rpm>0?f(t.rpm,t.rpm<100?1:0):'—';$('tAvg').textContent=t.avg>0?f(t.avg,t.avg<100?1:0):'—';$('tSpread').textContent=t.avg>0?f(t.spread,1):'—';
   $('tEcho').textContent=T('отражение')+': '+(t.echo?T('есть'):T('нет'));$('tEcho').style.color=t.echo?'var(--A)':'';
@@ -1092,7 +1135,7 @@ function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);con
 // ---------- sound meter ----------
 function soundShow(s){const o=s.sound;
   if(!o){$('sDba').textContent='—';return}
-  $('sDba').textContent=f(o.dba,0);
+  $('sDba').textContent=f(o.dba,0);$('sQuiet').classList.toggle('hide',!(o.dba<42));
   for(const[k,id]of[['cavitation','sCav'],['bearings','sBear'],['impacts','sImp']]){const v=o[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
   $('sBgInfo').textContent=o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан')}
@@ -1100,21 +1143,32 @@ $('sBg').onclick=()=>api('/api/control',{action:'sound_bg'}).then(()=>toast(T('�
 
 // ---------- bridge ----------
 const deg=v=>v==null||!isFinite(v)?'—':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'°';
-function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34;
-  const dw=m%2?22:36,dh=m%2?36:22,dx=cx-dw/2,dy=105-dh/2;
-  const edge=[[dx,dy,dw,4],[dx+dw-4,dy,4,dh],[dx,dy+dh-4,dw,4],[dx,dy,4,dh]][m]||[dx,dy,dw,4];
-  let bub='';if(b&&b.ready){const bx=cx+Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),by=105-Math.max(-50,Math.min(50,b.pitch_now*3));bub=`<circle cx="${bx}" cy="${by}" r="6" fill="none" stroke="#ffb300" stroke-width="2"/>`}
-  $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('НОС')}</text>
-   <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('КОРМА')}</text>
-   <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛБ')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПБ')}</text>
-   <path d="M${cx} ${top} L${cx+hw} ${top+36} L${cx+hw} ${bot} L${cx-hw} ${bot} L${cx-hw} ${top+36} Z" fill="none" stroke="#8a93a6" stroke-width="1.5"/>
-   <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="3" fill="#242455"/><rect x="${edge[0]}" y="${edge[1]}" width="${edge[2]}" height="${edge[3]}" fill="#2ee6b0"/>${bub}`}
+let schemeKey='';
+function hullPath(cx,top,bot,hw){const n=40,L=bot-top,pts=[];
+  const half=t=>{let w=t<.45?Math.sqrt(Math.max(0,1-(1-t/.45)**2)):1;if(t>.9)w*=1-.22*((t-.9)/.1)**2;return w*hw};
+  for(let i=0;i<=n;i++){const t=i/n;pts.push([cx+half(t),top+t*L])}
+  const r=pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')),l=pts.slice().reverse().map(p=>(2*cx-p[0]).toFixed(1)+' '+p[1].toFixed(1));
+  return 'M'+r.join(' L')+' L'+l.join(' L')+' Z'}
+function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,key=m+LANG;
+  if(key!==schemeKey){schemeKey=key;
+    const dw=m%2?22:36,dh=m%2?36:22,dx=cx-dw/2,dy=105-dh/2;
+    const edge=[[dx,dy,dw,4],[dx+dw-4,dy,4,dh],[dx,dy+dh-4,dw,4],[dx,dy,4,dh]][m]||[dx,dy,dw,4];
+    $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('НОС')}</text>
+     <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('КОРМА')}</text>
+     <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛБ')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПБ')}</text>
+     <path d="${hullPath(cx,top,bot,hw)}" fill="#141c33" stroke="#8a93a6" stroke-width="1.5" stroke-linejoin="round"/>
+     <line x1="${cx}" y1="${top+6}" x2="${cx}" y2="${bot-4}" stroke="#2a3040" stroke-dasharray="3 4"/>
+     <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="3" fill="#242455"/><rect x="${edge[0]}" y="${edge[1]}" width="${edge[2]}" height="${edge[3]}" fill="#2ee6b0"/>
+     <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .9s ease-out;opacity:0"/>`}
+  const c=$('bBub');if(!c)return;
+  if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=-Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
+  else c.style.opacity=0}
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
   if(!b.ready){$('bHeel').textContent=$('bTrim').textContent='—';$('bNow').textContent=T('Прибор успокаивается: положите его неподвижно, 10 с.');return}
   $('bHeel').textContent=deg(b.heel);$('bHeelS').textContent=Math.abs(b.heel)<0.1?'':b.heel>0?T('на правый борт'):T('на левый борт');
   $('bTrim').textContent=deg(b.trim);$('bTrimS').textContent=Math.abs(b.trim)<0.1?'':b.trim>0?T('на корму'):T('на нос');
-  $('bNow').textContent=T('Сейчас: крен {0}, дифферент {1}. Крен и дифферент — средние за минуту, без качки.',(b.roll_now>=0?'+':'−')+deg(b.roll_now),(b.pitch_now>=0?'+':'−')+deg(b.pitch_now));
-  const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):T('нет периода'))+' · ±'+deg(a);
+  $('bNow').textContent=T('Сейчас: крен {0}, дифферент {1}. В покое крен и дифферент обновляются за 2 с, при качке — среднее за минуту.',(b.roll_now>=0?'+':'−')+deg(b.roll_now),(b.pitch_now>=0?'+':'−')+deg(b.pitch_now));
+  const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):'—')+' · ±'+deg(a);
   $('bRoll').textContent=per(b.roll_t,b.roll_amp);$('bPitch').textContent=per(b.pitch_t,b.pitch_amp);
   $('bHeave').textContent=b.heave_t>0?f(b.heave_t,1)+' '+T('с'):'—';
   $('bAz').textContent=f(b.az_rms,2)+' g';$('bAzS').textContent=T('RMS; максимум {0} g',f(b.az_max,2));
@@ -1139,16 +1193,6 @@ $('bUnzero').onclick=()=>bridgeCmd({action:'bridge_unzero'},T('Привязка 
 $('cLevel').onclick=()=>{if(confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
 $('cTurn1').onclick=()=>bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));
 $('cTurn2').onclick=()=>bridgeCmd({action:'bridge_cal_turn',seconds:2},T('Датчик откалиброван: верните прибор как было'));
-let jRows=[];
-async function jLoad(){try{jRows=await api('/api/bridge/log')}catch(e){return}
-  const tm=x=>x.t?new Date(x.t*1000).toLocaleString(LOC[LANG],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):T('{0} мин после включения',x.up);
-  $('jTable').innerHTML=jRows.length?`<tr><th>${T('Когда')}</th><th>${T('Крен')}</th><th>${T('Дифф.')}</th><th>${T('Качка, с')}</th><th>±°</th><th>${T('Килевая, с')}</th><th>${T('Верт., g')}</th><th>${T('Удары')}</th></tr>`+
-    jRows.slice().reverse().map(x=>`<tr><td>${tm(x)}</td><td>${f(x.heel,1)}</td><td>${f(x.trim,1)}</td><td>${x.roll_t?f(x.roll_t,1):'—'}</td><td>${f(x.roll_amp,1)}</td><td>${x.pitch_t?f(x.pitch_t,1):'—'}</td><td>${f(x.az,3)}</td><td>${x.slams}</td></tr>`).join(''):`<tr><td class="hint">${T('Журнал пуст: первая запись через 10 минут после включения.')}</td></tr>`}
-$('jLoad').onclick=jLoad;
-$('jCsv').onclick=()=>{const c=['t','up','heel','trim','roll_t','roll_amp','pitch_t','az','slams'];
-  const csv=c.join(',')+'\n'+jRows.map(x=>c.map(k=>k==='t'?(x.t?new Date(x.t*1000).toISOString():''):x[k]).join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='bridge-log.csv';a.click()};
-$('jClear').onclick=()=>{if(confirm(T('Очистить журнал рейса на приборе?')))api('/api/control',{action:'bridge_clear'}).then(jLoad)};
 $('cSave2').onclick=()=>$('cSave').click();
 
 // ---------- start ----------
@@ -1159,7 +1203,7 @@ $('cSave2').onclick=()=>$('cSave').click();
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
   profList();shipForm(vessel);
   buildSpec();buildWave();buildTrend();
-  connect();poll().then(()=>{if(state&&state.func!=null&&state.func<4&&state.page<10)fShow(state.func)});wifiLoad().catch(()=>{});
+  connect();poll().then(()=>{if(state&&state.func!=null&&state.func<=4&&state.page!==10&&state.page!==11)fShow(state.func)});wifiLoad().catch(()=>{});
   zeroInfo();
 })();
 </script>

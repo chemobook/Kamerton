@@ -134,7 +134,7 @@ void on_key(int k) {
         s_typing.step = 1;
         typing_show();
         break;
-    case '1': case '2': case '3': case '4': case '5': ui::show_func(k - '1'); break;
+    case '1': case '2': case '3': case '4': case '5': ui::show_func_key(k - '1'); break;
     default: break;
     }
 }

@@ -5,7 +5,7 @@
 // roll and pitch period and amplitude, vertical acceleration, slamming; from the
 // ship's beam: a rough GM; from roll vs encounter period: the parametric
 // resonance warning. Hull vibration from the main engine and the propeller comes
-// from the vibration spectrum (see ui / web). A short voyage log is kept in NVS.
+// from the vibration spectrum (see ui / web).
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -37,19 +37,10 @@ struct State {
     float seconds = 0;                   // history length behind the periods
 };
 
-struct LogEntry {
-    uint32_t t = 0;        // unix time, or 0 if the clock is unknown
-    uint32_t up = 0;       // uptime, minutes
-    int16_t heel = 0, trim = 0;          // 0.1 deg
-    uint16_t roll_t = 0, roll_amp = 0;   // 0.1 s, 0.1 deg
-    uint16_t pitch_t = 0, az = 0;        // 0.1 s, mg RMS
-    uint16_t slams = 0;
-};
 
 void start();                      // after analysis::start (Cardputer memory)
 State state();
 Ship ship();
-std::vector<LogEntry> log();
 // Two separate corrections, both from the mean of the last 30 s, saved with the ship data:
 // 1. The sensor's own tilt, once per device: on a surface known to be level (cal_level), or by
 //    the 180° turn on any steady surface (cal_turn(1), turn the device half round on the same spot,
@@ -62,5 +53,4 @@ int cal_turn(int step);            // returns the step done (1, 2), or 0 if step
 void enable(bool on);              // Cardputer: only while the bridge screens are open (the stick: always)
 void zero(float heel_now, float trim_now);
 void unzero();
-void clear_log();
 }  // namespace bridge

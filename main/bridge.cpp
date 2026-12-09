@@ -25,8 +25,6 @@ namespace {
 const char *TAG = "bridge";
 constexpr float HZ = 4.f;              // motion samples a second (block means of the sensor)
 constexpr int HIST = 512;              // 128 s of history: roll periods up to ~30 s
-constexpr int LOG_N = 144;             // 24 h at one entry per 10 min
-constexpr int64_t LOG_EVERY_US = 600LL * 1000000;
 constexpr float SLAM_G = 0.3f;         // a quarter-second mean this far from 1 g: a slam
 constexpr float RAD = float(M_PI) / 180.f;
 
@@ -34,8 +32,6 @@ std::mutex s_mu;
 State s_state;
 Ship s_ship;
 uint32_t s_ship_rev = ~0u;
-LogEntry *s_log = nullptr;
-int s_log_n = 0;
 // The stick keeps the bridge running all the time. The Cardputer (no PSRAM) only while the bridge
 // screens are open: its 10 KB would starve the analysis and the sound meter.
 std::atomic<bool> s_want{!board::CARDPUTER};
@@ -137,48 +133,8 @@ float period(const int16_t *h, int n, float &amp) {
     return 0;
 }
 
-void add_log(const State &st) {
-    LogEntry e;
-    time_t now = time(nullptr);
-    e.t = now > 1700000000 ? uint32_t(now) : 0;
-    e.up = uint32_t(esp_timer_get_time() / 60000000);
-    e.heel = int16_t(std::lround(st.heel * 10)), e.trim = int16_t(std::lround(st.trim * 10));
-    e.roll_t = uint16_t(std::lround(st.roll_t * 10)), e.roll_amp = uint16_t(std::lround(st.roll_amp * 10));
-    e.pitch_t = uint16_t(std::lround(st.pitch_t * 10)), e.az = uint16_t(std::lround(st.az_rms * 1000));
-    e.slams = uint16_t(st.slams_h);
-    if (!s_log) {   // Cardputer: no copy in RAM, append in NVS through a short-lived buffer
-        std::vector<LogEntry> v = log();
-        if (v.size() >= size_t(LOG_N)) v.erase(v.begin(), v.begin() + (v.size() - LOG_N + 1));
-        v.push_back(e);
-        nvs_handle_t h;
-        if (nvs_open("vibro", NVS_READWRITE, &h) == ESP_OK) {
-            nvs_set_blob(h, "brlog", v.data(), v.size() * sizeof(LogEntry));
-            nvs_commit(h);
-            nvs_close(h);
-        }
-        return;
-    }
-    std::lock_guard<std::mutex> l(s_mu);
-    if (s_log_n == LOG_N) std::move(s_log + 1, s_log + LOG_N, s_log), --s_log_n;
-    s_log[s_log_n++] = e;
-    nvs_handle_t h;
-    if (nvs_open("vibro", NVS_READWRITE, &h) == ESP_OK) {
-        nvs_set_blob(h, "brlog", s_log, s_log_n * sizeof(LogEntry));
-        nvs_commit(h);
-        nvs_close(h);
-    }
-}
-
 bool alloc_bufs();
 void free_bufs();
-
-void load_log() {
-    nvs_handle_t h;
-    if (nvs_open("vibro", NVS_READONLY, &h) != ESP_OK) return;
-    size_t len = LOG_N * sizeof(LogEntry);
-    if (nvs_get_blob(h, "brlog", s_log, &len) == ESP_OK) s_log_n = int(len / sizeof(LogEntry));
-    nvs_close(h);
-}
 
 // The sensor tilt (device frame: r = right side down, p = top edge up) seen in ship axes.
 void cal_ship(const Ship &sh, float &h, float &t) {
@@ -224,9 +180,9 @@ void task(void *) {
     double sx = 0, sy = 0, sz = 0;
     int sn = 0, per_block = 400;
     float gf = 0, gs = 0, gu = 1;       // slow gravity, ship axes (~1 min)
-    float heel = 0, trim = 0;
-    bool have_g = false;
-    int64_t last_calc = 0, last_log = esp_timer_get_time();
+    float heel = 0, trim = 0, motion = 0, rf = 0, pf = 0;
+    bool have_g = false, first = true;
+    int64_t last_calc = 0;
     int64_t retry_at = 0;
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -235,7 +191,7 @@ void task(void *) {
         if (!s_want) {
             if (s_roll) {
                 free_bufs();
-                have_g = false, heel = trim = 0, sess = 0, sx = sy = sz = 0, sn = 0;
+                have_g = false, first = true, heel = trim = 0, sess = 0, sx = sy = sz = 0, sn = 0;
             }
             continue;
         }
@@ -246,7 +202,7 @@ void task(void *) {
                 retry_at = t_now + 5000000;
                 continue;
             }
-            sess = 0, last_log = t_now;
+            sess = 0;
         }
         Ship sh;
         {
@@ -282,7 +238,16 @@ void task(void *) {
                 float roll = std::atan2(-s, u) / RAD - ch - sh.zero_heel;
                 float pitch = std::atan2(f, std::sqrt(s * s + u * u)) / RAD - ct - sh.zero_trim;
                 float az = g > 0 ? (f * gf + s * gs + u * gu) / g - g : 0;
-                heel += k * (roll - heel), trim += k * (pitch - trim);
+                // Heel and trim: quick when the ship (or the table) is calm, a one-minute mean when it rolls.
+                // The swing about a 3 s mean: zero on a still table, the roll amplitude at sea.
+                if (first) rf = roll, pf = pitch;
+                rf += (1.f / (3 * HZ)) * (roll - rf), pf += (1.f / (3 * HZ)) * (pitch - pf);
+                float dev = std::max(std::fabs(roll - rf), std::fabs(pitch - pf));
+                motion += (1.f / (10 * HZ)) * (dev - motion);
+                float tau = std::clamp(2.f + (motion - 0.3f) * 48.f, 2.f, 60.f);   // 2 s calm .. 60 s at 1.5° swing
+                if (first) heel = roll, trim = pitch, motion = 0, first = false;
+                float kh = 1.f / (tau * HZ);
+                heel += kh * (roll - heel), trim += kh * (pitch - trim);
                 std::lock_guard<std::mutex> l(s_mu);
                 s_roll[s_head] = int16_t(std::clamp(roll * 100.f, -32000.f, 32000.f));
                 s_pitch[s_head] = int16_t(std::clamp(pitch * 100.f, -32000.f, 32000.f));
@@ -394,39 +359,37 @@ void task(void *) {
             r.heel = s_state.heel, r.trim = s_state.trim, r.ready = s_state.ready;
             s_state = r;
         }
-        if (now - last_log >= LOG_EVERY_US && r.ready) {
-            last_log = now;
-            add_log(r);
-        }
     }
 }
 bool alloc_bufs() {
     auto a16 = [](size_t n) { return static_cast<int16_t *>(heap_caps_calloc(n, sizeof(int16_t), board::big_caps())); };
     int16_t *r = a16(HIST), *p = a16(HIST), *z = a16(HIST);
-    // The log stays in NVS only on the Cardputer (no PSRAM): 2.9 KB less while the bridge runs.
-    auto *lg = board::HAS_PSRAM ? static_cast<LogEntry *>(heap_caps_calloc(LOG_N, sizeof(LogEntry), board::big_caps())) : nullptr;
-    if (!r || !p || !z || (board::HAS_PSRAM && !lg)) {
-        heap_caps_free(r), heap_caps_free(p), heap_caps_free(z), heap_caps_free(lg);
+    if (!r || !p || !z) {
+        heap_caps_free(r), heap_caps_free(p), heap_caps_free(z);
         ESP_LOGW(TAG, "No memory for the bridge, will retry");
         return false;
     }
     std::lock_guard<std::mutex> l(s_mu);
-    s_roll = r, s_pitch = p, s_az = z, s_log = lg;
-    s_head = s_count = 0, s_log_n = 0;
+    s_roll = r, s_pitch = p, s_az = z;
+    s_head = s_count = 0;
     s_state = State();
-    if (s_log) load_log();
     return true;
 }
 
 void free_bufs() {
     std::lock_guard<std::mutex> l(s_mu);
-    heap_caps_free(s_roll), heap_caps_free(s_pitch), heap_caps_free(s_az), heap_caps_free(s_log);
-    s_roll = s_pitch = s_az = nullptr, s_log = nullptr, s_log_n = 0, s_count = 0;
+    heap_caps_free(s_roll), heap_caps_free(s_pitch), heap_caps_free(s_az);
+    s_roll = s_pitch = s_az = nullptr, s_count = 0;
     s_state = State();
 }
 }  // namespace
 
 void start() {
+    nvs_handle_t h;   // 0.3.0 kept a voyage log: drop it
+    if (nvs_open("vibro", NVS_READWRITE, &h) == ESP_OK) {
+        if (nvs_erase_key(h, "brlog") == ESP_OK) nvs_commit(h);
+        nvs_close(h);
+    }
     if (xTaskCreatePinnedToCoreWithCaps(task, "bridge", 4096, nullptr, 2, nullptr, 1, board::big_caps()) != pdPASS)
         ESP_LOGE(TAG, "No memory for the bridge task");
 }
@@ -447,21 +410,6 @@ Ship ship() {
     return s_ship;
 }
 
-std::vector<LogEntry> log() {
-    {
-        std::lock_guard<std::mutex> l(s_mu);
-        if (s_log) return std::vector<LogEntry>(s_log, s_log + s_log_n);
-    }
-    std::vector<LogEntry> v(LOG_N);   // bridge off (Cardputer): straight from NVS
-    size_t len = LOG_N * sizeof(LogEntry);
-    nvs_handle_t h;
-    if (nvs_open("vibro", NVS_READONLY, &h) != ESP_OK) return {};
-    if (nvs_get_blob(h, "brlog", v.data(), &len) != ESP_OK) len = 0;
-    nvs_close(h);
-    v.resize(len / sizeof(LogEntry));
-    return v;
-}
-
 void zero(float heel_now, float trim_now) {
     s_req_heel = std::clamp(heel_now, -20.f, 20.f), s_req_trim = std::clamp(trim_now, -10.f, 10.f);
     s_req = 1;
@@ -474,14 +422,4 @@ int cal_turn(int step) {
     return step == 2 ? 2 : 1;
 }
 
-void clear_log() {
-    std::lock_guard<std::mutex> l(s_mu);
-    s_log_n = 0;
-    nvs_handle_t h;
-    if (nvs_open("vibro", NVS_READWRITE, &h) == ESP_OK) {
-        nvs_erase_key(h, "brlog");
-        nvs_commit(h);
-        nvs_close(h);
-    }
-}
 }  // namespace bridge

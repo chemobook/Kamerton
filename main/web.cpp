@@ -568,23 +568,6 @@ esp_err_t h_profiles_post(httpd_req_t *r) {
 }
 
 // Bridge voyage log: oldest first.
-esp_err_t h_bridge_log(httpd_req_t *r) {
-    cJSON *a = cJSON_CreateArray();
-    for (const auto &e : bridge::log()) {
-        cJSON *x = cJSON_CreateObject();
-        cJSON_AddNumberToObject(x, "t", e.t);
-        cJSON_AddNumberToObject(x, "up", e.up);
-        cJSON_AddNumberToObject(x, "heel", e.heel / 10.0);
-        cJSON_AddNumberToObject(x, "trim", e.trim / 10.0);
-        cJSON_AddNumberToObject(x, "roll_t", e.roll_t / 10.0);
-        cJSON_AddNumberToObject(x, "roll_amp", e.roll_amp / 10.0);
-        cJSON_AddNumberToObject(x, "pitch_t", e.pitch_t / 10.0);
-        cJSON_AddNumberToObject(x, "az", e.az / 1000.0);
-        cJSON_AddNumberToObject(x, "slams", e.slams);
-        cJSON_AddItemToArray(a, x);
-    }
-    return send_json(r, to_str(a));
-}
 
 esp_err_t h_control(httpd_req_t *r) {
     std::string body;
@@ -612,7 +595,6 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bridge_cal_turn") {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
     }
-    else if (act == "bridge_clear") bridge::clear_log();
     else if (act == "sound_bg") soundmeter::background_toggle();
     else return bad(r, "unknown action");
     return send_ok(r);
@@ -1009,7 +991,6 @@ void start() {
         {"/api/sd/rec", HTTP_POST, h_sd_rec, false},
 #endif
         {"/api/log", HTTP_GET, h_log, false},
-        {"/api/bridge/log", HTTP_GET, h_bridge_log, false},
         {"/api/reboot", HTTP_POST, h_reboot, false},
         {"/api/ota", HTTP_POST, h_ota, false},
     };

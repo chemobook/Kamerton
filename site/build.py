@@ -6,8 +6,8 @@
 site/index.src.html holds both languages: every element that belongs to one
 language carries the class "ru" or "en". The script writes
 
-    docs/index.html     Russian page  (https://chemobook.github.io/Vibroscope/)
-    docs/en/index.html  English page  (https://chemobook.github.io/Vibroscope/en/)
+    docs/index.html     Russian page  (https://chemobook.github.io/Kamerton/)
+    docs/en/index.html  English page  (https://chemobook.github.io/Kamerton/en/)
 
 keeping only that language's elements and filling {{ROOT}} (path to docs/),
 so each page is plain static HTML that search engines read without scripts.

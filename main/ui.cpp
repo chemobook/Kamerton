@@ -421,8 +421,10 @@ void page_soundtest(const soundtest::State &t) {
         text(hzfmt(st.set).substr(0, hzfmt(st.set).size() - (std::fmod(st.set, 1.f) == 0 ? 2 : 0)), x, y, &F14, MUTED);
         text(ok ? hzfmt(st.got) : std::string("—"), x + 112, y, &F14, ok ? TEXT : BAD, textdatum_t::top_right);
     }
-    if (t.passed) text(L("Частоты верны. Уровень мм/с колонкой", "Frequencies are right. A speaker cannot"), 4, 98, &F14, MUTED),
-        text(L("не проверить. Нажмите кнопку.", "check mm/s. Press a button."), 4, 115, &F14, MUTED);
+    if (t.passed) {   // lines split by hand to fit 232 px
+        text(L("Частоты верны, мм/с колонкой", "Frequencies are right; a speaker"), 4, 98, &F14, MUTED);
+        text(L("не проверить. Нажмите кнопку.", "cannot check mm/s. Press a key."), 4, 115, &F14, MUTED);
+    }
     else wrap(t.reason, 4, 98, 232, &F14, WARN, 17);
 }
 

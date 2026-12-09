@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Виброскоп — карманный виброметр для судовых инженеров на M5StickS3</title>
+<title>Виброскоп — карманный диагност судовых механизмов на M5StickS3 и Cardputer ADV</title>
 
 <meta name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера.">
 
@@ -28,7 +28,7 @@
 
 <meta property="og:url" content="https://chemobook.github.io/Vibroscope/">
 
-<meta property="og:title" content="Виброскоп — карманный виброметр для судовых инженеров">
+<meta property="og:title" content="Виброскоп — карманный диагност судовых механизмов">
 
 <meta property="og:description" content="Бесплатная прошивка для M5StickS3 и Cardputer ADV: ISO 10816, спектр и обороты на телефоне, без интернета. Установка из браузера.">
 
@@ -39,7 +39,7 @@
 <meta property="og:image:alt" content="Логотип Виброскопа и экран стика с виброскоростью">
 
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный виброметр для судовых инженеров: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 
 <link rel="preload" href="fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
@@ -114,7 +114,7 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .lsteps{counter-reset:l;list-style:none;padding:0;margin:0}
 .lsteps li{counter-increment:l;position:relative;padding:0 0 14px 38px}
 .lsteps li:before{content:counter(l);position:absolute;left:0;top:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px}
-@media (max-width:900px){.devs,.tacho{grid-template-columns:1fr}}
+@media (max-width:900px){.devs,.tacho,.abouthead{grid-template-columns:1fr}}
 /* sections */
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
@@ -158,7 +158,12 @@ esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allow
 .shot{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0f1115}
 .shot img{display:block;width:100%}
 .small{font-size:14px;color:var(--mut)}
-.screens{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px}
+.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px}
+.abouthead{display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:start;margin-bottom:32px}.abouthead .sub{margin:0}
+.hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
+#handgrp{animation:shake .22s linear infinite;transform-box:fill-box;transform-origin:30% 80%}
+@keyframes shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1px) rotate(.5deg)}50%{transform:translate(-1.2px,.8px) rotate(-.3deg)}75%{transform:translate(1px,1.2px) rotate(.4deg)}100%{transform:translate(0,0) rotate(0)}}
+@media (prefers-reduced-motion:reduce){#handgrp{animation:none}}
 .screens figure,.phones figure{margin:0}
 .screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
 .screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
@@ -249,37 +254,171 @@ footer a{color:var(--brass)}
   <rect x="466" y="98" width="13" height="44" rx="5" fill="#1A1D21"/>
   <rect x="470" y="106" width="6" height="28" rx="3" fill="#8C939B"/>
 </symbol>
-<symbol id="cardputer" viewBox="0 0 360 230">
-  <rect x="2" y="2" width="356" height="226" rx="18" fill="url(#devbody)"/>
-  <rect x="2.5" y="2.5" width="355" height="225" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
-  <rect x="22" y="16" width="200" height="98" rx="8" fill="#0A0C0F"/>
-  <rect x="32" y="24" width="180" height="82" rx="2" fill="#000"/>
-  <text x="38" y="38" font-family="Golos Text,Arial,sans-serif" font-size="10" fill="#9AA3AE">Обзор</text>
-
-  <text x="38" y="72" font-family="Golos Text,Arial,sans-serif" font-size="30" font-weight="700" fill="#fff">3,44</text>
-
-  <text x="112" y="72" font-family="Golos Text,Arial,sans-serif" font-size="11" fill="#9AA3AE">мм/с</text>
-
-  <rect x="160" y="50" width="40" height="26" rx="4" fill="#E8A33A"/>
-  <text x="180" y="68" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="15" font-weight="700" fill="#111">C</text>
-  <polyline points="38,96 50,90 62,98 74,88 86,95 98,91 110,97 122,89 134,94 146,90 158,96 170,92 182,95 200,91" fill="none" stroke="#35D6B4" stroke-width="1.6"/>
-  <circle cx="290" cy="50" r="22" fill="#2A2E34" stroke="#fff" stroke-opacity=".12"/>
-  <circle cx="290" cy="50" r="15" fill="#C9A24B" opacity=".85"/>
-  <g fill="#5A616B">
-    <rect x="246" y="92" width="26" height="8" rx="2"/><rect x="278" y="92" width="26" height="8" rx="2"/><rect x="310" y="92" width="26" height="8" rx="2"/>
-  </g>
-  <g id="krow" fill="#565D66"><rect x="22" y="128" width="19" height="17" rx="3"/><rect x="45" y="128" width="19" height="17" rx="3"/><rect x="68" y="128" width="19" height="17" rx="3"/><rect x="91" y="128" width="19" height="17" rx="3"/><rect x="114" y="128" width="19" height="17" rx="3"/><rect x="137" y="128" width="19" height="17" rx="3"/><rect x="160" y="128" width="19" height="17" rx="3"/><rect x="183" y="128" width="19" height="17" rx="3"/><rect x="206" y="128" width="19" height="17" rx="3"/><rect x="229" y="128" width="19" height="17" rx="3"/><rect x="252" y="128" width="19" height="17" rx="3"/><rect x="275" y="128" width="19" height="17" rx="3"/><rect x="298" y="128" width="19" height="17" rx="3"/><rect x="321" y="128" width="17" height="17" rx="3"/></g>
-  <use href="#krow" y="22"/><use href="#krow" y="44"/><use href="#krow" y="66"/>
-  <rect x="91" y="194" width="134" height="17" rx="3" fill="#6B737D"/>
+<symbol id="cardputer" viewBox="0 0 360 232">
+<defs><linearGradient id="cpbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F5F7"/><stop offset="1" stop-color="#DEE1E5"/></linearGradient></defs>
+<rect x="2" y="2" width="356" height="228" rx="10" fill="url(#cpbody)"/>
+<rect x="2.5" y="2.5" width="355" height="227" rx="9.5" fill="none" stroke="#000" stroke-opacity=".18"/>
+<rect x="10" y="8" width="72" height="60" rx="6" fill="#DADDE1"/>
+<text x="46" y="25" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" letter-spacing=".6" fill="#222">CARDPUTER</text>
+<text x="46" y="47" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="21" font-weight="800" fill="#111">ADV</text>
+<rect x="43.5" y="52" width="5" height="8" rx="2.5" fill="#D8343A"/><path d="M41.5 57a4.5 4.5 0 0 0 9 0" fill="none" stroke="#111" stroke-width="1.2"/>
+<rect x="86" y="10" width="104" height="64" rx="3" fill="#0A0C0F"/>
+<rect x="90" y="13" width="96" height="56" fill="#000"/>
+<g font-family="Golos Text,Arial,sans-serif"><text x="93" y="21" font-size="6" fill="#9AA3AE">Обзор</text><text x="93" y="42" font-size="18" font-weight="700" fill="#fff">3,44</text><text x="135" y="42" font-size="7" fill="#9AA3AE">мм/с</text><rect x="160" y="27" width="20" height="17" rx="3" fill="#E8A33A"/><text x="170" y="39.5" text-anchor="middle" font-size="10" font-weight="700" fill="#111">C</text></g>
+<polyline points="93,62 100,58 107,63 114,56 121,61 128,57 135,62 142,56 149,60 156,57 163,61 170,58 182,60" fill="none" stroke="#35D6B4" stroke-width="1.2"/>
+<text x="196" y="30" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="300" fill="none" stroke="#A9AEB4" stroke-width=".9">M5</text>
+<rect x="238" y="6" width="114" height="72" rx="6" fill="#1B1D21"/>
+<rect x="242" y="10" width="106" height="64" rx="3" fill="#E7EAEE"/>
+<text x="246" y="24" font-family="Golos Text,Arial,sans-serif" font-size="9" font-weight="700" fill="#111">STAMP<tspan fill="#D8343A">S3A</tspan></text>
+<text x="246" y="33" font-family="Golos Text,Arial,sans-serif" font-size="5.5" fill="#333">ESP32-S3</text>
+<rect x="300" y="15" width="22" height="9" rx="4.5" fill="#2E7D4F"/><rect x="326" y="15" width="18" height="9" rx="2" fill="#D8343A"/>
+<circle cx="250" cy="64" r="3.2" fill="#3FA0D8" opacity=".85"/>
+<circle cx="261" cy="64" r="3.2" fill="#E9B53E" opacity=".85"/>
+<circle cx="272" cy="64" r="3.2" fill="#3FAE6A" opacity=".85"/>
+<circle cx="283" cy="64" r="3.2" fill="#D8343A" opacity=".85"/>
+<circle cx="294" cy="64" r="3.2" fill="#9B59B6" opacity=".85"/>
+<circle cx="305" cy="64" r="3.2" fill="#3FA0D8" opacity=".85"/>
+<circle cx="316" cy="64" r="3.2" fill="#E9B53E" opacity=".85"/>
+<circle cx="327" cy="64" r="3.2" fill="#3FAE6A" opacity=".85"/>
+<circle cx="338" cy="64" r="3.2" fill="#D8343A" opacity=".85"/>
+<rect x="246" y="40" width="46" height="3" rx="1" fill="#9AA3AE"/><rect x="246" y="46" width="34" height="3" rx="1" fill="#9AA3AE"/><rect x="300" y="32" width="44" height="22" rx="2" fill="#C8CDD3"/>
+<rect x="352" y="30" width="6" height="18" rx="1" fill="#8E949B"/>
+<circle cx="62" cy="74" r="5" fill="#BFC4C9" stroke="#8E949B"/><circle cx="62" cy="74" r="1.8" fill="#6E747B"/>
+<circle cx="226" cy="74" r="5" fill="#BFC4C9" stroke="#8E949B"/><circle cx="226" cy="74" r="1.8" fill="#6E747B"/>
+<rect x="8" y="88" width="346.4" height="13" rx="2" fill="#D3D6DA"/>
+<rect x="11.0" y="89" width="22.6" height="11" rx="1.5" fill="#D8343A"/>
+<text x="22.3" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">esc</text>
+<rect x="14.3" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="46.9" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">1</text>
+<rect x="38.9" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="71.5" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">2</text>
+<rect x="63.5" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="96.1" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">3</text>
+<rect x="88.1" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="120.7" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">4</text>
+<rect x="112.7" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="145.3" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">5</text>
+<rect x="137.3" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="169.9" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">6</text>
+<rect x="161.9" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="194.5" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">7</text>
+<rect x="186.5" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="219.1" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">8</text>
+<rect x="211.1" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="243.7" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">9</text>
+<rect x="235.7" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="268.3" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">0</text>
+<rect x="260.3" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="292.9" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">_</text>
+<rect x="284.9" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="317.5" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">=</text>
+<rect x="309.5" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="330.8" y="89" width="22.6" height="11" rx="1.5" fill="#15171A"/>
+<text x="342.1" y="97.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">del</text>
+<rect x="334.1" y="105" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="8" y="123" width="346.4" height="13" rx="2" fill="#D3D6DA"/>
+<rect x="11.0" y="124" width="22.6" height="11" rx="1.5" fill="#B9BEC4"/>
+<text x="22.3" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#111">tab</text>
+<rect x="14.3" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="46.9" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">Q</text>
+<rect x="38.9" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="71.5" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">W</text>
+<rect x="63.5" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="96.1" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">E</text>
+<rect x="88.1" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="120.7" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">R</text>
+<rect x="112.7" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="145.3" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">T</text>
+<rect x="137.3" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="169.9" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">Y</text>
+<rect x="161.9" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="194.5" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">U</text>
+<rect x="186.5" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="219.1" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">I</text>
+<rect x="211.1" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="243.7" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">O</text>
+<rect x="235.7" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="268.3" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">P</text>
+<rect x="260.3" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="292.9" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">[</text>
+<rect x="284.9" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="317.5" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">]</text>
+<rect x="309.5" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="342.1" y="132.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">\</text>
+<rect x="334.1" y="140" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="8" y="158" width="346.4" height="13" rx="2" fill="#D3D6DA"/>
+<rect x="11.0" y="159" width="22.6" height="11" rx="1.5" fill="#D8343A"/>
+<text x="22.3" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">fn</text>
+<rect x="14.3" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="35.6" y="159" width="22.6" height="11" rx="1.5" fill="#2D62A8"/>
+<text x="46.9" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">Aa</text>
+<rect x="38.9" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="71.5" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">A</text>
+<rect x="63.5" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="96.1" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">S</text>
+<rect x="88.1" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="120.7" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">D</text>
+<rect x="112.7" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="145.3" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">F</text>
+<rect x="137.3" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="169.9" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">G</text>
+<rect x="161.9" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="194.5" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">H</text>
+<rect x="186.5" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="219.1" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">J</text>
+<rect x="211.1" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="243.7" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">K</text>
+<rect x="235.7" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="268.3" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">L</text>
+<rect x="260.3" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="292.9" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#D8343A">▲</text>
+<rect x="284.9" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="317.5" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">'</text>
+<rect x="309.5" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="330.8" y="159" width="22.6" height="11" rx="1.5" fill="#15171A"/>
+<text x="342.1" y="167.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">ok</text>
+<rect x="334.1" y="175" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="8" y="193" width="346.4" height="13" rx="2" fill="#D3D6DA"/>
+<rect x="11.0" y="194" width="22.6" height="11" rx="1.5" fill="#B9BEC4"/>
+<text x="22.3" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#111">ctrl</text>
+<rect x="14.3" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="35.6" y="194" width="22.6" height="11" rx="1.5" fill="#2FA58F"/>
+<text x="46.9" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#fff">opt</text>
+<rect x="38.9" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<rect x="60.2" y="194" width="22.6" height="11" rx="1.5" fill="#B9BEC4"/>
+<text x="71.5" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="6" font-weight="700" fill="#111">alt</text>
+<rect x="63.5" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="96.1" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">Z</text>
+<rect x="88.1" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="120.7" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">X</text>
+<rect x="112.7" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="145.3" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">C</text>
+<rect x="137.3" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="169.9" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">V</text>
+<rect x="161.9" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="194.5" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">B</text>
+<rect x="186.5" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="219.1" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">N</text>
+<rect x="211.1" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="243.7" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">M</text>
+<rect x="235.7" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="268.3" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#D8343A">◀</text>
+<rect x="260.3" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="292.9" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#D8343A">▼</text>
+<rect x="284.9" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="317.5" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#D8343A">▶</text>
+<rect x="309.5" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
+<text x="342.1" y="202.5" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="7.5" font-weight="700" fill="#111">␣</text>
+<rect x="334.1" y="210" width="16" height="9" rx="4.5" fill="#15171A"/>
 </symbol>
 </svg>
 
 <div class="hero"><div class="wrap">
   <div>
     <p class="eyebrow">Открытые инструменты для машинного отделения</p>
-    <h1>Карманный виброметр для судовых инженеров</h1>
+    <h1>Карманный диагност судовых механизмов</h1>
     <p class="lead">
-      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Прошейте его по кабелю прямо с этой страницы, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты.
+      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Прибор прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты.
 
     </p>
     <div class="cta">
@@ -366,7 +505,7 @@ footer a{color:var(--brass)}
       <h3>Что понадобится</h3>
       <ul class="list">
         <li><b>M5StickS3</b> — готовый мини-компьютер на ESP32-S3 с цветным экраном, аккумулятором 250 мА·ч и встроенным датчиком вибрации (акселерометр BMI270). Стоит около 20–30 долларов. Продаётся в <a href="https://shop.m5stack.com/">магазине M5Stack</a>, на AliExpress и Amazon: ищите «M5StickS3». Нужна именно эта модель, старые M5StickC не подойдут.</li>
-        <li><b>Кабель USB-C</b> с передачей данных. Многие кабели только заряжают — если стик не определяется, попробуйте другой.</li>
+        <li><b>Кабель USB-C</b> с передачей данных. Многие кабели только заряжают; если стик не определяется, возьмите другой.</li>
         <li><b>Компьютер с Chrome или Edge</b> (Windows, macOS, Linux) — только для установки. Потом хватит телефона с любым браузером.</li>
         <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Как подключить</a>.</li>
       </ul>
@@ -383,21 +522,21 @@ footer a{color:var(--brass)}
       <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
       <h3>M5StickS3</h3>
       <ul class="list">
-        <li>Меньше спичечного коробка: 48 × 24 × 15 мм, 20 г. Удобно закрепить прямо на подшипнике.</li>
-        <li>Встроенный датчик вибрации, экран, аккумулятор; дополнительная память позволяет записи до 30 с и спектр до 8192 точек.</li>
-        <li>Есть ИК-излучатель и ИК-приёмник: на них готовится <a href="#tacho">оборотометр</a>.</li>
-        <li>Установка из браузера одной кнопкой: <a href="#install">как прошить</a>.</li>
+        <li>Размер 48 × 24 × 15 мм, масса 20 г. Крепится непосредственно на корпус подшипника.</li>
+        <li>Встроенный датчик вибрации, экран и аккумулятор. Дополнительная память: запись сигнала до 30 с, спектр до 8192 точек.</li>
+        <li>ИК-излучатель и ИК-приёмник используются для бесконтактного <a href="#tacho">оборотометра</a>.</li>
+        <li>Установка из браузера: <a href="#install">порядок прошивки</a>.</li>
       </ul>
 
     </div>
     <div class="devcard">
-      <figure><svg viewBox="-4 -4 368 238" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
+      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
       <h3>Cardputer ADV <span class="tag soon">скоро</span></h3>
       <ul class="list">
-        <li>Карманный компьютер с клавиатурой: экраны листаются клавишами, сеть Wi-Fi вводится прямо с клавиатуры, без телефона.</li>
+        <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
         <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
-        <li>Памяти меньше, чем у стика: спектр до 1024 точек. Длинные записи сигнала идут на карту microSD (клавиша S); без карты всё остальное работает.</li>
-        <li>Ставится через M5Launcher с карты microSD: <a href="#launcher">пошагово</a>.</li>
+        <li>Памяти меньше, чем у стика: спектр до 1024 точек. Длинные записи сигнала сохраняются на карту microSD (клавиша S). Без карты остальные функции работают.</li>
+        <li>Устанавливается через M5Launcher с карты microSD: <a href="#launcher">порядок установки</a>.</li>
       </ul>
 
     </div>
@@ -406,9 +545,45 @@ footer a{color:var(--brass)}
 
 <section id="about"><div class="wrap">
   <h2>Помощник, а не лабораторный прибор</h2>
+  <div class="abouthead">
   <div class="sub">
-    <p>Виброскоп сделан для инженера, которому нужно быстро понять, что происходит с насосом: в норме он, пора планировать ремонт или пора останавливать. Это не профессиональный анализатор за тысячи долларов, а карманный помощник: измерение занимает минуту, результат и подсказки к причине — на экране телефона. Со вторым, внешним датчиком на подшипнике Виброскоп отделяет вибрацию насоса от вибрации фундамента и выходит на полупрофессиональный уровень.</p>
+    <p>Виброскоп сделан для инженера, которому нужно быстро понять, что происходит с насосом: в норме он, пора планировать ремонт или пора останавливать. Это не профессиональный анализатор, а карманный помощник: измерение занимает минуту, результат и вероятные причины показываются на телефоне. Со вторым, внешним датчиком на подшипнике Виброскоп отделяет вибрацию насоса от вибрации фундамента и выходит на полупрофессиональный уровень.</p>
 
+  </div>
+  <figure class="hand"><svg viewBox="0 0 560 340" role="img">
+    <title>Рука прижимает стик к корпусу подшипника</title>
+    <defs><linearGradient id="hsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E7F92"/><stop offset="1" stop-color="#2E3A47"/></linearGradient></defs>
+    <rect width="560" height="340" fill="#0E2A47"/><rect width="560" height="340" fill="url(#stgrid)"/>
+    <rect x="372" y="44" width="176" height="236" rx="18" fill="url(#hsg)" stroke="#8FA8C4" stroke-opacity=".5"/>
+    <g fill="#9FB1C2" opacity=".8"><circle cx="394" cy="66" r="6"/><circle cx="526" cy="66" r="6"/><circle cx="394" cy="258" r="6"/><circle cx="526" cy="258" r="6"/></g>
+    <circle cx="460" cy="162" r="54" fill="none" stroke="#8FA8C4" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="460" cy="162" r="22" fill="#2B3742" stroke="#8FA8C4" stroke-opacity=".6"/>
+    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M552 128a40 40 0 0 1 0 68" opacity=".5"/><path d="M540 140a24 24 0 0 1 0 44" opacity=".8"/></g>
+    <g id="handgrp">
+      <path d="M40 360 L176 232" stroke="#1F4A74" stroke-width="78" stroke-linecap="round"/>
+      <path d="M160 252 L172 241" stroke="#C9A24B" stroke-width="80"/>
+      <ellipse cx="226" cy="214" rx="56" ry="40" fill="#D9A77F"/>
+      <rect x="196" y="140" width="178" height="60" rx="13" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
+      <rect x="290" y="150" width="76" height="40" rx="4" fill="#000"/>
+      <text x="297" y="176" font-family="Golos Text,Arial,sans-serif" font-size="19" font-weight="700" fill="#fff">3,4</text>
+
+      <text x="331" y="176" font-family="Golos Text,Arial,sans-serif" font-size="9" fill="#35D6B4">мм/с</text>
+
+      <path d="M190 160 Q214 128 268 138" stroke="#E2B48F" stroke-width="22" stroke-linecap="round" fill="none"/>
+      <path d="M248 132 Q262 132 270 138" stroke="#F1C9A8" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <g fill="#E2B48F" stroke="#B9835C" stroke-width="1.2">
+        <rect x="200" y="166" width="22" height="66" rx="11"/>
+        <rect x="223" y="160" width="22" height="72" rx="11"/>
+        <rect x="246" y="163" width="22" height="68" rx="11"/>
+        <rect x="269" y="172" width="20" height="56" rx="10"/>
+      </g>
+      <g stroke="#B9835C" stroke-width="1.2" stroke-linecap="round" opacity=".8"><path d="M204 196h14M227 192h14M250 194h14M272 198h13"/></g>
+    </g>
+    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M128 150a46 46 0 0 0 -10 60" opacity=".55"/><path d="M148 160a30 30 0 0 0 -6 40" opacity=".85"/>
+      <path d="M210 104a50 50 0 0 1 60 -6" opacity=".55"/><path d="M218 120a34 34 0 0 1 42 -4" opacity=".85"/></g>
+    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA"><g><text x="400" y="310">корпус подшипника</text></g></g>
+  </svg>
+  <figcaption>Дрожь руки лежит в основном ниже 10 Гц и в оценку по ISO 10816 почти не попадает. Для точного замера прижмите стик плотно или закрепите его на магните.</figcaption></figure>
   </div>
   <div class="cols">
     <div><h3>Оценка по ISO 10816</h3><p>СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</p></div>
@@ -528,12 +703,14 @@ footer a{color:var(--brass)}
 
 <section id="screens" class="alt"><div class="wrap">
   <h2>Экраны</h2>
-  <p class="sub">Снимки экрана сделаны с настоящего стика. Боковая кнопка листает экраны, большая ставит измерение на паузу, а долгое нажатие сбрасывает усреднение.</p>
+  <p class="sub">Снимки сделаны с экрана стика. Боковая кнопка переключает экраны, большая ставит измерение на паузу, долгое нажатие сбрасывает усреднение. Звукометр показан в виде макета: он готовится к следующей версии.</p>
   <div class="screens">
     <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Обзор</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-3.png" alt="Экран «Сеть»" loading="lazy"></div><figcaption>Сеть</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div><figcaption>Звукометр <span class="tag soon">макет</span></figcaption></figure>
   </div>
 
   <h3>На телефоне</h3>
@@ -548,8 +725,8 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="tacho"><div class="wrap">
-  <h2>Оборотометр: настоящий ИК-датчик</h2>
-  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. Наклейте на вал отражающую метку, направьте на неё стик — и он посчитает обороты по отражённым вспышкам, без контакта с валом. <b>Готовится в следующей версии.</b></p>
+  <h2>Оборотометр: бесконтактный ИК-датчик</h2>
+  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Войдёт в следующую версию.</b></p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
       <title>Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>
@@ -591,7 +768,7 @@ footer a{color:var(--brass)}
       <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
     </svg></figure>
     <div>
-      <h3>Что будет на экране</h3>
+      <h3>Что показывает экран</h3>
       <ul class="list">
         <li>Обороты по ИК-метке и рядом — обороты, найденные по спектру вибрации: можно сверить одно с другим.</li>
         <li>Бегущий график за 30–60 с со средней линией и полосой ±1 %: видно, плавают ли обороты.</li>

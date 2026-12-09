@@ -117,16 +117,28 @@ void sensor_tag(int x, int y) {
 
 void status_bar(const char *title) {
     text(title, 4, 2, &F14, MUTED);
-    sensor_tag(4 + s_c.textWidth(title, &F14) + 8, 2);
     power::State ps = power::state();
     std::string bs = ps.pct < 0 ? "" : (ps.charging ? "+" : "") + std::to_string(ps.pct) + "%";
     text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
-    // the mark in the middle moves right when the title and the sensor tag are long
-    int left = 4 + (int)s_c.textWidth(title, &F14) + 8 + s_c.textWidth(L("ВСТР!", "INT!"), &F14) + 8;
     std::string rec = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s") : "";
     const char *mark = sdcard::recording() ? rec.c_str() : analysis::frozen() ? L("ПАУЗА", "PAUSE") : web::clients() > 0 ? L("телефон", "phone") : nullptr;
-    if (mark) text(mark, std::max(132, int(left + s_c.textWidth(mark, &F14) / 2)), 2, &F14, sdcard::recording() ? BAD : analysis::frozen() ? WARN : ACCENT,
-                   textdatum_t::top_center);
+    // the mark in the middle moves right when the title and the sensor tag are long; when it still
+    // runs into the charge level, the sensor tag gives way, and then a "phone" mark is left out
+    int title_end = 4 + (int)s_c.textWidth(title, &F14) + 8;
+    int right = 236 - (int)s_c.textWidth(bs.c_str(), &F14) - 6;
+    bool tag = true;
+    int cx = 0;
+    if (mark) {
+        int half = s_c.textWidth(mark, &F14) / 2;
+        cx = std::max(132, title_end + (int)s_c.textWidth(L("ВСТР!", "INT!"), &F14) + 8 + half);
+        if (cx + half > right) {
+            tag = false;
+            cx = std::max(132, title_end + half);
+            if (cx + half > right && !sdcard::recording() && !analysis::frozen()) mark = nullptr;
+        }
+    }
+    if (tag) sensor_tag(title_end, 2);
+    if (mark) text(mark, cx, 2, &F14, sdcard::recording() ? BAD : analysis::frozen() ? WARN : ACCENT, textdatum_t::top_center);
 }
 
 // Draws `s` word-wrapped into `w` pixels from (x, y); returns the y below the last line.
@@ -386,7 +398,7 @@ float sync_rpm(float rpm, float mains) {
 }
 
 void page_tacho(const analysis::Result &r) {
-    status_bar(L("Обороты", "Speed"));
+    status_bar(L("Оборотометр", "Tachometer"));
     tacho::State t = tacho::state();
     float vib = r.mo.rpm_hz * 60.f;
     if (t.rpm <= 0 && t.avg <= 0) {

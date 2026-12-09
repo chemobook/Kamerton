@@ -1,6 +1,6 @@
 <img src="docs/img/logo.svg" width="72" align="right" alt="Vibroscope logo">
 
-# Vibroscope: pocket vibration meter for marine engineers
+# Vibroscope: pocket diagnostic tool for ship machinery
 
 **English** · [Русский](README.ru.md)
 

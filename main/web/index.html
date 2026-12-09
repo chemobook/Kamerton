@@ -91,6 +91,12 @@ details.more{margin:8px 0 0}
 @media (max-width:620px){.ftabs{flex-wrap:wrap;overflow:visible}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
  .three{grid-template-columns:1fr 1fr}.big{font-size:40px}.card{padding:12px}.wrap{padding:0 10px}}
 @media (max-width:360px){.ftabs button{flex-basis:45%}.two{grid-template-columns:1fr}}
+.bat{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:20px;border:2px solid var(--muted);border-radius:5px;margin-right:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.bat:after{content:"";position:absolute;right:-6px;top:5px;width:3px;height:7px;border-radius:0 2px 2px 0;background:var(--muted)}
+.bat i{position:absolute;left:2px;top:2px;bottom:2px;border-radius:2px;background:#2a3340}
+.bat b{position:relative}
+.bat.chg{border-color:var(--accent)}.bat.chg:after{background:var(--accent)}.bat.chg i{background:#0b4a3a}
+.bat.low{border-color:var(--D)}.bat.low:after{background:var(--D)}.bat.low i{background:#5a1010}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
 </style>
 </head>
@@ -99,9 +105,9 @@ details.more{margin:8px 0 0}
   <h1>Камертон</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="conn">нет связи</span></span>
   <span class="chip" id="sens">—</span>
-  <span class="chip" id="batt" style="margin-left:auto">—</span>
+  <span class="bat" id="batt" style="margin-left:auto"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="5">Анализ данных</button><button data-f="4">Связь</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -787,8 +793,8 @@ async function poll(){try{const s=await api('/api/state');state=s;if(fCur!==0){$
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
   $('sens').style.color=s.notice?'var(--C)':'';
-  {const b=$('batt');b.textContent=s.battery>=0?(s.charging?'⚡':'')+s.battery+'%'+(s.battery_mv?' · '+(s.battery_mv/1000).toFixed(2)+' '+T('В'):''):'—';
-   b.style.color=s.battery_low?'var(--D)':'';b.title=s.battery_low?T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'):(s.usb?T('Питание от USB'):T('От батареи'));
+  {const b=$('batt'),p=s.battery>=0?Math.max(0,Math.min(100,s.battery)):null;$('battN').textContent=p==null?'—':p;$('battF').style.width=p==null?'0':`calc(${p}% - 4px)`;
+   b.classList.toggle('chg',!!s.charging);b.classList.toggle('low',!!s.battery_low);b.title=s.battery_low?T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'):(s.usb?T('Питание от USB'):T('От батареи'));
    if(s.battery_low&&!window._lowWarned){window._lowWarned=1;toast(T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'))}}
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
@@ -1092,7 +1098,7 @@ $('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textConten
 // ---------- functions, as on the device: the tab switches the device too ----------
 // Device functions: 0 vibration, 1 tachometer, 2 sound meter, 3 bridge, 4 link.
 let fCur=0,fClick=0;
-function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
+function fShow(n){fCur=n;$('sens').classList.toggle('hide',n!==0);for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // The live stream (spectrum, signal) only for the vibration meter: the device has little memory to spare.
   if(n===0){resize();if(!ws||ws.readyState>1)connect()}else if(ws&&ws.readyState<2){clearTimeout(wsTimer);ws.close()}

@@ -25,7 +25,7 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | **Ship** | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Link; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (password 12345678, can be changed in the settings) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
 | **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. Stick and Cardputer. |
@@ -82,7 +82,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 ### Stick buttons
 
 * At power-on: a splash with the firmware version, then a key hint (any button to start).
-* **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Link.
+* **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Settings.
 * **Big button**: click for the next screen of the mode (vibration: Overview · Spectrum · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 

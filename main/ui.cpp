@@ -64,7 +64,7 @@ const Func FUNCS_ALL[] = {
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
-    {"Связь", "Link", {3, 4}, 2},
+    {"Настройки", "Settings", {3, 4}, 2},
 };
 constexpr int NFUNCS = 5;
 bool func_on(int f) { return f != 1 || tacho::AVAILABLE; }
@@ -192,7 +192,7 @@ void status_bar(const char *) {
         int fw = (bw - 4) * std::clamp(ps.pct, 0, 100) / 100;
         if (fw > 0) s_c.fillRect(bx + 2, by + 2, fw, bh - 4, ps.low ? 0x5A1010u : ps.charging ? 0x0B4A3Au : 0x2A3340u);
         std::string n = std::to_string(std::clamp(ps.pct, 0, 100));
-        text(n, bx + bw / 2, by + bh / 2 + 1, &F14, ps.low ? BAD : TEXT, textdatum_t::middle_center);
+        text(n, bx + bw / 2, by + bh / 2 - 1, &F14, ps.low ? BAD : TEXT, textdatum_t::middle_center);
     }
     int right = wifi_mark(bx - 6) - 6;
     std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")
@@ -695,9 +695,9 @@ void page_title() {
 void page_keys() {
     text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
     static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Большая, держать — пауза",
-                                           "Режимы: вибрация, обороты,", "звук, мостик, связь"};
+                                           "Режимы: вибрация, обороты,", "звук, мостик, настройки"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
-                                           "Modes: vibration, rpm,", "sound, bridge, link"};
+                                           "Modes: vibration, rpm,", "sound, bridge, settings"};
     static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Звукометр: фон)",
                                         "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
     static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Sound meter: bg)",

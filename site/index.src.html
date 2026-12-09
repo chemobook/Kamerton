@@ -434,7 +434,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="#start"><span class="ru">С чего начать</span><span class="en">Getting started</span></a>
     </div>
     <ul class="facts">
-      <li><b>0.2.7</b><span class="ru">версия</span><span class="en">version</span></li>
+      <li><b>0.2.8</b><span class="ru">версия</span><span class="en">version</span></li>
       <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два устройства</span><span class="en">two devices</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
@@ -549,7 +549,7 @@ footer a{color:var(--brass)}
     </div>
     <div class="devcard">
       <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV <span class="tag soon"><span class="ru">скоро</span><span class="en">soon</span></span></h3>
+      <h3>Cardputer ADV</h3>
       <ul class="list ru">
         <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
         <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
@@ -625,7 +625,7 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel">
     <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
-      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.7</span><span class="en">Install Vibroscope 0.2.7</span></button>
+      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.8</span><span class="en">Install Vibroscope 0.2.8</span></button>
       <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
       <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
     </esp-web-install-button>
@@ -687,14 +687,14 @@ footer a{color:var(--brass)}
     <div class="two" style="margin-top:20px">
       <ol class="lsteps ru">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <code>vibroscope-cardputer.bin</code> со страницы <a href="https://github.com/chemobook/Vibroscope/releases">релизов</a> <span class="tag soon">скоро</span>.</li>
+        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
         <li>После установки выберите Виброскоп в Launcher. Сеть VIBROMETER, пароль 12345678 — как у стика.</li>
       </ol>
       <ol class="lsteps en">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <code>vibroscope-cardputer.bin</code> from the <a href="https://github.com/chemobook/Vibroscope/releases">releases</a> page <span class="tag soon">soon</span>.</li>
+        <li><b>Download</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (the latest GitHub release).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
         <li>After that start Vibroscope from the Launcher. Network VIBROMETER, password 12345678, as on the stick.</li>
@@ -703,12 +703,12 @@ footer a{color:var(--brass)}
         <h3><span class="ru">Клавиши</span><span class="en">Keys</span></h3>
         <ul class="list ru">
           <li><code>←</code> <code>→</code> или <code>Tab</code> — листать экраны, <code>1</code>–<code>5</code> — сразу на нужный.</li>
-          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения.</li>
+          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения, <code>S</code> — запись сигнала на карту microSD.</li>
           <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
         </ul>
         <ul class="list en">
           <li><code>←</code> <code>→</code> or <code>Tab</code> switch screens, <code>1</code>–<code>5</code> jump to one.</li>
-          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging.</li>
+          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small"><span class="ru">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</span><span class="en">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</span></p>
@@ -724,12 +724,12 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.7): в сети VIBROMETER интернета нет.</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.8): в сети VIBROMETER интернета нет.</li>
         <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.7) in advance: VIBROMETER has no internet.</li>
+        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.8) in advance: VIBROMETER has no internet.</li>
         <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
@@ -762,6 +762,8 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div><figcaption>Sound meter <span class="tag soon">mock-up</span></figcaption></figure>
   </div>
+  <h3><span class="ru">Проверка прибора звуком</span><span class="en">Checking the device with sound</span></h3>
+  <p class="sub"><span class="ru">Бот @vibrometer_bot по кнопке «Проверка виброметра» присылает звуковой файл: тоны от 50 до 400 Гц. Положите прибор на корпус колонки с большим динамиком и включите файл. Прибор сам узнаёт тест и в конце показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</span><span class="en">The bot @vibrometer_bot sends a sound file with the “Vibration test” button: tones from 50 to 400 Hz. Lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and finally shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</span></p>
   <h3><span class="ru">На телефоне</span><span class="en">On the phone</span></h3>
   <p class="small" style="margin-bottom:16px"><span class="ru">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</span><span class="en">Taken with the stick simulator: a pump running at 1476 rpm.</span></p>
   <div class="phones ru">
@@ -780,7 +782,7 @@ footer a{color:var(--brass)}
 
 <section id="tacho"><div class="wrap">
   <h2><span class="ru">Оборотометр: бесконтактный ИК-датчик</span><span class="en">Tachometer: a contactless IR sensor</span></h2>
-  <p class="sub"><span class="ru">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Войдёт в следующую версию.</b></span><span class="en">The end of the M5StickS3 has an IR emitter and an IR receiver. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflected flashes without touching the shaft. <b>Included in the next version.</b></span></p>
+  <p class="sub"><span class="ru">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Есть с версии 0.2.8.</b> Проверочный диск для печати присылает бот @vibrometer_bot.</span><span class="en">The end of the M5StickS3 has an IR emitter and an IR receiver. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflected flashes without touching the shaft. <b>Available since 0.2.8.</b> The bot @vibrometer_bot sends a printable test disk.</span></p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
       <title class="ru">Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>

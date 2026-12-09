@@ -423,7 +423,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="#start">С чего начать</a>
     </div>
     <ul class="facts">
-      <li><b>0.2.7</b>версия</li>
+      <li><b>0.2.8</b>версия</li>
       <li><b>M5StickS3 · Cardputer ADV</b>два устройства</li>
       <li><b>MIT</b>открытый код</li>
     </ul>
@@ -528,7 +528,7 @@ footer a{color:var(--brass)}
     </div>
     <div class="devcard">
       <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV <span class="tag soon">скоро</span></h3>
+      <h3>Cardputer ADV</h3>
       <ul class="list">
         <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
         <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
@@ -599,7 +599,7 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel">
     <esp-web-install-button manifest="firmware/manifest.json">
-      <button slot="activate" class="btn">Установить Виброскоп 0.2.7</button>
+      <button slot="activate" class="btn">Установить Виброскоп 0.2.8</button>
       <span slot="unsupported">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span>
       <span slot="not-allowed">Прошивка работает только со страницы по https.</span>
     </esp-web-install-button>
@@ -652,7 +652,7 @@ footer a{color:var(--brass)}
     <div class="two" style="margin-top:20px">
       <ol class="lsteps">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <code>vibroscope-cardputer.bin</code> со страницы <a href="https://github.com/chemobook/Vibroscope/releases">релизов</a> <span class="tag soon">скоро</span>.</li>
+        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
         <li>После установки выберите Виброскоп в Launcher. Сеть VIBROMETER, пароль 12345678 — как у стика.</li>
@@ -662,7 +662,7 @@ footer a{color:var(--brass)}
         <h3>Клавиши</h3>
         <ul class="list">
           <li><code>←</code> <code>→</code> или <code>Tab</code> — листать экраны, <code>1</code>–<code>5</code> — сразу на нужный.</li>
-          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения.</li>
+          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения, <code>S</code> — запись сигнала на карту microSD.</li>
           <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
         </ul>
 
@@ -679,7 +679,7 @@ footer a{color:var(--brass)}
     <div>
       <h3>По Wi-Fi, без кабеля</h3>
       <ol class="list">
-        <li>Заранее скачайте <a href="firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.7): в сети VIBROMETER интернета нет.</li>
+        <li>Заранее скачайте <a href="firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.8): в сети VIBROMETER интернета нет.</li>
         <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
@@ -706,6 +706,8 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div><figcaption>Звукометр <span class="tag soon">макет</span></figcaption></figure>
   </div>
 
+  <h3>Проверка прибора звуком</h3>
+  <p class="sub">Бот @vibrometer_bot по кнопке «Проверка виброметра» присылает звуковой файл: тоны от 50 до 400 Гц. Положите прибор на корпус колонки с большим динамиком и включите файл. Прибор сам узнаёт тест и в конце показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</p>
   <h3>На телефоне</h3>
   <p class="small" style="margin-bottom:16px">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</p>
   <div class="phones">
@@ -719,7 +721,7 @@ footer a{color:var(--brass)}
 
 <section id="tacho"><div class="wrap">
   <h2>Оборотометр: бесконтактный ИК-датчик</h2>
-  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Войдёт в следующую версию.</b></p>
+  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Есть с версии 0.2.8.</b> Проверочный диск для печати присылает бот @vibrometer_bot.</p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
       <title>Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>

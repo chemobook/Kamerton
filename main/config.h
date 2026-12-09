@@ -4,7 +4,7 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.2.7"
+#define VIBRO_VERSION     "0.2.8"
 #define DEVICE_NAME       "Vibroscope"
 #define DEFAULT_HOSTNAME  "vibro"            // http://vibro.local
 #define SETUP_AP_SSID     "VIBROMETER"       // own network, http://192.168.4.1

@@ -423,7 +423,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="#start">Getting started</a>
     </div>
     <ul class="facts">
-      <li><b>0.2.7</b>version</li>
+      <li><b>0.2.8</b>version</li>
       <li><b>M5StickS3 · Cardputer ADV</b>two devices</li>
       <li><b>MIT</b>open source</li>
     </ul>
@@ -528,7 +528,7 @@ footer a{color:var(--brass)}
     </div>
     <div class="devcard">
       <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV <span class="tag soon">soon</span></h3>
+      <h3>Cardputer ADV</h3>
 
       <ul class="list">
         <li>A pocket computer with a keyboard. Screens are switched with keys; the Wi-Fi network is entered on the keyboard without a phone.</li>
@@ -599,7 +599,7 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel">
     <esp-web-install-button manifest="../firmware/manifest.json">
-      <button slot="activate" class="btn">Install Vibroscope 0.2.7</button>
+      <button slot="activate" class="btn">Install Vibroscope 0.2.8</button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
@@ -653,7 +653,7 @@ footer a{color:var(--brass)}
 
       <ol class="lsteps">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <code>vibroscope-cardputer.bin</code> from the <a href="https://github.com/chemobook/Vibroscope/releases">releases</a> page <span class="tag soon">soon</span>.</li>
+        <li><b>Download</b> <a href="https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (the latest GitHub release).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
         <li>After that start Vibroscope from the Launcher. Network VIBROMETER, password 12345678, as on the stick.</li>
@@ -663,7 +663,7 @@ footer a{color:var(--brass)}
 
         <ul class="list">
           <li><code>←</code> <code>→</code> or <code>Tab</code> switch screens, <code>1</code>–<code>5</code> jump to one.</li>
-          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging.</li>
+          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</p>
@@ -680,7 +680,7 @@ footer a{color:var(--brass)}
       <h3>Over Wi-Fi, no cable</h3>
 
       <ol class="list">
-        <li>Download <a href="../firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.7) in advance: VIBROMETER has no internet.</li>
+        <li>Download <a href="../firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.8) in advance: VIBROMETER has no internet.</li>
         <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
@@ -706,6 +706,8 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="../img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div><figcaption>Sound meter <span class="tag soon">mock-up</span></figcaption></figure>
   </div>
+  <h3>Checking the device with sound</h3>
+  <p class="sub">The bot @vibrometer_bot sends a sound file with the “Vibration test” button: tones from 50 to 400 Hz. Lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and finally shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</p>
   <h3>On the phone</h3>
   <p class="small" style="margin-bottom:16px">Taken with the stick simulator: a pump running at 1476 rpm.</p>
 
@@ -719,7 +721,7 @@ footer a{color:var(--brass)}
 
 <section id="tacho"><div class="wrap">
   <h2>Tachometer: a contactless IR sensor</h2>
-  <p class="sub">The end of the M5StickS3 has an IR emitter and an IR receiver. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflected flashes without touching the shaft. <b>Included in the next version.</b></p>
+  <p class="sub">The end of the M5StickS3 has an IR emitter and an IR receiver. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflected flashes without touching the shaft. <b>Available since 0.2.8.</b> The bot @vibrometer_bot sends a printable test disk.</p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
 

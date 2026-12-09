@@ -4,7 +4,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Free firmware for the M5StickS3 that turns it into a vibration meter for ship pumps. The stick is fixed to the bearing housing,
+Free firmware for the M5StickS3 and the Cardputer ADV that turns them into a vibration meter for ship pumps (plus an IR tachometer on the stick). The stick is fixed to the bearing housing,
 measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
 
 Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
@@ -27,6 +27,8 @@ One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
 | **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **VIBROMETER** (password 12345678, can be changed in the settings) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
+| **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
+| **Sound test** | the bot sends a sound file with tones of 50–400 Hz; lying on a speaker, the device recognises the test and shows “Passed” with the set and measured frequencies. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
 The built-in sensor sees vibration up to ~740 Hz. That is enough for unbalance, misalignment, looseness and developed
@@ -35,7 +37,7 @@ not a certified measuring instrument.
 
 ## What you need
 
-* **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM).
+* **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM) or **Cardputer ADV** (keyboard, BMI270 sensor; less memory: spectra up to 1024 points, long recordings on a microSD card).
 * Optional: a **LIS3DSH** accelerometer on SPI at the Hat2 header (see below).
 * A phone or laptop with a browser.
 
@@ -58,6 +60,13 @@ Without the browser:
 
 Later versions can be installed without a cable: Settings → Firmware → `vibroscope.bin`.
 If the new firmware does not run for a minute, the stick returns to the previous one by itself.
+
+### Cardputer ADV
+
+The Cardputer is installed with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
+[vibroscope-cardputer.bin](https://github.com/chemobook/Vibroscope/releases/latest/download/vibroscope-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
+Without the Launcher, write the full image `vibroscope-cardputer-full.bin` from the release at address 0x0.
+Keys: ← → or Tab switch screens, 1–5 jump to one, Space pauses, R resets averaging, S records to microSD, W adds Wi-Fi.
 
 ## Using it
 
@@ -110,6 +119,7 @@ Code comments are in English, user-facing texts in Russian.
 
 ## Version history
 
+* **0.2.8** first firmware for the **Cardputer ADV** (via M5Launcher, keyboard, signal recordings on microSD). On the stick, a “Tachometer” screen: speed from an IR mark on the shaft, a graph with the average and ±1 %, slip and a load hint. Sound test: the bot @vibrometer_bot sends a file with tones of 50–400 Hz; on a speaker the device recognises the test and shows “Passed” with set and measured frequencies (checked on the stick and the Cardputer: 6 of 6, error up to 0.1 Hz). The status line no longer runs into the charge level.
 * **0.2.7** the own network is now called **VIBROMETER** and is protected by the password 12345678 (changeable in the settings); the stick starts on the “Network” screen with the password and address. AI analysis through the Telegram bot @vibrometer_bot: a new “Telegram” screen on the stick with a QR code to link it, and on the “AI analysis” tab the buttons “Send for analysis” and “Download report file” (the file can be forwarded to the bot later); the PDF report comes to the chat. The vibration norm is chosen in the pump passport: ISO 10816-7 for centrifugal pumps (by power up to and above 200 kW, categories I and II), ISO 10816-3 for gear and screw pumps. The external LIS3DSH has its anti-aliasing filter on, bandwidth 400 Hz.
 * **0.2.6** running speed at any speed: a "drive" field in the pump passport (auto / mains / frequency converter); a converter or an inverter compressor is found in 480–7200 rpm by the 1×, 2×, 3× harmonics (confirmed 3 times in a row); in "auto" the synchronous speeds come first. The main peak no longer jumps between two near-equal lines (another line has to be 15 % higher 3 times in a row). After unplugging USB the charge level does not show more than charging did while the cell settles.
 * **0.2.5** steady readings at rest: "at rest / no vibration" instead of digits dancing on noise; the main peak is named only when it stands out of the noise (no more random 10-16 Hz); the headline value, the axis and the kurtosis are smoothed on the stick screen.

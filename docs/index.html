@@ -115,6 +115,28 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .lsteps li{counter-increment:l;position:relative;padding:0 0 14px 38px}
 .lsteps li:before{content:counter(l);position:absolute;left:0;top:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px}
 @media (max-width:900px){.devs,.tacho,.abouthead{grid-template-columns:1fr}}
+/* three modes, spoilers */
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 28px}
+.modes a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--text);background:var(--bg)}
+.modes a b{color:var(--ink)}
+.mode-k{font-size:13px;color:var(--ink);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin:0 0 6px}
+.sound{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
+.sound .frame{background:var(--bezel);border-radius:12px;padding:10px;max-width:480px}
+.sound img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
+@media (max-width:900px){.sound{grid-template-columns:1fr}}
+.botgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.botgrid>div{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
+.botgrid p,.botgrid li{color:var(--mut);font-size:15px}
+.botgrid .btn{margin-top:6px;font-size:14px;padding:8px 14px}
+@media (max-width:900px){.botgrid{grid-template-columns:1fr}}
+details.sp{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);margin:0 0 12px}
+details.sp>summary{cursor:pointer;list-style:none;padding:16px 22px;font-weight:650;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+details.sp>summary::-webkit-details-marker{display:none}
+details.sp>summary:after{content:"+";color:var(--ink);font-size:22px;font-weight:400;line-height:1}
+details.sp[open]>summary:after{content:"−"}
+details.sp>summary .small{font-weight:400;margin-left:8px}
+details.sp[open]>summary{border-bottom:1px solid var(--line)}
+details.sp>.db{padding:24px 22px 12px}
 /* sections */
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
@@ -200,12 +222,12 @@ footer a{color:var(--brass)}
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Виброскоп</a>
   <nav class="nav">
-    <a href="#start">С чего начать</a>
-    <a href="#devices">Устройства</a>
-    <a href="#install">Установка</a>
-    <a href="#update">Обновление</a>
-    <a href="#screens">Экраны</a>
+    <a href="#vibro">Виброметр</a>
     <a href="#tacho">Оборотометр</a>
+    <a href="#sound">Звукометр</a>
+    <a href="#devices">Устройства</a>
+    <a href="#bot">Бот</a>
+    <a href="#install">Установка</a>
     <a href="https://github.com/chemobook/Vibroscope">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -435,6 +457,167 @@ footer a{color:var(--brass)}
   </figure>
 </div></div>
 
+<section id="vibro"><div class="wrap">
+  <p class="mode-k">Режим 1</p>
+  <h2>Виброметр</h2>
+  <div class="abouthead">
+  <div class="sub">
+    <p>Прибор крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
+
+    <div class="modes" style="margin:22px 0 0">
+      <a href="#vibro"><b>1</b>Виброметр</a>
+      <a href="#tacho"><b>2</b>Оборотометр</a>
+      <a href="#sound"><b>3</b>Звукометр</a>
+    </div>
+  </div>
+  <figure class="hand"><svg viewBox="0 0 560 340" role="img">
+    <title>Стик на корпусе подшипника насоса передаёт результат на телефон</title>
+    <rect width="560" height="340" fill="#0E2A47"/><rect width="560" height="340" fill="url(#stgrid)"/>
+    <rect x="20" y="276" width="380" height="14" rx="3" fill="#0A2038" stroke="#5E7A99" stroke-width="1.5"/>
+    <g stroke="#8FA8C4" stroke-width="2" stroke-linejoin="round">
+      <rect x="34" y="150" width="140" height="104" rx="16" fill="#1F4A74"/>
+      <rect x="22" y="170" width="14" height="64" rx="3" fill="#163F66"/>
+      <rect x="174" y="180" width="26" height="44" fill="#163F66"/>
+      <rect x="200" y="168" width="54" height="68" rx="6" fill="#24527F"/>
+      <circle cx="312" cy="202" r="50" fill="#1F4A74"/>
+      <rect x="300" y="122" width="26" height="32" fill="#163F66"/><rect x="290" y="114" width="46" height="10" rx="2" fill="#24527F"/>
+      <rect x="362" y="190" width="24" height="24" fill="#163F66"/>
+      <path d="M54 254v22M154 254v22M212 236v40M242 236v40M290 250v26M334 250v26"/>
+    </g>
+    <g stroke="#8FA8C4" stroke-width="1.5" opacity=".55"><path d="M54 160v84M74 160v84M94 160v84M114 160v84M134 160v84M154 160v84"/></g>
+    <rect x="207" y="158" width="40" height="10" rx="2" fill="#6E747B"/>
+    <g transform="translate(186 104)"><svg width="84" height="42" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
+    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M226 94a14 14 0 0 1 14-14" opacity=".9"/><path d="M218 94a22 22 0 0 1 22-22" opacity=".6"/><path d="M210 94a30 30 0 0 1 30-30" opacity=".35"/></g>
+    <rect x="440" y="70" width="96" height="190" rx="16" fill="#1A1D21" stroke="#5E6670" stroke-width="2"/>
+    <rect x="448" y="84" width="80" height="162" rx="6" fill="#0B1A2A"/>
+    <rect x="456" y="94" width="24" height="18" rx="3" fill="#E9B53E"/><rect x="486" y="96" width="34" height="6" rx="2" fill="#F3F6FA"/><rect x="486" y="106" width="22" height="4" rx="2" fill="#6F86A0"/>
+    <path d="M456 226 H520" stroke="#3B5470" stroke-width="1.5"/>
+    <g fill="#C9A24B"><rect x="460" y="196" width="5" height="30"/><rect x="469" y="150" width="5" height="76"/><rect x="478" y="186" width="5" height="40"/><rect x="487" y="170" width="5" height="56"/><rect x="496" y="206" width="5" height="20"/><rect x="505" y="196" width="5" height="30"/><rect x="514" y="214" width="5" height="12"/></g>
+    <path d="M280 96 C340 60 390 70 432 110" fill="none" stroke="#35D6B4" stroke-width="2" stroke-dasharray="6 6"/>
+    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA">
+      <g><text x="150" y="56">стик на магните</text><text x="150" y="316">корпус подшипника</text><text x="330" y="56">Wi-Fi</text><text x="452" y="290">телефон</text></g>
+
+    </g>
+    <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M200 62 L216 100"/><path d="M226 300 L228 240"/></g>
+  </svg></figure>
+  </div>
+  <div class="cols">
+    <div><h3>Оценка по ISO 10816</h3><p>СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</p></div>
+    <div><h3>Поиск причины</h3><p>Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</p></div>
+    <div><h3>Судовой фон</h3><p>Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</p></div>
+    <div><h3>Полная автономность</h3><p>Стик поднимает свою сеть Wi-Fi VIBROMETER. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</p></div>
+  </div>
+  <p class="note">Виброскоп — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</p>
+</div></section>
+
+<section id="tacho" class="alt"><div class="wrap">
+  <p class="mode-k">Режим 2 · только M5StickS3</p>
+  <h2>Оборотометр</h2>
+  <p class="sub">Бесконтактный замер оборотов ИК-лучом. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражениям. Проверочный диск для печати присылает бот @vibrometer_bot в разделе «Проверка устройства».</p>
+  <div class="tacho">
+    <figure><svg viewBox="0 0 720 340" role="img">
+      <title>Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>
+
+      <defs>
+        <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
+        <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
+      </defs>
+      <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
+      <!-- motor and shaft -->
+      <rect x="560" y="70" width="150" height="200" rx="14" fill="#2C3E52" stroke="#C9A24B" stroke-opacity=".5"/>
+      <g stroke="#3D536B" stroke-width="6"><line x1="580" y1="92" x2="580" y2="248"/><line x1="600" y1="92" x2="600" y2="248"/><line x1="620" y1="92" x2="620" y2="248"/><line x1="640" y1="92" x2="640" y2="248"/><line x1="660" y1="92" x2="660" y2="248"/><line x1="680" y1="92" x2="680" y2="248"/></g>
+      <rect x="380" y="140" width="185" height="60" fill="url(#shaftg)"/>
+      <ellipse cx="380" cy="170" rx="12" ry="30" fill="#A7B0BA"/>
+      <rect x="452" y="140" width="22" height="60" fill="#F4F7FA"/>
+      <g stroke="#9FB1C2" stroke-width="1.2" opacity=".9"><line x1="455" y1="140" x2="471" y2="200"/><line x1="462" y1="140" x2="474" y2="185"/><line x1="452" y1="155" x2="464" y2="200"/></g>
+      <path d="M520 118 A 40 50 0 0 1 520 222" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
+      <!-- stick, end-on towards the shaft -->
+      <g transform="translate(40 128)">
+        <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
+        <rect x="14" y="12" width="120" height="60" rx="6" fill="#000"/>
+        <text x="24" y="38" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">1487</text>
+        <text x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">об/мин · ИК</text>
+
+        <rect x="184" y="18" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="26" r="4" fill="#FF5A4E"/>
+        <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
+      </g>
+      <!-- beams -->
+      <polygon points="236,154 452,160 452,172 236,155" fill="url(#beamg)"/>
+      <line x1="236" y1="154" x2="452" y2="164" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <line x1="452" y1="178" x2="236" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
+      <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
+      <!-- labels -->
+      <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
+        <g><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="400" y="104">отражающая метка</text><text x="552" y="300">электродвигатель</text></g>
+
+      </g>
+      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
+    </svg></figure>
+    <div>
+      <h3>Что показывает экран</h3>
+      <ul class="list">
+        <li>Обороты по ИК-метке и рядом — обороты, найденные по спектру вибрации: можно сверить одно с другим.</li>
+        <li>Бегущий график за 30–60 с со средней линией и полосой ±1 %: видно, плавают ли обороты.</li>
+        <li>Скольжение асинхронного двигателя относительно синхронной частоты и подсказка: холостой ход, норма или перегруз.</li>
+        <li>Разброс оборотов в об/мин.</li>
+      </ul>
+
+      <p class="small">Только на M5StickS3: у Cardputer ADV ИК-приёмника нет.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="sound"><div class="wrap">
+  <p class="mode-k">Режим 3 · в разработке</p>
+  <h2>Звукометр</h2>
+  <p class="sub">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Экран готовится к следующей версии; ниже его макет.</p>
+  <div class="sound">
+    <div class="frame"><img src="img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div>
+    <div>
+      <h3>Что будет на экране</h3>
+      <ul class="list">
+        <li>Уровень шума в дБ(A) — ориентир, а не показание поверенного шумомера.</li>
+        <li>Кавитация: широкополосный шум насоса.</li>
+        <li>Подшипники и трение: высокочастотная составляющая.</li>
+        <li>Удары: короткие импульсы в сигнале.</li>
+        <li>Фон машинного отделения записывается кнопкой и вычитается из замера.</li>
+      </ul>
+
+      <p class="small">Микрофон есть и у M5StickS3, и у Cardputer ADV.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="devices" class="alt"><div class="wrap">
+  <h2>Два устройства — одна программа</h2>
+  <p class="sub">Виброскоп работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</p>
+  <div class="devs">
+    <div class="devcard">
+      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
+      <h3>M5StickS3</h3>
+      <ul class="list">
+        <li>Размер 48 × 24 × 15 мм, масса 20 г. Крепится непосредственно на корпус подшипника.</li>
+        <li>Встроенный датчик вибрации, экран и аккумулятор. Дополнительная память: запись сигнала до 30 с, спектр до 8192 точек.</li>
+        <li>ИК-излучатель и ИК-приёмник используются для бесконтактного <a href="#tacho">оборотометра</a>.</li>
+        <li>Установка из браузера: <a href="#install">порядок прошивки</a>.</li>
+      </ul>
+
+    </div>
+    <div class="devcard">
+      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
+      <h3>Cardputer ADV</h3>
+      <ul class="list">
+        <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
+        <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
+        <li>Памяти меньше, чем у стика: спектр до 1024 точек. Длинные записи сигнала сохраняются на карту microSD (клавиша S). Без карты остальные функции работают.</li>
+        <li>Устанавливается через M5Launcher с карты microSD: <a href="#launcher">порядок установки</a>.</li>
+      </ul>
+
+    </div>
+  </div>
+</div></section>
+
 <section id="start"><div class="wrap">
   <h2>С чего начать</h2>
   <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</p>
@@ -512,99 +695,70 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="devices" class="alt"><div class="wrap">
-  <h2>Два устройства — одна программа</h2>
-  <p class="sub">Виброскоп работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</p>
-  <div class="devs">
-    <div class="devcard">
-      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
-      <h3>M5StickS3</h3>
+<section id="bot" class="alt"><div class="wrap">
+  <h2>Бот, проверка прибора и новости</h2>
+  <p class="sub">Telegram-бот @vibrometer_bot дополняет прибор: присылает отчёты, файлы для проверки и новости. Для замеров он не нужен: прибор работает без интернета.</p>
+  <div class="botgrid">
+    <div>
+      <h3>Отчёт в PDF</h3>
+      <p>Привяжите стик по QR-коду с экрана «Telegram». Сохранённые замеры насоса отправляются на анализ, и через 1–3 минуты в чат приходит отчёт PDF с оценкой и вероятными причинами.</p>
+      <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener">Открыть бота</a>
+    </div>
+    <div>
+      <h3>Проверка устройства</h3>
+      <p>Кнопка «Проверка устройства» в боте.</p>
       <ul class="list">
-        <li>Размер 48 × 24 × 15 мм, масса 20 г. Крепится непосредственно на корпус подшипника.</li>
-        <li>Встроенный датчик вибрации, экран и аккумулятор. Дополнительная память: запись сигнала до 30 с, спектр до 8192 точек.</li>
-        <li>ИК-излучатель и ИК-приёмник используются для бесконтактного <a href="#tacho">оборотометра</a>.</li>
-        <li>Установка из браузера: <a href="#install">порядок прошивки</a>.</li>
+        <li><b>Звуковой тест виброметра.</b> Тоны от 50 до 400 Гц. Положите прибор на корпус колонки с большим динамиком и включите файл. Прибор сам узнаёт тест и показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</li>
+        <li><b>Диск для оборотометра.</b> Распечатайте и вращайте, например, на вентиляторе: стик должен показать обороты диска.</li>
       </ul>
 
     </div>
-    <div class="devcard">
-      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV</h3>
-      <ul class="list">
-        <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
-        <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
-        <li>Памяти меньше, чем у стика: спектр до 1024 точек. Длинные записи сигнала сохраняются на карту microSD (клавиша S). Без карты остальные функции работают.</li>
-        <li>Устанавливается через M5Launcher с карты microSD: <a href="#launcher">порядок установки</a>.</li>
-      </ul>
-
+    <div>
+      <h3>Новости</h3>
+      <p>Новые версии прошивки и изменения публикуются в Telegram-канале. Вступление по заявке: бот попросит подтвердить, что вы не бот.</p>
+      <a class="btn" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Канал новостей</a>
     </div>
   </div>
 </div></section>
 
-<section id="about"><div class="wrap">
-  <h2>Помощник, а не лабораторный прибор</h2>
-  <div class="abouthead">
-  <div class="sub">
-    <p>Виброскоп сделан для инженера, которому нужно быстро понять, что происходит с насосом: в норме он, пора планировать ремонт или пора останавливать. Это не профессиональный анализатор, а карманный помощник: измерение занимает минуту, результат и вероятные причины показываются на телефоне. Со вторым, внешним датчиком на подшипнике Виброскоп отделяет вибрацию насоса от вибрации фундамента и выходит на полупрофессиональный уровень.</p>
+<section id="screens"><div class="wrap">
+  <h2>Экраны</h2>
+  <p class="sub">Снимки сделаны с экрана стика. Боковая кнопка переключает экраны, большая ставит измерение на паузу, долгое нажатие сбрасывает усреднение. Звукометр — макет.</p>
+  <div class="screens">
+    <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Обзор</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-3.png" alt="Экран «Сеть»" loading="lazy"></div><figcaption>Сеть</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div><figcaption>Звукометр <span class="tag soon">макет</span></figcaption></figure>
+  </div>
 
+  <h3>На телефоне</h3>
+  <p class="small" style="margin-bottom:16px">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</p>
+  <div class="phones">
+    <figure><div class="frame"><img src="img/phone-ru-top.jpg" alt="Показатели вибрации на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-spec.jpg" alt="Спектр вибрации на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
   </div>
-  <figure class="hand"><svg viewBox="0 0 560 340" role="img">
-    <title>Стик на корпусе подшипника насоса передаёт результат на телефон</title>
-    <rect width="560" height="340" fill="#0E2A47"/><rect width="560" height="340" fill="url(#stgrid)"/>
-    <rect x="20" y="276" width="380" height="14" rx="3" fill="#0A2038" stroke="#5E7A99" stroke-width="1.5"/>
-    <g stroke="#8FA8C4" stroke-width="2" stroke-linejoin="round">
-      <rect x="34" y="150" width="140" height="104" rx="16" fill="#1F4A74"/>
-      <rect x="22" y="170" width="14" height="64" rx="3" fill="#163F66"/>
-      <rect x="174" y="180" width="26" height="44" fill="#163F66"/>
-      <rect x="200" y="168" width="54" height="68" rx="6" fill="#24527F"/>
-      <circle cx="312" cy="202" r="50" fill="#1F4A74"/>
-      <rect x="300" y="122" width="26" height="32" fill="#163F66"/><rect x="290" y="114" width="46" height="10" rx="2" fill="#24527F"/>
-      <rect x="362" y="190" width="24" height="24" fill="#163F66"/>
-      <path d="M54 254v22M154 254v22M212 236v40M242 236v40M290 250v26M334 250v26"/>
-    </g>
-    <g stroke="#8FA8C4" stroke-width="1.5" opacity=".55"><path d="M54 160v84M74 160v84M94 160v84M114 160v84M134 160v84M154 160v84"/></g>
-    <rect x="207" y="158" width="40" height="10" rx="2" fill="#6E747B"/>
-    <g transform="translate(186 104)"><svg width="84" height="42" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
-    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M226 94a14 14 0 0 1 14-14" opacity=".9"/><path d="M218 94a22 22 0 0 1 22-22" opacity=".6"/><path d="M210 94a30 30 0 0 1 30-30" opacity=".35"/></g>
-    <rect x="440" y="70" width="96" height="190" rx="16" fill="#1A1D21" stroke="#5E6670" stroke-width="2"/>
-    <rect x="448" y="84" width="80" height="162" rx="6" fill="#0B1A2A"/>
-    <rect x="456" y="94" width="24" height="18" rx="3" fill="#E9B53E"/><rect x="486" y="96" width="34" height="6" rx="2" fill="#F3F6FA"/><rect x="486" y="106" width="22" height="4" rx="2" fill="#6F86A0"/>
-    <path d="M456 226 H520" stroke="#3B5470" stroke-width="1.5"/>
-    <g fill="#C9A24B"><rect x="460" y="196" width="5" height="30"/><rect x="469" y="150" width="5" height="76"/><rect x="478" y="186" width="5" height="40"/><rect x="487" y="170" width="5" height="56"/><rect x="496" y="206" width="5" height="20"/><rect x="505" y="196" width="5" height="30"/><rect x="514" y="214" width="5" height="12"/></g>
-    <path d="M280 96 C340 60 390 70 432 110" fill="none" stroke="#35D6B4" stroke-width="2" stroke-dasharray="6 6"/>
-    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA">
-      <g><text x="150" y="56">стик на магните</text><text x="150" y="316">корпус подшипника</text><text x="330" y="56">Wi-Fi</text><text x="452" y="290">телефон</text></g>
 
-    </g>
-    <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M200 62 L216 100"/><path d="M226 300 L228 240"/></g>
-  </svg></figure>
-  </div>
-  <div class="cols">
-    <div><h3>Оценка по ISO 10816</h3><p>СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</p></div>
-    <div><h3>Поиск причины</h3><p>Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</p></div>
-    <div><h3>Судовой фон</h3><p>Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</p></div>
-    <div><h3>Полная автономность</h3><p>Стик поднимает свою сеть Wi-Fi VIBROMETER. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</p></div>
-  </div>
-  <p class="note">Виброскоп — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</p>
 </div></section>
 
 <section id="install" class="alt"><div class="wrap">
-  <h2>Установка</h2>
-  <p class="sub">
-    Понадобятся M5StickS3, кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox работать с USB-портом не умеют.
-
-  </p>
-  <div class="notice">
-    <b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Vibroscope">репозитория</a>.
-
-  </div>
+  <h2>Установка и обновление</h2>
+  <p class="sub">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</p>
   <div class="panel">
     <esp-web-install-button manifest="firmware/manifest.json">
       <button slot="activate" class="btn">Установить Виброскоп 0.2.8</button>
       <span slot="unsupported">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span>
       <span slot="not-allowed">Прошивка работает только со страницы по https.</span>
     </esp-web-install-button>
-    <span class="meta">Занимает 1–2 минуты. Окна установщика на английском, шаги показаны ниже.</span>
+    <span class="meta">Занимает 1–2 минуты. Окна установщика на английском, шаги — в разделе «Пошаговая установка».</span>
+  </div>
+  <details class="sp" id="steps"><summary><span>Пошаговая установка на M5StickS3<span class="small">5 шагов, 1–2 минуты</span></span></summary><div class="db">
+  <div class="notice">
+    <b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Vibroscope">репозитория</a>.
+
   </div>
   <ol class="steps">
     <li><figure><img src="img/flash-1.png" alt="" loading="lazy"></figure>
@@ -624,9 +778,8 @@ footer a{color:var(--brass)}
       <p>Стик перезагрузится и откроет главный экран Виброскопа.</p></li>
   </ol>
   <p class="note">Иллюстрации схематичные: в вашем браузере окна могут выглядеть немного иначе.</p>
+  <div style="margin-top:32px;max-width:46em">
 
-  <div class="two" style="margin-top:40px">
-    <div>
       <h3>Стика нет в списке портов</h3>
       <ul class="list">
         <li>Замените кабель: многие кабели USB-C годятся только для зарядки.</li>
@@ -635,9 +788,11 @@ footer a{color:var(--brass)}
         <li>Драйвер ставить не нужно: USB встроен в процессор стика.</li>
       </ul>
 
-    </div>
+  </div>
+  </div></details>
+  <details class="sp" id="first"><summary><span>Первое включение и сеть VIBROMETER</span></summary><div class="db">
     <div>
-      <h3>Первое включение</h3>
+
       <ol class="list">
         <li>Стик сразу поднимает собственную сеть Wi-Fi <b>VIBROMETER</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране стика «Сеть»; пароль можно сменить в настройках.</li>
         <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
@@ -645,10 +800,8 @@ footer a{color:var(--brass)}
       </ol>
 
     </div>
-  </div>
-
-  <div id="launcher" style="margin-top:48px;border-top:1px solid var(--line);padding-top:40px">
-    <h3 style="font-size:22px">Установка на Cardputer ADV через M5Launcher</h3>
+  </div></details>
+  <details class="sp" id="launcher"><summary><span>Cardputer ADV: установка через M5Launcher</span></summary><div class="db">
     <p class="small" style="max-width:46em">M5Launcher — бесплатная оболочка для Cardputer: держит несколько программ и ставит их с карты microSD. Виброскоп запускается из неё как обычное приложение, а Enter на заставке возвращает в Launcher.</p>
     <div class="two" style="margin-top:20px">
       <ol class="lsteps">
@@ -670,12 +823,8 @@ footer a{color:var(--brass)}
         <p class="small">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</p>
       </div>
     </div>
-  </div>
-</div></section>
-
-<section id="update"><div class="wrap">
-  <h2>Обновление</h2>
-  <p class="sub">Настройки, насосы, данные судна и список сетей Wi-Fi при обновлении сохраняются.</p>
+  </div></details>
+  <details class="sp" id="update"><summary><span>Обновление прошивки<span class="small">по Wi-Fi или кабелем</span></span></summary><div class="db">
   <div class="two">
     <div>
       <h3>По Wi-Fi, без кабеля</h3>
@@ -693,106 +842,23 @@ footer a{color:var(--brass)}
     <p>Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети VIBROMETER, отметку оставьте: стик вернётся к заводским настройкам.</p>
 
   </div>
-</div></section>
-
-<section id="screens" class="alt"><div class="wrap">
-  <h2>Экраны</h2>
-  <p class="sub">Снимки сделаны с экрана стика. Боковая кнопка переключает экраны, большая ставит измерение на паузу, долгое нажатие сбрасывает усреднение. Звукометр показан в виде макета: он готовится к следующей версии.</p>
-  <div class="screens">
-    <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Обзор</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-3.png" alt="Экран «Сеть»" loading="lazy"></div><figcaption>Сеть</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div><figcaption>Звукометр <span class="tag soon">макет</span></figcaption></figure>
-  </div>
-
-  <h3>Проверка прибора звуком</h3>
-  <p class="sub">Бот @vibrometer_bot по кнопке «Проверка виброметра» присылает звуковой файл: тоны от 50 до 400 Гц. Положите прибор на корпус колонки с большим динамиком и включите файл. Прибор сам узнаёт тест и в конце показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</p>
-  <h3>На телефоне</h3>
-  <p class="small" style="margin-bottom:16px">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</p>
-  <div class="phones">
-    <figure><div class="frame"><img src="img/phone-ru-top.jpg" alt="Показатели вибрации на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-spec.jpg" alt="Спектр вибрации на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
-  </div>
-
-</div></section>
-
-<section id="tacho"><div class="wrap">
-  <h2>Оборотометр: бесконтактный ИК-датчик</h2>
-  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражённым вспышкам, без контакта с валом. <b>Есть с версии 0.2.8.</b> Проверочный диск для печати присылает бот @vibrometer_bot.</p>
-  <div class="tacho">
-    <figure><svg viewBox="0 0 720 340" role="img">
-      <title>Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>
-
-      <defs>
-        <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
-        <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
-        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
-      </defs>
-      <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
-      <!-- motor and shaft -->
-      <rect x="560" y="70" width="150" height="200" rx="14" fill="#2C3E52" stroke="#C9A24B" stroke-opacity=".5"/>
-      <g stroke="#3D536B" stroke-width="6"><line x1="580" y1="92" x2="580" y2="248"/><line x1="600" y1="92" x2="600" y2="248"/><line x1="620" y1="92" x2="620" y2="248"/><line x1="640" y1="92" x2="640" y2="248"/><line x1="660" y1="92" x2="660" y2="248"/><line x1="680" y1="92" x2="680" y2="248"/></g>
-      <rect x="380" y="140" width="185" height="60" fill="url(#shaftg)"/>
-      <ellipse cx="380" cy="170" rx="12" ry="30" fill="#A7B0BA"/>
-      <rect x="452" y="140" width="22" height="60" fill="#F4F7FA"/>
-      <g stroke="#9FB1C2" stroke-width="1.2" opacity=".9"><line x1="455" y1="140" x2="471" y2="200"/><line x1="462" y1="140" x2="474" y2="185"/><line x1="452" y1="155" x2="464" y2="200"/></g>
-      <path d="M520 118 A 40 50 0 0 1 520 222" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
-      <!-- stick, end-on towards the shaft -->
-      <g transform="translate(40 128)">
-        <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
-        <rect x="14" y="12" width="120" height="60" rx="6" fill="#000"/>
-        <text x="24" y="38" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">1487</text>
-        <text x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">об/мин · ИК</text>
-
-        <rect x="184" y="18" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="26" r="4" fill="#FF5A4E"/>
-        <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
-      </g>
-      <!-- beams -->
-      <polygon points="236,154 452,160 452,172 236,155" fill="url(#beamg)"/>
-      <line x1="236" y1="154" x2="452" y2="164" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
-      <line x1="452" y1="178" x2="236" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
-      <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
-      <!-- labels -->
-      <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
-        <g><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="400" y="104">отражающая метка</text><text x="552" y="300">электродвигатель</text></g>
-
-      </g>
-      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
-    </svg></figure>
-    <div>
-      <h3>Что показывает экран</h3>
-      <ul class="list">
-        <li>Обороты по ИК-метке и рядом — обороты, найденные по спектру вибрации: можно сверить одно с другим.</li>
-        <li>Бегущий график за 30–60 с со средней линией и полосой ±1 %: видно, плавают ли обороты.</li>
-        <li>Скольжение асинхронного двигателя относительно синхронной частоты и подсказка: холостой ход, норма или перегруз.</li>
-        <li>Разброс оборотов в об/мин.</li>
-      </ul>
-
-      <p class="small">Только на M5StickS3: у Cardputer ADV ИК-приёмника нет.</p>
-    </div>
-  </div>
-</div></section>
-
-<section><div class="wrap two">
-  <div>
-    <h2 style="font-size:22px">Документация</h2>
-    <ul class="list">
-      <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>
-      <li><a href="Vibroscope-FAQ.pdf">Краткий FAQ (PDF)</a></li>
-      <li><a href="https://github.com/chemobook/Vibroscope/releases">Все версии</a> · <a href="firmware/SHA256.txt">контрольные суммы</a></li>
-    </ul>
-
-  </div>
-  <div>
-    <h2 style="font-size:22px">Из командной строки</h2>
+  </div></details>
+  <details class="sp" id="cli"><summary><span>Из командной строки</span></summary><div class="db">
+    <p class="small">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Vibroscope/releases">выпусках на GitHub</a>.</p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
   0xd000 ota_data_initial.bin 0x20000 vibroscope.bin</pre>
-  </div>
+  </div></details>
+</div></section>
+
+<section><div class="wrap">
+  <h2 style="font-size:22px">Документация</h2>
+  <ul class="list">
+    <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>
+    <li><a href="Vibroscope-FAQ.pdf">Краткий FAQ (PDF)</a></li>
+    <li><a href="https://github.com/chemobook/Vibroscope/releases">Все версии</a> · <a href="firmware/SHA256.txt">контрольные суммы</a></li>
+  </ul>
+
 </div></section>
 
 <footer><div class="wrap">
@@ -801,6 +867,14 @@ footer a{color:var(--brass)}
   <div>Исходники на <a href="https://github.com/chemobook/Vibroscope">GitHub</a> · лицензия MIT</div>
 </div></footer>
 
+<script>
+(function(){
+  function openTo(h){if(!h)return;var t=document.getElementById(h.slice(1));if(!t)return;var d=t.closest('details');if(d&&!d.open){d.open=true;}if(d)setTimeout(function(){t.scrollIntoView()},0);}
+  window.addEventListener('hashchange',function(){openTo(location.hash)});
+  openTo(location.hash);
+  window.addEventListener('load',function(){openTo(location.hash)});
+})();
+</script>
 <script>
 (function(){
   var here=document.documentElement.lang,KEY='vibro_site_lang';

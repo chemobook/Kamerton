@@ -17,6 +17,7 @@
 #include "power.h"
 #include "settings.h"
 #include "sdcard.h"
+#include "soundtest.h"
 #include "tacho.h"
 #include "ui.h"
 
@@ -137,6 +138,10 @@ void task(void *) {
             keyboard::Event e;
             while (nk < 8 && keyboard::next(e))
                 if (e.down) keys[nk++] = e.key;
+        }
+        if (soundtest::showing() && soundtest::state().phase == soundtest::DONE && (nk || a_click || a_hold || b_click || b_hold)) {
+            soundtest::dismiss();   // any press closes the sound test result
+            continue;
         }
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         if (a_click) {

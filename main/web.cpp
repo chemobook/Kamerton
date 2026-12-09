@@ -32,6 +32,7 @@
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
+#include "soundtest.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -415,6 +416,25 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddNumberToObject(bg, "bins", bi.bins);
     num(bg, "df", bi.df, 5);
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
+    {
+        soundtest::State t = soundtest::state();
+        if (t.phase != soundtest::IDLE) {
+            cJSON *st = cJSON_AddObjectToObject(o, "soundtest");
+            cJSON_AddStringToObject(st, "phase", t.phase == soundtest::DONE ? "done" : "running");
+            cJSON_AddNumberToObject(st, "current", t.current);
+            cJSON_AddNumberToObject(st, "caught", t.caught);
+            cJSON_AddBoolToObject(st, "passed", t.passed);
+            cJSON_AddStringToObject(st, "reason", t.reason);
+            cJSON *a = cJSON_AddArrayToObject(st, "steps");
+            for (const auto &x : t.steps) {
+                cJSON *e = cJSON_CreateObject();
+                cJSON_AddNumberToObject(e, "set", x.set);
+                cJSON_AddNumberToObject(e, "got", std::round(x.got * 100) / 100);
+                cJSON_AddNumberToObject(e, "hits", x.hits);
+                cJSON_AddItemToArray(a, e);
+            }
+        }
+    }
     if (res.seq) add_metrics(cJSON_AddObjectToObject(o, "metrics"), res, false);
     cJSON *stacks = cJSON_AddObjectToObject(o, "stacks");
     for (const char *n : {"acq", "analysis", "stream", "ui", "input", "httpd", "wifi_mgr", "main", "sys_evt", "tiT", "esp_timer", "wifi", "mdns"}) {

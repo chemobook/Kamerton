@@ -15,6 +15,7 @@ idf_component_register(
         "input.cpp"
         "keyboard.cpp"
         "tacho.cpp"
+        "soundtest.cpp"
         "sdcard.cpp"
         "ui.cpp"
         "web.cpp"

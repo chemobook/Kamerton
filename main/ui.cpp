@@ -17,6 +17,7 @@
 #include "analysis.h"
 #include "bus.h"
 #include "config.h"
+#include "soundtest.h"
 #include "fonts/font_14.h"
 #include "fonts/font_18.h"
 #include "fonts/font_26.h"
@@ -397,6 +398,34 @@ float sync_rpm(float rpm, float mains) {
     return 0;
 }
 
+// Hz with one decimal, a decimal comma on the Russian screen.
+std::string hzfmt(float f) {
+    std::string s = fmt("%.1f", f);
+    if (!settings::en())
+        for (auto &c : s)
+            if (c == '.') c = ',';
+    return s;
+}
+
+// Result of the test sound from the bot (soundtest.h): set and measured frequency per tone.
+void page_soundtest(const soundtest::State &t) {
+    text(L("Звуковой тест", "Sound test"), 4, 2, &F14, MUTED);
+    text(std::to_string(t.caught) + L(" из ", " of ") + std::to_string(soundtest::STEPS), 236, 2, &F14,
+         t.passed ? ACCENT : WARN, textdatum_t::top_right);
+    text(t.passed ? L("ПРОЙДЕН", "PASSED") : t.caught >= 4 ? L("ЧАСТИЧНО", "PARTLY") : L("НЕ ПРОЙДЕН", "FAILED"), 4, 20, &F18,
+         t.passed ? ACCENT : t.caught >= 4 ? WARN : BAD);
+    for (int i = 0; i < soundtest::STEPS; ++i) {
+        const auto &st = t.steps[i];
+        bool ok = st.hits >= 2;
+        int x = i < 3 ? 4 : 124, y = 44 + (i % 3) * 17;
+        text(hzfmt(st.set).substr(0, hzfmt(st.set).size() - (std::fmod(st.set, 1.f) == 0 ? 2 : 0)), x, y, &F14, MUTED);
+        text(ok ? hzfmt(st.got) : std::string("—"), x + 112, y, &F14, ok ? TEXT : BAD, textdatum_t::top_right);
+    }
+    if (t.passed) text(L("Частоты верны. Уровень мм/с колонкой", "Frequencies are right. A speaker cannot"), 4, 98, &F14, MUTED),
+        text(L("не проверить. Нажмите кнопку.", "check mm/s. Press a button."), 4, 115, &F14, MUTED);
+    else wrap(t.reason, 4, 98, 232, &F14, WARN, 17);
+}
+
 void page_tacho(const analysis::Result &r) {
     status_bar(L("Оборотометр", "Tachometer"));
     tacho::State t = tacho::state();
@@ -479,13 +508,21 @@ void render(const analysis::Result &r) {
         s_c.pushSprite(0, 0);
         return;
     }
-    switch (s_page.load()) {
+    soundtest::State stt = soundtest::state();
+    if (stt.phase == soundtest::DONE) page_soundtest(stt);
+    else switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
     case 2: page_wave(st); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     default: page_net(st); break;
+    }
+    if (stt.phase == soundtest::RUNNING) {
+        s_c.fillRect(0, 115, 240, 20, SURF);
+        text(std::string(L("Звуковой тест ", "Sound test ")) + std::to_string(stt.current + 1) + "/" +
+                 std::to_string(soundtest::STEPS) + ": " + hzfmt(soundtest::TONES[stt.current]) + L(" Гц", " Hz"),
+             120, 117, &F14, ACCENT, textdatum_t::top_center);
     }
     std::string toast;
     {
@@ -520,10 +557,13 @@ void task(void *) {
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
         bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
+        bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();
         last_rev = s_rev;
         last_draw = now;
-        render(analysis::latest(page == 1));
+        analysis::Result r = analysis::latest(page == 1);
+        if (fresh) soundtest::feed(r);
+        render(r);
     }
 }
 }  // namespace

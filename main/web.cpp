@@ -32,6 +32,7 @@
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
+#include "soundmeter.h"
 #include "soundtest.h"
 #include "settings.h"
 #include "ui.h"
@@ -417,6 +418,15 @@ esp_err_t h_state(httpd_req_t *r) {
     num(bg, "df", bi.df, 5);
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
     {
+        soundmeter::State sm = soundmeter::state();
+        if (sm.running) {   // sound meter screen open
+            cJSON *so = cJSON_AddObjectToObject(o, "sound");
+            cJSON_AddNumberToObject(so, "dba", std::round(sm.dba * 10) / 10);
+            cJSON_AddNumberToObject(so, "cavitation", std::round(sm.cav * 100) / 100);
+            cJSON_AddNumberToObject(so, "bearings", std::round(sm.bear * 100) / 100);
+            cJSON_AddNumberToObject(so, "impacts", std::round(sm.imp * 100) / 100);
+            cJSON_AddBoolToObject(so, "background", sm.bg);
+        }
         soundtest::State t = soundtest::state();
         if (t.phase != soundtest::IDLE) {
             cJSON *st = cJSON_AddObjectToObject(o, "soundtest");

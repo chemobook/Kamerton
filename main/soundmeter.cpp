@@ -1,0 +1,362 @@
+#include "soundmeter.h"
+
+#include <M5Unified.h>
+#include <driver/gpio.h>
+#include <esp_heap_caps.h>
+#include <esp_log.h>
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <mutex>
+
+#include "analysis.h"
+#include "board.h"
+#include "bus.h"
+#include "dsp.h"
+
+namespace soundmeter {
+namespace {
+const char *TAG = "sound";
+
+constexpr int RATE = 16000;
+constexpr int N = board::HAS_PSRAM ? 1024 : 512;   // 64 ms, 15.6 Hz per line (Cardputer: 32 ms, 31 Hz: little memory)
+constexpr int H = N / 2;
+// Full-scale sine (0 dBFS) to dB SPL, a rough figure: the ES8311 runs at 0 dB gain on both boards, and a
+// quiet room reads about 30 dB(A), a laptop speaker at half volume about 70 dB(A) at 30 cm.
+constexpr float SPL_OFFSET = board::HAS_PSRAM ? 132.f : 108.f;   // rough: the Cardputer runs +24 dB of amplifier gain
+constexpr float QUIET_DBA = 42.f;       // below this the bars are not shown
+
+std::atomic<bool> s_on{false};
+std::mutex s_mu;
+State s_state;
+bool s_task = false;
+
+// Work buffers. The stick takes them once from PSRAM; the Cardputer has no memory to spare and
+// borrows the vibration analysis's block while that stands idle.
+int16_t *s_raw = nullptr;
+float *s_re = nullptr, *s_im = nullptr;
+float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
+constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2;
+
+bool get_bufs() {
+    float *p = nullptr;
+    if (board::HAS_PSRAM) {
+        static float *own = static_cast<float *>(heap_caps_malloc(BUF_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
+        p = own;
+    } else {
+        p = analysis::borrow(BUF_FLOATS);
+    }
+    if (!p) return false;
+    s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
+    s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    return true;
+}
+int s_learn_n = 0;
+std::atomic<int> s_bg_cmd{0};           // 1 start learning, 2 forget
+bool s_have_bg = false;
+int s_learning = 0;                     // blocks left to learn
+
+float clamp01(float v) { return std::min(1.f, std::max(0.f, v)); }
+float cav_of(float flat) { return clamp01((flat - 0.25f) / 0.45f); }
+float bear_of(float hf_db) { return clamp01((hf_db + 30.f) / 20.f); }
+float imp_of(float kurt) { return clamp01((kurt - 4.f) / 8.f); }
+
+// ---- test with the bot's file
+constexpr float SEG_S = 5.f, MARK_MIN_S = 1.5f;
+std::atomic<bool> s_test_on{false}, s_active{false};
+Test s_test;
+int64_t s_mark_since = 0, s_t0 = 0;
+struct Acc { double p = 0, flat = 0, hf = 0, kurt = 0; int n = 0; } s_acc[6];
+
+void test_reset_locked() {
+    s_test = Test();
+    s_mark_since = 0;
+    for (auto &a : s_acc) a = Acc();
+}
+
+void test_finish_locked() {
+    auto lvl = [](const Acc &a) { return a.n ? 10.f * std::log10(float(a.p / a.n) + 1e-14f) : -140.f; };
+    auto avg = [](const Acc &a, double Acc::*f) { return a.n ? float(a.*f / a.n) : 0.f; };
+    for (int i = 0; i < 6; ++i)
+        ESP_LOGI(TAG, "test seg %d: %.1f dB, flat %.2f, hf %.1f, kurt %.1f, n %d", i, lvl(s_acc[i]), avg(s_acc[i], &Acc::flat),
+                 avg(s_acc[i], &Acc::hf), avg(s_acc[i], &Acc::kurt), s_acc[i].n);
+    Test &t = s_test;
+    t.val[0] = lvl(s_acc[1]) - lvl(s_acc[0]);
+    t.ok[0] = t.val[0] >= 15.f;
+    // Phone and laptop speakers colour white noise a lot: it must only read clearly broader
+    // than the 1-4 kHz band noise.
+    float f_noise = avg(s_acc[1], &Acc::flat), f_band = avg(s_acc[4], &Acc::flat);
+    t.val[1] = cav_of(f_noise);
+    t.ok[1] = f_noise >= 0.1f && f_noise >= 2.f * f_band;
+    // 3-8 kHz noise must read as high-frequency, and clearly more so than the 1-4 kHz noise.
+    float hf_hf = avg(s_acc[2], &Acc::hf), hf_mid = avg(s_acc[4], &Acc::hf);
+    t.val[2] = bear_of(hf_hf);
+    t.ok[2] = t.val[2] >= 0.6f && hf_hf - hf_mid >= 2.f;
+    ESP_LOGI(TAG, "test hf share: %.1f dB (3-8k), %.1f dB (1-4k)", hf_hf, hf_mid);
+    float i_click = imp_of(avg(s_acc[3], &Acc::kurt)), i_noise = imp_of(avg(s_acc[1], &Acc::kurt));
+    t.val[3] = i_click;
+    t.ok[3] = i_click >= 0.4f && i_click > i_noise + 0.3f;
+    t.val[4] = lvl(s_acc[5]) - lvl(s_acc[4]);
+    t.ok[4] = std::fabs(t.val[4] - 12.f) <= 4.f;
+    t.passed = true;
+    for (bool o : t.ok) t.passed = t.passed && o;
+    t.phase = T_DONE;
+    ESP_LOGI(TAG, "test: %.1f dB, cav %.2f, bear %.2f, imp %.2f, step %.1f dB -> %d", t.val[0], t.val[1], t.val[2], t.val[3],
+             t.val[4], t.passed);
+}
+
+// One block: mean square in the band, flatness, HF share, kurtosis; `mark`: a 2 kHz tone dominates.
+void test_feed(float ms, float flat, float hf_db, float kurt, bool mark) {
+    if (!s_test_on) return;
+    int64_t now = esp_timer_get_time();
+    std::lock_guard<std::mutex> l(s_mu);
+    Test &t = s_test;
+    if (t.phase == T_DONE) return;
+    if (t.phase == T_WAIT) {
+        if (mark) {
+            if (!s_mark_since) s_mark_since = now;
+        } else {
+            if (s_mark_since && (now - s_mark_since) / 1e6f >= MARK_MIN_S) {
+                test_reset_locked();
+                t.phase = T_RUN;
+                s_t0 = now;
+                ESP_LOGI(TAG, "test marker heard");
+            }
+            s_mark_since = 0;
+        }
+        return;
+    }
+    float ts = (now - s_t0) / 1e6f;
+    int seg = int(ts / SEG_S);
+    if (seg >= 6) { test_finish_locked(); return; }
+    t.segment = seg;
+    float in = ts - seg * SEG_S;
+    if (in < 1.f || in > SEG_S - 0.5f) return;   // edges: the speaker and the timing settle
+    Acc &a = s_acc[seg];
+    a.p += ms, a.flat += flat, a.hf += hf_db, a.kurt += kurt, ++a.n;
+}
+
+// A-weighting (IEC 61672), as a power factor.
+float a_weight2(float f) {
+    if (f <= 0) return 0;
+    double f2 = double(f) * f;
+    double ra = (12194.0 * 12194.0 * f2 * f2) /
+                ((f2 + 20.6 * 20.6) * std::sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194.0 * 12194.0));
+    double a = ra * 1.2589;   // +2.0 dB: 0 dB at 1 kHz
+    return float(a * a);
+}
+
+// The Cardputer's microphone sits behind a port in the case and hears the top octaves some
+// 9 dB weaker than the stick's (measured with the same noise): lift it ~4 dB an octave above 1 kHz
+// for the shape figures (cavitation, bearings); the level in dB(A) is taken without the lift.
+inline float eq(int k) {
+    if (board::HAS_PSRAM) return 1.f;
+    float f = float(k) * RATE / N;
+    return f > 1000.f ? std::pow(f / 1000.f, 1.33f) : 1.f;
+}
+
+void reset_bufs() {
+    std::fill(s_spec, s_spec + H, 0.f);
+    s_have_bg = false;
+    s_learning = 0;
+}
+
+bool mic(bool on) {
+    std::lock_guard<std::recursive_mutex> l(bus::i2c);
+    if (!on) {
+        M5.Mic.end();
+        return true;
+    }
+    auto c = M5.Mic.config();
+    c.sample_rate = RATE;
+    c.magnification = 1;        // raw samples: levels are worked out here
+    c.noise_filter_level = 0;
+    c.over_sampling = 1;
+    if (!board::HAS_PSRAM) c.dma_buf_count = 4, c.left_channel = true;   // less memory; the slot it was measured on
+    M5.Mic.config(c);
+    if (!M5.Mic.begin()) return false;
+    // Cardputer ADV: M5.begin() leaves the codec's data line (GPIO46) an output, and the I2S
+    // driver of ESP-IDF 5.5 only turns its input on: the ESP would read its own pin
+    // (espressif/esp-idf#18621). Switch the output driver off; the I2S input stays routed.
+    if (!board::HAS_PSRAM) gpio_set_direction(GPIO_NUM_46, GPIO_MODE_INPUT);
+    // The Cardputer's codec starts with the microphone amplifier at its minimum: the room
+    // would be a few steps of the converter. +24 dB still leaves an engine room unclipped.
+    if (!board::HAS_PSRAM) M5.In_I2C.writeRegister8(0x18, 0x14, 0x18, 400000);
+    // The stick's codec is set to +32 dB digital gain by M5Unified: an engine room would clip.
+    M5.In_I2C.writeRegister8(0x18, 0x17, 0xBF, 400000);   // ES8311 ADC volume 0 dB
+    return true;
+}
+
+void process(bool frozen) {
+    // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
+    double mean = 0;
+    for (int i = 0; i < N; ++i) mean += s_raw[i];
+    mean /= N;
+    double m2 = 0, m4 = 0;
+    for (int i = 1; i < N; ++i) {
+        double d = double(s_raw[i]) - s_raw[i - 1];
+        m2 += d * d, m4 += d * d * d * d;
+    }
+    m2 /= (N - 1), m4 /= (N - 1);
+    float kurt = m2 > 1e-9 ? float(m4 / (m2 * m2)) : 3.f;
+    for (int i = 0; i < N; ++i) {
+        s_re[i] = float((s_raw[i] - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+        s_im[i] = 0;
+    }
+    dsp::fft(s_re, s_im, N);
+    // Power per line, scaled so that the sum is the mean square (Hann: sum w^2 = 3N/8).
+    const float norm = 2.f / (float(N) * (3.f * N / 8.f));
+    int cmd = s_bg_cmd.exchange(0);
+    if (cmd == 2) s_have_bg = false, s_learning = 0;
+    if (cmd == 1) s_learning = 2 * RATE / N, s_learn_n = 0, s_have_bg = false, std::fill(s_bg, s_bg + H, 0.f);
+    for (int k = 1; k < H; ++k) {
+        float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
+        if (s_learning) s_bg[k] += p;
+    }
+    if (s_learning) {
+        ++s_learn_n;
+        if (--s_learning == 0) {
+            for (int k = 0; k < H; ++k) s_bg[k] /= s_learn_n;
+            s_have_bg = true;
+        }
+    }
+    // The spectrum with the background taken out (what is left of each line, never below zero).
+    auto net = [&](int k) { return s_have_bg ? std::max(0.f, s_spec[k] - 1.1f * s_bg[k]) : s_spec[k]; };
+    auto bin = [](float hz) { return std::clamp(int(hz * N / RATE), 1, H - 1); };
+    double pa = 0, ptot = 0, phf = 0, lsum = 0, asum = 0;
+    int b1 = bin(1000), b2 = bin(7000), b3 = bin(3000), b4 = bin(7900), b0 = bin(100);
+    for (int k = 1; k < H; ++k) {
+        float p = net(k);
+        pa += p * a_weight2(float(k) * RATE / N) / eq(k);   // the level as heard: no lift
+        if (k >= b0 && k <= b4) ptot += p;
+        if (k >= b3 && k <= b4) phf += p;
+        if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14), asum += p;
+    }
+    int nb = b2 - b1 + 1;
+    // Raw block figures for the test: no background, no smoothing.
+    {
+        double r_tot = 0, r_hf = 0, r_ls = 0, r_as = 0, r_mark = 0, r_all = 0;
+        int m1 = bin(1900), m2 = bin(2100);
+        for (int k = 1; k < H; ++k) {
+            float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+            if (k >= b0 && k <= b4) r_tot += p, r_all += p;
+            if (k >= b3 && k <= b4) r_hf += p;
+            if (k >= b1 && k <= b2) r_ls += std::log(p + 1e-14), r_as += p;
+            if (k >= m1 && k <= m2) r_mark += p;
+        }
+        float r_flat = r_as > 0 ? float(std::exp(r_ls / nb) / (r_as / nb)) : 0.f;
+        float r_hfdb = r_tot > 0 ? 10.f * std::log10(float(r_hf / r_tot) + 1e-9f) : -60.f;
+        bool mark = r_all > 1e-9 && r_mark > 0.7 * r_all;
+        test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
+    }
+    float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET;   // +3 dB: re a full-scale sine
+    float flat = asum > 0 ? float(std::exp(lsum / nb) / (asum / nb)) : 0.f;        // 1 = white noise
+    float hf_db = ptot > 0 ? 10.f * std::log10(float(phf / ptot) + 1e-9f) : -60.f;
+    if (frozen) return;
+    std::lock_guard<std::mutex> l(s_mu);
+    State &s = s_state;
+    s.running = true;
+    s.dba = s.dba <= 0 ? dba : s.dba + 0.3f * (dba - s.dba);
+    s.quiet = s.dba < QUIET_DBA;
+    float gate = clamp01((s.dba - QUIET_DBA) / 6.f);
+    s.cav += 0.2f * (gate * cav_of(flat) - s.cav);
+    s.bear += 0.2f * (gate * bear_of(hf_db) - s.bear);
+    float imp = gate * imp_of(kurt);
+    s.imp = std::max(imp, s.imp * 0.9f);   // a knock shows at once and fades in about a second
+    s.bg = s_have_bg;
+    s.learning = s_learning > 0;
+}
+
+void task(void *) {
+    bool running = false;
+    while (true) {
+        if (!s_on) {
+            if (running) {
+                mic(false);
+                running = false;
+                s_active = false;
+                std::lock_guard<std::mutex> l(s_mu);
+                s_state.running = false;
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
+        if (!running) {
+            if (!board::HAS_PSRAM && !analysis::released()) {   // wait until the vibration analysis has stopped
+                vTaskDelay(pdMS_TO_TICKS(50));
+                continue;
+            }
+            if (!get_bufs()) {
+                ESP_LOGE(TAG, "No memory for the sound meter");
+                vTaskDelay(pdMS_TO_TICKS(2000));
+                continue;
+            }
+            reset_bufs();
+            if (!mic(true)) {
+                ESP_LOGE(TAG, "Microphone did not start");
+                vTaskDelay(pdMS_TO_TICKS(2000));
+                continue;
+            }
+            running = true;
+            s_active = true;
+            std::fill(s_spec, s_spec + H, 0.f);
+            M5.Mic.record(s_raw, N, RATE);   // the first block after start is a click: dropped
+            while (M5.Mic.isRecording()) vTaskDelay(1);
+        }
+        if (!M5.Mic.record(s_raw, N, RATE)) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+            continue;
+        }
+        while (M5.Mic.isRecording()) vTaskDelay(1);
+        process(analysis::frozen());
+    }
+}
+}  // namespace
+
+void start() {
+    if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", 4096, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
+    if (!s_task) ESP_LOGE(TAG, "No memory for the sound task");
+}
+
+void enable(bool on) {
+    if (on) start();
+    s_on = on;
+}
+
+bool enabled() { return s_on; }
+bool active() { return s_active || s_on; }
+
+State state() {
+    std::lock_guard<std::mutex> l(s_mu);
+    return s_state;
+}
+
+void test_enable(bool on) {
+    if (on == s_test_on) return;
+    std::lock_guard<std::mutex> l(s_mu);
+    test_reset_locked();
+    s_test_on = on;
+}
+
+Test test() {
+    std::lock_guard<std::mutex> l(s_mu);
+    return s_test;
+}
+
+bool background_toggle() {
+    bool had;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        had = s_state.bg || s_state.learning;
+        s_state.bg = false;
+        s_state.learning = !had;
+    }
+    s_bg_cmd = had ? 2 : 1;
+    return !had;
+}
+}  // namespace soundmeter

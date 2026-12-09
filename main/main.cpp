@@ -62,7 +62,7 @@ extern "C" void app_main(void) {
     // battery all the time, drained it and made charging stop and start (0.2.3 and older).
     mc.output_power = false;
     mc.internal_imu = true;          // M5Unified loads the BMI270 config blob; we take over after
-    mc.internal_mic = false;
+    mc.internal_mic = true;          // configured only; the sound meter starts it on its screen
     mc.internal_spk = false;         // speaker off: it would shake the stick
     mc.clear_display = true;
     M5.begin(mc);

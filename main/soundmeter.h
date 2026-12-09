@@ -1,0 +1,40 @@
+#pragma once
+// Sound meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
+// Runs only while its screen is shown. Every ~0.1 s a 1024-sample block at 16 kHz is analysed:
+//   level     A-weighted level, a guide only (the microphone is not calibrated: about ±5 dB);
+//   cavitation  how broadband and flat the 1-7 kHz noise is (cavitation hiss);
+//   bearings  share of the 3-8 kHz band in the sound (friction, bearing noise);
+//   impacts   kurtosis of the high-passed signal (knocks, rattling).
+// The engine-room background can be recorded with the front button and is then subtracted.
+namespace soundmeter {
+void enable(bool on);     // the screen turns it on and off
+bool enabled();
+bool active();                      // the microphone and its buffers are (still) in use
+
+struct State {
+    bool running = false;        // the microphone gives data
+    float dba = 0;               // A-weighted level, dB
+    float cav = 0, bear = 0, imp = 0;   // 0..1 each
+    bool bg = false;             // a background is subtracted
+    bool learning = false;       // the background is being recorded now
+    bool quiet = false;          // too quiet for the bars to mean anything
+};
+State state();
+// Test of the microphone with the file from the Telegram bot ("Sound meter test"), on the test page
+// only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
+// 1-4 kHz noise, the same 12 dB louder.
+constexpr int TEST_CHECKS = 5;   // microphone, cavitation, bearings, impacts, level step
+enum TestPhase { T_WAIT, T_RUN, T_DONE };
+struct Test {
+    TestPhase phase = T_WAIT;
+    int segment = 0;              // 0..5 while running
+    bool ok[TEST_CHECKS] = {};
+    float val[TEST_CHECKS] = {};  // dB above quiet, cavitation, bearings, impacts (0..1), level step dB
+    bool passed = false;
+};
+void test_enable(bool on);        // the test page turns waiting for the marker on and off
+Test test();
+
+// Front button: records the background (2 s), or forgets it when one is set. Returns true when recording starts.
+bool background_toggle();
+}  // namespace soundmeter

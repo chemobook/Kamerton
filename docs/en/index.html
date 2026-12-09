@@ -8,7 +8,7 @@
 
 <meta name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser.">
 
-<meta name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, ESP32-S3">
+<meta name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, sound meter, noise level, cavitation, ESP32-S3">
 
 <link rel="canonical" href="https://chemobook.github.io/Vibroscope/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Vibroscope/">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Vibroscope logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.9","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -446,7 +446,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">News on Telegram</a>
     </div>
     <ul class="facts">
-      <li><b>0.2.8</b>version</li>
+      <li><b>0.2.9</b>version</li>
       <li><b>M5StickS3 · Cardputer ADV</b>two devices</li>
       <li><b>MIT</b>open source</li>
     </ul>
@@ -569,22 +569,22 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="sound"><div class="wrap">
-  <p class="mode-k">Mode 3 · in development</p>
+  <p class="mode-k">Mode 3</p>
   <h2>Sound meter</h2>
-  <p class="sub">The built-in microphone listens to the machine and complements the vibration reading. The screen is planned for the next version; a mock-up is shown below.</p>
+  <p class="sub">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</p>
   <div class="sound">
-    <div class="frame"><img src="../img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div>
+    <div class="frame"><img src="../img/stick-en-6.png" alt="Sound meter screen: level in dB(A) and three bars" loading="lazy"></div>
     <div>
-      <h3>What the screen will show</h3>
+      <h3>What the screen shows</h3>
 
       <ul class="list">
         <li>Noise level in dB(A), as a guide rather than a reading of a calibrated sound level meter.</li>
         <li>Cavitation: broadband pump noise.</li>
         <li>Bearings and friction: the high-frequency part.</li>
         <li>Impacts: short pulses in the signal.</li>
-        <li>The engine-room background is recorded with a button and subtracted from the reading.</li>
+        <li>Engine-room background: a long press of the big button (<code>Enter</code> on the Cardputer) records it for 2 seconds; after that it is subtracted from the reading. Another long press clears it.</li>
       </ul>
-      <p class="small">Both the M5StickS3 and the Cardputer ADV have a microphone.</p>
+      <p class="small">Works on the M5StickS3 and the Cardputer ADV. The bars light up only above 42 dB(A): a quiet room has nothing for them to show.</p>
     </div>
   </div>
 </div></section>
@@ -706,11 +706,12 @@ footer a{color:var(--brass)}
     </div>
     <div>
       <h3>Device check</h3>
-      <p>The “Device check” button in the bot.</p>
+      <p>The “Device check” button in the bot. The result appears on the last screen of each mode, “Test”: the sensor runs only while that screen is open.</p>
 
       <ul class="list">
-        <li><b>Vibration meter sound test.</b> Tones from 50 to 400 Hz. Lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</li>
-        <li><b>Tachometer test disk.</b> Print it and spin it, for example on a fan: the stick should show the disk’s speed.</li>
+        <li><b>Vibration meter sound test.</b> Tones from 50 to 400 Hz. Open the vibration meter’s “Test” screen, lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</li>
+        <li><b>Sound meter sound test.</b> A marker, silence, white noise, 3–8 kHz noise, clicks and a level step. Play the file loudly 20–50 cm from the device: it checks the microphone, cavitation, bearings, impacts and the dB scale.</li>
+        <li><b>Tachometer test disk.</b> Print it and spin it, for example on a fan: the stick should show the disk’s speed. The disk with two marks 120° apart checks the meter itself.</li>
       </ul>
     </div>
     <div>
@@ -723,15 +724,18 @@ footer a{color:var(--brass)}
 
 <section id="screens"><div class="wrap">
   <h2>Screens</h2>
-  <p class="sub">Screenshots are taken from the stick. The side button switches screens, the big one pauses the measurement, and a long press resets averaging. The sound meter is a mock-up.</p>
+  <p class="sub">Screenshots are taken from the stick. The side button steps through the modes (Vibration, Tachometer, Sound meter, Link), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</p>
 
   <div class="screens">
-    <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Overview</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-1.png" alt="Vibration spectrum screen" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Signal</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-3.png" alt="Network screen" loading="lazy"></div><figcaption>Network</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-1.png" alt="Vibration spectrum screen" loading="lazy"></div><figcaption>Vibration · spectrum</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-7.png" alt="Vibration meter test screen" loading="lazy"></div><figcaption>Vibration · test</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div><figcaption>Sound meter <span class="tag soon">mock-up</span></figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-9.png" alt="Tachometer test screen" loading="lazy"></div><figcaption>Tachometer · test</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-6.png" alt="Sound meter screen" loading="lazy"></div><figcaption>Sound meter</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-8.png" alt="Sound meter test screen" loading="lazy"></div><figcaption>Sound meter · test</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-3.png" alt="Link screen" loading="lazy"></div><figcaption>Link</figcaption></figure>
   </div>
   <h3>On the phone</h3>
   <p class="small" style="margin-bottom:16px">Taken with the stick simulator: a pump running at 1476 rpm.</p>
@@ -749,7 +753,7 @@ footer a{color:var(--brass)}
   <p class="sub">The M5StickS3 is flashed from this page: a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot use the USB port. The Cardputer ADV is installed with M5Launcher. Details are in the sections below.</p>
   <div class="panel">
     <esp-web-install-button manifest="../firmware/manifest.json">
-      <button slot="activate" class="btn">Install Vibroscope 0.2.8</button>
+      <button slot="activate" class="btn">Install Vibroscope 0.2.9</button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
@@ -815,8 +819,9 @@ footer a{color:var(--brass)}
         <h3>Keys</h3>
 
         <ul class="list">
-          <li><code>←</code> <code>→</code> or <code>Tab</code> switch screens, <code>1</code>–<code>5</code> jump to one.</li>
-          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
+          <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
+          <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
+          <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter, records the background), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</p>
@@ -829,7 +834,7 @@ footer a{color:var(--brass)}
       <h3>Over Wi-Fi, no cable</h3>
 
       <ol class="list">
-        <li>Download <a href="../firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.8) in advance: VIBROMETER has no internet.</li>
+        <li>Download <a href="../firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.9) in advance: VIBROMETER has no internet.</li>
         <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>

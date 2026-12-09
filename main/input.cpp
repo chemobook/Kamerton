@@ -17,6 +17,7 @@
 #include "power.h"
 #include "settings.h"
 #include "sdcard.h"
+#include "soundmeter.h"
 #include "soundtest.h"
 #include "tacho.h"
 #include "ui.h"
@@ -58,15 +59,18 @@ void pause_toggle() {
     }
 }
 
-// Short press of the front button: the next page of the function; the tachometer has one page,
-// there it clears the graph.
-void front_click() {
-    if (ui::pages_in_func() > 1) {
-        ui::page_step(1);
-    } else if (ui::func() == 1) {
-        tacho::reset();
-        ui::toast(settings::en() ? "Graph cleared" : "График сброшен");
+// Short press of the front button (down arrow on the Cardputer): the next page of the function.
+void front_click() { ui::page_step(1); }
+
+// Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
+// background instead (or forgets it).
+void front_hold() {
+    if (ui::page() == 6) {
+        bool en = settings::en();
+        ui::toast(soundmeter::background_toggle() ? (en ? "Recording bg, 2 s" : "Запись фона, 2 с") : (en ? "Background off" : "Фон сброшен"));
+        return;
     }
+    pause_toggle();
 }
 
 void on_key(int k) {
@@ -108,7 +112,7 @@ void on_key(int k) {
     case '/': case keyboard::RIGHT: case keyboard::TAB: ui::func_step(1); break;
     case ';': case keyboard::UP: ui::page_step(-1); break;
     case '.': case keyboard::DOWN: front_click(); break;
-    case ' ': case keyboard::ENTER: pause_toggle(); break;
+    case ' ': case keyboard::ENTER: front_hold(); break;
     case 's': case 'S':
         if (sdcard::recording()) {
             sdcard::rec_stop();
@@ -162,14 +166,10 @@ void task(void *) {
             while (nk < 8 && keyboard::next(e))
                 if (e.down) keys[nk++] = e.key;
         }
-        if (soundtest::showing() && soundtest::state().phase == soundtest::DONE && (nk || a_click || a_hold || b_click || b_hold)) {
-            soundtest::dismiss();   // any press closes the sound test result
-            continue;
-        }
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
         if (a_click) front_click();
-        if (a_hold) pause_toggle();
+        if (a_hold) front_hold();
         if (b_click) ui::func_step(1);
         if (b_hold) ui::func_step(-1);
     }

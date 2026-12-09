@@ -54,6 +54,9 @@ void start();
 // Copy of the latest result. with_spectrum = false skips the big arrays.
 Result latest(bool with_spectrum);
 uint32_t seq();
+bool released();                    // idle: the sound meter may run
+float *borrow(size_t floats);       // the idle analysis's work block (Cardputer), or nullptr
+void idle(bool on);                // stop analysing for now (memory for the sound meter on the Cardputer)
 void freeze(bool on);              // keep showing the current result
 bool frozen();
 void restart();                    // drop the averages (after moving the sensor)

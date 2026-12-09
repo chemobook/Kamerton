@@ -29,4 +29,21 @@ struct State {
 };
 State state();
 void reset();
+
+// Test with the bot's test disk: two marks 120 degrees apart. The passes then come at intervals
+// of 1/3 and 2/3 of a revolution; the test checks the angle (that is, the timing) and that the speed
+// is steady. Works on the test page only.
+constexpr float TEST_ANGLE = 120.f;
+constexpr int TEST_REVS = 30;
+enum TestPhase { T_WAIT, T_RUN, T_DONE };
+struct Test {
+    TestPhase phase = T_WAIT;
+    int revs = 0;            // revolutions with the pattern seen
+    float angle = 0;         // measured angle between the marks, degrees
+    float rpm = 0;           // mean speed
+    float spread = 0;        // max-min of the revolution speeds, %
+    bool angle_ok = false, steady_ok = false, passed = false;
+};
+void test_enable(bool on);
+Test test();
 }  // namespace tacho

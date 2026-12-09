@@ -25,7 +25,8 @@ const char *TAG = "analysis";
 std::mutex s_mu;
 Result s_res;
 std::atomic<uint32_t> s_seq{0};
-std::atomic<bool> s_frozen{false}, s_restart{false};
+std::atomic<bool> s_frozen{false}, s_restart{false}, s_idle{false}, s_released{false};
+float *s_block = nullptr;   // lent to the Cardputer's sound meter while idle
 
 // Background, guarded by s_bg_mu.
 std::mutex s_bg_mu;
@@ -147,6 +148,7 @@ void task(void *) {
     machine::Pump pump;
     machine::Vessel vessel;
     float *block = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
+    s_block = block;
     // Reference-sensor buffers only when two sensors run (on the Cardputer they may not fit).
     float *refraw = nullptr, *refgrid = nullptr;
     if (!block) {
@@ -164,6 +166,11 @@ void task(void *) {
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(20));
+        if (s_idle) {   // the Cardputer's sound meter runs: nothing grows here meanwhile
+            s_released = true;
+            continue;
+        }
+        if (s_released.exchange(false)) rev = 0;   // start afresh: the old blocks are stale
         if (settings::machine_revision() != mrev) {
             mrev = settings::machine_revision();
             load_machine(pump, vessel);
@@ -406,6 +413,9 @@ Result latest(bool with_spectrum) {
 
 uint32_t seq() { return s_seq; }
 void freeze(bool on) { s_frozen = on; }
+void idle(bool on) { s_idle = on; }
+bool released() { return s_released; }
+float *borrow(size_t floats) { return s_released && floats <= size_t(cfg::MAX_FFT) * 3 ? s_block : nullptr; }
 bool frozen() { return s_frozen; }
 void restart() { s_restart = true; }
 

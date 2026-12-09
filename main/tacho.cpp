@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cmath>
 #include <mutex>
+#include <vector>
 
 #include "bus.h"
 
@@ -150,6 +151,76 @@ void reset() {
     s_bin_cnt = 0;
     s_seen = s_n;
     s_revs = 0;
+#endif
+}
+
+#if !defined(BOARD_CARDPUTER)
+namespace {
+bool s_test_on = false;
+Test s_test;
+uint32_t s_test_seen = 0;
+std::vector<uint32_t> s_tp;   // pass intervals since the test started (last 200)
+}  // namespace
+#endif
+
+void test_enable(bool on) {
+#if !defined(BOARD_CARDPUTER)
+    std::lock_guard<std::mutex> l(s_mu);
+    if (on == s_test_on) return;
+    s_test_on = on;
+    s_test = Test();
+    s_test_seen = s_n;
+    s_tp.clear();
+#else
+    (void)on;
+#endif
+}
+
+Test test() {
+#if !defined(BOARD_CARDPUTER)
+    std::lock_guard<std::mutex> l(s_mu);
+    if (!s_test_on || s_test.phase == T_DONE) return s_test;
+    uint32_t n = s_n;
+    if (n - s_test_seen > PERIODS) s_test_seen = n - PERIODS;
+    for (; s_test_seen != n; ++s_test_seen) s_tp.push_back(uint32_t(s_per[s_test_seen % PERIODS]));
+    if (s_tp.size() > 200) s_tp.erase(s_tp.begin(), s_tp.end() - 200);
+    // Walk back from the newest interval while short and long ones alternate (ratio ~1:2).
+    int m = int(s_tp.size()), run = 0;
+    for (int i = m - 1; i > 0; --i) {
+        float r = float(s_tp[i]) / float(s_tp[i - 1]);
+        if ((r > 0.4f && r < 0.62f) || (r > 1.6f && r < 2.5f)) ++run;
+        else break;
+    }
+    int pairs = (run + 1) / 2;
+    if (pairs < 3) {
+        if (s_test.phase == T_RUN && m && esp_timer_get_time() - s_last_start > 3000000) s_test = Test();   // disk stopped
+        return s_test;
+    }
+    s_test.phase = T_RUN;
+    s_test.revs = pairs;
+    double ang = 0, lo = 1e18, hi = 0, sum = 0;
+    int cnt = 0;
+    for (int i = m - 2 * pairs; i + 1 < m; i += 2) {
+        double a = s_tp[i], b = s_tp[i + 1], rev = a + b;
+        ang += 360.0 * std::min(a, b) / rev;
+        double rpm = 60e6 / rev;
+        lo = std::min(lo, rpm), hi = std::max(hi, rpm), sum += rpm;
+        ++cnt;
+    }
+    if (!cnt) return s_test;
+    s_test.angle = float(ang / cnt);
+    s_test.rpm = float(sum / cnt);
+    s_test.spread = float((hi - lo) / (sum / cnt) * 100.0);
+    if (pairs >= TEST_REVS) {
+        s_test.angle_ok = std::fabs(s_test.angle - TEST_ANGLE) <= 5.f;
+        s_test.steady_ok = s_test.spread <= 5.f;
+        s_test.passed = s_test.angle_ok && s_test.steady_ok;
+        s_test.phase = T_DONE;
+        ESP_LOGI(TAG, "test: angle %.1f, %.0f rpm, spread %.1f%%", s_test.angle, s_test.rpm, s_test.spread);
+    }
+    return s_test;
+#else
+    return Test();
 #endif
 }
 

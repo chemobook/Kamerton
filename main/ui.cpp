@@ -17,6 +17,7 @@
 #include "analysis.h"
 #include "bus.h"
 #include "config.h"
+#include "soundmeter.h"
 #include "soundtest.h"
 #include "fonts/font_14.h"
 #include "fonts/font_18.h"
@@ -41,21 +42,22 @@ constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0x
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
-// 5 IR tachometer (stick only), 6 sound meter (in development).
-constexpr int PAGES = 7;
-constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6;
+// 5 IR tachometer (stick only), 6 sound meter.
+// 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
+constexpr int PAGES = 10;
+constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 
 // Functions, switched with the side button (Cardputer: arrows left/right); each has its pages,
 // switched with the front button (Cardputer: arrows up/down). Link comes last: it is for setting up.
 struct Func {
     const char *ru, *en;
-    int pages[3];
+    int pages[4];
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, 1, 2}, 3},
-    {"Оборотометр", "Tachometer", {PAGE_TACHO}, 1},
-    {"Звукометр", "Sound meter", {PAGE_SOUND}, 1},
+    {"Виброметр", "Vibration", {0, 1, 2, PAGE_VTEST}, 4},
+    {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
+    {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Связь", "Link", {3, 4}, 2},
 };
 constexpr int NFUNCS = 4;
@@ -456,8 +458,8 @@ std::string hzfmt(float f) {
 
 // Result of the test sound from the bot (soundtest.h): set and measured frequency per tone.
 void page_soundtest(const soundtest::State &t) {
-    text(L("Звуковой тест", "Sound test"), 4, 2, &F14, MUTED);
-    text(std::to_string(t.caught) + L(" из ", " of ") + std::to_string(soundtest::STEPS), 236, 2, &F14,
+    status_bar("");
+    text(std::to_string(t.caught) + L(" из ", " of ") + std::to_string(soundtest::STEPS), 236, 22, &F14,
          t.passed ? ACCENT : WARN, textdatum_t::top_right);
     text(t.passed ? L("ПРОЙДЕН", "PASSED") : t.caught >= 4 ? L("ЧАСТИЧНО", "PARTLY") : L("НЕ ПРОЙДЕН", "FAILED"), 4, 20, &F18,
          t.passed ? ACCENT : t.caught >= 4 ? WARN : BAD);
@@ -470,17 +472,132 @@ void page_soundtest(const soundtest::State &t) {
     }
     if (t.passed) {   // lines split by hand to fit 232 px
         text(L("Частоты верны, мм/с колонкой", "Frequencies are right; a speaker"), 4, 98, &F14, MUTED);
-        text(L("не проверить. Нажмите кнопку.", "cannot check mm/s. Press a key."), 4, 115, &F14, MUTED);
+        text(L("не проверить.", "cannot check mm/s."), 4, 115, &F14, MUTED);
     }
     else wrap(t.reason, 4, 98, 232, &F14, WARN, 17);
 }
 
+// Bar from green through amber to red, filled up to `v` (0..1).
+void bar(int x, int y, int w, int h, float v) {
+    s_c.fillRoundRect(x, y, w, h, 3, SURF);
+    int fw = int(std::clamp(v, 0.f, 1.f) * w);
+    for (int i = 0; i < fw; ++i) {
+        float t = float(i) / (w - 1);
+        uint32_t c = t < 0.45f ? 0x49DB55u : t < 0.75f ? 0xFFB600u : 0xFF2400u;
+        s_c.drawFastVLine(x + i, y, h, c);
+    }
+}
+
 void page_sound() {
     status_bar("");
-    text(L("В разработке", "In development"), 4, 24, &F18, WARN);
-    static const char *const RU[] = {"Микрофон будет слушать", "агрегат: уровень шума,", "кавитация, подшипники,", "удары. В следующей версии."};
-    static const char *const EN[] = {"The microphone will listen", "to the machine: noise level,", "cavitation, bearings,", "impacts. In the next version."};
-    for (int i = 0; i < 4; ++i) text(settings::en() ? EN[i] : RU[i], 4, 52 + i * 17, &F14, i < 4 ? MUTED : DIM);
+    soundmeter::State m = soundmeter::state();
+    if (!m.running) {
+        text(L("Микрофон запускается…", "Starting the microphone…"), 120, 56, &F18, MUTED, textdatum_t::top_center);
+        return;
+    }
+    std::string v = fmt("%.0f", m.dba);
+    text(v, 4, 16, &F44, m.quiet ? MUTED : TEXT);
+    text(L("дБ(A)", "dB(A)"), 8 + (int)s_c.textWidth(v.c_str(), &F44), 38, &F18, MUTED);
+    const char *st = m.learning ? L("запись фона…", "recording bg…") : m.bg ? L("фон вычтен", "bg removed") : L("ориентир", "approx.");
+    text(st, 236, 24, &F14, m.learning ? WARN : m.bg ? ACCENT : DIM, textdatum_t::top_right);
+    if (!m.learning && !m.bg) text(L("удерж.: фон", "hold: bg"), 236, 42, &F14, DIM, textdatum_t::top_right);
+    static const char *const RU[] = {"Кавитация", "Подшипники", "Удары"};
+    static const char *const EN[] = {"Cavitation", "Bearings", "Impacts"};
+    float vals[3] = {m.cav, m.bear, m.imp};
+    for (int i = 0; i < 3; ++i) {
+        int y = 68 + i * 22;
+        text(settings::en() ? EN[i] : RU[i], 4, y, &F14, m.quiet ? DIM : TEXT);
+        bar(104, y + 3, 132, 11, m.quiet ? 0 : vals[i]);
+    }
+    if (m.quiet) text(L("тихо", "quiet"), 170, 90, &F14, DIM, textdatum_t::top_center);
+}
+
+// Instructions on a test page while it waits: hand-split lines.
+void test_wait(const char *const *ru, const char *const *en, int n, const std::string &foot, uint32_t foot_c) {
+    status_bar("");
+    text(L("Тест: жду сигнал", "Test: waiting"), 4, 20, &F18, ACCENT);
+    for (int i = 0; i < n; ++i) text(settings::en() ? en[i] : ru[i], 4, 44 + i * 17, &F14, TEXT);
+    if (!foot.empty()) text(foot, 4, 116, &F14, foot_c);
+}
+
+void page_vtest() {
+    soundtest::State t = soundtest::state();
+    if (t.phase == soundtest::DONE) { page_soundtest(t); return; }
+    if (t.phase == soundtest::RUNNING) {
+        status_bar("");
+        text(L("Тест идёт", "Test running"), 4, 20, &F18, ACCENT);
+        text(std::string(L("тон ", "tone ")) + std::to_string(t.current + 1) + "/" + std::to_string(soundtest::STEPS) + ": " +
+                 hzfmt(soundtest::TONES[t.current]) + L(" Гц", " Hz"), 4, 46, &F26, TEXT);
+        text(std::string(L("поймано ", "caught ")) + std::to_string(t.caught) + L(" из ", " of ") + std::to_string(soundtest::STEPS),
+             4, 84, &F14, MUTED);
+        text(L("Не трогайте прибор и колонку.", "Do not touch the device or speaker."), 4, 116, &F14, DIM);
+        return;
+    }
+    static const char *const RU[] = {"Положите прибор на колонку,", "в боте: Проверка устройства →", "Звуковой тест виброметра.", "Включите файл."};
+    static const char *const EN[] = {"Lay the device on a speaker;", "in the bot: Device check ->", "Vibration meter sound test.", "Play the file."};
+    test_wait(RU, EN, 4, "", 0);
+}
+
+void page_stest() {
+    soundmeter::Test t = soundmeter::test();
+    if (t.phase == soundmeter::T_WAIT) {
+        static const char *const RU[] = {"В боте: Проверка устройства →", "Звуковой тест звукометра.", "Включите файл в 20–50 см", "от прибора, громко."};
+        static const char *const EN[] = {"In the bot: Device check ->", "Sound meter test.", "Play the file loudly", "20-50 cm from the device."};
+        soundmeter::State m = soundmeter::state();
+        test_wait(RU, EN, 4, m.running ? fmt(L("сейчас %.0f дБ(A)", "now %.0f dB(A)"), m.dba) : L("микрофон запускается…", "starting the mic…"), MUTED);
+        return;
+    }
+    status_bar("");
+    static const char *const SEG_RU[] = {"тишина", "белый шум", "шум 3–8 кГц", "щелчки", "шум 1–4 кГц", "шум +12 дБ"};
+    static const char *const SEG_EN[] = {"silence", "white noise", "3-8 kHz noise", "clicks", "1-4 kHz noise", "noise +12 dB"};
+    if (t.phase == soundmeter::T_RUN) {
+        text(L("Тест идёт", "Test running"), 4, 20, &F18, ACCENT);
+        text(std::to_string(t.segment + 1) + "/6: " + (settings::en() ? SEG_EN[t.segment] : SEG_RU[t.segment]), 4, 46, &F26, TEXT);
+        text(L("Не двигайте прибор и телефон.", "Keep the device and phone still."), 4, 116, &F14, DIM);
+        return;
+    }
+    int ok = 0;
+    for (bool o : t.ok) ok += o;
+    text(t.passed ? L("ПРОЙДЕН", "PASSED") : L("НЕ ПРОЙДЕН", "FAILED"), 4, 20, &F18, t.passed ? ACCENT : BAD);
+    text(std::to_string(ok) + L(" из ", " of ") + std::to_string(soundmeter::TEST_CHECKS), 236, 22, &F14, t.passed ? ACCENT : WARN,
+         textdatum_t::top_right);
+    static const char *const RU[] = {"Микрофон", "Кавитация", "Подшипники", "Удары", "Шаг +12 дБ"};
+    static const char *const EN[] = {"Microphone", "Cavitation", "Bearings", "Impacts", "Step +12 dB"};
+    for (int i = 0; i < soundmeter::TEST_CHECKS; ++i) {
+        int y = 44 + i * 17;
+        text(settings::en() ? EN[i] : RU[i], 4, y, &F14, MUTED);
+        std::string v = i == 0 ? fmt("+%.0f", t.val[0]) + L(" дБ", " dB") : i == 4 ? fmt("%+.1f", t.val[4]) + L(" дБ", " dB")
+                                                                                   : fmt("%.0f%%", t.val[i] * 100);
+        text(v, 180, y, &F14, TEXT, textdatum_t::top_right);
+        text(t.ok[i] ? L("да", "ok") : L("нет", "no"), 236, y, &F14, t.ok[i] ? ACCENT : BAD, textdatum_t::top_right);
+    }
+}
+
+void page_ttest() {
+    tacho::Test t = tacho::test();
+    if (t.phase == tacho::T_WAIT) {
+        static const char *const RU[] = {"Диск из бота с двумя метками", "на вентилятор или дрель.", "Направьте торец стика", "на диск с 5–15 см."};
+        static const char *const EN[] = {"Bot's disk with two marks", "on a fan or a drill. Point", "the end of the stick at it", "from 5-15 cm."};
+        tacho::State s = tacho::state();
+        test_wait(RU, EN, 4, std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(s.echoes), s.echo_now ? ACCENT : DIM);
+        return;
+    }
+    status_bar("");
+    if (t.phase == tacho::T_RUN) {
+        text(L("Диск узнан", "Disk recognised"), 4, 20, &F18, ACCENT);
+        text(std::to_string(t.revs) + "/" + std::to_string(tacho::TEST_REVS) + L(" об.", " revs"), 4, 46, &F26, TEXT);
+        text(fmt(L("%.0f об/мин", "%.0f rpm"), t.rpm) + "  " + fmt(L("угол %.0f°", "angle %.0f°"), t.angle), 4, 84, &F14, MUTED);
+        return;
+    }
+    text(t.passed ? L("ПРОЙДЕН", "PASSED") : L("НЕ ПРОЙДЕН", "FAILED"), 4, 20, &F18, t.passed ? ACCENT : BAD);
+    text(L("Угол меток", "Mark angle"), 4, 46, &F14, MUTED);
+    text(fmt(L("задан %.0f°", "set %.0f°"), tacho::TEST_ANGLE) + "  " + fmt(L("изм. %.1f°", "got %.1f°"), t.angle), 236, 46, &F14,
+         t.angle_ok ? ACCENT : BAD, textdatum_t::top_right);
+    text(L("Обороты", "Speed"), 4, 66, &F14, MUTED);
+    text(fmt(L("%.0f об/мин", "%.0f rpm"), t.rpm), 236, 66, &F14, TEXT, textdatum_t::top_right);
+    text(L("Разброс", "Spread"), 4, 86, &F14, MUTED);
+    text(fmt("%.1f%%", t.spread), 236, 86, &F14, t.steady_ok ? ACCENT : BAD, textdatum_t::top_right);
+    text(L("Угол проверяет отсчёт времени.", "The angle checks the timing."), 4, 116, &F14, DIM);
 }
 
 void page_tacho(const analysis::Result &r) {
@@ -565,22 +682,17 @@ void render(const analysis::Result &r) {
         s_c.pushSprite(0, 0);
         return;
     }
-    soundtest::State stt = soundtest::state();
-    if (stt.phase == soundtest::DONE) page_soundtest(stt);
-    else switch (s_page.load()) {
+    switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
     case 2: page_wave(st); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
+    case PAGE_VTEST: page_vtest(); break;
+    case PAGE_STEST: page_stest(); break;
+    case PAGE_TTEST: page_ttest(); break;
     default: page_net(st); break;
-    }
-    if (stt.phase == soundtest::RUNNING) {
-        s_c.fillRect(0, 115, 240, 20, SURF);
-        text(std::string(L("Звуковой тест ", "Sound test ")) + std::to_string(stt.current + 1) + "/" +
-                 std::to_string(soundtest::STEPS) + ": " + hzfmt(soundtest::TONES[stt.current]) + L(" Гц", " Hz"),
-             120, 117, &F14, ACCENT, textdatum_t::top_center);
     }
     std::string toast;
     {
@@ -611,16 +723,23 @@ void task(void *) {
         }
         int64_t now = esp_timer_get_time();
         int page = s_page;
-        if (tacho::AVAILABLE && tacho::enabled() != (page == PAGE_TACHO && !s_hold)) tacho::enable(page == PAGE_TACHO && !s_hold);
+        // Sensors of a function run only while its pages are shown; a test waits only on its own page.
+        bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold;
+        if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
+        if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
+        if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
+        if (soundmeter::enabled() != mic) soundmeter::enable(mic);
+        soundmeter::test_enable(page == PAGE_STEST);
+        if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
-        bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        bool due = page == 2 ? now - last_draw > 125000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();
         last_rev = s_rev;
         last_draw = now;
         analysis::Result r = analysis::latest(page == 1);
-        if (fresh) soundtest::feed(r);
+        if (fresh && page == PAGE_VTEST) soundtest::feed(r);
         render(r);
     }
 }

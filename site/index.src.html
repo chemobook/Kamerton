@@ -7,8 +7,8 @@
 <title class="en">Vibroscope — pocket diagnostic tool for ship machinery (M5StickS3, Cardputer ADV)</title>
 <meta class="ru" name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера.">
 <meta class="en" name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser.">
-<meta class="ru" name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, Cardputer, Cardputer ADV, оборотометр, ESP32-S3">
-<meta class="en" name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, ESP32-S3">
+<meta class="ru" name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, Cardputer, Cardputer ADV, оборотометр, звукометр, шумомер, кавитация, ESP32-S3">
+<meta class="en" name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, sound meter, noise level, cavitation, ESP32-S3">
 <link class="ru" rel="canonical" href="https://chemobook.github.io/Vibroscope/">
 <link class="en" rel="canonical" href="https://chemobook.github.io/Vibroscope/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Vibroscope/">
@@ -39,8 +39,8 @@
 <meta class="ru" property="og:image:alt" content="Логотип Виброскопа и экран стика с виброскоростью">
 <meta class="en" property="og:image:alt" content="Vibroscope logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
-<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
-<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.9","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.9","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 <link rel="preload" href="{{ROOT}}fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -457,7 +457,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Новости в Telegram</span><span class="en">News on Telegram</span></a>
     </div>
     <ul class="facts">
-      <li><b>0.2.8</b><span class="ru">версия</span><span class="en">version</span></li>
+      <li><b>0.2.9</b><span class="ru">версия</span><span class="en">version</span></li>
       <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два устройства</span><span class="en">two devices</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
@@ -585,28 +585,28 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="sound"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 3 · в разработке</span><span class="en">Mode 3 · in development</span></p>
+  <p class="mode-k"><span class="ru">Режим 3</span><span class="en">Mode 3</span></p>
   <h2><span class="ru">Звукометр</span><span class="en">Sound meter</span></h2>
-  <p class="sub"><span class="ru">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Экран готовится к следующей версии; ниже его макет.</span><span class="en">The built-in microphone listens to the machine and complements the vibration reading. The screen is planned for the next version; a mock-up is shown below.</span></p>
+  <p class="sub"><span class="ru">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Микрофон включается только на экранах звукометра, на остальных он выключен.</span><span class="en">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</span></p>
   <div class="sound">
-    <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div>
+    <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-6.png" alt="Экран «Звукометр»: уровень в дБ(A) и три полосы" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-6.png" alt="Sound meter screen: level in dB(A) and three bars" loading="lazy"></div>
     <div>
-      <h3><span class="ru">Что будет на экране</span><span class="en">What the screen will show</span></h3>
+      <h3><span class="ru">Что на экране</span><span class="en">What the screen shows</span></h3>
       <ul class="list ru">
         <li>Уровень шума в дБ(A) — ориентир, а не показание поверенного шумомера.</li>
         <li>Кавитация: широкополосный шум насоса.</li>
         <li>Подшипники и трение: высокочастотная составляющая.</li>
         <li>Удары: короткие импульсы в сигнале.</li>
-        <li>Фон машинного отделения записывается кнопкой и вычитается из замера.</li>
+        <li>Фон машинного отделения: долгое нажатие большой кнопки (на Cardputer — <code>Enter</code>) записывает его 2 секунды, дальше он вычитается из замера. Повторное долгое нажатие сбрасывает фон.</li>
       </ul>
       <ul class="list en">
         <li>Noise level in dB(A), as a guide rather than a reading of a calibrated sound level meter.</li>
         <li>Cavitation: broadband pump noise.</li>
         <li>Bearings and friction: the high-frequency part.</li>
         <li>Impacts: short pulses in the signal.</li>
-        <li>The engine-room background is recorded with a button and subtracted from the reading.</li>
+        <li>Engine-room background: a long press of the big button (<code>Enter</code> on the Cardputer) records it for 2 seconds; after that it is subtracted from the reading. Another long press clears it.</li>
       </ul>
-      <p class="small"><span class="ru">Микрофон есть и у M5StickS3, и у Cardputer ADV.</span><span class="en">Both the M5StickS3 and the Cardputer ADV have a microphone.</span></p>
+      <p class="small"><span class="ru">Работает на M5StickS3 и Cardputer ADV. Полосы загораются, только когда шум громче 42 дБ(A): в тихой комнате им нечего показывать.</span><span class="en">Works on the M5StickS3 and the Cardputer ADV. The bars light up only above 42 dB(A): a quiet room has nothing for them to show.</span></p>
     </div>
   </div>
 </div></section>
@@ -743,14 +743,16 @@ footer a{color:var(--brass)}
     </div>
     <div>
       <h3><span class="ru">Проверка устройства</span><span class="en">Device check</span></h3>
-      <p><span class="ru">Кнопка «Проверка устройства» в боте.</span><span class="en">The “Device check” button in the bot.</span></p>
+      <p><span class="ru">Кнопка «Проверка устройства» в боте. Результат показывает последний экран каждого режима — «Тест»: датчик работает только пока этот экран открыт.</span><span class="en">The “Device check” button in the bot. The result appears on the last screen of each mode, “Test”: the sensor runs only while that screen is open.</span></p>
       <ul class="list ru">
-        <li><b>Звуковой тест виброметра.</b> Тоны от 50 до 400 Гц. Положите прибор на корпус колонки с большим динамиком и включите файл. Прибор сам узнаёт тест и показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</li>
-        <li><b>Диск для оборотометра.</b> Распечатайте и вращайте, например, на вентиляторе: стик должен показать обороты диска.</li>
+        <li><b>Звуковой тест виброметра.</b> Тоны от 50 до 400 Гц. Откройте экран «Тест» виброметра, положите прибор на корпус колонки с большим динамиком и включите файл. Прибор узнаёт тест и показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</li>
+        <li><b>Звуковой тест звукометра.</b> Метка, тишина, белый шум, шум 3–8 кГц, щелчки и ступень громкости. Включите файл громко в 20–50 см от прибора: проверяются микрофон, кавитация, подшипники, удары и шкала дБ.</li>
+        <li><b>Диск для оборотометра.</b> Распечатайте и вращайте, например, на вентиляторе: стик должен показать обороты диска. Диск с двумя метками под 120° проверяет и сам измеритель.</li>
       </ul>
       <ul class="list en">
-        <li><b>Vibration meter sound test.</b> Tones from 50 to 400 Hz. Lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</li>
-        <li><b>Tachometer test disk.</b> Print it and spin it, for example on a fan: the stick should show the disk’s speed.</li>
+        <li><b>Vibration meter sound test.</b> Tones from 50 to 400 Hz. Open the vibration meter’s “Test” screen, lay the device on the cabinet of a speaker with a big driver and play the file. The device recognises the test and shows “Passed” with the set and measured frequencies. The frequency is checked; a speaker cannot check the level in mm/s.</li>
+        <li><b>Sound meter sound test.</b> A marker, silence, white noise, 3–8 kHz noise, clicks and a level step. Play the file loudly 20–50 cm from the device: it checks the microphone, cavitation, bearings, impacts and the dB scale.</li>
+        <li><b>Tachometer test disk.</b> Print it and spin it, for example on a fan: the stick should show the disk’s speed. The disk with two marks 120° apart checks the meter itself.</li>
       </ul>
     </div>
     <div>
@@ -763,22 +765,28 @@ footer a{color:var(--brass)}
 
 <section id="screens"><div class="wrap">
   <h2><span class="ru">Экраны</span><span class="en">Screens</span></h2>
-  <p class="sub"><span class="ru">Снимки сделаны с экрана стика. Боковая кнопка переключает экраны, большая ставит измерение на паузу, долгое нажатие сбрасывает усреднение. Звукометр — макет.</span><span class="en">Screenshots are taken from the stick. The side button switches screens, the big one pauses the measurement, and a long press resets averaging. The sound meter is a mock-up.</span></p>
+  <p class="sub"><span class="ru">Снимки сделаны с экрана стика. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Связь), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</span><span class="en">Screenshots are taken from the stick. The side button steps through the modes (Vibration, Tachometer, Sound meter, Link), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</span></p>
   <div class="screens ru">
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Обзор</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-3.png" alt="Экран «Сеть»" loading="lazy"></div><figcaption>Сеть</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Виброметр · спектр</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-7.png" alt="Экран «Тест» виброметра" loading="lazy"></div><figcaption>Виброметр · тест</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-snd.png" alt="Макет экрана «Звукометр»" loading="lazy"></div><figcaption>Звукометр <span class="tag soon">макет</span></figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-9.png" alt="Экран «Тест» оборотометра" loading="lazy"></div><figcaption>Оборотометр · тест</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-6.png" alt="Экран «Звукометр»" loading="lazy"></div><figcaption>Звукометр</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-8.png" alt="Экран «Тест» звукометра" loading="lazy"></div><figcaption>Звукометр · тест</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-3.png" alt="Экран «Связь»" loading="lazy"></div><figcaption>Связь</figcaption></figure>
   </div>
   <div class="screens en">
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Overview</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-1.png" alt="Vibration spectrum screen" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Signal</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-3.png" alt="Network screen" loading="lazy"></div><figcaption>Network</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-1.png" alt="Vibration spectrum screen" loading="lazy"></div><figcaption>Vibration · spectrum</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-7.png" alt="Vibration meter test screen" loading="lazy"></div><figcaption>Vibration · test</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-snd.png" alt="Sound meter screen mock-up" loading="lazy"></div><figcaption>Sound meter <span class="tag soon">mock-up</span></figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-9.png" alt="Tachometer test screen" loading="lazy"></div><figcaption>Tachometer · test</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-6.png" alt="Sound meter screen" loading="lazy"></div><figcaption>Sound meter</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-8.png" alt="Sound meter test screen" loading="lazy"></div><figcaption>Sound meter · test</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-3.png" alt="Link screen" loading="lazy"></div><figcaption>Link</figcaption></figure>
   </div>
   <h3><span class="ru">На телефоне</span><span class="en">On the phone</span></h3>
   <p class="small" style="margin-bottom:16px"><span class="ru">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</span><span class="en">Taken with the stick simulator: a pump running at 1476 rpm.</span></p>
@@ -801,7 +809,7 @@ footer a{color:var(--brass)}
   <p class="sub"><span class="ru">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</span><span class="en">The M5StickS3 is flashed from this page: a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot use the USB port. The Cardputer ADV is installed with M5Launcher. Details are in the sections below.</span></p>
   <div class="panel">
     <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
-      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.8</span><span class="en">Install Vibroscope 0.2.8</span></button>
+      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.9</span><span class="en">Install Vibroscope 0.2.9</span></button>
       <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
       <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
     </esp-web-install-button>
@@ -882,13 +890,15 @@ footer a{color:var(--brass)}
       <div>
         <h3><span class="ru">Клавиши</span><span class="en">Keys</span></h3>
         <ul class="list ru">
-          <li><code>←</code> <code>→</code> или <code>Tab</code> — листать экраны, <code>1</code>–<code>5</code> — сразу на нужный.</li>
-          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения, <code>S</code> — запись сигнала на карту microSD.</li>
+          <li><code>←</code> <code>→</code> или <code>Tab</code> — листать режимы, <code>1</code>–<code>4</code> — сразу на нужный.</li>
+          <li><code>↑</code> <code>↓</code> — экраны внутри режима.</li>
+          <li><code>Enter</code> или <code>Пробел</code> — пауза (на звукометре — запись фона), <code>R</code> — сброс усреднения, <code>S</code> — запись сигнала на карту microSD.</li>
           <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
         </ul>
         <ul class="list en">
-          <li><code>←</code> <code>→</code> or <code>Tab</code> switch screens, <code>1</code>–<code>5</code> jump to one.</li>
-          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
+          <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
+          <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
+          <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter, records the background), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small"><span class="ru">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</span><span class="en">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</span></p>
@@ -900,12 +910,12 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.8): в сети VIBROMETER интернета нет.</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.9): в сети VIBROMETER интернета нет.</li>
         <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.8) in advance: VIBROMETER has no internet.</li>
+        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.9) in advance: VIBROMETER has no internet.</li>
         <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>

@@ -16,6 +16,7 @@
 #include "net.h"
 #include "power.h"
 #include "settings.h"
+#include "sdcard.h"
 #include "tacho.h"
 #include "ui.h"
 
@@ -84,6 +85,16 @@ void on_key(int k) {
         ui::toast(en ? (f ? "Paused" : "Measuring") : (f ? "Пауза" : "Измерение"));
         break;
     }
+    case 's': case 'S':
+        if (sdcard::recording()) {
+            sdcard::rec_stop();
+            ui::toast(settings::en() ? "Recording saved" : "Запись сохранена");
+        } else {
+            std::string err;
+            if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
+            else ui::toast(err);
+        }
+        break;
     case 'r': case 'R':
         analysis::freeze(false);
         analysis::restart();

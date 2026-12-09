@@ -13,6 +13,9 @@
 #include <freertos/task.h>
 
 #include <algorithm>
+#include <cctype>
+#include <dirent.h>
+#include <sys/stat.h>
 #include <atomic>
 #include <cmath>
 #include <cstdlib>
@@ -28,6 +31,7 @@
 #include "net.h"
 #include "power.h"
 #include "safe_boot.h"
+#include "sdcard.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -353,6 +357,13 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());
     cJSON_AddStringToObject(o, "device_key", settings::device_key().c_str());
     cJSON_AddStringToObject(o, "model", BOARD_MODEL);
+    if (sdcard::state() != sdcard::NOT_BUILT) {
+        cJSON *sd = cJSON_AddObjectToObject(o, "sd");
+        cJSON_AddStringToObject(sd, "state", sdcard::state() == sdcard::OK ? "ok" : sdcard::state() == sdcard::BAD ? "bad" : "none");
+        cJSON_AddNumberToObject(sd, "free_mb", sdcard::free_mb());
+        cJSON_AddBoolToObject(sd, "recording", sdcard::recording());
+        cJSON_AddNumberToObject(sd, "rec_s", sdcard::rec_seconds());
+    }
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(o, "heap_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
@@ -691,6 +702,65 @@ esp_err_t h_screen(httpd_req_t *r) {
     return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
+#if defined(BOARD_CARDPUTER)
+// microSD recordings: GET /api/sd/list (JSON), GET /api/sd/file?name=<file>, POST /api/sd/rec?on=1|0.
+esp_err_t h_sd_list(httpd_req_t *r) {
+    cJSON *a = cJSON_CreateArray();
+    bool used = sdcard::use();
+    if (DIR *d = used ? opendir("/sd/Vibroscope/rec") : nullptr) {
+        while (dirent *e = readdir(d)) {
+            if (e->d_name[0] == '.') continue;
+            std::string path = std::string("/sd/Vibroscope/rec/") + e->d_name;
+            struct stat st = {};
+            stat(path.c_str(), &st);
+            cJSON *f = cJSON_CreateObject();
+            cJSON_AddStringToObject(f, "name", e->d_name);
+            cJSON_AddNumberToObject(f, "size", double(st.st_size));
+            cJSON_AddItemToArray(a, f);
+        }
+        closedir(d);
+    }
+    if (used) sdcard::release();
+    char *txt = cJSON_PrintUnformatted(a);
+    cJSON_Delete(a);
+    httpd_resp_set_type(r, "application/json");
+    esp_err_t e = httpd_resp_sendstr(r, txt ? txt : "[]");
+    free(txt);
+    return e;
+}
+
+esp_err_t h_sd_file(httpd_req_t *r) {
+    char q[96] = {}, name[64] = {};
+    if (httpd_req_get_url_query_str(r, q, sizeof(q)) != ESP_OK || httpd_query_key_value(q, "name", name, sizeof(name)) != ESP_OK)
+        return bad(r, "name?");
+    for (const char *c = name; *c; ++c)
+        if (!(isalnum((unsigned char)*c) || *c == '-' || *c == '_' || *c == '.') || (c[0] == '.' && c[1] == '.')) return bad(r, "bad name");
+    std::string path = std::string("/sd/Vibroscope/rec/") + name;
+    if (!sdcard::use()) return bad(r, "no SD card");
+    FILE *f = fopen(path.c_str(), "r");
+    if (!f) { sdcard::release(); return bad(r, "no such file"); }
+    httpd_resp_set_type(r, "text/csv; charset=utf-8");
+    static char disp[96];
+    snprintf(disp, sizeof(disp), "attachment; filename=\"%s\"", name);
+    httpd_resp_set_hdr(r, "Content-Disposition", disp);
+    static char buf[1024];
+    size_t n;
+    esp_err_t e = ESP_OK;
+    while (e == ESP_OK && (n = fread(buf, 1, sizeof(buf), f)) > 0) e = httpd_resp_send_chunk(r, buf, n);
+    fclose(f);
+    sdcard::release();
+    return e == ESP_OK ? httpd_resp_send_chunk(r, nullptr, 0) : e;
+}
+
+esp_err_t h_sd_rec(httpd_req_t *r) {
+    bool on = query_int(r, "on", 1) != 0;
+    std::string err;
+    if (on && !sdcard::rec_start(err)) return bad(r, err.c_str());
+    if (!on) sdcard::rec_stop();
+    return httpd_resp_sendstr(r, "{\"ok\":true}");
+}
+#endif
+
 // Latest averaged spectra as CSV: f (Hz), acceleration and velocity per axis.
 esp_err_t h_spectrum(httpd_req_t *r) {
     analysis::Result res = analysis::latest(true);
@@ -826,6 +896,11 @@ void start() {
         {"/api/capture.csv", HTTP_GET, h_capture, false},
         {"/api/screen.bmp", HTTP_GET, h_screen, false},
         {"/api/spectrum.csv", HTTP_GET, h_spectrum, false},
+#if defined(BOARD_CARDPUTER)
+        {"/api/sd/list", HTTP_GET, h_sd_list, false},
+        {"/api/sd/file", HTTP_GET, h_sd_file, false},
+        {"/api/sd/rec", HTTP_POST, h_sd_rec, false},
+#endif
         {"/api/log", HTTP_GET, h_log, false},
         {"/api/reboot", HTTP_POST, h_reboot, false},
         {"/api/ota", HTTP_POST, h_ota, false},

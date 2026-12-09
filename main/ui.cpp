@@ -24,6 +24,7 @@
 #include "net.h"
 #include "power.h"
 #include "safe_boot.h"
+#include "sdcard.h"
 #include "settings.h"
 #include "tacho.h"
 #include "web.h"
@@ -122,8 +123,9 @@ void status_bar(const char *title) {
     text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
     // the mark in the middle moves right when the title and the sensor tag are long
     int left = 4 + (int)s_c.textWidth(title, &F14) + 8 + s_c.textWidth(L("ВСТР!", "INT!"), &F14) + 8;
-    const char *mark = analysis::frozen() ? L("ПАУЗА", "PAUSE") : web::clients() > 0 ? L("телефон", "phone") : nullptr;
-    if (mark) text(mark, std::max(132, int(left + s_c.textWidth(mark, &F14) / 2)), 2, &F14, analysis::frozen() ? WARN : ACCENT,
+    std::string rec = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s") : "";
+    const char *mark = sdcard::recording() ? rec.c_str() : analysis::frozen() ? L("ПАУЗА", "PAUSE") : web::clients() > 0 ? L("телефон", "phone") : nullptr;
+    if (mark) text(mark, std::max(132, int(left + s_c.textWidth(mark, &F14) / 2)), 2, &F14, sdcard::recording() ? BAD : analysis::frozen() ? WARN : ACCENT,
                    textdatum_t::top_center);
 }
 
@@ -344,15 +346,21 @@ void page_net(const acq::Status &st) {
     text(SETUP_AP_SSID, 4, 19, &F18, ACCENT);
     text(L("пароль ", "password ") + settings::ap_pass(), 4, 40, &F14, TEXT);
     text("192.168.4.1", 4, 57, &F26, TEXT);
+    const int ys = board::KEYBOARD ? 84 : 89, yv = board::KEYBOARD ? 118 : 114;   // Cardputer: one more line (SD)
     if (net::connected())
-        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, 89,
+        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
              &F14, MUTED);
     else if (settings::sta())
-        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, 89, &F14, DIM);
-    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, 114, &F14,
+        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, ys, &F14, DIM);
+    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, yv, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
-    text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, 114, &F14, MUTED, textdatum_t::top_right);
-    if (board::KEYBOARD && !settings::sta()) text(L("W: добавить Wi-Fi", "W: add Wi-Fi"), 236, 89, &F14, DIM, textdatum_t::top_right);
+    text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, yv, &F14, MUTED, textdatum_t::top_right);
+    if (board::KEYBOARD) {
+        if (!settings::sta()) text(L("W: добавить Wi-Fi", "W: add Wi-Fi"), 236, ys, &F14, DIM, textdatum_t::top_right);
+        sdcard::State sd = sdcard::state();
+        text(sdcard::status_text(settings::en()) + (sd == sdcard::OK ? L(" · S: запись", " · S: record") : ""), 4, 101, &F14,
+             sd == sdcard::OK ? MUTED : sd == sdcard::BAD ? WARN : DIM);
+    }
 }
 
 // Telegram: a QR code that opens the bot and links this stick to the chat.

@@ -15,6 +15,7 @@ idf_component_register(
         "input.cpp"
         "keyboard.cpp"
         "tacho.cpp"
+        "sdcard.cpp"
         "ui.cpp"
         "web.cpp"
     INCLUDE_DIRS "."
@@ -23,7 +24,7 @@ idf_component_register(
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server
-        app_update esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag esp_driver_rmt
+        app_update esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag esp_driver_rmt fatfs sdmmc esp_driver_sdspi
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-missing-field-initializers)
 

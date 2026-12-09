@@ -32,12 +32,13 @@ public:
         bc.quadhd_io_num = -1;
         bc.max_transfer_sz = 64;
         esp_err_t e = spi_bus_initialize(HOST, &bc, SPI_DMA_DISABLED);
+        if (e == ESP_ERR_INVALID_STATE) e = ESP_OK, shared_ = true;   // set up by the SD card (Cardputer)
         if (e != ESP_OK) {
             err = "LIS3DSH: SPI не запустился";
             ESP_LOGE(TAG, "spi_bus_initialize: %s", esp_err_to_name(e));
             return false;
         }
-        bus_ = true;
+        bus_ = !shared_;
         spi_device_interface_config_t dc = {};
         dc.address_bits = 8;
         dc.mode = 3;                      // CPOL=1, CPHA=1
@@ -148,6 +149,7 @@ private:
 
     spi_device_handle_t dev_ = nullptr;
     bool bus_ = false;
+    bool shared_ = false;   // bus set up by someone else (SD card): never freed here
     int range_g_ = 4;
     float lsb_mg_ = 0.12f;
 };

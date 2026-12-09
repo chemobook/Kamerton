@@ -5,6 +5,7 @@
 //   Сигнал  live waveform of the three axes
 //   Сеть    address for the phone, Wi-Fi, clients, version
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,8 @@ void page_step(int dir);
 void toast(const std::string &text);
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
+// The same, one row at a time (RGB332), with the screen held; stop by returning false.
+void snapshot_rows(const std::function<bool(const uint8_t *row, int w, int h, int y)> &fn);
 // Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick).
 void show_page(int page);
 int page();

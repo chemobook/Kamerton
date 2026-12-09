@@ -69,8 +69,9 @@ extern "C" void app_main(void) {
 
     power::boot_check();             // empty battery: charge first, before Wi-Fi and the sensor
     ui::start();
+    if (!board::HAS_PSRAM) acq::start();   // its sample ring needs a big block before Wi-Fi starts
     net::start();
-    acq::start();
+    if (board::HAS_PSRAM) acq::start();
     if (!safe) analysis::start();
     input::start();
     web::start();

@@ -361,8 +361,10 @@ void page_tg() {
     std::string url = std::string("https://t.me/") + TG_BOT + "?start=" + settings::device_id() + "_" + settings::device_key();
     s_c.fillRect(0, 18, 117, 117, TEXT);
     s_c.qrcode(url.c_str(), 4, 22, 109, 4);
-    wrap(L("Снимите QR камерой телефона: бот пришлёт PDF-отчёт в ваш чат", "Scan the QR with the phone camera: the bot sends PDF reports to your chat"),
-         124, 22, 114, &F14, TEXT, 18);
+    // Hand-split lines, whole phrases each.
+    static const char *const RU[] = {"Снимите", "QR-код камерой", "телефона.", "", "Бот пришлёт", "PDF-отчёт", "в ваш чат."};
+    static const char *const EN[] = {"Scan the QR", "with your", "phone camera.", "", "The bot sends", "PDF reports", "to your chat."};
+    for (int i = 0; i < 7; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, i < 3 ? TEXT : MUTED);
 }
 
 
@@ -383,10 +385,11 @@ void page_tacho(const analysis::Result &r) {
         text(L("ИК", "IR"), 4, 22, &F18, MUTED);
         text("—", 40, 18, &F26, MUTED);
         if (vib > 0) text(std::string(L("по вибрации ", "from vibration ")) + fmt("%.0f", vib), 236, 24, &F14, MUTED, textdatum_t::top_right);
-        wrap(L("Наклейте светлую метку на вал и направьте торец стика на неё с 5–15 см.",
-               "Stick a light mark on the shaft and point the end of the stick at it from 5-15 cm."),
-             4, 50, 232, &F14, TEXT, 18);
-        text(std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(t.echoes), 4, 112, &F14, t.echo_now ? ACCENT : DIM);
+        // Hand-split lines: each one a whole phrase.
+        static const char *const RU[] = {"Наклейте белую метку", "на вал. Направьте торец", "стика на метку", "с 5–15 см."};
+        static const char *const EN[] = {"Put a white mark", "on the shaft. Point the", "end of the stick at it", "from 5-15 cm."};
+        for (int i = 0; i < 4; ++i) text(settings::en() ? EN[i] : RU[i], 4, 46 + i * 16, &F14, TEXT);
+        text(std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(t.echoes), 4, 116, &F14, t.echo_now ? ACCENT : DIM);
         return;
     }
     // Speed now, big; the vibration estimate and the difference to the right.
@@ -525,6 +528,15 @@ void snapshot(std::vector<uint8_t> &out, int &w, int &h) {
     const uint8_t *p = static_cast<const uint8_t *>(s_c.getBuffer());
     if (!p) { w = h = 0; out.clear(); return; }
     out.assign(p, p + size_t(w) * h);
+}
+
+void snapshot_rows(const std::function<bool(const uint8_t *, int, int, int)> &fn) {
+    std::lock_guard<std::mutex> fb(s_fb_mu);
+    int w = s_c.width(), h = s_c.height();
+    const uint8_t *p = static_cast<const uint8_t *>(s_c.getBuffer());
+    if (!p) return;
+    for (int y = 0; y < h; ++y)
+        if (!fn(p + size_t(y) * w, w, h, y)) return;
 }
 
 void entry(const std::string &title, const std::string &value, const std::string &hint) {

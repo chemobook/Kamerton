@@ -147,9 +147,9 @@ void task(void *) {
     machine::Pump pump;
     machine::Vessel vessel;
     float *block = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
-    float *refraw = static_cast<float *>(heap_caps_malloc((cfg::MAX_FFT * 11 / 10 + 16) * 3 * sizeof(float), board::big_caps()));
-    float *refgrid = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
-    if (!block || !refraw || !refgrid) {
+    // Reference-sensor buffers only when two sensors run (on the Cardputer they may not fit).
+    float *refraw = nullptr, *refgrid = nullptr;
+    if (!block) {
         ESP_LOGE(TAG, "No memory for the analysis buffers");
         vTaskDelete(nullptr);
     }
@@ -200,7 +200,16 @@ void task(void *) {
         if (head - next > uint64_t(cfg::RING_FRAMES / 2)) next = head - n;   // far behind: jump
         // Reference sensor on the same time grid (cubic interpolation).
         const float *ref = nullptr;
-        if (want_dual) {
+        if (want_dual && !refraw) {
+            refraw = static_cast<float *>(heap_caps_malloc((cfg::MAX_FFT * 11 / 10 + 16) * 3 * sizeof(float), board::big_caps()));
+            refgrid = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
+            if (!refraw || !refgrid) {
+                ESP_LOGW(TAG, "No memory for the reference sensor: one sensor only");
+                heap_caps_free(refraw), heap_caps_free(refgrid);
+                refraw = refgrid = nullptr;
+            }
+        }
+        if (want_dual && refraw) {
             double t0, t1, p0, p1;
             if (acq::frame_time(mch, next, t0) && acq::frame_time(mch, next + n - 1, t1) &&
                 acq::frame_at(acq::CH_INT, t0, p0) && acq::frame_at(acq::CH_INT, t1, p1) && p0 > 4) {

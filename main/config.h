@@ -22,12 +22,13 @@ constexpr int SCREEN_H = 135;
 // Ring buffer of raw samples (3 axes) per sensor. A "recording" is a copy of its
 // last N seconds, so it is instant.
 //   StickS3: floats in PSRAM, 32 s at 1600 Hz = 614 KB.
-//   Cardputer: no PSRAM, int16 in internal RAM, 8 s = 77 KB; shorter recordings, smaller FFT.
+//   Cardputer: no PSRAM, int16 in internal RAM, 4 s = 38 KB (taken at start, before Wi-Fi
+//   splits the heap); shorter recordings, smaller FFT.
 #if defined(BOARD_CARDPUTER)
-constexpr int RING_SECONDS     = 8;
-constexpr int MAX_CAPTURE_S    = 6;
-constexpr int MAX_FFT          = 2048;
-constexpr int DEFAULT_FFT      = 2048;
+constexpr int RING_SECONDS     = 4;
+constexpr int MAX_CAPTURE_S    = 3;
+constexpr int MAX_FFT          = 1024;   // analysis buffers ~55 KB; 2048 did not fit next to Wi-Fi
+constexpr int DEFAULT_FFT      = 1024;
 using RingSample = int16_t;
 constexpr float RING_LSB_G     = 16.0f / 32767.0f;   // +-16 g full scale, 0.49 mg per step
 #else

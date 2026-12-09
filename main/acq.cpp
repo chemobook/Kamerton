@@ -215,6 +215,9 @@ void start() {
         set_error(s_ch[CH_INT], "безопасный режим");
         return;
     }
+    // Without PSRAM the ring needs one big block: take it now, before Wi-Fi splits the heap.
+    if (!board::HAS_PSRAM)
+        s_ch[CH_INT].ring = static_cast<cfg::RingSample *>(heap_caps_calloc(size_t(cfg::RING_FRAMES) * 3, sizeof(cfg::RingSample), board::big_caps()));
     // Core 1, high priority: sampling must not wait for Wi-Fi or the screen.
     if (xTaskCreatePinnedToCore(task, "acq", 6144, nullptr, 10, nullptr, 1) != pdPASS)
         ESP_LOGE(TAG, "No memory for the acquisition task");

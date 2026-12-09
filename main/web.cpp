@@ -653,34 +653,42 @@ esp_err_t h_screen(httpd_req_t *r) {
         ui::show_page(page);
         vTaskDelay(pdMS_TO_TICKS(1200));            // let the UI task draw it
     }
-    std::vector<uint8_t> px;
-    int w = 0, h = 0;
-    ui::snapshot(px, w, h);
-    if (!w || !h) return bad(r, "no screen");
-    int row = (w * 3 + 3) & ~3;
-    std::vector<uint8_t> b(54 + size_t(row) * h, 0);
-    auto u32 = [&](int at, uint32_t v) { memcpy(b.data() + at, &v, 4); };
-    b[0] = 'B';
-    b[1] = 'M';
-    u32(2, b.size());
-    u32(10, 54);
-    u32(14, 40);
-    u32(18, w);
-    u32(22, uint32_t(-h));                          // top-down rows
-    b[26] = 1;
-    b[28] = 24;
-    u32(34, uint32_t(row) * h);
-    for (int y = 0; y < h; ++y)
-        for (int x = 0; x < w; ++x) {
-            uint8_t c = px[size_t(y) * w + x];      // RGB332
-            uint8_t *d = &b[54 + size_t(y) * row + x * 3];
+    // Streamed row by row: a whole 24-bit copy (97 KB) does not fit on boards without PSRAM.
+    httpd_resp_set_type(r, "image/bmp");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    bool ok = true, head = false;
+    std::vector<uint8_t> line;
+    ui::snapshot_rows([&](const uint8_t *px, int w, int h, int y) {
+        int row = (w * 3 + 3) & ~3;
+        if (!head) {
+            uint8_t b[54] = {};
+            auto u32 = [&](int at, uint32_t v) { memcpy(b + at, &v, 4); };
+            b[0] = 'B';
+            b[1] = 'M';
+            u32(2, 54 + uint32_t(row) * h);
+            u32(10, 54);
+            u32(14, 40);
+            u32(18, w);
+            u32(22, uint32_t(-h));                      // top-down rows
+            b[26] = 1;
+            b[28] = 24;
+            u32(34, uint32_t(row) * h);
+            ok = httpd_resp_send_chunk(r, reinterpret_cast<const char *>(b), 54) == ESP_OK;
+            line.assign(row, 0);
+            head = true;
+        }
+        for (int x = 0; x < w && ok; ++x) {
+            uint8_t c = px[x];                          // RGB332
+            uint8_t *d = &line[x * 3];
             d[2] = uint8_t((c >> 5) * 255 / 7);
             d[1] = uint8_t(((c >> 2) & 7) * 255 / 7);
             d[0] = uint8_t((c & 3) * 85);
         }
-    httpd_resp_set_type(r, "image/bmp");
-    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
-    return httpd_resp_send(r, reinterpret_cast<const char *>(b.data()), b.size());
+        if (ok) ok = httpd_resp_send_chunk(r, reinterpret_cast<const char *>(line.data()), line.size()) == ESP_OK;
+        return ok;
+    });
+    if (!head) return bad(r, "no screen");
+    return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
 // Latest averaged spectra as CSV: f (Hz), acceleration and velocity per axis.

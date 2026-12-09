@@ -10,6 +10,7 @@
 
 #include "acq.h"
 #include "analysis.h"
+#include "bridge.h"
 #include "config.h"
 #include "input.h"
 #include "log_ring.h"
@@ -75,6 +76,9 @@ extern "C" void app_main(void) {
     net::start();
     if (board::HAS_PSRAM) acq::start();
     if (!safe) analysis::start();
+   
+    if (!safe) bridge::start();
+      // after the analysis: on the Cardputer that takes the big blocks first
     input::start();
     web::start();
     ESP_LOGI(TAG, "Started on %s, free internal %u KB (largest block %u KB), PSRAM %u KB", BOARD_NAME,

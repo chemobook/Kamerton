@@ -1,6 +1,7 @@
 #include "ui.h"
 
 #include <M5Unified.h>
+#include <cJSON.h>
 #include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_timer.h>
@@ -15,6 +16,8 @@
 
 #include "acq.h"
 #include "analysis.h"
+#include "board.h"
+#include "bridge.h"
 #include "bus.h"
 #include "config.h"
 #include "soundmeter.h"
@@ -44,8 +47,10 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
 // 5 IR tachometer (stick only), 6 sound meter.
 // 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
-constexpr int PAGES = 10;
+// 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
+constexpr int PAGES = 15;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
+constexpr int PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14;
 
 // Functions, switched with the side button (Cardputer: arrows left/right); each has its pages,
 // switched with the front button (Cardputer: arrows up/down). Link comes last: it is for setting up.
@@ -58,9 +63,10 @@ const Func FUNCS_ALL[] = {
     {"Виброметр", "Vibration", {0, 1, 2, PAGE_VTEST}, 4},
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
+    {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
     {"Связь", "Link", {3, 4}, 2},
 };
-constexpr int NFUNCS = 4;
+constexpr int NFUNCS = 5;
 bool func_on(int f) { return f != 1 || tacho::AVAILABLE; }
 int func_of(int page) {
     for (int f = 0; f < NFUNCS; ++f)
@@ -73,13 +79,14 @@ int index_in(int f, int page) {
         if (FUNCS_ALL[f].pages[i] == page) return i;
     return 0;
 }
-int s_last[NFUNCS] = {0, PAGE_TACHO, PAGE_SOUND, 3};   // the page each function was left on
+int s_last[NFUNCS] = {0, PAGE_TACHO, PAGE_SOUND, PAGE_BRIDGE, 3};   // the page each function was left on
 
 M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
 lgfx::VLWfont F14, F18, F26, F44;
 
-std::atomic<int> s_page{0};                 // starts on the vibration meter
+std::atomic<int> s_page{PAGE_TITLE};        // the title, then the key hint, then the vibration meter
+int64_t s_boot_us = 0;
 std::atomic<uint32_t> s_rev{1};
 std::atomic<bool> s_hold{false};              // a power message owns the screen
 std::mutex s_mu;
@@ -659,6 +666,177 @@ void page_tacho(const analysis::Result &r) {
     text(std::string(L("ср ", "avg ")) + fmt("%.0f", avg) + L("  разброс ", "  spread ") + fmt("%.0f", t.spread), 4, 121, &F14, MUTED);
 }
 
+
+// ---------- Boot: title, then the keys of this device ----------
+void page_title() {
+    const char *name = L("Камертон", "Kamerton");
+    text(name, 120, 26, &F44, TEXT, textdatum_t::top_center);
+    s_c.fillRect(60, 80, 120, 2, ACCENT);
+    text(std::string(L("версия ", "version ")) + VIBRO_VERSION, 120, 92, &F18, MUTED, textdatum_t::top_center);
+    text(BOARD_NAME, 120, 116, &F14, DIM, textdatum_t::top_center);
+}
+
+void page_keys() {
+    text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
+    static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Большая, держать — пауза",
+                                           "Режимы: вибрация, обороты,", "звук, мостик, связь"};
+    static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
+                                           "Modes: vibration, rpm,", "sound, bridge, link"};
+    static const char *const CP_RU[] = {"← →  режим,  1–5  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Звукометр: фон)",
+                                        "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
+    static const char *const CP_EN[] = {"← →  mode,  1–5  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Sound meter: bg)",
+                                        "S  record to the card,  W  Wi-Fi", "R  reset averaging"};
+    const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
+    for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
+    text(board::CARDPUTER ? L("Любая клавиша — начать", "Any key to start") : L("Любая кнопка — начать", "Any button to start"), 4, 118,
+         &F14, MUTED);
+}
+
+// ---------- Bridge ----------
+std::string deg(float v) { return fmt(std::fabs(v) < 10 ? "%.1f°" : "%.0f°", std::fabs(v)); }
+
+// The ship seen from above, bow up, with the device on it: where to put it and which way.
+void ship_scheme(int cx, const bridge::Ship &sh, const bridge::State &b) {
+    int top = 34, bot = 116, hw = 22;
+    text(L("НОС", "BOW"), cx, 17, &F14, ACCENT, textdatum_t::top_center);
+    text(L("КОРМА", "STERN"), cx, 118, &F14, MUTED, textdatum_t::top_center);
+    text(L("ЛБ", "P"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
+    text(L("ПБ", "S"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
+    // Hull: pointed bow, square stern.
+    s_c.drawLine(cx, top, cx + hw, top + 24, MUTED);
+    s_c.drawLine(cx + hw, top + 24, cx + hw, bot, MUTED);
+    s_c.drawLine(cx + hw, bot, cx - hw, bot, MUTED);
+    s_c.drawLine(cx - hw, bot, cx - hw, top + 24, MUTED);
+    s_c.drawLine(cx - hw, top + 24, cx, top, MUTED);
+    // Device: a small screen; the bright edge is its top.
+    int dw = sh.mount % 2 ? 12 : 20, dh = sh.mount % 2 ? 20 : 12, dx = cx - dw / 2, dy = 74 - dh / 2;
+    s_c.fillRect(dx, dy, dw, dh, SURF);
+    switch (sh.mount) {
+    case 1: s_c.fillRect(dx + dw - 2, dy, 2, dh, ACCENT); break;
+    case 2: s_c.fillRect(dx, dy + dh - 2, dw, 2, ACCENT); break;
+    case 3: s_c.fillRect(dx, dy, 2, dh, ACCENT); break;
+    default: s_c.fillRect(dx, dy, dw, 2, ACCENT); break;
+    }
+    // Bubble: where the ship leans right now (2 px a degree).
+    if (b.ready) {
+        int bx = cx + std::clamp(int(b.roll_now * 2), -hw + 4, hw - 4), by = 74 - std::clamp(int(b.pitch_now * 2), -30, 30);
+        s_c.drawCircle(bx, by, 4, WARN);
+    }
+}
+
+void page_bridge() {
+    status_bar("");
+    bridge::State b = bridge::state();
+    bridge::Ship sh = bridge::ship();
+    ship_scheme(196, sh, b);
+    if (!b.ready) {
+        wrap(L("Положите прибор плашмя, яркой кромкой к носу. Жду 10 с.",
+               "Lay it flat, bright edge to the bow. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
+        return;
+    }
+    text(sh.tied ? L("Крен", "Heel") : L("Крен (к месту)", "Heel (to mount)"), 4, 18, &F14, MUTED);
+    std::string h = deg(b.heel);
+    text(h, 4, 32, &F26, TEXT);
+    if (std::fabs(b.heel) >= 0.1f)
+        text(b.heel > 0 ? L("на ПБ", "to stbd") : L("на ЛБ", "to port"), 10 + (int)s_c.textWidth(h.c_str(), &F26), 42, &F14, MUTED);
+    text(L("Дифферент", "Trim"), 4, 62, &F14, MUTED);
+    std::string t = deg(b.trim);
+    text(t, 4, 76, &F26, TEXT);
+    if (std::fabs(b.trim) >= 0.1f)
+        text(b.trim > 0 ? L("на корму", "by stern") : L("на нос", "by bow"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
+    std::string roll = b.roll_t > 0 ? std::string(L("качка ", "roll ")) + fmt("%.1f", b.roll_t) + L(" с ±", " s ±") + deg(b.roll_amp)
+                                    : L("качка: считаю период", "roll: finding period");
+    text(roll, 4, 116, &F14, b.resonance ? BAD : MUTED);
+}
+
+void page_sea() {
+    status_bar("");
+    bridge::State b = bridge::state();
+    bridge::Ship sh = bridge::ship();
+    if (b.seconds < 40) {
+        text(L("Состояние моря", "Sea state"), 4, 22, &F18, ACCENT);
+        wrap(std::string(L("Собираю данные о качке: ", "Collecting motion data: ")) + fmt("%.0f", b.seconds) + L(" с из 128.", " s of 128."),
+             4, 48, 232, &F14, MUTED, 17);
+        return;
+    }
+    auto row = [&](int y, const char *name, const std::string &v, uint32_t c = TEXT) {
+        text(name, 4, y, &F14, MUTED);
+        text(v, 236, y, &F14, c, textdatum_t::top_right);
+    };
+    auto per = [&](float t, float a) {
+        return t > 0 ? fmt("%.1f", t) + L(" с  ±", " s  ±") + deg(a) : std::string(L("— ±", "— ±")) + deg(a);
+    };
+    row(20, L("Бортовая", "Roll"), per(b.roll_t, b.roll_amp));
+    row(37, L("Килевая", "Pitch"), per(b.pitch_t, b.pitch_amp));
+    row(54, L("Верт. ускор.", "Vert. accel."), fmt("%.2f g", b.az_rms) + L("  макс ", "  max ") + fmt("%.2f", b.az_max));
+    row(71, L("Удары", "Slams"), std::to_string(b.slams_h) + L(" за час", " per hour"), b.slams_h ? WARN : TEXT);
+    std::string gm = sh.beam <= 0 ? L("введите ширину в вебе", "enter beam on the web")
+                     : b.gm > 0   ? std::string("~ ") + fmt("%.2f", b.gm) + L(" м (грубо)", " m (rough)")
+                                  : L("нужен период качки", "needs a roll period");
+    row(88, "GM", gm, sh.beam > 0 && b.gm > 0 ? (b.gm < 0.15f ? BAD : TEXT) : DIM);
+    if (b.resonance == 1) text(L("Резонанс: качка = 2× период волны", "Parametric resonance: roll = 2× wave"), 4, 112, &F14, BAD);
+    else if (b.resonance == 2) text(L("Резонанс: качка = период волны", "Resonance: roll = wave period"), 4, 112, &F14, BAD);
+    else if (b.heave_t > 0) text(std::string(L("Период встречи с волной ~ ", "Wave encounter period ~ ")) + fmt("%.1f", b.heave_t) + L(" с", " s"), 4, 112, &F14, DIM);
+}
+
+// Hull vibration from the main engine and the propeller: line velocities from the spectrum.
+struct Hull {
+    uint32_t rev = ~0u;
+    float me_rpm = 0, shaft_rpm = 0;
+    int cyl = 0, stroke = 4, blades = 0;
+} s_hull;
+
+void hull_load() {
+    uint32_t r = settings::machine_revision();
+    if (r == s_hull.rev) return;
+    s_hull = Hull();
+    s_hull.rev = r;
+    cJSON *o = cJSON_Parse(settings::vessel().c_str());
+    auto num = [](cJSON *j, const char *k) { cJSON *v = cJSON_GetObjectItem(j, k); return cJSON_IsNumber(v) ? float(v->valuedouble) : 0.f; };
+    if (cJSON_IsObject(o)) {
+        cJSON *me = cJSON_GetObjectItem(o, "me");
+        if (cJSON_IsObject(me)) {
+            s_hull.me_rpm = num(me, "rpm"), s_hull.cyl = int(num(me, "cyl"));
+            s_hull.stroke = num(me, "st") == 2 ? 2 : 4;
+        }
+        float sh = num(o, "sh_rpm"), ratio = num(o, "sh_ratio");
+        s_hull.shaft_rpm = sh > 0 ? sh : ratio > 0 && s_hull.me_rpm > 0 ? s_hull.me_rpm / ratio : s_hull.me_rpm;
+        s_hull.blades = int(num(o, "prop"));
+    }
+    cJSON_Delete(o);
+}
+
+void page_hull(const analysis::Result &r) {
+    status_bar("");
+    hull_load();
+    text(L("Вибрация корпуса", "Hull vibration"), 4, 18, &F18, ACCENT);
+    if (s_hull.me_rpm <= 0 && s_hull.shaft_rpm <= 0) {
+        wrap(L("Введите обороты ГД, вал и число лопастей винта на веб-странице: Мостик → Судно.",
+               "Enter the main engine speed, the shaft and the propeller blades on the web page: Bridge → Ship."), 4, 44, 232, &F14, MUTED, 17);
+        return;
+    }
+    if (r.seq == 0 || analysis::line_velocity(10.f) < 0) {
+        text(L("Жду спектр…", "Waiting for the spectrum…"), 4, 50, &F14, MUTED);
+        return;
+    }
+    float me_hz = s_hull.me_rpm / 60.f * r.mo.me_scale, sh_hz = s_hull.shaft_rpm / 60.f * r.mo.me_scale;
+    struct Row { const char *ru, *en; float hz; };
+    Row rows[4] = {{"ГД 1×", "ME 1×", me_hz},
+                   {"Зажигание ГД", "ME firing", s_hull.cyl > 0 ? me_hz * s_hull.cyl / (s_hull.stroke == 4 ? 2.f : 1.f) : 0},
+                   {"Вал 1×", "Shaft 1×", sh_hz != me_hz ? sh_hz : 0},
+                   {"Лопастная", "Blade rate", s_hull.blades > 0 ? sh_hz * s_hull.blades : 0}};
+    int y = 44;
+    for (auto &w : rows) {
+        if (w.hz <= 0) continue;
+        float v = analysis::line_velocity(w.hz);
+        text(settings::en() ? w.en : w.ru, 4, y, &F14, MUTED);
+        text(fmt("%.1f", w.hz) + L(" Гц", " Hz"), 130, y, &F14, DIM, textdatum_t::top_right);
+        text(v >= 0 ? vfmt(v) + L(" мм/с", " mm/s") : "—", 236, y, &F14, TEXT, textdatum_t::top_right);
+        y += 18;
+    }
+    text(std::string(L("всего ", "overall ")) + vfmt(r.v_rms) + L(" мм/с RMS", " mm/s RMS"), 4, 118, &F14, MUTED);
+}
+
 void render(const analysis::Result &r) {
     if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
@@ -692,6 +870,11 @@ void render(const analysis::Result &r) {
     case PAGE_VTEST: page_vtest(); break;
     case PAGE_STEST: page_stest(); break;
     case PAGE_TTEST: page_ttest(); break;
+    case PAGE_TITLE: page_title(); break;
+    case PAGE_KEYS: page_keys(); break;
+    case PAGE_BRIDGE: page_bridge(); break;
+    case PAGE_SEA: page_sea(); break;
+    case PAGE_HULL: page_hull(r); break;
     default: page_net(st); break;
     }
     std::string toast;
@@ -728,9 +911,13 @@ void task(void *) {
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
+        bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
+        // Boot: the title for 2.5 s, then the key hint until a key (or half a minute).
+        if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
+        if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = 0, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
         bool due = page == 2 ? now - last_draw > 125000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
@@ -772,6 +959,8 @@ int pages_in_func() { return FUNCS_ALL[func_of(s_page)].n; }
 
 void show_page(int page) {
     page = std::clamp(page, 0, PAGES - 1);
+    if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
+    if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
     s_page = page;
     s_last[func_of(page)] = page;
@@ -837,7 +1026,7 @@ void init_canvas() {
     F26.loadFont(&s_w26);
     F44.loadFont(&s_w44);
     s_c.setColorDepth(8);
-    s_c.setPsram(board::HAS_PSRAM);
+    s_c.setPsram(false);   // 32 KB in internal RAM: smooth fonts read the canvas back, PSRAM made the stick 7x slower
     if (!s_c.createSprite(cfg::SCREEN_W, cfg::SCREEN_H)) ESP_LOGE(TAG, "No memory for the frame buffer");
 }
 
@@ -864,9 +1053,20 @@ void power_screen(const std::string &title, const std::string &line1, const std:
     }
 }
 
+bool intro_key() {
+    int p = s_page;
+    if (p != PAGE_TITLE && p != PAGE_KEYS) return false;
+    s_page = p == PAGE_TITLE ? PAGE_KEYS : 0;
+    if (p == PAGE_TITLE) s_boot_us = esp_timer_get_time() - 2500000;   // the hint's half minute starts now
+    ++s_rev;
+    return true;
+}
+
 void start() {
     init_canvas();
-    if (xTaskCreatePinnedToCoreWithCaps(task, "ui", 8192, nullptr, 3, nullptr, 1, board::big_caps()) != pdPASS)
+    s_boot_us = esp_timer_get_time();
+    // Stack in internal RAM: faster. The Cardputer uses ~3.5 KB of it.
+    if (xTaskCreatePinnedToCore(task, "ui", board::CARDPUTER ? 6656 : 8192, nullptr, 3, nullptr, 1) != pdPASS)
         ESP_LOGE(TAG, "No memory for the UI task");
 }
 }  // namespace ui

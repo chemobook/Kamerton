@@ -107,6 +107,7 @@ void on_key(int k) {
         typing_show();
         return;
     }
+    if (ui::intro_key()) return;   // boot title / key hint: any key moves on
     switch (k) {
     case ',': case keyboard::LEFT: ui::func_step(-1); break;
     case '/': case keyboard::RIGHT: case keyboard::TAB: ui::func_step(1); break;
@@ -133,7 +134,7 @@ void on_key(int k) {
         s_typing.step = 1;
         typing_show();
         break;
-    case '1': case '2': case '3': case '4': ui::show_func(k - '1'); break;
+    case '1': case '2': case '3': case '4': case '5': ui::show_func(k - '1'); break;
     default: break;
     }
 }
@@ -168,6 +169,7 @@ void task(void *) {
         }
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
+        if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;
         if (a_click) front_click();
         if (a_hold) front_hold();
         if (b_click) ui::func_step(1);

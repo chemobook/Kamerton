@@ -28,6 +28,8 @@
 #include "bus.h"
 #include "config.h"
 #include "log_ring.h"
+#include "tacho.h"
+#include "bridge.h"
 #include "net.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -241,20 +243,28 @@ void stream_task(void *) {
     uint64_t wave_next = 0;
     uint32_t session = 0, seq = 0;
     int ch = -1;
-    constexpr int MAX_WAVE = 480;            // frames per packet (300 ms at 1600 Hz)
+    const int MAX_WAVE = board::CARDPUTER ? 240 : 480;   // frames per packet (150 / 300 ms at 1600 Hz)
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(100));
         int mch = acq::main_ch();
-        if (clients() == 0) {
+        // Only for the vibration meter: the other functions' pages poll /api/state.
+        if (clients() == 0 || ui::func() != 0) {
             wave_next = acq::head(mch);
             continue;
         }
+        // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
+        const int max_pending = board::CARDPUTER ? 2 : 4;
         // Waveform: 'W', 0, u16 count, f32 rate, u32 first index, then count*3 f32 (g)
-        if (s_pending < 3) {
+        if (s_pending < max_pending - 1) {
             uint64_t head = acq::head(mch);
             if (acq::session(mch) != session || mch != ch) { session = acq::session(mch); ch = mch; wave_next = head; }
             if (head > wave_next + MAX_WAVE) wave_next = head - MAX_WAVE;   // slow link: skip ahead
             int n = int(head - wave_next);
+            if (n > 0 && !board::HAS_PSRAM &&
+                heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 12 + size_t(n) * 12 + 8192) {
+                wave_next = head;   // little memory left: drop this piece of the signal
+                n = 0;
+            }
             if (n > 0) {
                 std::vector<uint8_t> b(12 + size_t(n) * 12);
                 b[0] = 'W';
@@ -269,31 +279,21 @@ void stream_task(void *) {
         // New result: metrics (JSON text) + spectra
         //   'S', count, u16 bins, f32 df, f32 rate, u32 seq, count*bins f32
         //   arrays: 3 x line RMS (g); with two sensors also 3 x cleaned, 3 x gamma^2.
-        if (analysis::seq() != seq && s_pending < 4) {
-            analysis::Result r = analysis::latest(true);
-            seq = r.seq;
-            if (!r.seq || r.spectrum[0].empty()) continue;
-            cJSON *o = cJSON_CreateObject();
-            cJSON_AddStringToObject(o, "t", "m");
-            add_metrics(o, r, true);
-            cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
-            std::string js = to_str(o);
-            push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js.begin(), js.end()));
-            size_t bins = r.spectrum[0].size();
-            int count = r.dual && r.clean[0].size() == bins && r.coh[0].size() == bins ? 9 : 3;
-            std::vector<uint8_t> b(16 + bins * count * 4);
-            b[0] = 'S';
-            b[1] = uint8_t(count);
-            put<uint16_t>(b, 2, uint16_t(bins));
-            put<float>(b, 4, r.df);
-            put<float>(b, 8, r.rate);
-            put<uint32_t>(b, 12, r.seq);
-            for (int a = 0; a < 3; ++a) memcpy(b.data() + 16 + a * bins * 4, r.spectrum[a].data(), bins * 4);
-            if (count == 9)
-                for (int a = 0; a < 3; ++a) {
-                    memcpy(b.data() + 16 + (3 + a) * bins * 4, r.clean[a].data(), bins * 4);
-                    memcpy(b.data() + 16 + (6 + a) * bins * 4, r.coh[a].data(), bins * 4);
-                }
+        if (analysis::seq() != seq && s_pending < max_pending) {
+            {
+                seq = analysis::seq();
+                if (!board::HAS_PSRAM && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 12288) continue;
+                analysis::Result r = analysis::latest(false);   // metrics only: the spectrum goes below without a copy
+                if (!r.seq) continue;
+                cJSON *o = cJSON_CreateObject();
+                cJSON_AddStringToObject(o, "t", "m");
+                add_metrics(o, r, true);
+                cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
+                std::string js = to_str(o);
+                push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js.begin(), js.end()));
+            }
+            std::vector<uint8_t> b = analysis::spectrum_packet();
+            if (b.empty()) continue;
             push(HTTPD_WS_TYPE_BINARY, std::move(b));
         }
     }
@@ -417,6 +417,52 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddNumberToObject(bg, "bins", bi.bins);
     num(bg, "df", bi.df, 5);
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
+    cJSON_AddNumberToObject(o, "page", ui::page());
+    cJSON_AddNumberToObject(o, "func", ui::func());
+    cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
+    if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
+        tacho::State t = tacho::state();
+        cJSON *to = cJSON_AddObjectToObject(o, "tacho");
+        num(to, "rpm", t.rpm, 1);
+        num(to, "avg", t.avg, 1);
+        num(to, "spread", t.spread, 1);
+        cJSON_AddNumberToObject(to, "revs", t.revs);
+        cJSON_AddNumberToObject(to, "echoes", t.echoes);
+        cJSON_AddBoolToObject(to, "echo", t.echo_now);
+        tacho::Test tt = tacho::test();
+        if (tt.phase != tacho::T_WAIT) {
+            cJSON *te = cJSON_AddObjectToObject(to, "test");
+            cJSON_AddStringToObject(te, "phase", tt.phase == tacho::T_DONE ? "done" : "running");
+            cJSON_AddNumberToObject(te, "revs", tt.revs);
+            num(te, "angle", tt.angle, 1);
+            num(te, "rpm", tt.rpm, 1);
+            num(te, "spread", tt.spread, 1);
+            cJSON_AddBoolToObject(te, "passed", tt.passed);
+        }
+    }
+    {
+        bridge::State b = bridge::state();
+        cJSON *bo = cJSON_AddObjectToObject(o, "bridge");
+        cJSON_AddBoolToObject(bo, "ready", b.ready);
+        if (b.ready) {
+        num(bo, "heel", b.heel, 2);
+        num(bo, "trim", b.trim, 2);
+        num(bo, "roll_now", b.roll_now, 2);
+        num(bo, "pitch_now", b.pitch_now, 2);
+        num(bo, "roll_t", b.roll_t, 1);
+        num(bo, "roll_amp", b.roll_amp, 2);
+        num(bo, "pitch_t", b.pitch_t, 1);
+        num(bo, "pitch_amp", b.pitch_amp, 2);
+        num(bo, "heave_t", b.heave_t, 1);
+        num(bo, "az_rms", b.az_rms, 3);
+        num(bo, "az_max", b.az_max, 3);
+        cJSON_AddNumberToObject(bo, "slams_h", b.slams_h);
+        num(bo, "gm", b.gm, 2);
+        num(bo, "a_bow", b.a_bow, 3);
+        cJSON_AddNumberToObject(bo, "resonance", b.resonance);
+        num(bo, "seconds", b.seconds, 0);
+        }
+    }
     {
         soundmeter::State sm = soundmeter::state();
         if (sm.running) {   // sound meter screen open
@@ -521,6 +567,25 @@ esp_err_t h_profiles_post(httpd_req_t *r) {
     return send_ok(r);
 }
 
+// Bridge voyage log: oldest first.
+esp_err_t h_bridge_log(httpd_req_t *r) {
+    cJSON *a = cJSON_CreateArray();
+    for (const auto &e : bridge::log()) {
+        cJSON *x = cJSON_CreateObject();
+        cJSON_AddNumberToObject(x, "t", e.t);
+        cJSON_AddNumberToObject(x, "up", e.up);
+        cJSON_AddNumberToObject(x, "heel", e.heel / 10.0);
+        cJSON_AddNumberToObject(x, "trim", e.trim / 10.0);
+        cJSON_AddNumberToObject(x, "roll_t", e.roll_t / 10.0);
+        cJSON_AddNumberToObject(x, "roll_amp", e.roll_amp / 10.0);
+        cJSON_AddNumberToObject(x, "pitch_t", e.pitch_t / 10.0);
+        cJSON_AddNumberToObject(x, "az", e.az / 1000.0);
+        cJSON_AddNumberToObject(x, "slams", e.slams);
+        cJSON_AddItemToArray(a, x);
+    }
+    return send_json(r, to_str(a));
+}
+
 esp_err_t h_control(httpd_req_t *r) {
     std::string body;
     if (!read_body(r, body, 256)) return bad(r, "too big");
@@ -530,6 +595,8 @@ esp_err_t h_control(httpd_req_t *r) {
     cJSON *sec = cJSON_GetObjectItem(o, "seconds");
     float seconds = cJSON_IsNumber(sec) ? float(sec->valuedouble) : 10.0f;
     bool on = cJSON_IsTrue(cJSON_GetObjectItem(o, "on"));
+    cJSON *jh = cJSON_GetObjectItem(o, "heel"), *jt = cJSON_GetObjectItem(o, "trim");
+    float heel = cJSON_IsNumber(jh) ? float(jh->valuedouble) : 0, trim = cJSON_IsNumber(jt) ? float(jt->valuedouble) : 0;
     cJSON_Delete(o);
     if (act == "freeze") analysis::freeze(true);
     else if (act == "run") analysis::freeze(false);
@@ -537,6 +604,16 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();
     else if (act == "bg_sub") analysis::bg_subtract(on);
+    else if (act == "func") ui::show_func(int(seconds));        // "seconds" carries the number
+    else if (act == "page") ui::show_page(int(seconds));
+    else if (act == "bridge_zero") bridge::zero(heel, trim);
+    else if (act == "bridge_unzero") bridge::unzero();
+    else if (act == "bridge_cal_level") bridge::cal_level();
+    else if (act == "bridge_cal_turn") {
+        if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
+    }
+    else if (act == "bridge_clear") bridge::clear_log();
+    else if (act == "sound_bg") soundmeter::background_toggle();
     else return bad(r, "unknown action");
     return send_ok(r);
 }
@@ -932,6 +1009,7 @@ void start() {
         {"/api/sd/rec", HTTP_POST, h_sd_rec, false},
 #endif
         {"/api/log", HTTP_GET, h_log, false},
+        {"/api/bridge/log", HTTP_GET, h_bridge_log, false},
         {"/api/reboot", HTTP_POST, h_reboot, false},
         {"/api/ota", HTTP_POST, h_ota, false},
     };

@@ -39,7 +39,7 @@
 <meta property="og:image:alt" content="Логотип Виброскопа и экран стика с виброскоростью">
 
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.9","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.0","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 
 <link rel="preload" href="fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
@@ -225,6 +225,7 @@ footer a{color:var(--brass)}
     <a href="#vibro">Виброметр</a>
     <a href="#tacho">Оборотометр</a>
     <a href="#sound">Звукометр</a>
+    <a href="#bridge">Мостик</a>
     <a href="#devices">Устройства</a>
     <a href="#bot">Бот</a>
     <a href="#install">Установка</a>
@@ -437,7 +438,7 @@ footer a{color:var(--brass)}
     <p class="eyebrow">Открытые инструменты для машинного отделения</p>
     <h1>Карманный диагност судовых механизмов</h1>
     <p class="lead">
-      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Прибор прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты.
+      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Прибор прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотометр, звукометр и режим «Мостик» для крена, дифферента и качки.
 
     </p>
     <div class="cta">
@@ -446,7 +447,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Новости в Telegram</a>
     </div>
     <ul class="facts">
-      <li><b>0.2.9</b>версия</li>
+      <li><b>0.3.0</b>версия</li>
       <li><b>M5StickS3 · Cardputer ADV</b>два устройства</li>
       <li><b>MIT</b>открытый код</li>
     </ul>
@@ -468,6 +469,7 @@ footer a{color:var(--brass)}
       <a href="#vibro"><b>1</b>Виброметр</a>
       <a href="#tacho"><b>2</b>Оборотометр</a>
       <a href="#sound"><b>3</b>Звукометр</a>
+      <a href="#bridge"><b>4</b>Мостик</a>
     </div>
   </div>
   <figure class="hand"><svg viewBox="0 0 560 340" role="img">
@@ -589,7 +591,29 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="devices" class="alt"><div class="wrap">
+<section id="bridge" class="alt"><div class="wrap">
+  <p class="mode-k">Режим 4</p>
+  <h2>Мостик</h2>
+  <p class="sub">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема «нос, корма, борта», чтобы прибор легко было правильно положить. Подробности, данные судна и журнал — на странице в браузере, вкладка «Мостик».</p>
+  <div class="sound">
+    <div class="frame"><img src="img/stick-ru-12.png" alt="Экран «Мостик»: крен, дифферент и схема судна" loading="lazy"></div>
+    <div>
+      <h3>Что считает</h3>
+      <ul class="list">
+        <li>Крен и дифферент — средние за минуту, без качки.</li>
+        <li>Бортовая и килевая качка: период и размах за последние 2 минуты; вертикальные ускорения и удары о волну за час.</li>
+        <li>Оценка метацентрической высоты GM по периоду качки и ширине судна. Это грубая оценка (ошибка 20–30 % и больше): она показывает тенденцию, но не заменяет расчёт остойчивости.</li>
+        <li>Предупреждение о параметрическом резонансе, когда период качки примерно вдвое больше периода встречи с волной, и об обычном резонансе.</li>
+        <li>Вибрация корпуса от главного двигателя, вала и винта (лопастная частота) по заданным оборотам и числу лопастей.</li>
+        <li>Журнал рейса: каждые 10 минут, за сутки, выгрузка в CSV.</li>
+      </ul>
+
+      <p class="small">Обнулять прибор на борту не нужно. Собственный наклон датчика убирается один раз на берегу: по уровню или разворотом на 180°. Чтобы крен и дифферент считались относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой. Без этого экран честно пишет «Крен (к месту)».</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="devices"><div class="wrap">
   <h2>Два устройства — одна программа</h2>
   <p class="sub">Виброскоп работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</p>
   <div class="devs">
@@ -618,7 +642,7 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="start"><div class="wrap">
+<section id="start" class="alt"><div class="wrap">
   <h2>С чего начать</h2>
   <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</p>
   <ol class="start">
@@ -695,7 +719,7 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="bot" class="alt"><div class="wrap">
+<section id="bot"><div class="wrap">
   <h2>Бот, проверка прибора и новости</h2>
   <p class="sub">Telegram-бот @vibrometer_bot дополняет прибор: присылает отчёты, файлы для проверки и новости. Для замеров он не нужен: прибор работает без интернета.</p>
   <div class="botgrid">
@@ -722,9 +746,9 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="screens"><div class="wrap">
+<section id="screens" class="alt"><div class="wrap">
   <h2>Экраны</h2>
-  <p class="sub">Снимки сделаны с экрана стика. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Связь), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</p>
+  <p class="sub">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки и подсказку по кнопкам. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Мостик, Связь), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</p>
   <div class="screens">
     <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-1.png" alt="Экран «Спектр» вибрации" loading="lazy"></div><figcaption>Виброметр · спектр</figcaption></figure>
@@ -734,7 +758,12 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="img/stick-ru-9.png" alt="Экран «Тест» оборотометра" loading="lazy"></div><figcaption>Оборотометр · тест</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-6.png" alt="Экран «Звукометр»" loading="lazy"></div><figcaption>Звукометр</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-8.png" alt="Экран «Тест» звукометра" loading="lazy"></div><figcaption>Звукометр · тест</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-12.png" alt="Экран «Мостик»: крен и дифферент" loading="lazy"></div><figcaption>Мостик · крен и дифферент</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-13.png" alt="Экран «Мостик»: качка и ускорения" loading="lazy"></div><figcaption>Мостик · качка</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-14.png" alt="Экран «Мостик»: вибрация корпуса" loading="lazy"></div><figcaption>Мостик · вибрация корпуса</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-3.png" alt="Экран «Связь»" loading="lazy"></div><figcaption>Связь</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-10.png" alt="Заставка с версией прошивки" loading="lazy"></div><figcaption>Заставка</figcaption></figure>
+    <figure><div class="frame"><img src="img/stick-ru-11.png" alt="Подсказка по кнопкам при включении" loading="lazy"></div><figcaption>Подсказка по кнопкам</figcaption></figure>
   </div>
 
   <h3>На телефоне</h3>
@@ -748,12 +777,12 @@ footer a{color:var(--brass)}
 
 </div></section>
 
-<section id="install" class="alt"><div class="wrap">
+<section id="install"><div class="wrap">
   <h2>Установка и обновление</h2>
   <p class="sub">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</p>
   <div class="panel">
     <esp-web-install-button manifest="firmware/manifest.json">
-      <button slot="activate" class="btn">Установить Виброскоп 0.2.9</button>
+      <button slot="activate" class="btn">Установить Виброскоп 0.3.0</button>
       <span slot="unsupported">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span>
       <span slot="not-allowed">Прошивка работает только со страницы по https.</span>
     </esp-web-install-button>
@@ -834,7 +863,7 @@ footer a{color:var(--brass)}
     <div>
       <h3>По Wi-Fi, без кабеля</h3>
       <ol class="list">
-        <li>Заранее скачайте <a href="firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.9): в сети VIBROMETER интернета нет.</li>
+        <li>Заранее скачайте <a href="firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.3.0): в сети VIBROMETER интернета нет.</li>
         <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
@@ -856,7 +885,7 @@ footer a{color:var(--brass)}
   </div></details>
 </div></section>
 
-<section><div class="wrap">
+<section class="alt"><div class="wrap">
   <h2 style="font-size:22px">Документация</h2>
   <ul class="list">
     <li><a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Подробное описание и сборка из исходников</a></li>

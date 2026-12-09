@@ -53,6 +53,12 @@ struct BgInfo {
 void start();
 // Copy of the latest result. with_spectrum = false skips the big arrays.
 Result latest(bool with_spectrum);
+// Velocity (mm/s RMS) of the strongest line within ±2 lines of hz, worst axis; -1 = no spectrum.
+// Reads the spectrum in place: no copy of the big arrays (the Cardputer has no room for one).
+float line_velocity(float hz);
+// The web's spectrum packet built straight from the latest result (no copy of it):
+//   'S', count, u16 bins, f32 df, f32 rate, u32 seq, count*bins f32. Empty if there is none.
+std::vector<uint8_t> spectrum_packet();
 uint32_t seq();
 bool released();                    // idle: the sound meter may run
 float *borrow(size_t floats);       // the idle analysis's work block (Cardputer), or nullptr

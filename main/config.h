@@ -4,7 +4,7 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.2.9"
+#define VIBRO_VERSION     "0.3.0"
 #define DEVICE_NAME       "Vibroscope"
 #define DEFAULT_HOSTNAME  "vibro"            // http://vibro.local
 #define SETUP_AP_SSID     "VIBROMETER"       // own network, http://192.168.4.1
@@ -22,11 +22,11 @@ constexpr int SCREEN_H = 135;
 // Ring buffer of raw samples (3 axes) per sensor. A "recording" is a copy of its
 // last N seconds, so it is instant.
 //   StickS3: floats in PSRAM, 32 s at 1600 Hz = 614 KB.
-//   Cardputer: no PSRAM, int16 in internal RAM, 4 s = 38 KB (taken at start, before Wi-Fi
+//   Cardputer: no PSRAM, int16 in internal RAM, 3 s = 29 KB (taken at start, before Wi-Fi
 //   splits the heap); shorter recordings, smaller FFT.
 #if defined(BOARD_CARDPUTER)
-constexpr int RING_SECONDS     = 4;
-constexpr int MAX_CAPTURE_S    = 3;
+constexpr int RING_SECONDS     = 3;
+constexpr int MAX_CAPTURE_S    = 2;
 constexpr int MAX_FFT          = 1024;   // analysis buffers ~55 KB; 2048 did not fit next to Wi-Fi
 constexpr int DEFAULT_FFT      = 1024;
 using RingSample = int16_t;

@@ -25,10 +25,11 @@ One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
 | **Ship** | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Link; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **VIBROMETER** (password 12345678, can be changed in the settings) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
 | **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. Stick and Cardputer. |
+| **Bridge** | the device lies flat on the bridge: heel and trim (one-minute means), roll and pitch (period, amplitude), vertical accelerations and slamming, a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine, shaft and propeller, a voyage log (every 10 min, one day, CSV). The screen shows only the essentials and a bow, stern and sides scheme; the ship data and details are in the "Bridge" tab in the browser. No zeroing on board: the sensor tilt is removed once with a spirit level or a 180° turn, the tie to the ship comes from the clinometer and the draughts. |
 | **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
@@ -80,7 +81,8 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 ### Stick buttons
 
-* **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Link.
+* At power-on: a splash with the firmware version, then a key hint (any button to start).
+* **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Link.
 * **Big button**: click for the next screen of the mode (vibration: Overview · Spectrum · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
@@ -109,6 +111,7 @@ Code comments are in English, user-facing texts in Russian.
 
 * `main/sensor_*.cpp` sensor drivers, `acq.cpp` acquisition into a ring buffer (32 s, two channels).
 * `main/dsp.cpp` FFT, figures, coherence. `machine.cpp` speed, mains, foreign lines, bearing, gears.
+* `main/bridge.cpp` Bridge: heel, trim, ship motion, voyage log.
 * `main/analysis.cpp` processing, background. `web.cpp` + `web/index.html` the phone page. `ui.cpp` the stick screen.
 * `main/net.cpp` Wi-Fi: own network and optional connection to another one.
 
@@ -116,11 +119,13 @@ Code comments are in English, user-facing texts in Russian.
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
-* `GET /api/screen.bmp?page=0..9` the stick screen as a picture.
+* `GET /api/screen.bmp?page=0..14` the stick screen as a picture.
+* `GET /api/bridge/log` the voyage log (JSON). The Bridge state is in `/api/state`, field `bridge`.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
 ## Version history
 
+* **0.3.0** **Bridge**: heel, trim, ship motion, slamming, a rough GM estimate, a parametric resonance warning, hull vibration from the main engine and propeller, a voyage log; sensor calibration and a tie to the ship with no zeroing on board. A "Kamerton" splash with the version and a key hint at power-on. The web page now follows the device menu. The stick draws its screen 7× faster (frame in fast memory). Cardputer ADV: less memory used, stable with the page open.
 * **0.2.9** **Sound meter** on the stick and the Cardputer: dB(A), cavitation, bearings, impacts, background recording and subtraction. New menu: the side button steps through modes, the big one through screens, a long press pauses. Each mode ends with a “Test” screen for the bot’s files (new: the sound meter test and a two-mark disk for the tachometer). Sensors run only on their own mode’s screens; background test recognition is gone. On the Cardputer ADV the microphone works around an ESP-IDF 5.5 bug (data line GPIO46).
 * **0.2.8** first firmware for the **Cardputer ADV** (via M5Launcher, keyboard, signal recordings on microSD). On the stick, a “Tachometer” screen: speed from an IR mark on the shaft, a graph with the average and ±1 %, slip and a load hint. Sound test: the bot @vibrometer_bot sends a file with tones of 50–400 Hz; on a speaker the device recognises the test and shows “Passed” with set and measured frequencies (checked on the stick and the Cardputer: 6 of 6, error up to 0.1 Hz). The status line no longer runs into the charge level.
 * **0.2.7** the own network is now called **VIBROMETER** and is protected by the password 12345678 (changeable in the settings); the stick starts on the “Network” screen with the password and address. AI analysis through the Telegram bot @vibrometer_bot: a new “Telegram” screen on the stick with a QR code to link it, and on the “AI analysis” tab the buttons “Send for analysis” and “Download report file” (the file can be forwarded to the bot later); the PDF report comes to the chat. The vibration norm is chosen in the pump passport: ISO 10816-7 for centrifugal pumps (by power up to and above 200 kW, categories I and II), ISO 10816-3 for gear and screw pumps. The external LIS3DSH has its anti-aliasing filter on, bandwidth 400 Hz.

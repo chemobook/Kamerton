@@ -21,7 +21,7 @@ const char *TAG = "settings";
 const char *NS = "vibro";
 constexpr size_t MAX_WIFI = 10;
 constexpr size_t MAX_PROFILES_JSON = 3900;   // NVS string limit 4000; NVS is shared with other firmware
-constexpr size_t MAX_VESSEL_JSON = 1500;
+constexpr size_t MAX_VESSEL_JSON = 2500;
 constexpr int64_t SAVE_DELAY_US = 3 * 1000 * 1000;
 
 std::mutex s_mu;

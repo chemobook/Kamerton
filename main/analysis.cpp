@@ -374,6 +374,47 @@ void start() {
         ESP_LOGE(TAG, "No memory for the analysis task");
 }
 
+std::vector<uint8_t> spectrum_packet() {
+    std::lock_guard<std::mutex> l(s_mu);
+    const Result &r = s_res;
+    if (!r.seq || r.spectrum[0].empty()) return {};
+    size_t bins = r.spectrum[0].size();
+    int count = r.dual && r.clean[0].size() == bins && r.coh[0].size() == bins ? 9 : 3;
+    size_t size = 16 + bins * count * 4;
+    // Little memory left (the Cardputer while the screens change): skip this one, the next comes in a second.
+    if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < size + 8192 && !board::HAS_PSRAM) return {};
+    std::vector<uint8_t> b(size);
+    b[0] = 'S';
+    b[1] = uint8_t(count);
+    uint16_t nb = uint16_t(bins);
+    uint32_t seq = r.seq;
+    memcpy(&b[2], &nb, 2);
+    memcpy(&b[4], &r.df, 4);
+    memcpy(&b[8], &r.rate, 4);
+    memcpy(&b[12], &seq, 4);
+    for (int a = 0; a < 3; ++a) memcpy(b.data() + 16 + a * bins * 4, r.spectrum[a].data(), bins * 4);
+    if (count == 9)
+        for (int a = 0; a < 3; ++a) {
+            memcpy(b.data() + 16 + (3 + a) * bins * 4, r.clean[a].data(), bins * 4);
+            memcpy(b.data() + 16 + (6 + a) * bins * 4, r.coh[a].data(), bins * 4);
+        }
+    return b;
+}
+
+float line_velocity(float hz) {
+    std::lock_guard<std::mutex> l(s_mu);
+    const Result &r = s_res;
+    if (hz <= 0 || r.df <= 0 || r.spectrum[0].empty()) return -1;
+    int k0 = int(std::lround(hz / r.df));
+    float best = 0;
+    for (int a = 0; a < 3; ++a) {
+        const auto &sp = r.spectrum[a];
+        for (int k = std::max(1, k0 - 2); k <= k0 + 2 && k < int(sp.size()); ++k)
+            best = std::max(best, sp[k] * 9806.65f / (2 * float(M_PI) * k * r.df));
+    }
+    return best;
+}
+
 Result latest(bool with_spectrum) {
     std::lock_guard<std::mutex> l(s_mu);
     if (with_spectrum) return s_res;

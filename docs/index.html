@@ -161,9 +161,6 @@ esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allow
 .screens{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px}
 .abouthead{display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:start;margin-bottom:32px}.abouthead .sub{margin:0}
 .hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
-#handgrp{animation:shake .22s linear infinite;transform-box:fill-box;transform-origin:30% 80%}
-@keyframes shake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1px) rotate(.5deg)}50%{transform:translate(-1.2px,.8px) rotate(-.3deg)}75%{transform:translate(1px,1.2px) rotate(.4deg)}100%{transform:translate(0,0) rotate(0)}}
-@media (prefers-reduced-motion:reduce){#handgrp{animation:none}}
 .screens figure,.phones figure{margin:0}
 .screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
 .screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
@@ -551,39 +548,35 @@ footer a{color:var(--brass)}
 
   </div>
   <figure class="hand"><svg viewBox="0 0 560 340" role="img">
-    <title>Рука прижимает стик к корпусу подшипника</title>
-    <defs><linearGradient id="hsg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E7F92"/><stop offset="1" stop-color="#2E3A47"/></linearGradient></defs>
+    <title>Стик на корпусе подшипника насоса передаёт результат на телефон</title>
     <rect width="560" height="340" fill="#0E2A47"/><rect width="560" height="340" fill="url(#stgrid)"/>
-    <rect x="372" y="44" width="176" height="236" rx="18" fill="url(#hsg)" stroke="#8FA8C4" stroke-opacity=".5"/>
-    <g fill="#9FB1C2" opacity=".8"><circle cx="394" cy="66" r="6"/><circle cx="526" cy="66" r="6"/><circle cx="394" cy="258" r="6"/><circle cx="526" cy="258" r="6"/></g>
-    <circle cx="460" cy="162" r="54" fill="none" stroke="#8FA8C4" stroke-opacity=".45" stroke-width="2"/>
-    <circle cx="460" cy="162" r="22" fill="#2B3742" stroke="#8FA8C4" stroke-opacity=".6"/>
-    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M552 128a40 40 0 0 1 0 68" opacity=".5"/><path d="M540 140a24 24 0 0 1 0 44" opacity=".8"/></g>
-    <g id="handgrp">
-      <path d="M40 360 L176 232" stroke="#1F4A74" stroke-width="78" stroke-linecap="round"/>
-      <path d="M160 252 L172 241" stroke="#C9A24B" stroke-width="80"/>
-      <ellipse cx="226" cy="214" rx="56" ry="40" fill="#D9A77F"/>
-      <rect x="196" y="140" width="178" height="60" rx="13" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
-      <rect x="290" y="150" width="76" height="40" rx="4" fill="#000"/>
-      <text x="297" y="176" font-family="Golos Text,Arial,sans-serif" font-size="19" font-weight="700" fill="#fff">3,4</text>
-
-      <text x="331" y="176" font-family="Golos Text,Arial,sans-serif" font-size="9" fill="#35D6B4">мм/с</text>
-
-      <path d="M190 160 Q214 128 268 138" stroke="#E2B48F" stroke-width="22" stroke-linecap="round" fill="none"/>
-      <path d="M248 132 Q262 132 270 138" stroke="#F1C9A8" stroke-width="6" stroke-linecap="round" fill="none"/>
-      <g fill="#E2B48F" stroke="#B9835C" stroke-width="1.2">
-        <rect x="200" y="166" width="22" height="66" rx="11"/>
-        <rect x="223" y="160" width="22" height="72" rx="11"/>
-        <rect x="246" y="163" width="22" height="68" rx="11"/>
-        <rect x="269" y="172" width="20" height="56" rx="10"/>
-      </g>
-      <g stroke="#B9835C" stroke-width="1.2" stroke-linecap="round" opacity=".8"><path d="M204 196h14M227 192h14M250 194h14M272 198h13"/></g>
+    <rect x="20" y="276" width="380" height="14" rx="3" fill="#0A2038" stroke="#5E7A99" stroke-width="1.5"/>
+    <g stroke="#8FA8C4" stroke-width="2" stroke-linejoin="round">
+      <rect x="34" y="150" width="140" height="104" rx="16" fill="#1F4A74"/>
+      <rect x="22" y="170" width="14" height="64" rx="3" fill="#163F66"/>
+      <rect x="174" y="180" width="26" height="44" fill="#163F66"/>
+      <rect x="200" y="168" width="54" height="68" rx="6" fill="#24527F"/>
+      <circle cx="312" cy="202" r="50" fill="#1F4A74"/>
+      <rect x="300" y="122" width="26" height="32" fill="#163F66"/><rect x="290" y="114" width="46" height="10" rx="2" fill="#24527F"/>
+      <rect x="362" y="190" width="24" height="24" fill="#163F66"/>
+      <path d="M54 254v22M154 254v22M212 236v40M242 236v40M290 250v26M334 250v26"/>
     </g>
-    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M128 150a46 46 0 0 0 -10 60" opacity=".55"/><path d="M148 160a30 30 0 0 0 -6 40" opacity=".85"/>
-      <path d="M210 104a50 50 0 0 1 60 -6" opacity=".55"/><path d="M218 120a34 34 0 0 1 42 -4" opacity=".85"/></g>
-    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA"><g><text x="400" y="310">корпус подшипника</text></g></g>
-  </svg>
-  <figcaption>Дрожь руки лежит в основном ниже 10 Гц и в оценку по ISO 10816 почти не попадает. Для точного замера прижмите стик плотно или закрепите его на магните.</figcaption></figure>
+    <g stroke="#8FA8C4" stroke-width="1.5" opacity=".55"><path d="M54 160v84M74 160v84M94 160v84M114 160v84M134 160v84M154 160v84"/></g>
+    <rect x="207" y="158" width="40" height="10" rx="2" fill="#6E747B"/>
+    <g transform="translate(186 104)"><svg width="84" height="42" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
+    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M226 94a14 14 0 0 1 14-14" opacity=".9"/><path d="M218 94a22 22 0 0 1 22-22" opacity=".6"/><path d="M210 94a30 30 0 0 1 30-30" opacity=".35"/></g>
+    <rect x="440" y="70" width="96" height="190" rx="16" fill="#1A1D21" stroke="#5E6670" stroke-width="2"/>
+    <rect x="448" y="84" width="80" height="162" rx="6" fill="#0B1A2A"/>
+    <rect x="456" y="94" width="24" height="18" rx="3" fill="#E9B53E"/><rect x="486" y="96" width="34" height="6" rx="2" fill="#F3F6FA"/><rect x="486" y="106" width="22" height="4" rx="2" fill="#6F86A0"/>
+    <path d="M456 226 H520" stroke="#3B5470" stroke-width="1.5"/>
+    <g fill="#C9A24B"><rect x="460" y="196" width="5" height="30"/><rect x="469" y="150" width="5" height="76"/><rect x="478" y="186" width="5" height="40"/><rect x="487" y="170" width="5" height="56"/><rect x="496" y="206" width="5" height="20"/><rect x="505" y="196" width="5" height="30"/><rect x="514" y="214" width="5" height="12"/></g>
+    <path d="M280 96 C340 60 390 70 432 110" fill="none" stroke="#35D6B4" stroke-width="2" stroke-dasharray="6 6"/>
+    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA">
+      <g><text x="150" y="56">стик на магните</text><text x="150" y="316">корпус подшипника</text><text x="330" y="56">Wi-Fi</text><text x="452" y="290">телефон</text></g>
+
+    </g>
+    <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M200 62 L216 100"/><path d="M226 300 L228 240"/></g>
+  </svg></figure>
   </div>
   <div class="cols">
     <div><h3>Оценка по ISO 10816</h3><p>СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</p></div>

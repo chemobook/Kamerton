@@ -1,6 +1,8 @@
 #pragma once
-// Vibroscope for M5StickS3 - build-time constants in one place.
+// Vibroscope - build-time constants in one place (board differences: board.h).
 #include <cstdint>
+
+#include "board.h"
 
 #define VIBRO_VERSION     "0.2.7"
 #define DEVICE_NAME       "Vibroscope"
@@ -9,9 +11,6 @@
 #define DEFAULT_AP_PASS   "12345678"         // its password until the user sets another (WPA2: 8+ chars)
 #define DEFAULT_TZ        "<+04>-4"          // Tbilisi
 #define TG_BOT            "vibrometer_bot"   // Telegram bot that takes reports: t.me/vibrometer_bot
-#ifndef BOARD_MODEL
-#define BOARD_MODEL       "M5StickS3"
-#endif
 
 namespace cfg {
 
@@ -20,27 +19,49 @@ constexpr int SCREEN_W = 240;
 constexpr int SCREEN_H = 135;
 
 // ---------- Acquisition ----------
-// Ring buffer of raw samples (3 axes, g) in PSRAM. 32 s at 1600 Hz = 614 KB.
-// A "recording" is a copy of its last N seconds, so it is instant.
+// Ring buffer of raw samples (3 axes) per sensor. A "recording" is a copy of its
+// last N seconds, so it is instant.
+//   StickS3: floats in PSRAM, 32 s at 1600 Hz = 614 KB.
+//   Cardputer: no PSRAM, int16 in internal RAM, 8 s = 77 KB; shorter recordings, smaller FFT.
+#if defined(BOARD_CARDPUTER)
+constexpr int RING_SECONDS     = 8;
+constexpr int MAX_CAPTURE_S    = 6;
+constexpr int MAX_FFT          = 2048;
+constexpr int DEFAULT_FFT      = 2048;
+using RingSample = int16_t;
+constexpr float RING_LSB_G     = 16.0f / 32767.0f;   // +-16 g full scale, 0.49 mg per step
+#else
 constexpr int RING_SECONDS     = 32;
+constexpr int MAX_CAPTURE_S    = 30;
+constexpr int MAX_FFT          = 8192;
+constexpr int DEFAULT_FFT      = 4096;
+using RingSample = float;
+constexpr float RING_LSB_G     = 1.0f;
+#endif
 constexpr int MAX_RATE_HZ      = 1600;
 constexpr int RING_FRAMES      = RING_SECONDS * MAX_RATE_HZ;
-constexpr int MAX_CAPTURE_S    = 30;
 constexpr uint32_t BMI_POLL_MS = 10;    // BMI270 FIFO (2 KB) holds ~210 ms
 constexpr uint32_t LIS_POLL_MS = 4;     // LIS3DSH FIFO (32 samples) holds 20 ms
 
 // ---------- Analysis ----------
 constexpr int MIN_FFT = 512;
-constexpr int MAX_FFT = 8192;
 constexpr float G = 9.80665f;            // m/s^2 per g
 
-// ---------- Hat2 header pins for an external SPI sensor (LIS3DSH) ----------
-// Hat2-Bus on the StickS3: G5 G4 G6 G1 G7 G8 G43 G44 G2 G3 (+3V3_L2, GND).
+// ---------- External SPI sensor (LIS3DSH) ----------
 // Defaults, changeable in the web panel (Настройки > Внешний датчик).
+#if defined(BOARD_CARDPUTER)
+// EXT 14-pin header of the Cardputer ADV: the SPI bus it shares with the microSD slot (SD CS = G12).
+constexpr int LIS_SCK  = 40;
+constexpr int LIS_MOSI = 14;
+constexpr int LIS_MISO = 39;
+constexpr int LIS_CS   = 5;
+#else
+// Hat2-Bus on the StickS3: G5 G4 G6 G1 G7 G8 G43 G44 G2 G3 (+3V3_L2, GND).
 constexpr int LIS_SCK  = 6;
 constexpr int LIS_MOSI = 7;   // SDA/SDI on most boards
 constexpr int LIS_MISO = 8;   // SDO
 constexpr int LIS_CS   = 5;
+#endif
 constexpr int LIS_SPI_HZ = 8000000;
 
 // ---------- Buttons ----------

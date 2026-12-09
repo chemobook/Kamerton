@@ -1,6 +1,7 @@
 #include "power.h"
 
 #include <M5Unified.h>
+#include <driver/usb_serial_jtag.h>
 #include <esp_attr.h>
 #include <esp_log.h>
 #include <esp_sleep.h>
@@ -16,6 +17,7 @@
 #include <string>
 
 #include "bus.h"
+#include "config.h"
 #include "settings.h"
 #include "ui.h"
 
@@ -69,6 +71,11 @@ int read_mv() {
 }
 
 bool usb_present() {
+#if defined(BOARD_CARDPUTER)
+    // No power chip: a USB host is seen by the USB-serial block, a plain charger is not.
+    // The voltage tells the rest: on a charger it sits well above what the cell gives on its own.
+    return usb_serial_jtag_is_connected() || M5.Power.getBatteryVoltage() > 4250;
+#endif
     m5::M5PM1_Class::pwr_src_t src;
     if (!M5.Power.M5pm1.getPowerSource(&src)) return M5.Power.getVBUSVoltage() > 4000;
     return src & (m5::M5PM1_Class::vin | m5::M5PM1_Class::vinout);
@@ -131,7 +138,7 @@ void boot_check() {
             l.lock();
             int raw = read_mv();
             usb = usb_present();
-            bool chg = M5.Power.isCharging();
+            bool chg = M5.Power.isCharging() == m5::Power_Class::is_charging;
             l.unlock();
             int64_t now = esp_timer_get_time();
             if (raw > 0) win[wn++ % 15] = raw;
@@ -178,7 +185,7 @@ void boot_check() {
 void poll() {   // bus::i2c is held by the caller
     int mv = read_mv();
     bool usb_now = usb_present();
-    bool chg_now = M5.Power.isCharging();
+    bool chg_now = board::HAS_PMIC ? M5.Power.isCharging() == m5::Power_Class::is_charging : usb_now;
     std::lock_guard<std::mutex> l(s_mu);
     State &s = s_st;
     // USB / charging state changes only after two equal readings in a row (10 s).

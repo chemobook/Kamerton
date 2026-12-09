@@ -19,3 +19,4 @@ NOTES-for-project.md
 samples/
 # analysis server: private, kept out of this public repository
 server/
+release/cardputer/

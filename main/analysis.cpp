@@ -146,9 +146,9 @@ void task(void *) {
     machine::Tracker tracker;
     machine::Pump pump;
     machine::Vessel vessel;
-    float *block = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
-    float *refraw = static_cast<float *>(heap_caps_malloc((cfg::MAX_FFT * 11 / 10 + 16) * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
-    float *refgrid = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), MALLOC_CAP_SPIRAM));
+    float *block = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
+    float *refraw = static_cast<float *>(heap_caps_malloc((cfg::MAX_FFT * 11 / 10 + 16) * 3 * sizeof(float), board::big_caps()));
+    float *refgrid = static_cast<float *>(heap_caps_malloc(cfg::MAX_FFT * 3 * sizeof(float), board::big_caps()));
     if (!block || !refraw || !refgrid) {
         ESP_LOGE(TAG, "No memory for the analysis buffers");
         vTaskDelete(nullptr);
@@ -354,7 +354,7 @@ void task(void *) {
 
 void start() {
     // Core 0 next to Wi-Fi, below it in priority: the math may wait, sampling may not.
-    if (xTaskCreatePinnedToCoreWithCaps(task, "analysis", 10240, nullptr, 4, nullptr, 0, MALLOC_CAP_SPIRAM) != pdPASS)
+    if (xTaskCreatePinnedToCoreWithCaps(task, "analysis", 10240, nullptr, 4, nullptr, 0, board::big_caps()) != pdPASS)
         ESP_LOGE(TAG, "No memory for the analysis task");
 }
 

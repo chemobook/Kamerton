@@ -1,4 +1,5 @@
 #pragma once
+#include "config.h"
 // Settings in NVS, namespace "vibro"; data of other firmware is not changed. On
 // the first start a Wi-Fi list saved by an earlier firmware is copied (read-only),
 // so the stick joins the same networks right away.
@@ -20,7 +21,7 @@ struct Config {
     uint8_t sensor = SENSOR_BMI270;   // internal, external, both (external + internal as reference)
     uint8_t range_g = 4;          // 2, 4, 8, 16 (LIS3DSH also 6)
     // Analysis
-    uint16_t fft_n = 4096;        // 512..8192, power of two
+    uint16_t fft_n = cfg::DEFAULT_FFT;   // 512..MAX_FFT, power of two
     uint8_t averages = 4;         // spectra averaged per result (1..32)
     uint8_t axis = 3;             // 0 X, 1 Y, 2 Z, 3 all (worst axis)
     float f_lo = 10.0f;           // velocity band, Hz (ISO 10816: 10..1000)
@@ -29,7 +30,7 @@ struct Config {
     // ISO 10816 zone limits, mm/s RMS (A/B, B/C, C/D). Default: group 2, rigid.
     float zone_ab = 1.4f, zone_bc = 2.8f, zone_cd = 4.5f;
     // External sensor pins on the Hat2 header
-    int8_t pin_sck = 6, pin_mosi = 7, pin_miso = 8, pin_cs = 5;
+    int8_t pin_sck = cfg::LIS_SCK, pin_mosi = cfg::LIS_MOSI, pin_miso = cfg::LIS_MISO, pin_cs = cfg::LIS_CS;
     // Device
     uint8_t brightness = 3;       // 1..5
     bool flip = false;            // screen rotated 180 degrees

@@ -147,7 +147,12 @@ cJSON *cfg_to_json(const Config &c) {
 }
 
 bool hat_pin_ok(int p) {
+#if defined(BOARD_CARDPUTER)
+    // EXT header and Grove of the Cardputer ADV (G8/G9 are the internal I2C: keyboard and BMI270)
+    for (int ok : {1, 2, 3, 4, 5, 6, 7, 13, 14, 15, 39, 40}) if (p == ok) return true;
+#else
     for (int ok : {1, 2, 3, 4, 5, 6, 7, 8, 43, 44}) if (p == ok) return true;
+#endif
     return false;
 }
 

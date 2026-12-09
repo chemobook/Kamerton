@@ -13,6 +13,7 @@ idf_component_register(
         "machine.cpp"
         "analysis.cpp"
         "input.cpp"
+        "keyboard.cpp"
         "ui.cpp"
         "web.cpp"
     INCLUDE_DIRS "."
@@ -21,6 +22,11 @@ idf_component_register(
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server
-        app_update esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio
+        app_update esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-missing-field-initializers)
+
+# One source tree, several devices: idf.py -DVIBRO_BOARD=cardputer ... builds for the Cardputer ADV.
+if(VIBRO_BOARD STREQUAL "cardputer")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE BOARD_CARDPUTER=1)
+endif()

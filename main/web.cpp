@@ -611,7 +611,7 @@ esp_err_t h_capture(httpd_req_t *r) {
     uint32_t session = acq::session(ch);
     uint64_t head = acq::head(ch);
     int n = int(std::min<uint64_t>(head, uint64_t(secs * rate)));
-    float *buf = n > 0 ? static_cast<float *>(heap_caps_malloc(size_t(n) * 3 * sizeof(float), MALLOC_CAP_SPIRAM)) : nullptr;
+    float *buf = n > 0 ? static_cast<float *>(heap_caps_malloc(size_t(n) * 3 * sizeof(float), board::big_caps())) : nullptr;
     if (!buf || !acq::copy(ch, head - n, n, buf, session)) {
         const char *why = buf || n <= 0 ? "no data yet" : "no memory";
         free(buf);

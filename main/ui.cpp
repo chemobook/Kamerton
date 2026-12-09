@@ -50,6 +50,9 @@ std::mutex s_mu;
 std::mutex s_fb_mu;                         // the canvas, between drawing and a snapshot
 std::string s_toast;
 int64_t s_toast_until = 0;
+// Text entry from the keyboard (Cardputer): owns the screen while set.
+bool s_entry = false;
+std::string s_entry_title, s_entry_value, s_entry_hint;
 
 void text(const std::string &s, int x, int y, const lgfx::IFont *f, uint32_t color,
           textdatum_t datum = textdatum_t::top_left) {
@@ -344,6 +347,7 @@ void page_net(const acq::Status &st) {
     text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, 114, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
     text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, 114, &F14, MUTED, textdatum_t::top_right);
+    if (board::KEYBOARD && !settings::sta()) text(L("W: добавить Wi-Fi", "W: add Wi-Fi"), 236, 89, &F14, DIM, textdatum_t::top_right);
 }
 
 // Telegram: a QR code that opens the bot and links this stick to the chat.
@@ -361,6 +365,24 @@ void render(const analysis::Result &r) {
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
     s_c.fillScreen(BG);
+    bool entry;
+    std::string et, ev, eh;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        entry = s_entry;
+        et = s_entry_title, ev = s_entry_value, eh = s_entry_hint;
+    }
+    if (entry) {
+        text(et, 4, 4, &F18, ACCENT);
+        s_c.drawRoundRect(2, 34, 236, 34, 4, MUTED);
+        // the end of a long value stays visible
+        std::string shown = ev;
+        while (!shown.empty() && s_c.textWidth((shown + "_").c_str(), &F18) > 226) shown.erase(0, 1);
+        text(shown + "_", 8, 42, &F18, TEXT);
+        wrap(eh, 4, 78, 232, &F14, MUTED, 18);
+        s_c.pushSprite(0, 0);
+        return;
+    }
     switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
@@ -430,6 +452,25 @@ void snapshot(std::vector<uint8_t> &out, int &w, int &h) {
     out.assign(p, p + size_t(w) * h);
 }
 
+void entry(const std::string &title, const std::string &value, const std::string &hint) {
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_entry = true;
+        s_entry_title = title, s_entry_value = value, s_entry_hint = hint;
+    }
+    ++s_rev;
+}
+
+void entry_end() {
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_entry = false;
+    }
+    ++s_rev;
+}
+
+int page() { return s_page; }
+
 void toast(const std::string &t) {
     {
         std::lock_guard<std::mutex> l(s_mu);
@@ -452,7 +493,7 @@ void init_canvas() {
     F26.loadFont(&s_w26);
     F44.loadFont(&s_w44);
     s_c.setColorDepth(8);
-    s_c.setPsram(true);
+    s_c.setPsram(board::HAS_PSRAM);
     if (!s_c.createSprite(cfg::SCREEN_W, cfg::SCREEN_H)) ESP_LOGE(TAG, "No memory for the frame buffer");
 }
 
@@ -481,7 +522,7 @@ void power_screen(const std::string &title, const std::string &line1, const std:
 
 void start() {
     init_canvas();
-    if (xTaskCreatePinnedToCoreWithCaps(task, "ui", 8192, nullptr, 3, nullptr, 1, MALLOC_CAP_SPIRAM) != pdPASS)
+    if (xTaskCreatePinnedToCoreWithCaps(task, "ui", 8192, nullptr, 3, nullptr, 1, board::big_caps()) != pdPASS)
         ESP_LOGE(TAG, "No memory for the UI task");
 }
 }  // namespace ui

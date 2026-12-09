@@ -3,12 +3,17 @@
 #include <M5Unified.h>
 #include <esp_log.h>
 #include <esp_timer.h>
+
+#include <algorithm>
+#include <string>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
 #include "analysis.h"
 #include "bus.h"
 #include "config.h"
+#include "keyboard.h"
+#include "net.h"
 #include "power.h"
 #include "settings.h"
 #include "ui.h"
@@ -17,13 +22,94 @@ namespace input {
 namespace {
 const char *TAG = "input";
 
+// Keyboard (Cardputer ADV). Pages: , and / (the arrows), or Tab. Space/Enter: pause.
+// R: reset averaging. W: add a Wi-Fi network (name, then password, Enter after each; Esc cancels).
+struct Typing {
+    int step = 0;              // 0 none, 1 network name, 2 password
+    std::string ssid, pass;
+};
+Typing s_typing;
+
+void typing_show() {
+    bool en = settings::en();
+    if (s_typing.step == 1)
+        ui::entry(en ? "Wi-Fi: network name" : "Wi-Fi: имя сети", s_typing.ssid,
+                  en ? "Enter: next, Esc (Fn+`): cancel" : "Enter: дальше, Esc (Fn+`): отмена");
+    else
+        ui::entry(en ? "Wi-Fi: password" : "Wi-Fi: пароль", s_typing.pass,
+                  (en ? "for " : "для ") + s_typing.ssid + (en ? ". Enter: save and connect" : ". Enter: сохранить и подключиться"));
+}
+
+void on_key(int k) {
+    bool en = settings::en();
+    if (s_typing.step) {
+        std::string &v = s_typing.step == 1 ? s_typing.ssid : s_typing.pass;
+        if (k == keyboard::ESC) {
+            s_typing = Typing();
+            ui::entry_end();
+            return;
+        }
+        if (k == keyboard::BACKSPACE || k == keyboard::DEL) {
+            if (!v.empty()) v.pop_back();
+        } else if (k == keyboard::ENTER) {
+            if (s_typing.step == 1 && !s_typing.ssid.empty()) {
+                s_typing.step = 2;
+            } else if (s_typing.step == 2) {
+                auto list = settings::wifi();
+                list.erase(std::remove_if(list.begin(), list.end(), [](const WifiNet &w) { return w.ssid == s_typing.ssid; }),
+                           list.end());
+                list.insert(list.begin(), {s_typing.ssid, s_typing.pass});
+                if (list.size() > 10) list.resize(10);
+                settings::set_wifi(list);
+                settings::update([](Config &c) { c.sta = true; });
+                net::reload();
+                s_typing = Typing();
+                ui::entry_end();
+                ui::toast(en ? "Wi-Fi saved" : "Wi-Fi сохранён");
+                return;
+            }
+        } else if (k >= 32 && k < 127 && v.size() < 63) {
+            v += char(k);
+        }
+        typing_show();
+        return;
+    }
+    switch (k) {
+    case ',': case keyboard::LEFT: ui::page_step(-1); break;
+    case '/': case keyboard::RIGHT: case keyboard::TAB: ui::page_step(1); break;
+    case ' ': case keyboard::ENTER: {
+        bool f = !analysis::frozen();
+        analysis::freeze(f);
+        ui::toast(en ? (f ? "Paused" : "Measuring") : (f ? "Пауза" : "Измерение"));
+        break;
+    }
+    case 'r': case 'R':
+        analysis::freeze(false);
+        analysis::restart();
+        ui::toast(en ? "Averaging reset" : "Усреднение сброшено");
+        break;
+    case 'w': case 'W':
+        s_typing = Typing();
+        s_typing.step = 1;
+        typing_show();
+        break;
+    case '1': case '2': case '3': case '4': case '5': ui::show_page(k - '1'); break;
+    default: break;
+    }
+}
+
 void task(void *) {
     int64_t batt_at = 0;
     M5.BtnA.setHoldThresh(cfg::HOLD_MS);
     M5.BtnB.setHoldThresh(cfg::HOLD_MS);
+    if (board::KEYBOARD) {
+        std::lock_guard<std::recursive_mutex> l(bus::i2c);
+        keyboard::begin();
+    }
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(10));
         bool a_click, a_hold, b_click, b_hold;
+        int keys[8], nk = 0;
         {
             std::lock_guard<std::recursive_mutex> l(bus::i2c);
             M5.update();
@@ -36,7 +122,11 @@ void task(void *) {
             a_hold = M5.BtnA.wasHold();
             b_click = M5.BtnB.wasClicked();
             b_hold = M5.BtnB.wasHold();
+            keyboard::Event e;
+            while (nk < 8 && keyboard::next(e))
+                if (e.down) keys[nk++] = e.key;
         }
+        for (int i = 0; i < nk; ++i) on_key(keys[i]);
         if (a_click) {
             bool f = !analysis::frozen();
             analysis::freeze(f);

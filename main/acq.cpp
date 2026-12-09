@@ -7,6 +7,8 @@
 #include <freertos/task.h>
 
 #include <algorithm>
+#include <cmath>
+#include <type_traits>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -21,7 +23,7 @@ namespace {
 const char *TAG = "acq";
 
 struct Chan {
-    float *ring = nullptr;                  // RING_FRAMES * 3 floats
+    cfg::RingSample *ring = nullptr;        // RING_FRAMES * 3 samples (float, or int16 on boards without PSRAM)
     std::atomic<uint64_t> head{0};
     std::atomic<uint32_t> session{0};
     std::atomic<float> rate{0};
@@ -38,6 +40,25 @@ struct Chan {
 };
 
 Chan s_ch[CH_COUNT];
+
+// One frame into / out of the ring: as is (floats), or scaled to int16.
+inline void put(cfg::RingSample *dst, const float *src) {
+    if constexpr (std::is_same_v<cfg::RingSample, float>) {
+        memcpy(dst, src, 3 * sizeof(float));
+    } else {
+        for (int k = 0; k < 3; ++k) {
+            float v = src[k] / cfg::RING_LSB_G;
+            dst[k] = cfg::RingSample(v > 32767.f ? 32767 : v < -32767.f ? -32767 : lrintf(v));
+        }
+    }
+}
+inline void get(float *dst, const cfg::RingSample *src, size_t frames) {
+    if constexpr (std::is_same_v<cfg::RingSample, float>) {
+        memcpy(dst, src, frames * 3 * sizeof(float));
+    } else {
+        for (size_t i = 0; i < frames * 3; ++i) dst[i] = float(src[i]) * cfg::RING_LSB_G;
+    }
+}
 std::mutex s_mu;                            // guards Status strings and the time maps
 std::atomic<uint8_t> s_mode{SENSOR_BMI270};
 
@@ -68,7 +89,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
     if (!c.drv) {
         if (now < c.retry_at) return;
         if (!c.ring) {
-            c.ring = static_cast<float *>(heap_caps_calloc(size_t(cfg::RING_FRAMES) * 3, sizeof(float), MALLOC_CAP_SPIRAM));
+            c.ring = static_cast<cfg::RingSample *>(heap_caps_calloc(size_t(cfg::RING_FRAMES) * 3, sizeof(cfg::RingSample), board::big_caps()));
             if (!c.ring) {
                 set_error(c, "нет памяти");
                 c.retry_at = now + 10000000;
@@ -119,7 +140,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         c.timed = false;                    // and the time map
     }
     uint64_t h = c.head.load();
-    for (int i = 0; i < n; ++i) memcpy(c.ring + ((h + i) % cfg::RING_FRAMES) * 3, buf + i * 3, 3 * sizeof(float));
+    for (int i = 0; i < n; ++i) put(c.ring + ((h + i) % cfg::RING_FRAMES) * 3, buf + i * 3);
     c.head.store(h + n);
 
     // Measured rate: frames / time over a growing window (accuracy improves
@@ -215,8 +236,8 @@ bool copy(int ch, uint64_t from, int n, float *out, uint32_t session) {
     if (from + n > h || h - from > uint64_t(cfg::RING_FRAMES)) return false;
     size_t start = from % cfg::RING_FRAMES;
     size_t first = std::min<size_t>(n, cfg::RING_FRAMES - start);
-    memcpy(out, c.ring + start * 3, first * 3 * sizeof(float));
-    if (first < size_t(n)) memcpy(out + first * 3, c.ring, (n - first) * 3 * sizeof(float));
+    get(out, c.ring + start * 3, first);
+    if (first < size_t(n)) get(out + first * 3, c.ring, n - first);
     // The writer may have lapped us while copying.
     h = c.head.load();
     if (h - from > uint64_t(cfg::RING_FRAMES) - 64) return false;

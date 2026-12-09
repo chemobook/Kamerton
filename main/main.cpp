@@ -54,7 +54,7 @@ extern "C" void app_main(void) {
     tzset();
 
     auto mc = M5.config();
-    mc.fallback_board = m5::board_t::board_M5StickS3;
+    mc.fallback_board = board::CARDPUTER ? m5::board_t::board_M5CardputerADV : m5::board_t::board_M5StickS3;
     mc.external_display_value = 0;
     mc.pmic_button = false;          // power key keeps its hardware meaning
     // No 5 V boost on Grove/Hat2: the LIS3DSH runs from 3V3 (always on). The boost ran from the
@@ -74,8 +74,9 @@ extern "C" void app_main(void) {
     if (!safe) analysis::start();
     input::start();
     web::start();
-    ESP_LOGI(TAG, "Started, free internal %u KB, PSRAM %u KB",
+    ESP_LOGI(TAG, "Started on %s, free internal %u KB (largest block %u KB), PSRAM %u KB", BOARD_NAME,
              unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
              unsigned(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
 #if CONFIG_HEAP_POISONING_COMPREHENSIVE
     xTaskCreatePinnedToCore(heap_guard, "heapguard", 3072, nullptr, 2, nullptr, 0);

@@ -191,7 +191,7 @@ void status_bar(const char *) {
         int fw = (bw - 4) * std::clamp(ps.pct, 0, 100) / 100;
         if (fw > 0) s_c.fillRect(bx + 2, by + 2, fw, bh - 4, ps.low ? 0x5A1010u : ps.charging ? 0x0B4A3Au : 0x2A3340u);
         std::string n = std::to_string(std::clamp(ps.pct, 0, 100));
-        text(n, bx + bw / 2, by + bh / 2 - 1, &F14, ps.low ? BAD : TEXT, textdatum_t::middle_center);
+        text(n, bx + bw / 2, by + bh / 2, &F14, ps.low ? BAD : TEXT, textdatum_t::middle_center);
     }
     int right = wifi_mark(bx - 6) - 6;
     std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")

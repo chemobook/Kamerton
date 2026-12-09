@@ -1,6 +1,6 @@
 // LIS3DSH (ST), external, 4-wire SPI on the Hat2 header (pins in settings,
 // defaults: SCK G6, MOSI/SDA G7, MISO/SDO G8, CS G5, power 3V3 + GND).
-// 1600 Hz, anti-alias filter 800 Hz, FIFO 32 samples in stream mode
+// 1600 Hz, anti-alias filter 400 Hz, FIFO 32 samples in stream mode
 // (= 20 ms), so it is read every 4 ms.
 #include <driver/gpio.h>
 #include <driver/spi_master.h>
@@ -66,7 +66,11 @@ public:
         default: fs = 4; range_g_ = 16; lsb_mg_ = 0.73f; break;
         }
         wr(REG_CTRL4, 0x97);              // ODR 1600 Hz, X Y Z on, BDU off (FIFO)
-        wr(REG_CTRL5, uint8_t((0 << 6) | (fs << 3)));   // anti-alias 800 Hz, full scale
+        // Anti-alias filter 400 Hz (BW = 10). At 800 Hz it sat right at the Nyquist
+        // frequency of the 1600 Hz ODR: bearing noise above 800 Hz folded back into
+        // the spectrum as false lines. With 400 Hz the band in use ends below 400 Hz
+        // and what folds back from above 1200 Hz is well damped.
+        wr(REG_CTRL5, uint8_t((2 << 6) | (fs << 3)));
         wr(REG_CTRL6, 0x50);              // FIFO on, address auto-increment
         wr(REG_FIFO_CTRL, 0x00);          // bypass: clears the FIFO
         wr(REG_FIFO_CTRL, 0x40);          // stream mode
@@ -113,7 +117,7 @@ public:
         Info i;
         i.name = "LIS3DSH (внешний)";
         i.rate_hz = 1600;
-        i.bandwidth_hz = 800;
+        i.bandwidth_hz = 400;   // anti-alias filter, see begin()
         i.range_g = range_g_;
         i.lsb_mg = lsb_mg_;
         i.poll_ms = cfg::LIS_POLL_MS;

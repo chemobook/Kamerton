@@ -92,7 +92,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
     <div class="zone" id="zone">–</div>
     <div style="flex:1;min-width:0">
       <div><span class="big" id="vbig">—</span> <span class="unit">мм/с</span></div>
-      <div class="unit" id="vsub">общая виброскорость (RMS), нормы ISO 10816</div>
+      <div class="unit" id="vsub">общая виброскорость (RMS)</div>
       <div class="iso" id="iso"></div>
     </div>
   </div>
@@ -119,7 +119,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 </div>
 
 <div class="tabs" id="tabs">
-  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">Тренд</button><button data-p="hist">Замеры</button><button data-p="pump">Насос</button><button data-p="ship">Судно</button><button data-p="set">Настройки</button>
+  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">Тренд</button><button data-p="hist">Замеры</button><button data-p="ai">ИИ-анализ</button><button data-p="pump">Насос</button><button data-p="ship">Судно</button><button data-p="set">Настройки</button>
 </div>
 
 <div class="pane on card" id="p-spec">
@@ -185,6 +185,16 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <div class="row"><select id="pSel" style="flex:1"></select><button class="btn" id="pNew">Новый</button><button class="btn dng" id="pDel">Удалить</button></div>
   <label class="f">Название / точка замера</label><input id="pName" placeholder="Насос охлаждения №1, подшипник со стороны мотора">
   <label class="sw"><input type="checkbox" id="pAuto" checked> <span><b>Всё авто</b><br><span class="hint">Ничего не вводить: частота сети и обороты найдутся по спектру, подшипник — типовые коридоры. Оценки приблизительные.</span></span></label>
+  <label class="f">Норма вибрации</label>
+  <select id="pIso"><option value="auto">авто по типу насоса и кВт</option>
+    <option value="p2">ISO 10816-7, насос общего назначения (кат. II)</option>
+    <option value="p1">ISO 10816-7, ответственный насос (кат. I)</option>
+    <option value="g2r">ISO 10816-3, 15–300 кВт, жёсткий фундамент</option>
+    <option value="g2f">ISO 10816-3, 15–300 кВт, податливый фундамент</option>
+    <option value="g1r">ISO 10816-3, больше 300 кВт, жёсткий фундамент</option>
+    <option value="g1f">ISO 10816-3, больше 300 кВт, податливый фундамент</option>
+    <option value="set">как в настройках</option></select>
+  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, балластный, топливный, охлаждения ГД. Сейчас: <b id="pIsoNow"></b></div>
   <div id="pFields">
     <div class="hint">Все поля необязательные: пустое поле просто не используется.</div>
     <div class="two">
@@ -250,6 +260,64 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   <table id="vFreq"></table>
 </div>
 
+<div class="pane card" id="p-ai">
+  <div class="hint">Сервер Виброскопа разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.</div>
+  <fieldset><legend>1. Telegram</legend>
+    <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.</div>
+    <div class="row"><a class="btn pri" id="aiBot" target="_blank" rel="noopener">Открыть бота</a></div>
+    <div class="verdict" id="aiNet">Проверяю связь с сервером…</div>
+    <div class="hint" id="aiQuota"></div>
+  </fieldset>
+  <div id="aiForm">
+    <fieldset><legend>2. Замеры</legend>
+      <div class="row"><select id="aiPump" style="flex:1"></select></div>
+      <div class="hint">Отметьте замеры одного агрегата (до 20). Лучше несколько замеров в разных точках или по разным осям; со спектром ИИ видит больше.</div>
+      <div style="overflow-x:auto;max-height:260px"><table id="aiMeas"></table></div>
+    </fieldset>
+    <fieldset><legend>3. Что измеряли</legend>
+      <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
+      <div class="two">
+        <div><label class="f">Судно</label><input id="aiVessel" placeholder="MV Nordic Star"></div>
+        <div><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
+        <div><label class="f">Система</label><input id="aiSystem" placeholder="HT cooling water"></div>
+        <div><label class="f">Агрегат</label><input id="aiUnit" placeholder="HT water pump"></div>
+        <div><label class="f">Номер</label><input id="aiNo" placeholder="1"></div>
+      </div>
+      <label class="f">Фото таблички мотора или насоса (до 3)</label><input id="aiPhoto" type="file" accept="image/*" multiple>
+      <div class="hint">ИИ прочитает мощность, обороты, частоту, иногда номера подшипников.</div>
+      <details><summary class="hint">Паспорт вручную</summary>
+        <div class="three">
+          <div><label class="f">Мощность, кВт</label><input id="aiKw" inputmode="decimal"></div>
+          <div><label class="f">Обороты по табличке</label><input id="aiRpm" inputmode="decimal"></div>
+          <div><label class="f">Частота, Гц</label><input id="aiHz" inputmode="decimal"></div>
+          <div><label class="f">Напряжение, В</label><input id="aiVolt" inputmode="decimal"></div>
+          <div><label class="f">Ток, А</label><input id="aiAmp" inputmode="decimal"></div>
+          <div><label class="f">Лопаток колеса</label><input id="aiVanes" inputmode="numeric"></div>
+        </div>
+        <div class="two">
+          <div><label class="f">Подшипник со стороны муфты</label><input id="aiDe" placeholder="6309 C3"></div>
+          <div><label class="f">Подшипник с другой стороны</label><input id="aiNde" placeholder="6209"></div>
+          <div><label class="f">Диаметр вала, мм</label><input id="aiShaft" inputmode="decimal"></div>
+          <div><label class="f">Муфта</label><input id="aiCoup" placeholder="упругая, кулачковая…"></div>
+        </div>
+      </details>
+      <label class="f">Заметка для ИИ</label><input id="aiNote" maxlength="1000" placeholder="что беспокоит, что меняли, где стоял стик">
+    </fieldset>
+    <fieldset><legend>4. Анализ</legend>
+      <label class="f">Язык отчёта</label><select id="aiLang"></select>
+      <div class="row" style="margin-top:10px"><button class="btn pri hide" id="aiSend">Отправить на анализ</button><button class="btn" id="aiFile">Скачать файл отчёта</button></div>
+      <div class="hint">Нет интернета на телефоне? Скачайте файл отчёта и перешлите его боту в Telegram, когда связь появится.</div>
+      <div class="hint">Замеры, данные агрегата и фото таблички попадут на сервер Виброскопа и к поставщику ИИ, который их разбирает. Хранятся 180 дней. Подробно и удаление данных: команды /privacy и /delete в боте.</div>
+      <div class="hint" id="aiStatus"></div>
+      <div class="hint bad" id="aiErr"></div>
+    </fieldset>
+  </div>
+  <details><summary class="hint">Адрес сервера</summary>
+    <div class="row"><input id="aiSrv" style="flex:1" placeholder="авто"><button class="btn" id="aiSrvB">Сохранить</button></div>
+    <div class="hint">Менять не нужно: стик сам узнаёт адрес на странице проекта. Пусто — авто.</div>
+  </details>
+</div>
+
 <div class="pane card" id="p-set">
   <div class="two"><div><label class="f">Язык / Language</label><select id="cLang"><option value="auto">авто (по языку браузера)</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fil">Filipino</option></select></div></div>
   <div class="hint">Экран самого стика — на русском, если выбран русский, иначе на английском.</div>
@@ -282,7 +350,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
   </div>
   <label class="f">Ось для главного значения</label>
   <select id="cAxis"><option value="3">худшая из трёх</option><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select>
-  <label class="f">Нормы ISO 10816-3</label>
+  <label class="f">Нормы ISO 10816-3 для насосов, у которых норма «как в настройках», и когда насос не выбран</label>
   <select id="cIso">
     <option value="1.4,2.8,4.5">Группа 2 (15–300 кВт), жёсткий фундамент</option>
     <option value="2.3,4.5,7.1">Группа 2, податливый / Группа 1, жёсткий</option>
@@ -299,15 +367,15 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
     <div><label class="f">Яркость</label><select id="cBright"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
     <div><label class="f">Экран</label><select id="cFlip"><option value="0">обычно</option><option value="1">повёрнут на 180°</option></select></div>
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="vibro"></div>
-    <div><label class="f">Пароль сети Vibro-Setup</label><input id="cAp" placeholder="пусто = открытая, от 8 символов"></div>
+    <div><label class="f">Пароль сети VIBROMETER</label><input id="cAp" placeholder="пусто = 12345678, от 8 символов"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
   <h3 style="margin:18px 0 4px">Wi-Fi</h3>
-  <div class="hint">Своя сеть <b>Vibro-Setup</b> (http://192.168.4.1) работает всегда: на судне другой нет.
+  <div class="hint">Своя сеть <b>VIBROMETER</b> (http://192.168.4.1) работает всегда: на судне другой нет.
     Подключение к Wi-Fi из списка — по желанию (дома, в порту): тогда стик доступен и по адресу из этой сети.</div>
   <label class="f">Режим</label>
-  <select id="cSta"><option value="0">только своя сеть Vibro-Setup</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
+  <select id="cSta"><option value="0">только своя сеть VIBROMETER</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
   <table id="wList"></table>
   <div class="two"><div><label class="f">Сеть</label><input id="wSsid" list="wScan"><datalist id="wScan"></datalist></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
   <div class="row"><button class="btn" id="wAdd">Добавить</button><button class="btn" id="wScanB">Найти сети</button></div>
@@ -380,7 +448,7 @@ function rpmSure(m){return m&&m.rpm&&(m.rpm.src==='man'||(m.rpm.src==='auto'&&m.
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of $('tabs').children)x.classList.toggle('on',x===b);
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
-  resize();if(b.dataset.p==='hist')drawHist();if(b.dataset.p==='trend'&&uTrend)uTrend.setData([tr.t,tr.v,tr.vp,tr.hf])};
+  resize();if(b.dataset.p==='hist')drawHist();if(b.dataset.p==='ai')aiOpen();if(b.dataset.p==='trend'&&uTrend)uTrend.setData([tr.t,tr.v,tr.vp,tr.hf])};
 function seg(id,fn,multi){$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(multi){b.classList.toggle('on')}else{for(const x of $(id).children)x.classList.toggle('on',x===b)}fn(b)}}
 function segSet(id,v){for(const x of $(id).children)x.classList.toggle('on',x.dataset.v===v)}
@@ -490,9 +558,9 @@ setInterval(()=>{if(waveDirty){waveDirty=false;drawWave()}},120);
 const tr={t:[],v:[],vp:[],hf:[]};
 function buildTrend(){if(uTrend)uTrend.destroy();
   uTrend=new uPlot({width:width('cTrend'),height:height(),
-    scales:{x:{time:true},y:{range:(u,mn,mx)=>[0,Math.max(mx*1.1,(cfg.zone_cd||4.5)*1.1)]},hf:{range:(u,mn,mx)=>[0,mx>0?mx*1.2:0.01]}},
+    scales:{x:{time:true},y:{range:(u,mn,mx)=>[0,Math.max(mx*1.1,(isoZ().cd||4.5)*1.1)]},hf:{range:(u,mn,mx)=>[0,mx>0?mx*1.2:0.01]}},
     axes:[{...axisStyle},{...axisStyle,label:T('мм/с'),size:50},{...axisStyle,scale:'hf',side:1,label:T('ВЧ, g'),size:56,grid:{show:false}}],
-    plugins:[{hooks:{drawClear:u=>{const c=u.ctx;const zs=[[0,cfg.zone_ab,'#3ccf5a'],[cfg.zone_ab,cfg.zone_bc,'#a8d400'],[cfg.zone_bc,cfg.zone_cd,'#ffb300'],[cfg.zone_cd,1e3,'#ff3b30']];
+    plugins:[{hooks:{drawClear:u=>{const c=u.ctx;const Z=isoZ(),zs=[[0,Z.ab,'#3ccf5a'],[Z.ab,Z.bc,'#a8d400'],[Z.bc,Z.cd,'#ffb300'],[Z.cd,1e3,'#ff3b30']];
       c.save();c.globalAlpha=.07;for(const[a,b,col]of zs){if(a==null||b==null)continue;const y1=u.valToPos(Math.min(b,u.scales.y.max),'y',true),y0=u.valToPos(a,'y',true);c.fillStyle=col;c.fillRect(u.bbox.left,y1,u.bbox.width,y0-y1)}c.restore()}}}],
     series:[{},{label:T('общая, мм/с'),stroke:'#2ee6b0',width:2,value:(u,v)=>v==null?'—':v.toFixed(2)},{label:T('насос, мм/с'),stroke:'#ffffff',width:1.5,dash:[5,3],value:(u,v)=>v==null?'—':v.toFixed(2)},{label:T('ВЧ g'),stroke:'#c58cff',width:1,scale:'hf',value:(u,v)=>v==null?'—':v.toFixed(4)}]},
     [tr.t,tr.v,tr.vp,tr.hf],$('cTrend'))}
@@ -503,14 +571,18 @@ window.addEventListener('resize',resize);
 // ---------- live data ----------
 const SRC_TXT={auto:'найдены по спектру',man:'введены вручную',nom:'номинал (не найдены по спектру)',none:'не найдены'};
 const srcTxt=s=>SRC_TXT[s]?T(SRC_TXT[s]):'';
+// zone limits in use: the active pump's norm (from the stick), else the settings
+function isoZ(){const i=metrics&&metrics.iso;return i&&i.ab>0?i:{ab:cfg.zone_ab,bc:cfg.zone_bc,cd:cfg.zone_cd,n:'set'}}
+function isoName(n){return !n||n==='set'?T('нормы из настроек'):'ISO '+n}
 function showMetrics(m){
   metrics=m;frozen=m.frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза');
   const z=m.zone;$('zone').textContent=z;$('zone').style.background=ZC[z]||'#444';
   $('vbig').textContent=vf(m.v);
   const a=m.axes[m.worst];
-  $('vsub').textContent=T('общая виброскорость, ось {0}, {1}–{2} Гц, зона {3} по ISO 10816',AX[m.worst],m.f_lo,Math.round(m.f_hi),z);
-  const top=(cfg.zone_cd||4.5)*1.6,pct=v=>Math.min(100,v/top*100);
-  $('iso').innerHTML=`<i style="width:${pct(cfg.zone_ab)}%;background:var(--A)"></i><i style="width:${pct(cfg.zone_bc)-pct(cfg.zone_ab)}%;background:var(--B)"></i><i style="width:${pct(cfg.zone_cd)-pct(cfg.zone_bc)}%;background:var(--C)"></i><i style="flex:1;background:var(--D)"></i><b style="left:calc(${pct(m.v)}% - 1px)"></b>`;
+  const Z=isoZ();$('vsub').textContent=T('общая виброскорость, ось {0}, {1}–{2} Гц, зона {3}',AX[m.worst],m.f_lo,Math.round(m.f_hi),z)+', '+isoName(Z.n);
+  if($('pIsoNow'))$('pIsoNow').textContent=isoName(Z.n)+` (A/B ${Z.ab}, B/C ${Z.bc}, C/D ${Z.cd} ${T('мм/с')})`;
+  const top=(Z.cd||4.5)*1.6,pct=v=>Math.min(100,v/top*100);
+  $('iso').innerHTML=`<i style="width:${pct(Z.ab)}%;background:var(--A)"></i><i style="width:${pct(Z.bc)-pct(Z.ab)}%;background:var(--B)"></i><i style="width:${pct(Z.cd)-pct(Z.bc)}%;background:var(--C)"></i><i style="flex:1;background:var(--D)"></i><b style="left:calc(${pct(m.v)}% - 1px)"></b>`;
   $('axes').innerHTML=m.axes.map((x,i)=>`<span class="ax" style="color:${AXC[i]}">${AX[i]} ${vf(x.v)} ${T('мм/с')}</span>`).join('');
   // speed
   const r=m.rpm||{},sure=rpmSure(m);
@@ -623,7 +695,7 @@ function histPut(h){for(let keep=60;keep>=0;keep-=20){let n=0;for(let i=h.length
   try{localStorage.setItem('vibro_hist',JSON.stringify(h.slice(-2000)));return true}catch(e){}}toast(T('Память браузера заполнена'));return false}
 $('bSave').onclick=()=>{if(!metrics)return toast(T('Нет данных'));
   const m=metrics,a=m.axes[m.worst],h=hist(),corr={};for(const[n,lo,hi,ag]of(m.corr||[]))corr[n]=ag;
-  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,axis:AX[m.worst],fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
+  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:AX[m.worst],fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
     a:a.a,ku:a.ku,cr:a.cr,hf:a.hf,vx:m.axes[0].v,vy:m.axes[1].v,vz:m.axes[2].v,rpm:rpmOf(m)*60||null,rpm_src:m.rpm?m.rpm.src:'',
     o1:m.o1,o2:m.o2,bl:m.bl,gmf:m.gear&&!m.gear.above?m.gear.a:null,sb:m.gear?m.gear.sb:null,corr,
     sensor:m.ch==='ext'?(m.dual?'2 датчика':'внешний'):'встроенный',bg:!!(m.bg&&m.bg.sub)};
@@ -692,9 +764,9 @@ function migrate(p){if(p.auto===undefined){p.auto=!(p.rpm>0);if(p.rpm>0&&!p.nom)
   if(!p.brg)p.brg=(p.bpfo||p.bpfi||p.bsf||p.ftf)?'man':'auto';return p}
 function profForm(p){p=p||{auto:true};$('pName').value=p.name||'';$('pAuto').checked=p.auto!==false;$('pType').value=p.type||0;setNum('pKw',p.kw);
   $('pMains').value=p.mains||0;$('pPoles').value=p.poles||0;$('pDrive').value=p.drive||0;setNum('pNom',p.nom);setNum('pMan',p.man);setNum('pBlades',p.blades);setNum('pZ1',p.z1);setNum('pZ2',p.z2);
-  $('pBrg').value=p.brg||'auto';for(const k of['BPFO','BPFI','BSF','FTF'])setNum('p'+k,p[k.toLowerCase()]);profVis();freqTable()}
+  $('pBrg').value=p.brg||'auto';$('pIso').value=p.iso||'auto';for(const k of['BPFO','BPFI','BSF','FTF'])setNum('p'+k,p[k.toLowerCase()]);profVis();freqTable()}
 function profRead(){const p={name:$('pName').value.trim()||T('Насос'),auto:$('pAuto').checked,type:+$('pType').value,kw:num('pKw'),mains:+$('pMains').value,poles:+$('pPoles').value,drive:+$('pDrive').value,
-  nom:num('pNom'),man:num('pMan'),blades:num('pBlades'),z1:num('pZ1'),z2:num('pZ2'),brg:$('pBrg').value};
+  nom:num('pNom'),man:num('pMan'),blades:num('pBlades'),z1:num('pZ1'),z2:num('pZ2'),brg:$('pBrg').value,iso:$('pIso').value};
   for(const k of['BPFO','BPFI','BSF','FTF'])p[k.toLowerCase()]=num('p'+k);
   for(const k in p)if(p[k]===0&&k!=='type'&&k!=='mains'&&k!=='poles')delete p[k];return p}
 function profVis(){const auto=$('pAuto').checked,t=+$('pType').value,b=$('pBrg').value;
@@ -774,7 +846,7 @@ async function wifiLoad(){const l=await api('/api/wifi');$('wList').innerHTML=l.
   $('wAdd').onclick=async()=>{const s=$('wSsid').value.trim();if(!s)return;const nl=l.filter(w=>w.ssid!==s).map(w=>({ssid:w.ssid,pass:null}));nl.unshift({ssid:s,pass:$('wPass').value});
     await api('/api/wifi',nl);$('wPass').value='';toast(T('Сеть добавлена'));wifiLoad()}}
 $('cSta').onchange=async e=>{const sta=e.target.value==='1';
-  try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть Vibro-Setup'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
+  try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть VIBROMETER'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
 $('wScanB').onclick=async()=>{if(!cfg.sta){toast(T('Сначала включите режим «своя сеть + Wi-Fi из списка»'));return}toast(T('Ищу сети…'));const l=await api('/api/scan');$('wScan').innerHTML=l.map(n=>`<option value="${esc(n.ssid)}">${n.rssi} ${T('дБм')}</option>`).join('');toast(T('Найдено')+': '+l.length)};
 
 {let p='auto';try{p=localStorage.getItem('vibro_lang')||'auto'}catch(e){}$('cLang').value=LANGS[p]?p:'auto'}
@@ -784,6 +856,98 @@ $('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHtt
   x.onload=()=>$('fwMsg').textContent=x.status===200?T('Готово, стик перезапускается.'):T('Ошибка')+': '+x.responseText;
   x.onerror=()=>$('fwMsg').textContent=T('Связь прервалась');x.send(fl)};
 $('bReboot').onclick=()=>{if(confirm(T('Перезапустить стик?')))api('/api/reboot',{}).then(()=>toast(T('Перезапуск…')))};
+
+// ---------- AI analysis: the phone sends to the Vibroscope server, the Telegram bot brings the PDF ----------
+// The server address is read from the project page, so a move of the server needs no new firmware.
+const SRV_CFG='https://chemobook.github.io/Vibroscope/server.json',SRV_DEF='https://vibroscope.tail96c9b8.ts.net';
+const RLANGS={ru:'Русский',en:'English',de:'Deutsch',fil:'Filipino',uk:'Українська',es:'Español',fr:'Français',it:'Italiano',pt:'Português',pl:'Polski',
+  nl:'Nederlands',el:'Ελληνικά',tr:'Türkçe',hr:'Hrvatski',ro:'Română',bg:'Български',lv:'Latviešu',lt:'Lietuvių',et:'Eesti',no:'Norsk',sv:'Svenska',
+  da:'Dansk',fi:'Suomi',id:'Bahasa Indonesia',vi:'Tiếng Việt'};
+const AIERR={bad_device:'Стик не сообщил свой номер: обновите прошивку',not_linked:'Стик ещё не привязан к Telegram: нажмите «Открыть бота» и «Старт»',
+  bad_key:'Ключ стика не подошёл: этот стик уже привязан с другим ключом. Напишите об этом боту',
+  too_many_requests:'Слишком часто, подождите немного',quota_exceeded:'Лимит отчётов в этом месяце исчерпан',service_busy:'Сервис перегружен, попробуйте завтра',
+  blocked:'Доступ закрыт',no_measurements:'Отметьте хотя бы один замер',too_large:'Слишком много данных: уберите фото или часть замеров',
+  too_many_measurements:'Не больше 20 замеров',net:'Нет связи с сервером',photo:'Фото не удалось уменьшить'};
+let aiSrv=SRV_DEF,aiBot='vibrometer_bot',aiNetT=0,aiOk=false,aiInit=false;
+const aiE=k=>T(AIERR[k]||AIERR.net);
+const aiDev=()=>({id:(state&&state.device_id||'').toLowerCase(),key:state&&state.device_key||''});
+async function aiFetch(url,ms){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,{signal:ctl.signal,cache:'no-store'})}finally{clearTimeout(tm)}}
+async function aiFindSrv(){const own=localStorage.getItem('vibro_srv');if(own){aiSrv=own;return}
+  aiSrv=localStorage.getItem('vibro_srv_auto')||SRV_DEF;
+  try{const j=await(await aiFetch(SRV_CFG,8000)).json();if(j.url){aiSrv=String(j.url).replace(/\/+$/,'');localStorage.setItem('vibro_srv_auto',aiSrv)}
+    if(j.bot)aiBot=String(j.bot).replace(/^@/,'')}catch(e){}}
+async function srv(path,body){const d=aiDev(),o={headers:{'X-Device-Id':d.id,'X-Device-Key':d.key}};
+  if(body!==undefined){o.method='POST';o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),body?120000:15000);o.signal=ctl.signal;let r;
+  try{r=await fetch(aiSrv+path,o)}catch(e){const er=new Error(aiE('net'));er.code='net';throw er}finally{clearTimeout(tm)}
+  const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(aiE(j.error));er.code=j.error;er.j=j;throw er}return j}
+function aiQuota(q){if(!q){$('aiQuota').textContent='';return}
+  $('aiQuota').textContent=T('Бесплатных отчётов в этом месяце: {0} из {1}',q.free_left,q.limit)+(q.credits?' · '+T('дополнительных: {0}',q.credits):'')+
+    (q.left<=0?'. '+T('Бесплатные отчёты в этом месяце кончились. Новые будут с {0}.',q.resets||''):'');
+  $('aiSend').disabled=q.left<=0}
+function aiBotLink(){const d=aiDev();$('aiBot').href=`https://t.me/${aiBot}?start=${d.id}_${d.key}`}
+async function aiOpen(){clearTimeout(aiNetT);if(!$('p-ai').classList.contains('on'))return;
+  if(!aiInit){aiInit=true;const sel=$('aiLang');sel.innerHTML=Object.entries(RLANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+    sel.value=localStorage.getItem('vibro_rlang')||LANG;$('aiSrv').value=localStorage.getItem('vibro_srv')||''}
+  aiPumps();
+  if(!aiDev().id||!aiDev().key){$('aiNet').textContent=aiE('bad_device');return}
+  await aiFindSrv();aiBotLink();
+  try{const j=await srv('/api/device');aiOk=true;aiQuota(j.quota);
+    $('aiNet').innerHTML=j.linked?`<span class="good">${T('Стик привязан к Telegram, чатов: {0}',j.chats)}</span>`:T('Стик ещё не привязан к Telegram: нажмите «Открыть бота» и «Старт»');
+    $('aiSend').classList.toggle('hide',!j.linked);if(!j.linked)aiNetT=setTimeout(aiOpen,8000)}
+  catch(e){aiOk=false;$('aiSend').classList.add('hide');aiQuota(null);
+    $('aiNet').textContent=e.code==='net'?T('Нет связи с сервером. Нужен интернет на телефоне: мобильные данные или Wi-Fi с интернетом. Без связи скачайте файл отчёта и перешлите его боту позже.'):e.message;
+    aiNetT=setTimeout(aiOpen,10000)}}
+$('aiSrvB').onclick=()=>{const v=$('aiSrv').value.trim().replace(/\/+$/,'');v?localStorage.setItem('vibro_srv',v):localStorage.removeItem('vibro_srv');aiOk=false;aiOpen()};
+$('aiLang').onchange=e=>localStorage.setItem('vibro_rlang',e.target.value);
+
+// measurements to send: one pump at a time, the latest ones ticked
+function aiPumps(){const all=hist(),pumps=[...new Set(all.map(h=>h.pump||''))],sel=$('aiPump'),cur=sel.value;
+  sel.innerHTML=pumps.map(p=>`<option value="${esc(p)}">${esc(p||T('без названия'))}</option>`).join('')||`<option value="">${T('Нет сохранённых замеров: нажмите «Сохранить замер»')}</option>`;
+  sel.value=pumps.includes(cur)?cur:(activeProf&&pumps.includes(activeProf.name)?activeProf.name:(all.length?all[all.length-1].pump||'':''));aiMeas()}
+function aiMeas(){const k=$('aiPump').value,h=hist().filter(x=>(x.pump||'')===k).slice(-40).reverse();
+  $('aiMeas').innerHTML=h.length?`<tr><th></th><th>${T('Когда')}</th><th>${T('мм/с')}</th><th>${T('Зона')}</th><th>${T('Ось')}</th><th>${T('об/мин')}</th><th>${T('Спектр')}</th></tr>`+
+    h.map((x,i)=>`<tr><td><input type="checkbox" value="${x.t}" ${i<6?'checked':''}></td><td>${dt(x.t)}</td><td>${vf(x.v)}</td><td style="color:${ZC[x.zone]}">${x.zone}</td><td>${x.axis||''}</td><td>${x.rpm?Math.round(x.rpm):''}</td><td>${x.sp?'✓':''}</td></tr>`).join(''):'';
+  aiPrefill(h[0])}
+$('aiPump').onchange=aiMeas;
+const AP={aiKw:['motor','kw'],aiRpm:['motor','rpm'],aiHz:['motor','hz'],aiVolt:['motor','volt'],aiAmp:['motor','amp'],
+  aiVanes:['vanes'],aiDe:['bearings','de'],aiNde:['bearings','nde'],aiShaft:['shaft_mm'],aiCoup:['coupling']};
+// the unit form remembers what was typed for this pump name; otherwise it starts from the pump profile
+function aiPrefill(x){const k=$('aiPump').value;let a=null;try{a=JSON.parse(localStorage.getItem('vibro_asset_'+k)||'null')}catch(e){}
+  if(!a){const p=(x&&x.prof)||{};a={vessel:'',imo:'',system:'',unit:k,no:'',motor:{kw:p.kw,rpm:p.nom||p.man,hz:p.mains||(vessel&&vessel.mains)||undefined},vanes:p.blades}}
+  $('aiVessel').value=a.vessel||'';$('aiImo').value=a.imo||'';$('aiSystem').value=a.system||'';$('aiUnit').value=a.unit||'';$('aiNo').value=a.no||'';
+  for(const[id,path]of Object.entries(AP)){let v=a;for(const p of path)v=v&&v[p];$(id).value=v==null?'':v}}
+function aiNum(id){const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:undefined}
+function aiAsset(){return{vessel:$('aiVessel').value.trim(),imo:$('aiImo').value.trim(),system:$('aiSystem').value.trim(),unit:$('aiUnit').value.trim(),no:$('aiNo').value.trim(),
+  motor:{kw:aiNum('aiKw'),rpm:aiNum('aiRpm'),hz:aiNum('aiHz'),volt:aiNum('aiVolt'),amp:aiNum('aiAmp')},bearings:{de:$('aiDe').value.trim(),nde:$('aiNde').value.trim()},
+  shaft_mm:aiNum('aiShaft'),vanes:aiNum('aiVanes'),coupling:$('aiCoup').value.trim()}}
+async function aiShrink(file){const img=await createImageBitmap(file),k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  for(const q of[.82,.7,.55,.4]){const u=c.toDataURL('image/jpeg',q);if(u.length*0.75<560*1024)return u}throw new Error(aiE('photo'))}
+
+// the report the server reads; the same JSON goes into the file that can be forwarded to the bot
+async function aiReport(){const ts=[...$('aiMeas').querySelectorAll('input:checked')].map(x=>+x.value),ms=hist().filter(x=>ts.includes(x.t));
+  if(!ms.length)throw new Error(aiE('no_measurements'));
+  if(ms.length>20)throw new Error(aiE('too_many_measurements'));
+  const d=aiDev();if(!d.id||!d.key)throw new Error(aiE('bad_device'));
+  const asset=aiAsset();localStorage.setItem('vibro_asset_'+$('aiPump').value,JSON.stringify(asset));
+  asset.photos=[];for(const f of[...$('aiPhoto').files].slice(0,3))asset.photos.push(await aiShrink(f));
+  return{format:'vibroscope-report/1',fw:state&&state.version,lang:$('aiLang').value,device:{id:d.id,key:d.key,model:state&&state.model||'M5StickS3'},created:new Date().toISOString(),
+    vessel,iso:(Z=>({zone_ab:Z.ab,zone_bc:Z.bc,zone_cd:Z.cd,norm:Z.n}))(isoZ()),note:$('aiNote').value.trim(),asset,measurements:ms}}
+$('aiFile').onclick=async()=>{$('aiErr').textContent='';
+  try{const rep=await aiReport(),a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');
+    const name=(rep.asset.unit||$('aiPump').value||'report').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'report';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));
+    a.download=`vibroscope-${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;a.click();
+    toast(T('Файл сохранён: перешлите его боту в Telegram'))}catch(e){$('aiErr').textContent=e.message}};
+$('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textContent='';
+  $('aiSend').disabled=true;
+  try{const rep=await aiReport();
+    $('aiStatus').textContent=T('Отправляю…');
+    const j=await srv('/api/report',rep);aiQuota(j.quota);$('aiPhoto').value='';
+    $('aiStatus').innerHTML=`<span class="good">${T('Принято. Бот пришлёт отчёт PDF в Telegram, обычно через 1–3 минуты.')}</span>`;
+    setTimeout(()=>{if(j.quota&&j.quota.left>0)$('aiSend').disabled=false},5000)}
+  catch(e){$('aiStatus').textContent='';$('aiErr').textContent=e.message;if(e.j&&e.j.quota)aiQuota(e.j.quota);else $('aiSend').disabled=false}};
 
 // ---------- start ----------
 (async()=>{

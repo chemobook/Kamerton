@@ -3,6 +3,8 @@
 #include <cJSON.h>
 #include <esp_log.h>
 #include <esp_timer.h>
+#include <esp_mac.h>
+#include <esp_random.h>
 #include <nvs.h>
 
 #include <algorithm>
@@ -299,7 +301,7 @@ std::string hostname() {
 
 std::string ap_pass() {
     std::lock_guard<std::mutex> l(s_mu);
-    return s_cfg.ap_pass;
+    return s_cfg.ap_pass.empty() ? DEFAULT_AP_PASS : s_cfg.ap_pass;
 }
 
 bool en() {
@@ -315,6 +317,43 @@ bool sta() {
 std::string tz() {
     std::lock_guard<std::mutex> l(s_mu);
     return s_cfg.tz.empty() ? DEFAULT_TZ : s_cfg.tz;
+}
+
+std::string device_id() {
+    uint8_t mac[6] = {};
+    char id[13] = "";
+    if (esp_efuse_mac_get_default(mac) == ESP_OK)
+        snprintf(id, sizeof id, "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    return id;
+}
+
+std::string device_key() {
+    static std::mutex mu;
+    static char key[23] = "";
+    std::lock_guard<std::mutex> l(mu);
+    if (key[0]) return key;
+    std::string stored = nvs_str(NS, "devkey");
+    if (stored.size() == 22) {
+        memcpy(key, stored.data(), 22);
+        key[22] = 0;
+        return key;
+    }
+    // 128 random bits, base64url without padding (22 chars): fits a Telegram /start payload
+    static const char A[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    uint8_t b[18] = {};
+    esp_fill_random(b, 16);
+    char out[24] = {};
+    for (int i = 0, o = 0; i < 18; i += 3) {
+        uint32_t v = (uint32_t(b[i]) << 16) | (uint32_t(b[i + 1]) << 8) | b[i + 2];
+        out[o++] = A[(v >> 18) & 63];
+        out[o++] = A[(v >> 12) & 63];
+        out[o++] = A[(v >> 6) & 63];
+        out[o++] = A[v & 63];
+    }
+    out[22] = 0;
+    memcpy(key, out, 23);
+    if (!nvs_put(NS, "devkey", key)) ESP_LOGW(TAG, "device key not saved");
+    return key;
 }
 
 void save_now() {

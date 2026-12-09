@@ -84,7 +84,7 @@ def metrics():
     lines += [[fq, 1, lab] for fq, lab in ME_LINES if fq < 740]
     corr = [['BPFO', round(2.98 * FR, 2), round(4.1 * FR, 2), 0.0021], ['BPFI', round(4.9 * FR, 2), round(6.1 * FR, 2), 0.0018],
             ['BSF', round(1.9 * FR, 2), round(2.7 * FR, 2), 0.0012], ['FTF', round(0.37 * FR, 2), round(0.41 * FR, 2), 0.0003]]
-    m = dict(t='m', seq=seq, v=round(2.9 + random.random() * 0.1, 3), zone='C', worst=0, rate=1597.2, df=DF, n=N, avg=4,
+    m = dict(t='m', seq=seq, v=round(2.9 + random.random() * 0.1, 3), zone='A', iso=dict(ab=3.2, bc=5.1, cd=8.5, n='10816-7 II'), worst=0, rate=1597.2, df=DF, n=N, avg=4,
              f_lo=10, f_hi=740, hf_lo=300, ch='ext' if ARGS.dual else 'int', dual=ARGS.dual,
              axes=[dict(v=2.95, a=0.04, pk=0.15, cr=3.6, ku=3.1, hf=0.004, fp=24.6, fv=2.0, ve=2.3 if ARGS.dual else 2.95, vp=2.19),
                    dict(v=2.1, a=0.03, pk=0.1, cr=3.4, ku=3.0, hf=0.003, fp=24.6, fv=1.4, ve=1.8, vp=1.5),
@@ -104,10 +104,10 @@ def metrics():
 def state():
     s = dict(running=True, error='', name='BMI270 (встроенный)', rate=1597.2, nominal=1600, bandwidth=740, range_g=4, lsb_mg=0.122,
              frames=123456, overflows=0)
-    e = dict(s, name='LIS3DSH (внешний)', bandwidth=800) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
+    e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.0-sim', uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5StickS3', uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,

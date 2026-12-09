@@ -257,7 +257,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="#start"><span class="ru">С чего начать</span><span class="en">Getting started</span></a>
     </div>
     <ul class="facts">
-      <li><b>0.2.6</b><span class="ru">версия</span><span class="en">version</span></li>
+      <li><b>0.2.7</b><span class="ru">версия</span><span class="en">version</span></li>
       <li><b>M5StickS3</b><span class="ru">устройство</span><span class="en">device</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
@@ -360,7 +360,7 @@ footer a{color:var(--brass)}
     <div><h3><span class="ru">Оценка по ISO 10816</span><span class="en">ISO 10816 assessment</span></h3><p><span class="ru">СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</span><span class="en">Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</span></p></div>
     <div><h3><span class="ru">Поиск причины</span><span class="en">Finding the cause</span></h3><p><span class="ru">Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</span><span class="en">Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</span></p></div>
     <div><h3><span class="ru">Судовой фон</span><span class="en">Ship background</span></h3><p><span class="ru">Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</span><span class="en">Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</span></p></div>
-    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi Vibro-Setup. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, Vibro-Setup. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
+    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi VIBROMETER. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, VIBROMETER. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
   </div>
   <p class="note"><span class="ru">Виброскоп — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенный датчик работает до ~740 Гц: этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников, но ранние дефекты (2–20 кГц) ему не видны.</span><span class="en">Vibroscope is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor reaches ~740 Hz: enough for unbalance, misalignment, looseness and developed bearing defects, but not for early bearing damage (2–20 kHz).</span></p>
 </div></section>
@@ -377,7 +377,7 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel">
     <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
-      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.6</span><span class="en">Install Vibroscope 0.2.6</span></button>
+      <button slot="activate" class="btn"><span class="ru">Установить Виброскоп 0.2.7</span><span class="en">Install Vibroscope 0.2.7</span></button>
       <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
       <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
     </esp-web-install-button>
@@ -421,12 +421,12 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">Первое включение</span><span class="en">First start</span></h3>
       <ol class="list ru">
-        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>Vibro-Setup</b>. Она открыта; пароль можно задать в настройках.</li>
+        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>VIBROMETER</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране стика «Сеть»; пароль можно сменить в настройках.</li>
         <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
         <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
       </ol>
       <ol class="list en">
-        <li>The stick starts its own Wi-Fi network, <b>Vibro-Setup</b>, right away. It is open; you can set a password in the settings.</li>
+        <li>The stick starts its own Wi-Fi network, <b>VIBROMETER</b>, right away; the password is <b>12345678</b>. The name, password and address are on the stick’s “Network” screen; the password can be changed in the settings.</li>
         <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
         <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
@@ -441,13 +441,13 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.6): в сети Vibro-Setup интернета нет.</li>
-        <li>Подключитесь к Vibro-Setup и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.2.7): в сети VIBROMETER интернета нет.</li>
+        <li>Подключитесь к VIBROMETER и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.6) in advance: Vibro-Setup has no internet.</li>
-        <li>Join Vibro-Setup and open http://192.168.4.1 → Settings → Firmware.</li>
+        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.2.7) in advance: VIBROMETER has no internet.</li>
+        <li>Join VIBROMETER and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
     </div>
@@ -455,8 +455,8 @@ footer a{color:var(--brass)}
   </div>
   <div style="margin-top:32px;max-width:46em">
     <h3><span class="ru">Кабелем, с этой страницы</span><span class="en">By cable, from this page</span></h3>
-    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети Vibro-Setup, отметку оставьте: стик вернётся к заводским настройкам.</p>
-    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the Vibro-Setup password is lost, leave it ticked: the stick returns to its defaults.</p>
+    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети VIBROMETER, отметку оставьте: стик вернётся к заводским настройкам.</p>
+    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the VIBROMETER password is lost, leave it ticked: the stick returns to its defaults.</p>
   </div>
 </div></section>
 

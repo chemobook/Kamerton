@@ -26,7 +26,7 @@ One-page FAQ (Russian): [docs/Vibroscope-FAQ.pdf](docs/Vibroscope-FAQ.pdf).
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
 | **Phone** | live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
-| **Network** | the stick’s own Wi-Fi network **Vibro-Setup** is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
+| **Network** | the stick’s own Wi-Fi network **VIBROMETER** (password 12345678, can be changed in the settings) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
 The built-in sensor sees vibration up to ~740 Hz. That is enough for unbalance, misalignment, looseness and developed
@@ -54,7 +54,7 @@ Without the browser:
    ```bash
    python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 vibroscope.bin
    ```
-3. Join the Wi-Fi network **Vibro-Setup** with your phone and open **http://192.168.4.1**.
+3. Join the Wi-Fi network **VIBROMETER** (password **12345678**) with your phone and open **http://192.168.4.1**. The address and password are on the stick’s “Network” screen.
 
 Later versions can be installed without a cable: Settings → Firmware → `vibroscope.bin`.
 If the new firmware does not run for a minute, the stick returns to the previous one by itself.
@@ -105,17 +105,18 @@ Code comments are in English, user-facing texts in Russian.
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
-* `GET /api/screen.bmp?page=0..3` the stick screen as a picture.
+* `GET /api/screen.bmp?page=0..4` the stick screen as a picture.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
 ## Version history
 
+* **0.2.7** the own network is now called **VIBROMETER** and is protected by the password 12345678 (changeable in the settings); the stick starts on the “Network” screen with the password and address. AI analysis through the Telegram bot @vibrometer_bot: a new “Telegram” screen on the stick with a QR code to link it, and on the “AI analysis” tab the buttons “Send for analysis” and “Download report file” (the file can be forwarded to the bot later); the PDF report comes to the chat. The vibration norm is chosen in the pump passport: ISO 10816-7 for centrifugal pumps (by power up to and above 200 kW, categories I and II), ISO 10816-3 for gear and screw pumps. The external LIS3DSH has its anti-aliasing filter on, bandwidth 400 Hz.
 * **0.2.6** running speed at any speed: a "drive" field in the pump passport (auto / mains / frequency converter); a converter or an inverter compressor is found in 480–7200 rpm by the 1×, 2×, 3× harmonics (confirmed 3 times in a row); in "auto" the synchronous speeds come first. The main peak no longer jumps between two near-equal lines (another line has to be 15 % higher 3 times in a row). After unplugging USB the charge level does not show more than charging did while the cell settles.
 * **0.2.5** steady readings at rest: "at rest / no vibration" instead of digits dancing on noise; the main peak is named only when it stands out of the noise (no more random 10-16 Hz); the headline value, the axis and the kurtosis are smoothed on the stick screen.
 * **0.2.4** the 5 V boost on Grove/Hat2 is off (it ran from the battery all the time, drained it and made charging stop and start; the external LIS3DSH uses 3V3); steady charge level while charging (filtered, only rises); short USB drop-outs no longer switch the stick off; a hint when charging keeps stopping.
 * **0.2.3** battery protection: an empty battery no longer makes the stick restart in a loop (it charges first, or switches off with “Charge me”); clean shutdown when the battery runs out; correct charge level from a Li-ion curve, voltage shown on the phone.
 * **0.2.2** install and update from the browser (GitHub page); stick screen in Russian or English; the raw CSV no longer stalls the page.
-* **0.2.1** own network Vibro-Setup always on, other Wi-Fi optional; the page in 4 languages.
+* **0.2.1** own network (then Vibro-Setup) always on, other Wi-Fi optional; the page in 4 languages.
 * **0.2** “ship mode”: automatic speed and mains, ship machinery, background, gear pumps,
   comparison of measurements, two sensors with coherence-based suppression.
 * **0.1** first version: spectrum, ISO 10816, pump profiles.

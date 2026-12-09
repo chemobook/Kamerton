@@ -36,11 +36,35 @@ int s_bg_count = 0;
 bool s_bg_rec = false, s_bg_sub = false;
 float s_enbw = 1.5f;
 
-Zone zone_of(float v, const Config &c) {
-    if (v < c.zone_ab) return ZONE_A;
-    if (v < c.zone_bc) return ZONE_B;
-    if (v < c.zone_cd) return ZONE_C;
+Zone zone_of(float v, float ab, float bc, float cd) {
+    if (v < ab) return ZONE_A;
+    if (v < bc) return ZONE_B;
+    if (v < cd) return ZONE_C;
     return ZONE_D;
+}
+
+// Vibration norm of the active pump (its passport): zone limits, mm/s RMS.
+//   p1 / p2   ISO 10816-7 (rotodynamic pumps), category I (critical duty) / II (general),
+//             limits by motor power up to and above 200 kW;
+//   g1r g1f g2r g2f   ISO 10816-3 (= 20816-3), group 1 (> 300 kW) / 2 (15-300 kW),
+//             rigid / flexible support (for gear and screw pumps: 10816-7 does not cover them);
+//   auto      centrifugal and other: p2; gear and screw: g1r/g2r by kW;
+//   set       the limits typed in the settings.
+struct Norm { const char *name; float ab, bc, cd; };
+Norm iso_norm(const std::string &code, uint8_t type, float kw) {
+    std::string c = code.empty() ? "auto" : code;
+    if (c == "auto") {
+        bool displacement = type == machine::PUMP_GEAR || type == machine::PUMP_SCREW;
+        c = displacement ? (kw > 300 ? "g1r" : "g2r") : "p2";
+    }
+    const bool big = kw > 200;
+    if (c == "p1") return big ? Norm{"10816-7 I >200kW", 3.5f, 5.0f, 7.6f} : Norm{"10816-7 I", 2.5f, 4.0f, 6.6f};
+    if (c == "p2") return big ? Norm{"10816-7 II >200kW", 4.2f, 6.1f, 9.5f} : Norm{"10816-7 II", 3.2f, 5.1f, 8.5f};
+    if (c == "g1r") return {"10816-3 G1 rigid", 2.3f, 4.5f, 7.1f};
+    if (c == "g1f") return {"10816-3 G1 flexible", 3.5f, 7.1f, 11.0f};
+    if (c == "g2r") return {"10816-3 G2 rigid", 1.4f, 2.8f, 4.5f};
+    if (c == "g2f") return {"10816-3 G2 flexible", 2.3f, 4.5f, 7.1f};
+    return {"", 0, 0, 0};          // "set": the settings
 }
 
 // ---------- pump profile and ship from the JSON the web page wrote ----------
@@ -60,9 +84,12 @@ machine::Engine engine_of(cJSON *o) {
     return e;
 }
 
+Norm s_norm = {"", 0, 0, 0};     // task-local: the active pump's norm
+
 void load_machine(machine::Pump &p, machine::Vessel &v) {
     p = machine::Pump();
     v = machine::Vessel();
+    s_norm = {"", 0, 0, 0};       // no pump profile: the limits from the settings
     std::string ps = settings::profiles(), vs = settings::vessel();
     cJSON *arr = cJSON_Parse(ps.c_str());
     cJSON *act = nullptr, *it;
@@ -93,6 +120,10 @@ void load_machine(machine::Pump &p, machine::Vessel &v) {
         p.bsf = float(jnum(act, "bsf"));
         p.ftf = float(jnum(act, "ftf"));
         if (p.bearing_auto) p.bpfo = p.bpfi = p.bsf = p.ftf = 0;
+        // The norm is read even in "all auto": type and kW are still in the profile.
+        cJSON *iso = cJSON_GetObjectItem(act, "iso");
+        s_norm = iso_norm(cJSON_IsString(iso) ? iso->valuestring : "auto",
+                          uint8_t(std::clamp(jnum(act, "type"), 0.0, 3.0)), float(std::clamp(jnum(act, "kw"), 0.0, 10000.0)));
     }
     cJSON_Delete(arr);
     cJSON *o = cJSON_Parse(vs.c_str());
@@ -273,7 +304,12 @@ void task(void *) {
                 if (res.axis[a].v_rms_mms > res.axis[res.worst].v_rms_mms) res.worst = a;
         }
         res.v_rms = res.axis[res.worst].v_rms_mms;
-        res.zone = zone_of(res.v_rms, c);
+        if (s_norm.ab > 0) {
+            res.iso_ab = s_norm.ab; res.iso_bc = s_norm.bc; res.iso_cd = s_norm.cd; res.iso_name = s_norm.name;
+        } else {
+            res.iso_ab = c.zone_ab; res.iso_bc = c.zone_bc; res.iso_cd = c.zone_cd; res.iso_name = "set";
+        }
+        res.zone = zone_of(res.v_rms, res.iso_ab, res.iso_bc, res.iso_cd);
         res.bg_have = bg_have;
         res.bg_sub = bg_sub;
         res.bg_match = bg_match;
@@ -345,6 +381,10 @@ Result latest(bool with_spectrum) {
     r.worst = s_res.worst;
     r.v_rms = s_res.v_rms;
     r.zone = s_res.zone;
+    r.iso_ab = s_res.iso_ab;
+    r.iso_bc = s_res.iso_bc;
+    r.iso_cd = s_res.iso_cd;
+    r.iso_name = s_res.iso_name;
     r.bg_have = s_res.bg_have;
     r.bg_sub = s_res.bg_sub;
     r.bg_match = s_res.bg_match;

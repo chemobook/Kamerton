@@ -32,6 +32,6 @@ python3 -m esptool --chip esp32s3 -p "$PORT" -b 1500000 --before default-reset -
 
 echo
 echo "== Готово =="
-echo "Подключите телефон к Wi-Fi сети Vibro-Setup и откройте http://192.168.4.1"
-echo "Join the Wi-Fi network Vibro-Setup with your phone and open http://192.168.4.1"
+echo "Подключите телефон к Wi-Fi сети VIBROMETER (пароль 12345678) и откройте http://192.168.4.1"
+echo "Join the Wi-Fi network VIBROMETER (password 12345678) with your phone and open http://192.168.4.1"
 read -n1

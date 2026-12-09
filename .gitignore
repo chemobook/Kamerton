@@ -17,3 +17,5 @@ NOTES-for-project.md
 .DS_Store
 # field recordings: local only
 samples/
+# analysis server: private, kept out of this public repository
+server/

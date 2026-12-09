@@ -5,6 +5,7 @@
 #include <esp_heap_caps.h>
 #include <esp_http_server.h>
 #include <esp_log.h>
+#include <esp_mac.h>
 #include <esp_ota_ops.h>
 #include <esp_system.h>
 #include <esp_timer.h>
@@ -104,6 +105,11 @@ void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
     cJSON_AddNumberToObject(o, "seq", r.seq);
     num(o, "v", r.v_rms);
     cJSON_AddStringToObject(o, "zone", analysis::zone_name(r.zone));
+    cJSON *iso = cJSON_AddObjectToObject(o, "iso");
+    num(iso, "ab", r.iso_ab, 2);
+    num(iso, "bc", r.iso_bc, 2);
+    num(iso, "cd", r.iso_cd, 2);
+    cJSON_AddStringToObject(iso, "n", r.iso_name);
     cJSON_AddNumberToObject(o, "worst", r.worst);
     num(o, "rate", r.rate, 3);
     num(o, "df", r.df, 5);
@@ -343,6 +349,10 @@ esp_err_t h_state(httpd_req_t *r) {
     analysis::Result res = analysis::latest(false);
     cJSON *o = cJSON_CreateObject();
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
+    // factory MAC (survives reflashing) and the stick's own key for the analysis server and the bot
+    cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());
+    cJSON_AddStringToObject(o, "device_key", settings::device_key().c_str());
+    cJSON_AddStringToObject(o, "model", BOARD_MODEL);
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(o, "heap_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));

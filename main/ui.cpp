@@ -37,13 +37,13 @@ constexpr uint32_t ACCENT = 0x00DBAAu, WARN = 0xFFB600u, BAD = 0xFF2400u;
 constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0xFF2400u};
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
-constexpr int PAGES = 4;
+constexpr int PAGES = 5;
 
 M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
 lgfx::VLWfont F14, F18, F26, F44;
 
-std::atomic<int> s_page{0};
+std::atomic<int> s_page{3};                 // starts on the network screen: name, password, address
 std::atomic<uint32_t> s_rev{1};
 std::atomic<bool> s_hold{false};              // a power message owns the screen
 std::mutex s_mu;
@@ -112,8 +112,30 @@ void status_bar(const char *title) {
     power::State ps = power::state();
     std::string bs = ps.pct < 0 ? "" : (ps.charging ? "+" : "") + std::to_string(ps.pct) + "%";
     text(bs, 236, 2, &F14, ps.low ? BAD : ps.charging ? ACCENT : MUTED, textdatum_t::top_right);
-    if (analysis::frozen()) text(L("ПАУЗА", "PAUSE"), 132, 2, &F14, WARN, textdatum_t::top_center);
-    else if (web::clients() > 0) text(L("телефон", "phone"), 132, 2, &F14, ACCENT, textdatum_t::top_center);
+    // the mark in the middle moves right when the title and the sensor tag are long
+    int left = 4 + (int)s_c.textWidth(title, &F14) + 8 + s_c.textWidth(L("ВСТР!", "INT!"), &F14) + 8;
+    const char *mark = analysis::frozen() ? L("ПАУЗА", "PAUSE") : web::clients() > 0 ? L("телефон", "phone") : nullptr;
+    if (mark) text(mark, std::max(132, int(left + s_c.textWidth(mark, &F14) / 2)), 2, &F14, analysis::frozen() ? WARN : ACCENT,
+                   textdatum_t::top_center);
+}
+
+// Draws `s` word-wrapped into `w` pixels from (x, y); returns the y below the last line.
+int wrap(const std::string &s, int x, int y, int w, const lgfx::IFont *f, uint32_t color, int lh) {
+    std::string line, word;
+    auto flush = [&]() { if (!line.empty()) { text(line, x, y, f, color); y += lh; line.clear(); } };
+    for (size_t i = 0; i <= s.size(); ++i) {
+        char c = i < s.size() ? s[i] : ' ';
+        if (c != ' ' && c != '\n') { word += c; continue; }
+        if (!word.empty()) {
+            std::string t = line.empty() ? word : line + " " + word;
+            if (!line.empty() && s_c.textWidth(t.c_str(), f) > w) { flush(); line = word; }
+            else line = t;
+            word.clear();
+        }
+        if (c == '\n') flush();
+    }
+    flush();
+    return y;
 }
 
 // Joins pieces with two spaces while they fit in `w` pixels.
@@ -159,7 +181,7 @@ void steady_update(const analysis::Result &r) {
     // At rest: no line stands out, no speed, and the level is a small part of
     // zone A (the sensor's own noise: 0.05-0.1 mm/s built-in, more external).
     // Three results in a row either way; a level above the limit ends it at once.
-    float lim = 0.25f * settings::get().zone_ab;
+    float lim = 0.25f * (r.iso_ab > 0 ? r.iso_ab : settings::get().zone_ab);
     bool quiet = r.mo.peak_hz <= 0 && r.mo.rpm_hz <= 0 && d.shown < lim;
     d.rest_votes = quiet ? std::min(3, std::max(0, d.rest_votes) + 1) : std::max(-3, std::min(0, d.rest_votes) - 1);
     if (restart) d.rest = false;
@@ -191,7 +213,7 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
     text(L("мм/с RMS", "mm/s RMS"), 236, 26, &F14, MUTED, textdatum_t::top_right);
     if (!rest) text(std::string(L("ось ", "axis ")) + AXIS_NAME[d.axis], 236, 44, &F14, AXIS_COL[d.axis], textdatum_t::top_right);
     for (int a = 0; a < 3; ++a) {
-        float frac = std::min(1.0f, r.axis[a].v_rms_mms / std::max(0.1f, settings::get().zone_cd * 1.5f));
+        float frac = std::min(1.0f, r.axis[a].v_rms_mms / std::max(0.1f, (r.iso_cd > 0 ? r.iso_cd : settings::get().zone_cd) * 1.5f));
         s_c.fillRect(4 + a * 15, 75, 13, 3, DIM);
         s_c.fillRect(4 + a * 15, 75, std::max(1, int(13 * frac)), 3, AXIS_COL[a]);
     }
@@ -310,19 +332,28 @@ void page_wave(const acq::Status &st) {
 
 void page_net(const acq::Status &st) {
     status_bar(L("Сеть", "Network"));
-    // Own network first: on a ship it is the only way in.
-    text(L("Сеть " SETUP_AP_SSID, "Network " SETUP_AP_SSID), 4, 22, &F18, ACCENT);
-    text("192.168.4.1", 4, 42, &F26, TEXT);
-    text(settings::ap_pass().empty() ? L("без пароля", "open") : L("с паролем", "password"), 236, 50, &F14, MUTED, textdatum_t::top_right);
+    // Own network first: on a ship it is the only way in. Name, password, then the address big.
+    text(SETUP_AP_SSID, 4, 19, &F18, ACCENT);
+    text(L("пароль ", "password ") + settings::ap_pass(), 4, 40, &F14, TEXT);
+    text("192.168.4.1", 4, 57, &F26, TEXT);
     if (net::connected())
-        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, 76,
+        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, 89,
              &F14, MUTED);
     else if (settings::sta())
-        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, 76, &F14, DIM);
-    text(L("Телефонов: ", "Phones: ") + std::to_string(web::clients()), 4, 96, &F14, MUTED);
-    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  БЕЗОПАСНЫЙ РЕЖИМ", "  SAFE MODE") : ""), 4, 114, &F14,
+        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, 89, &F14, DIM);
+    text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, 114, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
-    if (st.running) text(msg(st.info.name), 236, 114, &F14, DIM, textdatum_t::top_right);
+    text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, 114, &F14, MUTED, textdatum_t::top_right);
+}
+
+// Telegram: a QR code that opens the bot and links this stick to the chat.
+void page_tg() {
+    status_bar("Telegram");
+    std::string url = std::string("https://t.me/") + TG_BOT + "?start=" + settings::device_id() + "_" + settings::device_key();
+    s_c.fillRect(0, 18, 117, 117, TEXT);
+    s_c.qrcode(url.c_str(), 4, 22, 109, 4);
+    wrap(L("Снимите QR камерой телефона: бот пришлёт PDF-отчёт в ваш чат", "Scan the QR with the phone camera: the bot sends PDF reports to your chat"),
+         124, 22, 114, &F14, TEXT, 18);
 }
 
 void render(const analysis::Result &r) {
@@ -334,6 +365,7 @@ void render(const analysis::Result &r) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
     case 2: page_wave(st); break;
+    case 4: page_tg(); break;
     default: page_net(st); break;
     }
     std::string toast;

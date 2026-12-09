@@ -34,8 +34,8 @@ struct Config {
     uint8_t brightness = 3;       // 1..5
     bool flip = false;            // screen rotated 180 degrees
     std::string hostname = "";    // empty = "vibro"
-    std::string ap_pass = "";     // own network password, empty = open
-    // Own network Vibro-Setup is always on (ships have no Wi-Fi). Optionally
+    std::string ap_pass = "";     // own network password, empty = DEFAULT_AP_PASS
+    // Own network VIBROMETER is always on (ships have no Wi-Fi). Optionally
     // also join a known network (home, port office) for updates and the clock.
 #ifdef CONFIG_VIBRO_STA_DEFAULT
     bool sta = true;
@@ -66,10 +66,14 @@ bool set_vessel(const std::string &json);
 uint32_t machine_revision();                   // bumps when profiles or the ship change
 
 std::string hostname();
-std::string ap_pass();
+std::string ap_pass();                         // never empty: the default until the user sets one
 bool sta();
 bool en();                                     // stick screen language: English
 std::string tz();
+// Factory MAC (12 hex digits) and a random key made on first use and kept in NVS.
+// Together they let the analysis server and the Telegram bot tell this stick from others.
+std::string device_id();
+std::string device_key();
 
 void tick();                                   // saves pending changes when due
 void save_now();

@@ -25,6 +25,7 @@
 #include "power.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "tacho.h"
 #include "web.h"
 
 namespace ui {
@@ -37,7 +38,8 @@ constexpr uint32_t ACCENT = 0x00DBAAu, WARN = 0xFFB600u, BAD = 0xFF2400u;
 constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0xFF2400u};
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
-constexpr int PAGES = 5;
+constexpr int PAGES = tacho::AVAILABLE ? 6 : 5;   // 5 = IR tachometer (stick only)
+constexpr int PAGE_TACHO = 5;
 
 M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
@@ -53,6 +55,9 @@ int64_t s_toast_until = 0;
 // Text entry from the keyboard (Cardputer): owns the screen while set.
 bool s_entry = false;
 std::string s_entry_title, s_entry_value, s_entry_hint;
+
+// Landscape rotation: M5GFX already turns the Cardputer ADV panel by one step, the stick's not.
+uint8_t landscape(bool flip) { return board::CARDPUTER ? (flip ? 2 : 0) : (flip ? 3 : 1); }
 
 void text(const std::string &s, int x, int y, const lgfx::IFont *f, uint32_t color,
           textdatum_t datum = textdatum_t::top_left) {
@@ -360,6 +365,74 @@ void page_tg() {
          124, 22, 114, &F14, TEXT, 18);
 }
 
+
+// Synchronous speeds for the mains frequency; the nearest one above `rpm` within 10 % slip.
+float sync_rpm(float rpm, float mains) {
+    for (int pp = 1; pp <= 8; ++pp) {
+        float ns = 60.f * mains / pp;
+        if (rpm <= ns * 1.002f && rpm >= ns * 0.90f) return ns;
+    }
+    return 0;
+}
+
+void page_tacho(const analysis::Result &r) {
+    status_bar(L("Обороты", "Speed"));
+    tacho::State t = tacho::state();
+    float vib = r.mo.rpm_hz * 60.f;
+    if (t.rpm <= 0 && t.avg <= 0) {
+        text(L("ИК", "IR"), 4, 22, &F18, MUTED);
+        text("—", 40, 18, &F26, MUTED);
+        if (vib > 0) text(std::string(L("по вибрации ", "from vibration ")) + fmt("%.0f", vib), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        wrap(L("Наклейте светлую метку на вал и направьте торец стика на неё с 5–15 см.",
+               "Stick a light mark on the shaft and point the end of the stick at it from 5-15 cm."),
+             4, 50, 232, &F14, TEXT, 18);
+        text(std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(t.echoes), 4, 112, &F14, t.echo_now ? ACCENT : DIM);
+        return;
+    }
+    // Speed now, big; the vibration estimate and the difference to the right.
+    text(t.rpm > 0 ? fmt("%.0f", t.rpm) : "—", 4, 16, &F44, t.rpm > 0 ? TEXT : MUTED);
+    text(L("об/мин ИК", "rpm IR"), 236, 20, &F14, ACCENT, textdatum_t::top_right);
+    if (vib > 0) {
+        text(std::string(L("вибр ", "vib ")) + fmt("%.0f", vib), 236, 36, &F14, MUTED, textdatum_t::top_right);
+        if (t.rpm > 0) {
+            float d = (vib - t.rpm) / t.rpm * 100.f;
+            text(fmt("%+.1f%%", d), 236, 50, &F14, std::fabs(d) < 1.f ? ACCENT : WARN, textdatum_t::top_right);
+        }
+    }
+    // Running graph: 60 s, mean line, +-1 % band.
+    const int gx = 4, gy = 66, gw = 232, gh = 38;
+    float avg = t.avg > 0 ? t.avg : t.rpm;
+    float span = std::max(avg * 0.02f, t.spread * 0.6f);   // +-2 % or the swing, whichever is larger
+    auto ypos = [&](float v) { return gy + gh / 2 - int((v - avg) / span * (gh / 2)); };
+    int b1 = std::clamp(ypos(avg * 1.01f), gy, gy + gh), b2 = std::clamp(ypos(avg * 0.99f), gy, gy + gh);
+    s_c.fillRect(gx, b1, gw, std::max(1, b2 - b1), SURF);
+    for (int x = gx; x < gx + gw; x += 6) s_c.drawFastHLine(x, ypos(avg), 3, MUTED);
+    int n = int(t.bins.size()), px = -1, py = 0;
+    for (int i = 0; i < n; ++i) {
+        float v = t.bins[i];
+        if (v <= 0) { px = -1; continue; }
+        int x = gx + i * (gw - 1) / (n - 1), y = std::clamp(ypos(v), gy, gy + gh);
+        if (px >= 0) s_c.drawLine(px, py, x, y, ACCENT);
+        else s_c.drawPixel(x, y, ACCENT);
+        px = x, py = y;
+    }
+    // Slip against the synchronous speed, as a load hint; spread.
+    float mains = r.mo.mains_hz > 0 ? r.mo.mains_hz : 50.f;
+    float ns = sync_rpm(avg, mains);
+    std::string l1;
+    uint32_t c1 = MUTED;
+    if (ns > 0) {
+        float slip = (ns - avg) / ns * 100.f;
+        const char *w = slip < 1.f ? L("холостой ход", "no load") : slip <= 5.f ? L("норма", "normal") : L("перегруз?", "overload?");
+        c1 = slip < 1.f ? MUTED : slip <= 5.f ? ACCENT : WARN;
+        l1 = std::string(L("скольж ", "slip ")) + fmt("%.1f%%", slip) + " · " + w;
+    } else {
+        l1 = L("скольжение: не асинхронный?", "slip: not induction?");
+    }
+    text(l1, 4, 106, &F14, c1);
+    text(std::string(L("ср ", "avg ")) + fmt("%.0f", avg) + L("  разброс ", "  spread ") + fmt("%.0f", t.spread), 4, 121, &F14, MUTED);
+}
+
 void render(const analysis::Result &r) {
     if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
@@ -388,6 +461,7 @@ void render(const analysis::Result &r) {
     case 1: page_spectrum(r); break;
     case 2: page_wave(st); break;
     case 4: page_tg(); break;
+    case PAGE_TACHO: page_tacho(r); break;
     default: page_net(st); break;
     }
     std::string toast;
@@ -409,7 +483,7 @@ void task(void *) {
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(50));
         Config c = settings::get();
-        uint8_t want_rot = c.flip ? 3 : 1;
+        uint8_t want_rot = landscape(c.flip);
         if (want_rot != rot) { rot = want_rot; M5.Display.setRotation(rot); last_rev = 0; }
         uint8_t want_bright = uint8_t(c.brightness * 51);
         if (want_bright != bright && !s_hold) {
@@ -419,8 +493,9 @@ void task(void *) {
         }
         int64_t now = esp_timer_get_time();
         int page = s_page;
+        if (tacho::AVAILABLE && tacho::enabled() != (page == PAGE_TACHO && !s_hold)) tacho::enable(page == PAGE_TACHO && !s_hold);
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
-        bool due = page == 2 ? now - last_draw > 125000 : now - last_draw > 1000000;
+        bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         last_seq = analysis::seq();
         last_rev = s_rev;
@@ -514,7 +589,7 @@ void power_screen(const std::string &title, const std::string &line1, const std:
         text(line1, 120, 80, &F18, MUTED, textdatum_t::top_center);
         text(line2, 120, 106, &F14, DIM, textdatum_t::top_center);
         std::lock_guard<std::recursive_mutex> l(bus::i2c);
-        M5.Display.setRotation(settings::get().flip ? 3 : 1);
+        M5.Display.setRotation(landscape(settings::get().flip));
         M5.Display.setBrightness(brightness);
         s_c.pushSprite(0, 0);
     }

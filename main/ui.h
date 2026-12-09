@@ -17,7 +17,7 @@ void page_step(int dir);
 void toast(const std::string &text);
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
-// Shows screen `page` (0..4): 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram.
+// Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick).
 void show_page(int page);
 int page();
 // Keyboard text entry (Cardputer): a title, the value typed so far, a hint; until entry_end().

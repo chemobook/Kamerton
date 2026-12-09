@@ -786,7 +786,7 @@ void start() {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.stack_size = 8192;
     c.max_uri_handlers = 32;
-    c.max_open_sockets = 10;
+    c.max_open_sockets = std::min(10, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 15;
     c.send_wait_timeout = 10;

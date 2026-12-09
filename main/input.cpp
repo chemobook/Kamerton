@@ -16,6 +16,7 @@
 #include "net.h"
 #include "power.h"
 #include "settings.h"
+#include "tacho.h"
 #include "ui.h"
 
 namespace input {
@@ -135,6 +136,7 @@ void task(void *) {
         if (a_hold) {
             analysis::freeze(false);
             analysis::restart();
+            tacho::reset();
             ui::toast(settings::en() ? "Averaging reset" : "Усреднение сброшено");
         }
         if (b_click) ui::page_step(1);

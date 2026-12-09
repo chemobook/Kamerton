@@ -166,7 +166,10 @@ uint32_t free_mb() { return s_state == OK ? s_free_mb.load() : 0; }
 
 std::string status_text(bool en) {
     switch (state()) {
-    case OK: return (en ? "SD " : "SD ") + std::to_string(free_mb()) + (en ? " MB free" : " МБ свободно");
+    case OK: {
+        uint32_t mb = free_mb();
+        return "SD " + (mb >= 1024 ? std::to_string(mb / 1024) + (en ? " GB free" : " ГБ свободно") : std::to_string(mb) + (en ? " MB free" : " МБ свободно"));
+    }
     case BAD: return en ? "SD: not FAT32 or damaged" : "SD: не FAT32 или повреждена";
     case NONE: return en ? "no SD: long recordings off" : "нет SD: длинных записей нет";
     default: return "";

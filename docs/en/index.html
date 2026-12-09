@@ -6,9 +6,9 @@
 
 <title>Vibroscope — pocket vibration meter for marine engineers (M5StickS3)</title>
 
-<meta name="description" content="Free vibration meter firmware for the M5StickS3: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser.">
+<meta name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser.">
 
-<meta name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, ESP32-S3">
+<meta name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, ESP32-S3">
 
 <link rel="canonical" href="https://chemobook.github.io/Vibroscope/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Vibroscope/">
@@ -31,7 +31,7 @@
 
 <meta property="og:title" content="Vibroscope — pocket vibration meter for marine engineers">
 
-<meta property="og:description" content="Free firmware for the M5StickS3: ISO 10816, spectrum and speed on a phone, no internet. Install from the browser.">
+<meta property="og:description" content="Free firmware for the M5StickS3 and Cardputer ADV: ISO 10816, spectrum and speed on a phone, no internet. Install from the browser.">
 
 <meta property="og:image" content="https://chemobook.github.io/Vibroscope/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Vibroscope logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket vibration meter for marine engineers: free firmware for the M5StickS3. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vibroscope","description":"Pocket vibration meter for marine engineers: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Vibroscope/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-en.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -100,6 +100,21 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .device{margin:0;max-width:480px;justify-self:end;width:100%}
 .device svg{display:block;width:100%;height:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55))}
 .device figcaption{margin-top:18px;color:var(--on-navy-mut);font-size:12px;text-align:center;letter-spacing:.1em}
+/* devices, tachometer */
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.devcard{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:22px;background:var(--bg)}
+.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;aspect-ratio:16/8}
+.devcard figure svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.tag{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--acc-soft);color:var(--acc);margin-left:8px;vertical-align:3px}
+.tag.soon{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
+.devcard .list{font-size:15px}
+.tacho{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.tacho figure{margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.tacho figure svg{display:block;width:100%;height:auto}
+.lsteps{counter-reset:l;list-style:none;padding:0;margin:0}
+.lsteps li{counter-increment:l;position:relative;padding:0 0 14px 38px}
+.lsteps li:before{content:counter(l);position:absolute;left:0;top:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px}
+@media (max-width:900px){.devs,.tacho{grid-template-columns:1fr}}
 /* sections */
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
@@ -184,9 +199,11 @@ footer a{color:var(--brass)}
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Vibroscope</a>
   <nav class="nav">
     <a href="#start">Start</a>
+    <a href="#devices">Devices</a>
     <a href="#install">Install</a>
     <a href="#update">Update</a>
     <a href="#screens">Screens</a>
+    <a href="#tacho">Tachometer</a>
     <a href="https://github.com/chemobook/Vibroscope">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -231,7 +248,31 @@ footer a{color:var(--brass)}
   <rect x="376" y="82" width="32" height="34" rx="16" fill="#fff" opacity=".18"/>
   <rect x="466" y="98" width="13" height="44" rx="5" fill="#1A1D21"/>
   <rect x="470" y="106" width="6" height="28" rx="3" fill="#8C939B"/>
-</symbol></svg>
+</symbol>
+<symbol id="cardputer" viewBox="0 0 360 230">
+  <rect x="2" y="2" width="356" height="226" rx="18" fill="url(#devbody)"/>
+  <rect x="2.5" y="2.5" width="355" height="225" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+  <rect x="22" y="16" width="200" height="98" rx="8" fill="#0A0C0F"/>
+  <rect x="32" y="24" width="180" height="82" rx="2" fill="#000"/>
+
+  <text x="38" y="38" font-family="Golos Text,Arial,sans-serif" font-size="10" fill="#9AA3AE">Overview</text>
+
+  <text x="38" y="72" font-family="Golos Text,Arial,sans-serif" font-size="30" font-weight="700" fill="#fff">3.44</text>
+
+  <text x="112" y="72" font-family="Golos Text,Arial,sans-serif" font-size="11" fill="#9AA3AE">mm/s</text>
+  <rect x="160" y="50" width="40" height="26" rx="4" fill="#E8A33A"/>
+  <text x="180" y="68" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="15" font-weight="700" fill="#111">C</text>
+  <polyline points="38,96 50,90 62,98 74,88 86,95 98,91 110,97 122,89 134,94 146,90 158,96 170,92 182,95 200,91" fill="none" stroke="#35D6B4" stroke-width="1.6"/>
+  <circle cx="290" cy="50" r="22" fill="#2A2E34" stroke="#fff" stroke-opacity=".12"/>
+  <circle cx="290" cy="50" r="15" fill="#C9A24B" opacity=".85"/>
+  <g fill="#5A616B">
+    <rect x="246" y="92" width="26" height="8" rx="2"/><rect x="278" y="92" width="26" height="8" rx="2"/><rect x="310" y="92" width="26" height="8" rx="2"/>
+  </g>
+  <g id="krow" fill="#565D66"><rect x="22" y="128" width="19" height="17" rx="3"/><rect x="45" y="128" width="19" height="17" rx="3"/><rect x="68" y="128" width="19" height="17" rx="3"/><rect x="91" y="128" width="19" height="17" rx="3"/><rect x="114" y="128" width="19" height="17" rx="3"/><rect x="137" y="128" width="19" height="17" rx="3"/><rect x="160" y="128" width="19" height="17" rx="3"/><rect x="183" y="128" width="19" height="17" rx="3"/><rect x="206" y="128" width="19" height="17" rx="3"/><rect x="229" y="128" width="19" height="17" rx="3"/><rect x="252" y="128" width="19" height="17" rx="3"/><rect x="275" y="128" width="19" height="17" rx="3"/><rect x="298" y="128" width="19" height="17" rx="3"/><rect x="321" y="128" width="17" height="17" rx="3"/></g>
+  <use href="#krow" y="22"/><use href="#krow" y="44"/><use href="#krow" y="66"/>
+  <rect x="91" y="194" width="134" height="17" rx="3" fill="#6B737D"/>
+</symbol>
+</svg>
 
 <div class="hero"><div class="wrap">
   <div>
@@ -239,7 +280,7 @@ footer a{color:var(--brass)}
     <h1>Pocket vibration meter for marine engineers</h1>
     <p class="lead">
 
-      Free firmware for the M5StickS3 pocket computer. Flash it by cable right from this page, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed.
+      Free firmware for the M5StickS3 and Cardputer ADV pocket computers. Flash it by cable right from this page, put it on the bearing housing, and within a minute your phone shows the ISO 10816 vibration level, the spectrum and the running speed.
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
@@ -247,7 +288,7 @@ footer a{color:var(--brass)}
     </div>
     <ul class="facts">
       <li><b>0.2.7</b>version</li>
-      <li><b>M5StickS3</b>device</li>
+      <li><b>M5StickS3 · Cardputer ADV</b>two devices</li>
       <li><b>MIT</b>open source</li>
     </ul>
   </div>
@@ -259,7 +300,7 @@ footer a{color:var(--brass)}
 
 <section id="start"><div class="wrap">
   <h2>Getting started</h2>
-  <p class="sub">Vibroscope is software, not hardware. You write it once onto a ready-made M5StickS3. No soldering, no programming.</p>
+  <p class="sub">Vibroscope is software, not hardware. You write it once onto a ready-made M5StickS3 or Cardputer ADV. No soldering, no programming.</p>
   <ol class="start">
     <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
 <circle cx="140" cy="68" r="58" fill="#C9A24B" opacity=".10"/><circle cx="140" cy="68" r="40" fill="#C9A24B" opacity=".08"/>
@@ -329,6 +370,35 @@ footer a{color:var(--brass)}
         <li><b>A USB-C data cable.</b> Many cables only charge — if the stick is not detected, try another one.</li>
         <li><b>A computer with Chrome or Edge</b> (Windows, macOS, Linux), for installing only. After that a phone with any browser is enough.</li>
         <li>Optional: an <b>external LIS3DSH sensor</b> on the bearing, to separate pump vibration from foundation vibration. <a href="https://github.com/chemobook/Vibroscope">How to connect it</a>.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="devices" class="alt"><div class="wrap">
+  <h2>Two devices, one program</h2>
+  <p class="sub">Vibroscope runs on two ready-made M5Stack pocket computers. The measurements, the ISO 10816 assessment and the phone page are the same; size, memory and the way to install differ.</p>
+  <div class="devs">
+    <div class="devcard">
+      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
+      <h3>M5StickS3</h3>
+
+      <ul class="list">
+        <li>Smaller than a matchbox: 48 × 24 × 15 mm, 20 g. Easy to fix right on the bearing.</li>
+        <li>Built-in vibration sensor, screen and battery; extra memory allows recordings up to 30 s and spectra up to 8192 points.</li>
+        <li>Has an IR emitter and an IR receiver: a <a href="#tacho">tachometer</a> is being built on them.</li>
+        <li>One-button install from the browser: <a href="#install">how to flash</a>.</li>
+      </ul>
+    </div>
+    <div class="devcard">
+      <figure><svg viewBox="-4 -4 368 238" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
+      <h3>Cardputer ADV <span class="tag soon">soon</span></h3>
+
+      <ul class="list">
+        <li>A pocket computer with a keyboard: switch screens with keys and type the Wi-Fi network right on the device, no phone needed.</li>
+        <li>Built-in BMI270 vibration sensor; an external LIS3DSH sensor plugs into the EXT header.</li>
+        <li>Less memory than the stick: recordings up to 6 s and spectra up to 2048 points. Enough to assess a pump.</li>
+        <li>Installed with M5Launcher from a microSD card: <a href="#launcher">step by step</a>.</li>
       </ul>
     </div>
   </div>
@@ -407,6 +477,31 @@ footer a{color:var(--brass)}
       </ol>
     </div>
   </div>
+
+  <div id="launcher" style="margin-top:48px;border-top:1px solid var(--line);padding-top:40px">
+    <h3 style="font-size:22px">Installing on the Cardputer ADV with M5Launcher</h3>
+    <p class="small" style="max-width:46em">M5Launcher is a free shell for the Cardputer: it keeps several programs and installs them from a microSD card. Vibroscope starts from it like any app, and Enter on the splash screen returns to the Launcher.</p>
+    <div class="two" style="margin-top:20px">
+
+      <ol class="lsteps">
+        <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
+        <li><b>Download</b> <code>vibroscope-cardputer.bin</code> from the <a href="https://github.com/chemobook/Vibroscope/releases">releases</a> page <span class="tag soon">soon</span>.</li>
+        <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
+        <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
+        <li>After that start Vibroscope from the Launcher. Network VIBROMETER, password 12345678, as on the stick.</li>
+      </ol>
+      <div>
+        <h3>Keys</h3>
+
+        <ul class="list">
+          <li><code>←</code> <code>→</code> or <code>Tab</code> switch screens, <code>1</code>–<code>5</code> jump to one.</li>
+          <li><code>Space</code> or <code>Enter</code> pauses, <code>R</code> resets averaging.</li>
+          <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
+        </ul>
+        <p class="small">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</p>
+      </div>
+    </div>
+  </div>
 </div></section>
 
 <section id="update"><div class="wrap">
@@ -449,6 +544,63 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="../img/phone-en-spec.jpg" alt="Vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
     <figure><div class="frame"><img src="../img/phone-en-wave.jpg" alt="Signal on a phone" loading="lazy"></div><figcaption>Signal</figcaption></figure>
     <figure><div class="frame"><img src="../img/phone-en-pump.jpg" alt="Pump settings" loading="lazy"></div><figcaption>Pump</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="tacho"><div class="wrap">
+  <h2>Tachometer: a real IR sensor</h2>
+  <p class="sub">The end of the M5StickS3 has an IR emitter and an IR receiver. Stick a reflective mark on the shaft, point the stick at it, and it counts revolutions from the reflected flashes without touching the shaft. <b>Coming in the next version.</b></p>
+  <div class="tacho">
+    <figure><svg viewBox="0 0 720 340" role="img">
+
+      <title>The stick sends an IR beam to a reflective mark on the shaft and receives the reflection</title>
+      <defs>
+        <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
+        <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
+      </defs>
+      <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
+      <!-- motor and shaft -->
+      <rect x="560" y="70" width="150" height="200" rx="14" fill="#2C3E52" stroke="#C9A24B" stroke-opacity=".5"/>
+      <g stroke="#3D536B" stroke-width="6"><line x1="580" y1="92" x2="580" y2="248"/><line x1="600" y1="92" x2="600" y2="248"/><line x1="620" y1="92" x2="620" y2="248"/><line x1="640" y1="92" x2="640" y2="248"/><line x1="660" y1="92" x2="660" y2="248"/><line x1="680" y1="92" x2="680" y2="248"/></g>
+      <rect x="380" y="140" width="185" height="60" fill="url(#shaftg)"/>
+      <ellipse cx="380" cy="170" rx="12" ry="30" fill="#A7B0BA"/>
+      <rect x="452" y="140" width="22" height="60" fill="#F4F7FA"/>
+      <g stroke="#9FB1C2" stroke-width="1.2" opacity=".9"><line x1="455" y1="140" x2="471" y2="200"/><line x1="462" y1="140" x2="474" y2="185"/><line x1="452" y1="155" x2="464" y2="200"/></g>
+      <path d="M520 118 A 40 50 0 0 1 520 222" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
+      <!-- stick, end-on towards the shaft -->
+      <g transform="translate(40 128)">
+        <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
+        <rect x="14" y="12" width="120" height="60" rx="6" fill="#000"/>
+        <text x="24" y="38" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">1487</text>
+
+        <text x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">rpm · IR</text>
+        <rect x="184" y="18" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="26" r="4" fill="#FF5A4E"/>
+        <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
+      </g>
+      <!-- beams -->
+      <polygon points="236,154 452,160 452,172 236,155" fill="url(#beamg)"/>
+      <line x1="236" y1="154" x2="452" y2="164" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <line x1="452" y1="178" x2="236" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
+      <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
+      <!-- labels -->
+      <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
+
+        <g><text x="232" y="118">IR emitter</text><text x="232" y="232">IR receiver</text><text x="400" y="104">reflective mark</text><text x="590" y="300">motor</text></g>
+      </g>
+      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
+    </svg></figure>
+    <div>
+      <h3>What the screen will show</h3>
+
+      <ul class="list">
+        <li>Speed from the IR mark, and next to it the speed found in the vibration spectrum, so one checks the other.</li>
+        <li>A running 30–60 s graph with an average line and a ±1 % band shows whether the speed drifts.</li>
+        <li>Induction motor slip against synchronous speed, with a hint: idle, normal or overload.</li>
+        <li>Speed spread in rpm.</li>
+      </ul>
+      <p class="small">M5StickS3 only: the Cardputer ADV has no IR receiver.</p>
+    </div>
   </div>
 </div></section>
 

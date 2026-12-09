@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Виброскоп — карманный виброметр для судовых инженеров на M5StickS3</title>
 
-<meta name="description" content="Бесплатная прошивка-виброметр для M5StickS3: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера.">
+<meta name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера.">
 
-<meta name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, ESP32-S3">
+<meta name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, Cardputer, Cardputer ADV, оборотометр, ESP32-S3">
 
 <link rel="canonical" href="https://chemobook.github.io/Vibroscope/">
 
@@ -30,7 +30,7 @@
 
 <meta property="og:title" content="Виброскоп — карманный виброметр для судовых инженеров">
 
-<meta property="og:description" content="Бесплатная прошивка для M5StickS3: ISO 10816, спектр и обороты на телефоне, без интернета. Установка из браузера.">
+<meta property="og:description" content="Бесплатная прошивка для M5StickS3 и Cardputer ADV: ISO 10816, спектр и обороты на телефоне, без интернета. Установка из браузера.">
 
 <meta property="og:image" content="https://chemobook.github.io/Vibroscope/img/og-ru.png">
 
@@ -39,7 +39,7 @@
 <meta property="og:image:alt" content="Логотип Виброскопа и экран стика с виброскоростью">
 
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный виброметр для судовых инженеров: бесплатная прошивка для M5StickS3. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Виброскоп (Vibroscope)","alternateName":"Vibroscope","description":"Карманный виброметр для судовых инженеров: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Vibroscope/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.2.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Vibroscope/img/og-ru.png","sameAs":"https://github.com/chemobook/Vibroscope"}</script>
 
 <link rel="preload" href="fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
@@ -100,6 +100,21 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .device{margin:0;max-width:480px;justify-self:end;width:100%}
 .device svg{display:block;width:100%;height:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55))}
 .device figcaption{margin-top:18px;color:var(--on-navy-mut);font-size:12px;text-align:center;letter-spacing:.1em}
+/* devices, tachometer */
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.devcard{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:22px;background:var(--bg)}
+.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;aspect-ratio:16/8}
+.devcard figure svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.tag{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--acc-soft);color:var(--acc);margin-left:8px;vertical-align:3px}
+.tag.soon{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
+.devcard .list{font-size:15px}
+.tacho{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.tacho figure{margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.tacho figure svg{display:block;width:100%;height:auto}
+.lsteps{counter-reset:l;list-style:none;padding:0;margin:0}
+.lsteps li{counter-increment:l;position:relative;padding:0 0 14px 38px}
+.lsteps li:before{content:counter(l);position:absolute;left:0;top:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px}
+@media (max-width:900px){.devs,.tacho{grid-template-columns:1fr}}
 /* sections */
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
@@ -184,9 +199,11 @@ footer a{color:var(--brass)}
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Виброскоп</a>
   <nav class="nav">
     <a href="#start">С чего начать</a>
+    <a href="#devices">Устройства</a>
     <a href="#install">Установка</a>
     <a href="#update">Обновление</a>
     <a href="#screens">Экраны</a>
+    <a href="#tacho">Оборотометр</a>
     <a href="https://github.com/chemobook/Vibroscope">GitHub</a>
   </nav>
   <div class="lang" role="group" aria-label="Language">
@@ -231,14 +248,38 @@ footer a{color:var(--brass)}
   <rect x="376" y="82" width="32" height="34" rx="16" fill="#fff" opacity=".18"/>
   <rect x="466" y="98" width="13" height="44" rx="5" fill="#1A1D21"/>
   <rect x="470" y="106" width="6" height="28" rx="3" fill="#8C939B"/>
-</symbol></svg>
+</symbol>
+<symbol id="cardputer" viewBox="0 0 360 230">
+  <rect x="2" y="2" width="356" height="226" rx="18" fill="url(#devbody)"/>
+  <rect x="2.5" y="2.5" width="355" height="225" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".14"/>
+  <rect x="22" y="16" width="200" height="98" rx="8" fill="#0A0C0F"/>
+  <rect x="32" y="24" width="180" height="82" rx="2" fill="#000"/>
+  <text x="38" y="38" font-family="Golos Text,Arial,sans-serif" font-size="10" fill="#9AA3AE">Обзор</text>
+
+  <text x="38" y="72" font-family="Golos Text,Arial,sans-serif" font-size="30" font-weight="700" fill="#fff">3,44</text>
+
+  <text x="112" y="72" font-family="Golos Text,Arial,sans-serif" font-size="11" fill="#9AA3AE">мм/с</text>
+
+  <rect x="160" y="50" width="40" height="26" rx="4" fill="#E8A33A"/>
+  <text x="180" y="68" text-anchor="middle" font-family="Golos Text,Arial,sans-serif" font-size="15" font-weight="700" fill="#111">C</text>
+  <polyline points="38,96 50,90 62,98 74,88 86,95 98,91 110,97 122,89 134,94 146,90 158,96 170,92 182,95 200,91" fill="none" stroke="#35D6B4" stroke-width="1.6"/>
+  <circle cx="290" cy="50" r="22" fill="#2A2E34" stroke="#fff" stroke-opacity=".12"/>
+  <circle cx="290" cy="50" r="15" fill="#C9A24B" opacity=".85"/>
+  <g fill="#5A616B">
+    <rect x="246" y="92" width="26" height="8" rx="2"/><rect x="278" y="92" width="26" height="8" rx="2"/><rect x="310" y="92" width="26" height="8" rx="2"/>
+  </g>
+  <g id="krow" fill="#565D66"><rect x="22" y="128" width="19" height="17" rx="3"/><rect x="45" y="128" width="19" height="17" rx="3"/><rect x="68" y="128" width="19" height="17" rx="3"/><rect x="91" y="128" width="19" height="17" rx="3"/><rect x="114" y="128" width="19" height="17" rx="3"/><rect x="137" y="128" width="19" height="17" rx="3"/><rect x="160" y="128" width="19" height="17" rx="3"/><rect x="183" y="128" width="19" height="17" rx="3"/><rect x="206" y="128" width="19" height="17" rx="3"/><rect x="229" y="128" width="19" height="17" rx="3"/><rect x="252" y="128" width="19" height="17" rx="3"/><rect x="275" y="128" width="19" height="17" rx="3"/><rect x="298" y="128" width="19" height="17" rx="3"/><rect x="321" y="128" width="17" height="17" rx="3"/></g>
+  <use href="#krow" y="22"/><use href="#krow" y="44"/><use href="#krow" y="66"/>
+  <rect x="91" y="194" width="134" height="17" rx="3" fill="#6B737D"/>
+</symbol>
+</svg>
 
 <div class="hero"><div class="wrap">
   <div>
     <p class="eyebrow">Открытые инструменты для машинного отделения</p>
     <h1>Карманный виброметр для судовых инженеров</h1>
     <p class="lead">
-      Бесплатная прошивка для карманного компьютера M5StickS3. Прошейте его по кабелю прямо с этой страницы, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты.
+      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Прошейте его по кабелю прямо с этой страницы, приложите к корпусу подшипника — и через минуту на телефоне уровень вибрации по ISO 10816, спектр и обороты.
 
     </p>
     <div class="cta">
@@ -247,7 +288,7 @@ footer a{color:var(--brass)}
     </div>
     <ul class="facts">
       <li><b>0.2.7</b>версия</li>
-      <li><b>M5StickS3</b>устройство</li>
+      <li><b>M5StickS3 · Cardputer ADV</b>два устройства</li>
       <li><b>MIT</b>открытый код</li>
     </ul>
   </div>
@@ -259,7 +300,7 @@ footer a{color:var(--brass)}
 
 <section id="start"><div class="wrap">
   <h2>С чего начать</h2>
-  <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство M5StickS3. Паять и программировать ничего не нужно.</p>
+  <p class="sub">Виброскоп — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</p>
   <ol class="start">
     <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
 <circle cx="140" cy="68" r="58" fill="#C9A24B" opacity=".10"/><circle cx="140" cy="68" r="40" fill="#C9A24B" opacity=".08"/>
@@ -328,6 +369,35 @@ footer a{color:var(--brass)}
         <li><b>Кабель USB-C</b> с передачей данных. Многие кабели только заряжают — если стик не определяется, попробуйте другой.</li>
         <li><b>Компьютер с Chrome или Edge</b> (Windows, macOS, Linux) — только для установки. Потом хватит телефона с любым браузером.</li>
         <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Vibroscope/blob/main/README.ru.md">Как подключить</a>.</li>
+      </ul>
+
+    </div>
+  </div>
+</div></section>
+
+<section id="devices" class="alt"><div class="wrap">
+  <h2>Два устройства — одна программа</h2>
+  <p class="sub">Виброскоп работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</p>
+  <div class="devs">
+    <div class="devcard">
+      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
+      <h3>M5StickS3</h3>
+      <ul class="list">
+        <li>Меньше спичечного коробка: 48 × 24 × 15 мм, 20 г. Удобно закрепить прямо на подшипнике.</li>
+        <li>Встроенный датчик вибрации, экран, аккумулятор; дополнительная память позволяет записи до 30 с и спектр до 8192 точек.</li>
+        <li>Есть ИК-излучатель и ИК-приёмник: на них готовится <a href="#tacho">оборотометр</a>.</li>
+        <li>Установка из браузера одной кнопкой: <a href="#install">как прошить</a>.</li>
+      </ul>
+
+    </div>
+    <div class="devcard">
+      <figure><svg viewBox="-4 -4 368 238" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
+      <h3>Cardputer ADV <span class="tag soon">скоро</span></h3>
+      <ul class="list">
+        <li>Карманный компьютер с клавиатурой: экраны листаются клавишами, сеть Wi-Fi вводится прямо с клавиатуры, без телефона.</li>
+        <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
+        <li>Памяти меньше, чем у стика: записи до 6 с и спектр до 2048 точек. Для оценки насоса этого хватает.</li>
+        <li>Ставится через M5Launcher с карты microSD: <a href="#launcher">пошагово</a>.</li>
       </ul>
 
     </div>
@@ -407,6 +477,31 @@ footer a{color:var(--brass)}
 
     </div>
   </div>
+
+  <div id="launcher" style="margin-top:48px;border-top:1px solid var(--line);padding-top:40px">
+    <h3 style="font-size:22px">Установка на Cardputer ADV через M5Launcher</h3>
+    <p class="small" style="max-width:46em">M5Launcher — бесплатная оболочка для Cardputer: держит несколько программ и ставит их с карты microSD. Виброскоп запускается из неё как обычное приложение, а Enter на заставке возвращает в Launcher.</p>
+    <div class="two" style="margin-top:20px">
+      <ol class="lsteps">
+        <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
+        <li><b>Скачайте</b> <code>vibroscope-cardputer.bin</code> со страницы <a href="https://github.com/chemobook/Vibroscope/releases">релизов</a> <span class="tag soon">скоро</span>.</li>
+        <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
+        <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
+        <li>После установки выберите Виброскоп в Launcher. Сеть VIBROMETER, пароль 12345678 — как у стика.</li>
+      </ol>
+
+      <div>
+        <h3>Клавиши</h3>
+        <ul class="list">
+          <li><code>←</code> <code>→</code> или <code>Tab</code> — листать экраны, <code>1</code>–<code>5</code> — сразу на нужный.</li>
+          <li><code>Пробел</code> или <code>Enter</code> — пауза, <code>R</code> — сброс усреднения.</li>
+          <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
+        </ul>
+
+        <p class="small">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</p>
+      </div>
+    </div>
+  </div>
 </div></section>
 
 <section id="update"><div class="wrap">
@@ -450,6 +545,63 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
   </div>
 
+</div></section>
+
+<section id="tacho"><div class="wrap">
+  <h2>Оборотометр: настоящий ИК-датчик</h2>
+  <p class="sub">В торце M5StickS3 есть ИК-излучатель и ИК-приёмник. Наклейте на вал отражающую метку, направьте на неё стик — и он посчитает обороты по отражённым вспышкам, без контакта с валом. <b>Готовится в следующей версии.</b></p>
+  <div class="tacho">
+    <figure><svg viewBox="0 0 720 340" role="img">
+      <title>Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>
+
+      <defs>
+        <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
+        <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
+      </defs>
+      <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
+      <!-- motor and shaft -->
+      <rect x="560" y="70" width="150" height="200" rx="14" fill="#2C3E52" stroke="#C9A24B" stroke-opacity=".5"/>
+      <g stroke="#3D536B" stroke-width="6"><line x1="580" y1="92" x2="580" y2="248"/><line x1="600" y1="92" x2="600" y2="248"/><line x1="620" y1="92" x2="620" y2="248"/><line x1="640" y1="92" x2="640" y2="248"/><line x1="660" y1="92" x2="660" y2="248"/><line x1="680" y1="92" x2="680" y2="248"/></g>
+      <rect x="380" y="140" width="185" height="60" fill="url(#shaftg)"/>
+      <ellipse cx="380" cy="170" rx="12" ry="30" fill="#A7B0BA"/>
+      <rect x="452" y="140" width="22" height="60" fill="#F4F7FA"/>
+      <g stroke="#9FB1C2" stroke-width="1.2" opacity=".9"><line x1="455" y1="140" x2="471" y2="200"/><line x1="462" y1="140" x2="474" y2="185"/><line x1="452" y1="155" x2="464" y2="200"/></g>
+      <path d="M520 118 A 40 50 0 0 1 520 222" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
+      <!-- stick, end-on towards the shaft -->
+      <g transform="translate(40 128)">
+        <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
+        <rect x="14" y="12" width="120" height="60" rx="6" fill="#000"/>
+        <text x="24" y="38" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">1487</text>
+        <text x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">об/мин · ИК</text>
+
+        <rect x="184" y="18" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="26" r="4" fill="#FF5A4E"/>
+        <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
+      </g>
+      <!-- beams -->
+      <polygon points="236,154 452,160 452,172 236,155" fill="url(#beamg)"/>
+      <line x1="236" y1="154" x2="452" y2="164" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <line x1="452" y1="178" x2="236" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
+      <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
+      <!-- labels -->
+      <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
+        <g><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="400" y="104">отражающая метка</text><text x="552" y="300">электродвигатель</text></g>
+
+      </g>
+      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
+    </svg></figure>
+    <div>
+      <h3>Что будет на экране</h3>
+      <ul class="list">
+        <li>Обороты по ИК-метке и рядом — обороты, найденные по спектру вибрации: можно сверить одно с другим.</li>
+        <li>Бегущий график за 30–60 с со средней линией и полосой ±1 %: видно, плавают ли обороты.</li>
+        <li>Скольжение асинхронного двигателя относительно синхронной частоты и подсказка: холостой ход, норма или перегруз.</li>
+        <li>Разброс оборотов в об/мин.</li>
+      </ul>
+
+      <p class="small">Только на M5StickS3: у Cardputer ADV ИК-приёмника нет.</p>
+    </div>
+  </div>
 </div></section>
 
 <section><div class="wrap two">

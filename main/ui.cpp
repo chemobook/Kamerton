@@ -79,7 +79,6 @@ int index_in(int f, int page) {
         if (FUNCS_ALL[f].pages[i] == page) return i;
     return 0;
 }
-int s_last[NFUNCS] = {0, PAGE_TACHO, PAGE_SOUND, PAGE_BRIDGE, 3};   // the page each function was left on
 
 M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
@@ -965,7 +964,7 @@ void page_step(int dir) {
     int page = s_page, f = func_of(page);
     const Func &fn = FUNCS_ALL[f];
     int i = (index_in(f, page) + dir + fn.n) % fn.n;
-    s_page = s_last[f] = fn.pages[i];
+    s_page = fn.pages[i];
     ++s_rev;
 }
 
@@ -973,13 +972,13 @@ void func_step(int dir) {
     int f = func_of(s_page);
     do f = (f + dir + NFUNCS) % NFUNCS;
     while (!func_on(f));
-    s_page = s_last[f];
+    s_page = FUNCS_ALL[f].pages[0];   // always the top page of a function
     ++s_rev;
 }
 
 void show_func(int f) {
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
-    s_page = s_last[f];
+    s_page = FUNCS_ALL[f].pages[0];
     ++s_rev;
 }
 
@@ -998,7 +997,6 @@ void show_page(int page) {
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
     s_page = page;
-    s_last[func_of(page)] = page;
     ++s_rev;
 }
 

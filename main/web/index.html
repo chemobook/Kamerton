@@ -104,7 +104,7 @@ details.more{margin:8px 0 0}
 <header>
   <h1>Камертон</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="conn">нет связи</span></span>
-  <span class="chip" id="sens">—</span>
+  <span id="sens" hidden></span>
   <span class="bat" id="batt" style="margin-left:auto"><i id="battF"></i><b id="battN">—</b></span>
 </header>
 <nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
@@ -1098,7 +1098,7 @@ $('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textConten
 // ---------- functions, as on the device: the tab switches the device too ----------
 // Device functions: 0 vibration, 1 tachometer, 2 sound meter, 3 bridge, 4 link.
 let fCur=0,fClick=0;
-function fShow(n){fCur=n;$('sens').classList.toggle('hide',n!==0);for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
+function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // The live stream (spectrum, signal) only for the vibration meter: the device has little memory to spare.
   if(n===0){resize();if(!ws||ws.readyState>1)connect()}else if(ws&&ws.readyState<2){clearTimeout(wsTimer);ws.close()}

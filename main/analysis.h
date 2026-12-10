@@ -14,6 +14,7 @@
 
 #include "dsp.h"
 #include "machine.h"
+#include "orient.h"
 
 namespace analysis {
 
@@ -27,7 +28,9 @@ struct Result {
     int main_ch = 0;               // acq channel measured
     bool dual = false;             // reference sensor in use
     dsp::AxisMetrics axis[3];      // raw
-    int worst = 0;                 // axis used for the headline (selected or worst)
+    int worst = 0;                 // axis used for the headline (selected, else the worst radial, else the worst)
+    orient::Axes ori;              // V / H / A of each sensor axis, from gravity and the shaft choice
+    float grav[3] = {};            // mean acceleration per axis, g (gravity)
     float v_rms = 0;               // headline velocity, raw (ISO), mm/s
     Zone zone = ZONE_NONE;
     // Zone limits in use (mm/s RMS): from the active pump's passport, else the settings.

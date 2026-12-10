@@ -28,6 +28,7 @@
 #include "fonts/font_26.h"
 #include "fonts/font_44.h"
 #include "net.h"
+#include "guide.h"
 #include "keyboard.h"
 #include "netscan.h"
 #include "orient.h"
@@ -53,8 +54,8 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
-// 17: Network (Cardputer).
-constexpr int PAGES = 18;
+// 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
+constexpr int PAGES = 19, PAGE_GUIDE = 18;
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -67,7 +68,7 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, PAGE_AXES, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
+    {"Виброметр", "Vibration", {0, PAGE_GUIDE, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
@@ -479,6 +480,221 @@ void page_axes(const acq::Status &st, const analysis::Result &r) {
     else y = wrap(std::string(L("наклон ", "tilt ")) + fmt("%.0f°", o.tilt), x, y + 2, w, &F14, MUTED, 16);
     text(board::KEYBOARD ? L("Enter: сменить вал", "Enter: change shaft") : L("Держите кнопку: вал", "Hold button: shaft"),
          236, 118, &F14, MUTED, textdatum_t::top_right);
+}
+
+// ---------- Step-by-step measurement (guide.cpp) ----------
+// The machine side on (or standing), the point to measure in red, the stick on it with its long side along the shaft.
+// u runs along the shaft (0 the motor's rear .. 120 the pump's rear), v across it; a vertical machine is turned on its end.
+void guide_pic(const guide::State &g, int point, int ox, int oy) {
+    const bool vert = g.vertical && g.kind != guide::UNIT;
+    auto rect = [&](float u, float v, float w, float h, uint32_t c, bool fill) {
+        int x = vert ? ox + 58 + int(v * .8f) : ox + int(u), y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
+        int ww = vert ? int(h * .8f) : int(w), hh = vert ? int(w * .78f) : int(h);
+        if (fill) s_c.fillRect(x, y, ww, hh, c);
+        else s_c.drawRect(x, y, ww, hh, c);
+    };
+    auto at = [&](float u, float v, int &x, int &y) {
+        x = vert ? ox + 58 + int(v * .8f) : ox + int(u);
+        y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
+    };
+    constexpr uint32_t METAL = 0x9292AAu, DARK = 0x494955u, BASE = 0x242455u;
+    int pu = 0;
+    if (g.kind == guide::PUMP) {
+        if (!vert) rect(4, 24, 112, 7, BASE, true);
+        else s_c.fillRect(ox + 28, oy + 92, 62, 5, BASE);
+        rect(2, -15, 8, 30, DARK, true);                                  // fan cover
+        rect(10, -19, 42, 38, METAL, true);                               // motor with its fins
+        for (int i = 0; i < 4; ++i) rect(13, -14 + i * 8, 36, 2, DARK, true);
+        rect(10, -20, 4, 40, TEXT, true), rect(48, -20, 4, 40, TEXT, true);   // end shields
+        rect(52, -3, 18, 6, TEXT, true);                                  // shaft
+        rect(56, -8, 8, 16, DARK, true);                                  // coupling
+        rect(68, -11, 12, 22, METAL, true);                               // the pump's bearing at the coupling
+        int x, y;
+        at(93, 2, x, y);
+        s_c.fillCircle(x, y, 19, METAL);                                  // volute
+        s_c.fillCircle(x, y, 11, DARK);
+        if (!vert) rect(98, -30, 12, 16, METAL, true);                    // discharge
+        else s_c.fillRect(ox + 72, oy + 66, 22, 10, METAL);
+        rect(109, -9, 9, 18, METAL, true);                                // the bearing at the far end
+        static const int U[4] = {12, 50, 74, 113};
+        static const int TOPS[4] = {-20, -20, -11, -9};
+        pu = vert && point == 0 ? 18 : U[point & 3];
+        int v = TOPS[point & 3];
+        at(pu, v, x, y);
+        int dx = vert ? -5 : 0, dy = vert ? 0 : -5;
+        // the stick: its long side along the shaft
+        if (vert) s_c.fillRoundRect(x + dx * 2 - 3, y - 12, 10, 24, 3, ACCENT);
+        else s_c.fillRoundRect(x - 12, y + dy * 2 - 1, 24, 10, 3, ACCENT);
+        s_c.fillCircle(x + (vert ? -8 : 0), y + (vert ? 0 : -6), 4, BAD);
+        return;
+    }
+    int x, y;
+    if (g.kind == guide::ENGINE) {
+        if (!vert) rect(4, 24, 112, 7, BASE, true);
+        else s_c.fillRect(ox + 28, oy + 92, 62, 5, BASE);
+        rect(8, -8, 88, 32, METAL, true);                                 // block
+        for (int i = 0; i < 4; ++i) rect(12 + i * 21, -22, 16, 14, i % 2 ? METAL : TEXT, true);   // cylinder heads
+        rect(96, -22, 9, 46, TEXT, true);                                 // flywheel
+        rect(105, 0, 13, 7, METAL, true);                                 // the shaft out
+        at(point == 0 ? 12 : 90, 4, x, y);
+        if (vert) s_c.fillRoundRect(x - 5, y - 12, 10, 24, 3, ACCENT);
+        else s_c.fillRoundRect(x - 12, y - 5, 24, 10, 3, ACCENT);
+        s_c.fillCircle(x, y, 4, BAD);
+        return;
+    }
+    s_c.fillRect(ox + 6, oy + 78, 108, 6, BASE);                          // unit: a casing with grilles
+    s_c.fillRoundRect(ox + 14, oy + 18, 92, 60, 6, METAL);
+    for (int i = 0; i < 5; ++i) s_c.fillRect(ox + 24, oy + 44 + i * 6, 34, 2, DARK);
+    s_c.fillCircle(ox + 84, oy + 54, 14, DARK);
+    s_c.fillRoundRect(ox + 48, oy + 8, 24, 10, 3, ACCENT);
+    s_c.fillCircle(ox + 60, oy + 13, 4, BAD);
+}
+
+const char *guide_point(const guide::State &g, int i) {
+    static const char *const RU[] = {"Двигатель B", "Двигатель A", "Насос A", "Насос B"};
+    static const char *const EN[] = {"Motor B", "Motor A", "Pump A", "Pump B"};
+    if (g.kind == guide::UNIT) return L("Корпус", "Casing");
+    if (g.kind == guide::ENGINE) return i == 0 ? L("Двигатель B", "Engine B") : L("Двигатель A", "Engine A");
+    return settings::en() ? EN[i & 3] : RU[i & 3];
+}
+
+const char *guide_opt(guide::Opt o) {
+    using namespace guide;
+    switch (o) {
+    case O_PUMP: return L("Насос", "Pump");
+    case O_ENGINE: return L("Двигатель", "Engine");
+    case O_UNIT: return L("Юнит", "Unit");
+    case O_HORIZ: return L("Горизонтально", "Horizontal");
+    case O_VERT: return L("Вертикально", "Vertical");
+    case O_BACK: return L("Назад", "Back");
+    case O_GO: return L("Мерить", "Measure");
+    case O_SKIP: return L("Пропустить", "Skip");
+    case O_FINISH: return L("Итог", "Summary");
+    case O_NEXT: return L("Дальше", "Next");
+    case O_AGAIN: return L("Ещё раз", "Again");
+    case O_NEW: return L("Новый замер", "New one");
+    default: return "";
+    }
+}
+
+// In words: can it run on.
+const char *guide_verdict(int zone) {
+    switch (zone) {
+    case 1: case 2: return L("Можно работать", "Fit to run");
+    case 3: return L("Следить, готовить ремонт", "Watch, plan a repair");
+    case 4: return L("Нужен ремонт", "Needs repair");
+    default: return L("Сравните с прошлым", "Compare with the last");
+    }
+}
+
+void guide_opts(const guide::State &g, int x, int y, int w, const lgfx::IFont *f = &F18) {
+    guide::Opt o[3];
+    int n = guide::options(g, o);
+    for (int i = 0; i < n; ++i, y += 21) {
+        if (i == g.sel) s_c.fillRoundRect(x, y, w, 20, 4, ACCENT);
+        text(guide_opt(o[i]), x + 6, y + 10, f, i == g.sel ? BG : MUTED, textdatum_t::middle_left);
+    }
+}
+
+void guide_foot() { text(L("нажать: другое · держать: да", "press: other · hold: yes"), 120, 119, &F14, DIM, textdatum_t::top_center); }
+
+void page_guide(const acq::Status &, const analysis::Result &) {
+    status_bar("");
+    guide::State g = guide::state();
+    using namespace guide;
+    switch (g.step) {
+    case CHOOSE: {
+        State show = g;
+        show.kind = Kind(g.sel);
+        show.vertical = false;
+        guide_pic(show, 1, 0, 20);
+        text(L("Что меряем?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        guide_opts(g, 124, 46, 114);
+        guide_foot();
+        break;
+    }
+    case POSE: {
+        State show = g;
+        show.vertical = g.sel == 1;
+        guide_pic(show, 1, 0, 20);
+        text(L("Как стоит?", "Which way?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        guide_opts(g, 124, 46, 114, &F14);
+        guide_foot();
+        break;
+    }
+    case POINT:
+        guide_pic(g, g.point, 0, 20);
+        text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
+        text(std::string(L("точка ", "point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 40, &F14, MUTED,
+             textdatum_t::top_right);
+        guide_opts(g, 124, 56, 114);
+        guide_foot();
+        break;
+    case COUNT:
+        guide_pic(g, g.point, 0, 20);
+        text(guide_point(g, g.point), 236, 20, &F14, MUTED, textdatum_t::top_right);
+        if (g.hint != H_NONE) {
+            s_c.fillRect(0, 117, 240, 18, BAD);
+            text(g.hint == H_ALONG ? L("Стик вдоль вала, как на картинке", "Along the shaft, as in the picture")
+                 : g.hint == H_MOVED ? L("Прибор сдвинули, ждём снова", "It was moved, starting again") : L("Датчик не отвечает", "The sensor is silent"),
+                 120, 118, &F14, TEXT, textdatum_t::top_center);
+        } else text(L("нажать: отмена", "press: cancel"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        text(std::to_string(g.left), 184, 44, &F44, ACCENT, textdatum_t::top_center);
+        text(L("Уберите руку", "Hands off"), 184, 94, &F14, TEXT, textdatum_t::top_center);
+        break;
+    case MEASURE:
+        guide_pic(g, g.point, 0, 20);
+        text(guide_point(g, g.point), 236, 20, &F14, MUTED, textdatum_t::top_right);
+        text(L("Меряю…", "Measuring…"), 184, 46, &F18, TEXT, textdatum_t::top_center);
+        s_c.drawRoundRect(130, 72, 106, 14, 4, MUTED);
+        s_c.fillRoundRect(132, 74, std::max(4, int(102 * g.progress)), 10, 3, ACCENT);
+        text(L("Не трогайте", "Do not touch"), 184, 94, &F14, MUTED, textdatum_t::top_center);
+        text(L("нажать: отмена", "press: cancel"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        break;
+    case RESULT: {
+        const Point &p = g.pts[g.point];
+        uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
+        text(guide_point(g, g.point), 4, 20, &F14, MUTED);
+        int x = 4;
+        if (p.zone) {
+            s_c.fillRoundRect(4, 38, 32, 32, 5, c);
+            text(analysis::zone_name(analysis::Zone(p.zone)), 20, 55, &F26, BG, textdatum_t::middle_center);
+            x = 44;
+        }
+        text(vfmt(p.v), x, 41, &F26, TEXT);
+        text(L("мм/с", "mm/s"), x + (int)s_c.textWidth(vfmt(p.v).c_str(), &F26) + 6, 52, &F14, MUTED);
+        if (p.dir[2] >= 0) {
+            const char *w[3] = {g.vertical ? L("Поперёк 1", "Across 1") : L("Вертикально", "Vertical"), g.vertical ? L("Поперёк 2", "Across 2") : L("Поперёк вала", "Across shaft"),
+                                L("Вдоль вала", "Along shaft")};
+            for (int i = 0; i < 3; ++i) {
+                text(w[i], 4, 76 + i * 14, &F14, MUTED);
+                text(vfmt(std::max(0.f, p.dir[i])), 136, 76 + i * 14, &F14, TEXT, textdatum_t::top_right);
+            }
+        } else wrap(L("Наибольшая из трёх осей", "The largest of three axes"), 4, 76, 136, &F14, MUTED, 14);
+        wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p.zone), 146, 20, 92, &F14, c, 14);
+        Opt o[3];
+        int n = options(g, o);
+        guide_opts(g, 146, n == 3 ? 56 : 66, 92);
+        guide_foot();
+        break;
+    }
+    case SUMMARY: {
+        int w = worst(g), n = points(g.kind), y = 20;
+        for (int i = 0; i < n; ++i, y += 19) {
+            const Point &p = g.pts[i];
+            if (i == w) s_c.fillRoundRect(0, y, 240, 18, 3, SURF);
+            text(guide_point(g, i), 4, y + 1, &F14, i == w ? TEXT : MUTED);
+            text(p.done ? vfmt(p.v) + L(" мм/с", " mm/s") : std::string("—"), 200, y + 1, &F14, i == w ? TEXT : MUTED, textdatum_t::top_right);
+            if (p.done && p.zone) {
+                s_c.fillRoundRect(212, y + 1, 20, 16, 3, ZONE_COL[p.zone]);
+                text(analysis::zone_name(analysis::Zone(p.zone)), 222, y + 9, &F14, BG, textdatum_t::middle_center);
+            }
+        }
+        if (w >= 0) text(guide_verdict(g.pts[w].zone), 4, 98, &F18, g.pts[w].zone ? ZONE_COL[g.pts[w].zone] : TEXT);
+        text(L("держать: новый замер", "hold: a new one"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        break;
+    }
+    }
 }
 
 // ---------- Network (Cardputer) ----------
@@ -1174,6 +1390,7 @@ void render(const analysis::Result &r) {
     case 1: page_spectrum(r); break;
     case 2: if constexpr (!board::CARDPUTER) page_wave(st, r); break;
     case PAGE_AXES: page_axes(st, r); break;
+    case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
@@ -1243,6 +1460,7 @@ void task(void *) {
         if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
         if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
+        if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
         bool due = page == 2 ? now - last_draw > 125000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
@@ -1251,6 +1469,9 @@ void task(void *) {
         last_draw = now;
         analysis::Result r = analysis::latest(page == 1);
         if (fresh && page == PAGE_VTEST) soundtest::feed(r);
+        if (page == PAGE_GUIDE) {
+            if (guide::tick(now, r, acq::status(acq::main_ch()).running, std::min<int>(c.averages, 8), c.shaft)) analysis::freeze(false), analysis::restart();
+        }
         render(r);
     }
 }
@@ -1296,7 +1517,7 @@ void show_page(int page) {
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
-    if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_HULL)) return;
+    if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_HULL)) return;
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     s_page = page, s_boot_link = false;
     ++s_rev;

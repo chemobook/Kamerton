@@ -34,6 +34,7 @@
 #include "tacho.h"
 #include "bridge.h"
 #include "net.h"
+#include "guide.h"
 #include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -532,6 +533,31 @@ esp_err_t h_state(httpd_req_t *r) {
     }
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
     cJSON_AddNumberToObject(o, "page", ui::page());
+    if (board::HAS_VIBRO) {    // the step-by-step measurement
+        guide::State g = guide::state();
+        cJSON *go = cJSON_AddObjectToObject(o, "guide");
+        cJSON_AddNumberToObject(go, "step", g.step);
+        cJSON_AddNumberToObject(go, "kind", g.kind);
+        cJSON_AddBoolToObject(go, "vert", g.vertical);
+        cJSON_AddNumberToObject(go, "pt", g.point);
+        cJSON_AddNumberToObject(go, "left", g.left);
+        num(go, "pr", g.progress, 2);
+        cJSON_AddNumberToObject(go, "hint", g.hint);
+        cJSON_AddNumberToObject(go, "walk", g.walk);
+        cJSON_AddNumberToObject(go, "n", guide::points(g.kind));
+        num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
+        cJSON *pa = cJSON_AddArrayToObject(go, "pts");
+        for (int i = 0; i < guide::points(g.kind); ++i) {
+            cJSON *p = cJSON_CreateObject();
+            cJSON_AddItemToArray(pa, p);
+            if (!g.pts[i].done) continue;
+            num(p, "v", g.pts[i].v, 3);
+            cJSON_AddNumberToObject(p, "z", g.pts[i].zone);
+            if (g.pts[i].dir[2] >= 0) {
+                num(p, "a", g.pts[i].dir[0], 3), num(p, "b", g.pts[i].dir[1], 3), num(p, "c", g.pts[i].dir[2], 3);
+            }
+        }
+    }
     cJSON_AddNumberToObject(o, "func", ui::func());
     if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
@@ -758,6 +784,14 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_sub") analysis::bg_subtract(on);
     else if (act == "func") ui::show_func(int(seconds));        // "seconds" carries the number
     else if (act == "page") ui::show_page(int(seconds));
+    else if (act.rfind("guide_", 0) == 0) {    // the step-by-step measurement (stick): "seconds" carries the choice
+        if (!board::HAS_VIBRO) return bad(r, "not on this device");
+        int64_t now = esp_timer_get_time();
+        if (act == "guide_reset") guide::reset();
+        else if (act == "guide_cancel") guide::cancel();
+        else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
+        ui::show_page(18);
+    }
     else if (act == "bridge_zero") bridge::zero(heel, trim);
     else if (act == "bridge_unzero") bridge::unzero();
     else if (act == "bridge_here") bridge::zero_here();

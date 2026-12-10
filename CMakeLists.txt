@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # Vibroscope for M5StickS3: vibration measurement (pump bearings) with live
 # charts on a phone. Plain ESP-IDF v5.5.x.
-set(PROJECT_VER "0.3.5")
+set(PROJECT_VER "0.3.6")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(kamerton)

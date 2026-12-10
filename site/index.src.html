@@ -141,7 +141,9 @@ details.sp>.db{padding:24px 22px 12px}
 section{padding:64px 0;border-bottom:1px solid var(--line)}
 section.alt{background:var(--bg2)}
 h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
+
 h2:before{content:"";display:block;width:36px;height:3px;background:var(--brass);border-radius:2px;margin:0 0 14px}
+.mode-k+h2:before{display:none}
 .sub{color:var(--mut);margin:0 0 32px;max-width:46em}.sub p{margin:0}
 h3{font-size:18px;margin:0 0 6px;font-weight:650}
 p{margin:0 0 12px}
@@ -533,25 +535,27 @@ footer a{color:var(--brass)}
 <section id="tacho" class="alt"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 2 · только M5StickS3</span><span class="en">Mode 2 · M5StickS3 only</span></p>
   <h2><span class="ru">Оборотометр (тахометр): бесконтактный замер оборотов</span><span class="en">Tachometer: contactless shaft RPM measurement</span></h2>
-  <p class="sub"><span class="ru">Бесконтактный замер оборотов ИК-лучом. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражениям. Проверочный диск для печати присылает бот @vibrometer_bot в разделе «Проверка устройства».</span><span class="en">Contactless speed measurement with an IR beam. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflections. The bot @vibrometer_bot sends a printable test disk under “Device check”.</span></p>
+  <p class="sub"><span class="ru">Бесконтактный замер оборотов ИК-лучом. На вал или колесо наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражениям. Проверочный диск для печати присылает бот @vibrometer_bot в разделе «Проверка устройства».</span><span class="en">Contactless speed measurement with an IR beam. A light reflective mark goes on the shaft or wheel; the stick, pointed at it from 5–15 cm, counts revolutions from the reflections. The bot @vibrometer_bot sends a printable test disk under “Device check”.</span></p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
-      <title class="ru">Стик светит ИК-лучом на отражающую метку на валу и принимает отражение</title>
-      <title class="en">The stick sends an IR beam to a reflective mark on the shaft and receives the reflection</title>
+      <title class="ru">Стик светит ИК-лучом на отражающую метку на колесе и принимает отражение</title>
+      <title class="en">The stick sends an IR beam to a reflective mark on the wheel and receives the reflection</title>
       <defs>
         <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
         <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
         <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
       </defs>
       <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
-      <!-- motor and shaft -->
-      <rect x="560" y="70" width="150" height="200" rx="14" fill="#2C3E52" stroke="#C9A24B" stroke-opacity=".5"/>
-      <g stroke="#3D536B" stroke-width="6"><line x1="580" y1="92" x2="580" y2="248"/><line x1="600" y1="92" x2="600" y2="248"/><line x1="620" y1="92" x2="620" y2="248"/><line x1="640" y1="92" x2="640" y2="248"/><line x1="660" y1="92" x2="660" y2="248"/><line x1="680" y1="92" x2="680" y2="248"/></g>
-      <rect x="380" y="140" width="185" height="60" fill="url(#shaftg)"/>
-      <ellipse cx="380" cy="170" rx="12" ry="30" fill="#A7B0BA"/>
-      <rect x="452" y="140" width="22" height="60" fill="#F4F7FA"/>
-      <g stroke="#9FB1C2" stroke-width="1.2" opacity=".9"><line x1="455" y1="140" x2="471" y2="200"/><line x1="462" y1="140" x2="474" y2="185"/><line x1="452" y1="155" x2="464" y2="200"/></g>
-      <path d="M520 118 A 40 50 0 0 1 520 222" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
+      <!-- wheel on its shaft, the mark on its face -->
+      <rect x="560" y="148" width="160" height="44" fill="url(#shaftg)"/>
+      <path d="M540 45 H572 A85 125 0 0 1 572 295 H540 Z" fill="url(#shaftg)"/>
+      <ellipse cx="540" cy="170" rx="85" ry="125" fill="#56616D" stroke="#C6CFD8" stroke-width="2"/>
+      <ellipse cx="540" cy="170" rx="76" ry="112" fill="#39444F"/>
+      <g fill="#1B2530"><ellipse cx="596.1" cy="170.0" rx="8" ry="12"/><ellipse cx="568.0" cy="241.4" rx="8" ry="12"/><ellipse cx="511.9" cy="241.4" rx="8" ry="12"/><ellipse cx="511.9" cy="98.6" rx="8" ry="12"/><ellipse cx="568.0" cy="98.6" rx="8" ry="12"/></g>
+      <ellipse cx="540" cy="170" rx="26" ry="38" fill="#7B8590" stroke="#C6CFD8" stroke-opacity=".6"/><ellipse cx="540" cy="170" rx="11" ry="16" fill="#A7B0BA"/>
+      <polygon points="460.0,199.3 460.0,140.7 500.4,155.5 500.4,184.5" fill="#F4F7FA"/>
+      <ellipse cx="482" cy="170" rx="10" ry="13" fill="#FF5A4E" opacity=".55"/>
+      <path d="M478 64 A95 140 0 0 1 606 68" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
       <!-- stick, end-on towards the shaft -->
       <g transform="translate(40 128)">
         <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
@@ -563,16 +567,16 @@ footer a{color:var(--brass)}
         <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
       </g>
       <!-- beams -->
-      <polygon points="236,154 452,160 452,172 236,155" fill="url(#beamg)"/>
-      <line x1="236" y1="154" x2="452" y2="164" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
-      <line x1="452" y1="178" x2="236" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
+      <polygon points="236,153 482,158 482,182 236,155" fill="url(#beamg)"/>
+      <line x1="236" y1="154" x2="480" y2="166" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
+      <line x1="480" y1="175" x2="238" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
       <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
       <!-- labels -->
       <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
-        <g class="ru"><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="400" y="104">отражающая метка</text><text x="552" y="300">электродвигатель</text></g>
-        <g class="en"><text x="232" y="118">IR emitter</text><text x="232" y="232">IR receiver</text><text x="400" y="104">reflective mark</text><text x="590" y="300">motor</text></g>
+        <g class="ru"><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="270" y="72">отражающая метка</text><text x="350" y="270" text-anchor="middle">5–15 см</text></g>
+        <g class="en"><text x="232" y="118">IR emitter</text><text x="232" y="232">IR receiver</text><text x="300" y="72">reflective mark</text><text x="350" y="270" text-anchor="middle">5–15 cm</text></g>
       </g>
-      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M463 110 L463 136"/></g>
+      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M418 80 L472 148"/><path d="M236 282 H464 M236 276 V288 M464 276 V288"/></g>
     </svg></figure>
     <div>
       <h3><span class="ru">Что показывает экран</span><span class="en">What the screen shows</span></h3>

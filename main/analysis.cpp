@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <new>
 
 #include "acq.h"
 #include "config.h"
@@ -164,7 +165,7 @@ void task(void *) {
     bool configured = false;
     std::vector<float> e_raw[3], e_eff[3], gam[3];
 
-    while (true) {
+    while (true) try {
         vTaskDelay(pdMS_TO_TICKS(20));
         if (s_idle) {   // the Cardputer's sound meter runs: nothing grows here meanwhile
             s_released = true;
@@ -259,7 +260,7 @@ void task(void *) {
         {
             std::lock_guard<std::mutex> l(s_bg_mu);
             if (s_bg_rec) {
-                if (s_bg_acc[0].size() != size_t(nb)) {
+                if (s_bg_acc[2].size() != size_t(nb)) {
                     for (auto &v : s_bg_acc) v.assign(nb, 0.0);
                     s_bg_count = 0;
                     s_bg_got = 0;
@@ -280,8 +281,8 @@ void task(void *) {
                     ESP_LOGI(TAG, "Background recorded: %.1f s, %d spectra", s_bg_secs, s_bg_count);
                 }
             }
-            bg_have = !s_bg[0].empty();
-            bg_match = bg_have && s_bg[0].size() == size_t(nb) && std::fabs(s_bg_df - an.df()) < 0.01f * an.df();
+            bg_have = !s_bg[2].empty();
+            bg_match = bg_have && s_bg[2].size() == size_t(nb) && std::fabs(s_bg_df - an.df()) < 0.01f * an.df();
             bg_sub = s_bg_sub && bg_match;
             if (bg_sub)
                 for (int a = 0; a < 3; ++a)
@@ -364,6 +365,11 @@ void task(void *) {
             s_res = std::move(res);
         }
         ++s_seq;
+    } catch (const std::bad_alloc &) {
+        // Open pages took the memory (the Cardputer): skip this result instead of restarting the device.
+        ESP_LOGW(TAG, "Not enough memory for a result: skipped");
+        rev = 0;   // the arrays may be half-sized: set them up again
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
 }  // namespace

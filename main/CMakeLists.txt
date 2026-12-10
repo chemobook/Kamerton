@@ -1,3 +1,17 @@
+# The web page and its texts, compressed (the browser unpacks them): the device has to send 4 times less.
+set(WEB_GZ)
+if(NOT CMAKE_BUILD_EARLY_EXPANSION)
+    idf_build_get_property(python PYTHON)
+    foreach(f index.html i18n.js)
+        set(gz ${CMAKE_CURRENT_BINARY_DIR}/${f}.gz)
+        add_custom_command(OUTPUT ${gz}
+            COMMAND ${python} -c "import gzip,sys; open(sys.argv[2],'wb').write(gzip.compress(open(sys.argv[1],'rb').read(),9,mtime=0))"
+                    ${CMAKE_CURRENT_LIST_DIR}/web/${f} ${gz}
+            DEPENDS ${CMAKE_CURRENT_LIST_DIR}/web/${f} VERBATIM)
+        list(APPEND WEB_GZ ${gz})
+    endforeach()
+endif()
+
 idf_component_register(
     SRCS
         "main.cpp"
@@ -21,8 +35,7 @@ idf_component_register(
         "ui.cpp"
         "web.cpp"
     INCLUDE_DIRS "."
-    EMBED_TXTFILES "web/index.html" "web/i18n.js"
-    EMBED_FILES "web/uplot.js.gz" "web/uplot.css.gz" "web/icon.png"
+    EMBED_FILES ${WEB_GZ} "web/uplot.js.gz" "web/uplot.css.gz" "web/icon.png"
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server

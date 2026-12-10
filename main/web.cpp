@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <new>
 #include <vector>
 
 #include "acq.h"
@@ -41,10 +42,10 @@
 #include "settings.h"
 #include "ui.h"
 
-extern const char index_html_start[] asm("_binary_index_html_start");
-extern const char index_html_end[] asm("_binary_index_html_end");
-extern const char i18n_js_start[] asm("_binary_i18n_js_start");
-extern const char i18n_js_end[] asm("_binary_i18n_js_end");
+extern const uint8_t index_html_start[] asm("_binary_index_html_gz_start");
+extern const uint8_t index_html_end[] asm("_binary_index_html_gz_end");
+extern const uint8_t i18n_js_start[] asm("_binary_i18n_js_gz_start");
+extern const uint8_t i18n_js_end[] asm("_binary_i18n_js_gz_end");
 extern const uint8_t uplot_js_start[] asm("_binary_uplot_js_gz_start");
 extern const uint8_t uplot_js_end[] asm("_binary_uplot_js_gz_end");
 extern const uint8_t uplot_css_start[] asm("_binary_uplot_css_gz_start");
@@ -66,10 +67,8 @@ std::atomic<int> s_pending{0};              // send jobs queued in the server ta
 // ---------- helpers ----------
 std::string to_str(cJSON *j) {
     char *p = cJSON_PrintUnformatted(j);
-    std::string s = p ? p : "null";
-    cJSON_free(p);
-    cJSON_Delete(j);
-    return s;
+    struct Free { char *p; cJSON *j; ~Free() { cJSON_free(p); cJSON_Delete(j); } } f{p, j};   // also when the copy does not fit
+    return p ? p : "null";
 }
 
 esp_err_t send_json(httpd_req_t *r, const std::string &s) {
@@ -209,17 +208,18 @@ struct Job {
 
 void send_job(void *arg) {
     Job *j = static_cast<Job *>(arg);
-    std::vector<int> fds;
+    int fds[16], nfd = 0;   // no allocation: this runs in the server's task
     {
         std::lock_guard<std::mutex> l(s_ws_mu);
-        fds = s_ws;
+        for (int fd : s_ws) if (nfd < 16) fds[nfd++] = fd;
     }
     httpd_ws_frame_t f = {};
     f.type = j->type;
     f.final = true;
     f.payload = j->data.data();
     f.len = j->data.size();
-    for (int fd : fds) {
+    for (int i = 0; i < nfd; ++i) {
+        int fd = fds[i];
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
         if (!ok) {
@@ -260,7 +260,7 @@ void stream_task(void *) {
     uint32_t session = 0, seq = 0;
     int ch = -1;
     const int MAX_WAVE = board::CARDPUTER ? 240 : 480;   // frames per packet (150 / 300 ms at 1600 Hz)
-    while (true) {
+    while (true) try {
         vTaskDelay(pdMS_TO_TICKS(100));
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
@@ -330,26 +330,26 @@ void stream_task(void *) {
             if (b.empty()) continue;
             push(HTTPD_WS_TYPE_BINARY, std::move(b));
         }
+    } catch (const std::bad_alloc &) {
+        ESP_LOGW(TAG, "Not enough memory for a live packet: skipped");
+        vTaskDelay(pdMS_TO_TICKS(500));
     }
 }
 
 // ---------- handlers ----------
-esp_err_t h_index(httpd_req_t *r) {
-    httpd_resp_set_type(r, "text/html; charset=utf-8");
-    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-    return httpd_resp_send(r, index_html_start, index_html_end - index_html_start - 1);   // minus the added NUL
-}
-
-esp_err_t send_gz(httpd_req_t *r, const char *type, const uint8_t *a, const uint8_t *b) {
+esp_err_t send_gz(httpd_req_t *r, const char *type, const uint8_t *a, const uint8_t *b, const char *cache = "max-age=86400") {
     httpd_resp_set_type(r, type);
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
-    httpd_resp_set_hdr(r, "Cache-Control", "max-age=86400");
+    httpd_resp_set_hdr(r, "Cache-Control", cache);
     return httpd_resp_send(r, reinterpret_cast<const char *>(a), b - a);
 }
+// The page and its texts are compressed at build time (main/CMakeLists.txt): 4 times less to send.
+esp_err_t h_index(httpd_req_t *r) {
+    return send_gz(r, "text/html; charset=utf-8", index_html_start, index_html_end, "no-cache");
+}
+
 esp_err_t h_i18n_js(httpd_req_t *r) {
-    httpd_resp_set_type(r, "application/javascript; charset=utf-8");
-    httpd_resp_set_hdr(r, "Cache-Control", "no-cache");
-    return httpd_resp_send(r, i18n_js_start, i18n_js_end - i18n_js_start - 1);
+    return send_gz(r, "application/javascript; charset=utf-8", i18n_js_start, i18n_js_end, "no-cache");
 }
 esp_err_t h_uplot_js(httpd_req_t *r) { return send_gz(r, "application/javascript", uplot_js_start, uplot_js_end); }
 esp_err_t h_uplot_css(httpd_req_t *r) { return send_gz(r, "text/css", uplot_css_start, uplot_css_end); }
@@ -1137,18 +1137,21 @@ void start() {
         httpd_uri_t u = {};
         u.uri = rt.uri;
         u.method = rt.m;
-        u.handler = rt.fn;
         u.is_websocket = rt.ws;
+        // Out of memory in a handler: drop this connection (the page asks again) instead of restarting the device.
+        u.user_ctx = reinterpret_cast<void *>(rt.fn);
+        u.handler = [](httpd_req_t *r) -> esp_err_t {
 #if CONFIG_HEAP_POISONING_COMPREHENSIVE
-        // Debug builds: log every request, to see what ran before a corruption.
-        if (!rt.ws) {
-            u.user_ctx = reinterpret_cast<void *>(rt.fn);
-            u.handler = [](httpd_req_t *r) {
-                ESP_LOGI("req", "%s %s", r->method == HTTP_GET ? "GET" : "POST", r->uri);
-                return reinterpret_cast<esp_err_t (*)(httpd_req_t *)>(r->user_ctx)(r);
-            };
-        }
+            // Debug builds: log every request, to see what ran before a corruption.
+            ESP_LOGI("req", "%s %s", r->method == HTTP_GET ? "GET" : "POST", r->uri);
 #endif
+            try {
+                return reinterpret_cast<esp_err_t (*)(httpd_req_t *)>(r->user_ctx)(r);
+            } catch (const std::bad_alloc &) {
+                ESP_LOGW(TAG, "Not enough memory for %s", r->uri);
+                return ESP_FAIL;
+            }
+        };
 #ifdef CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT
         if (rt.ws) u.ws_post_handshake_cb = ws_post_handshake;
 #endif

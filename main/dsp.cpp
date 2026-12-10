@@ -6,7 +6,8 @@
 namespace dsp {
 
 void Analyzer::configure(int n, float rate, float f_lo, float f_hi, float hf_lo, float max_hz, int averages) {
-    bool resize = n != n_;
+    bool resize = n != n_ || !ready_;
+    ready_ = !resize;   // an out-of-memory throw below must not leave half-sized arrays in use
     n_ = n;
     rate_ = rate;
     f_lo_ = f_lo;
@@ -43,6 +44,7 @@ void Analyzer::configure(int n, float rate, float f_lo, float f_hi, float hf_lo,
         rev_[i] = r;
     }
     for (auto &p : pow_) p.assign(bins(), 0.0f);
+    ready_ = true;
     // Coherence buffers are sized lazily, but a size change frees them.
     for (int a = 0; a < 3; ++a) {
         rre_[a].clear(); rim_[a].clear(); yre_[a].clear(); yim_[a].clear();

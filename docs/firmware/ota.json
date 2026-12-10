@@ -3,11 +3,11 @@
  "files": {
   "M5StickS3": {
    "file": "kamerton.bin",
-   "size": 2115968
+   "size": 1935648
   },
   "M5CardputerADV": {
    "file": "kamerton-cardputer.bin",
-   "size": 2132928
+   "size": 1950544
   }
  }
 }

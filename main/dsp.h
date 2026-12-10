@@ -91,6 +91,8 @@ private:
     void coherence_bins(int i, float *gamma) const;
 
     int n_ = 0, averages_ = 1, blocks_ = 0, ref_blocks_ = 0;
+
+    bool ready_ = false;
     float rate_ = 1600, f_lo_ = 10, f_hi_ = 1000, hf_lo_ = 300, max_hz_ = 800, f_hi_eff_ = 800;
     float win_sum_ = 0, win_sq_ = 0, enbw_ = 1.5f;
     std::vector<float> win_, re_, im_, cos_, sin_;

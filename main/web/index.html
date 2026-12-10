@@ -1373,6 +1373,8 @@ function aiQuota(q){if(!q){$('aiQuota').textContent='';return}
     '';
   if(q.left<=0)aiNoQuota(q);else if($('aiErr').querySelector('a'))$('aiErr').textContent=''}
 let aiPrice=40;
+let aiPend=null;   // {uid, body} of the send in progress
+function newSendId(){return Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')}
 function aiNoQuota(q,kept){$('aiErr').innerHTML=`<div style="font-weight:600;margin:6px 0">${esc(T('Бесплатные отчёты на этот месяц закончились (новые с {0}). Отчёт можно купить в боте за {1}⭐.',q&&q.resets||'',aiPrice))}</div>`+(kept?`<div class="hint" style="margin-bottom:6px">${esc(T('Отчёт сохранён, после оплаты придёт в Telegram.'))}</div>`:'')+`<a class="btn pri" target="_blank" rel="noopener" href="https://t.me/${esc(aiBot)}?start=buy">${esc(T('Купить в боте'))}</a>`}
 function aiBotLink(){const d=aiDev();$('aiBot').href=$('aiBot2').href=`https://t.me/${aiBot}?start=${d.id}_${d.key}`}
 async function aiOpen(){clearTimeout(aiNetT);if(fCur!==5)return;
@@ -1448,11 +1450,16 @@ $('aiFile').onclick=async()=>{$('aiErr').textContent='';
     toast(T('Файл сохранён: перешлите его боту в Telegram'))}catch(e){$('aiErr').textContent=e.message}};
 $('aiSend').onclick=async()=>{const st=t=>{$('aiStatus').innerHTML=t},bt=$('aiSend');$('aiErr').textContent='';st(esc(T('Отправляю…')));bt.disabled=true;
   try{if(state&&state.auth===false&&!await login())throw new Error(errTxt('password required'));
-    const rep=await aiReport(),went=new Set(aiSel),j=await srv('/api/report',rep);
+    const rep=await aiReport(),went=new Set(aiSel);
+    // one id per report: a repeat after a lost answer carries the same id, so the server does not make a second report
+    const {created,...same}=rep,body=JSON.stringify(same);if(!aiPend||aiPend.body!==body)aiPend={uid:newSendId(),body};rep.uid=aiPend.uid;
+    const j=await srv('/api/report',rep);aiPend=null;
     {const now=Date.now(),mark=(k,l)=>{for(const x of l)if(went.has(k+x.t))x.sent=now;return l};histPut(mark('h',hist()));if(recs().length)recPut(mark('r',recs()))}lsDraw();
     $('aiPhoto').value='';if(j.quota){j.quota.left>0&&($('aiErr').textContent='');const q=j.quota;$('aiQuota').textContent=T('Бесплатных отчётов в этом месяце: {0} из {1}',q.free_left,q.limit)+(q.credits?' · '+T('дополнительных: {0}',q.credits):'')}
-    st(`<span class="good">${esc(T('Принято. Бот пришлёт отчёт PDF в Telegram, обычно через 1–3 минуты.'))}</span>`)}
-  catch(e){st('');if(e.code==='quota_exceeded'){const q=e.j&&e.j.quota;if(q)aiQuota(q);aiNoQuota(q,true);toast(T('Отчёт не отправлен: бесплатные закончились'))}
+    st(j.duplicate?`<span class="good">${esc(T('Этот отчёт уже принят раньше. Второй раз он не отправлен и не списан.'))}</span>`:`<span class="good">${esc(T('Принято. Бот пришлёт отчёт PDF в Telegram, обычно через 1–3 минуты.'))}</span>`)}
+  catch(e){st('');if(e.code!=='net')aiPend=null;   // a lost connection keeps the id: the repeat is safe
+    if(e.code==='net'){$('aiErr').textContent=T('Связь прервалась. Отчёт не отмечен как отправленный. Нажмите «Отправить» ещё раз: повтор не спишет второй отчёт.');return bt.disabled=false}
+    if(e.code==='quota_exceeded'){const q=e.j&&e.j.quota;if(q)aiQuota(q);aiNoQuota(q,true);toast(T('Отчёт не отправлен: бесплатные закончились'))}
     else{$('aiErr').textContent=e.message;toast(e.message);if(e.code==='not_linked')$('aiLink').classList.remove('hide')}}
   bt.disabled=false;$('aiStatus').scrollIntoView({block:'center',behavior:'smooth'})};
 

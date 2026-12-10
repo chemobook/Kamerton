@@ -36,7 +36,7 @@ struct Result {
     bool overload = false;         // the sensor hit its range lately: the figures are too low
     // Zone limits in use (mm/s RMS): from the active pump's passport, else the settings.
     float iso_ab = 0, iso_bc = 0, iso_cd = 0;
-    const char *iso_name = "";     // short code, see iso_norm() in analysis.cpp
+    const char *iso_name = "";     // short code, see iso_norm() in norm.h
     float v_eff[3] = {};           // velocity of the effective spectrum (background / coherence removed)
     bool bg_have = false, bg_sub = false, bg_match = false;
     float coh_1x = 0;              // gamma^2 at the pump 1x (headline axis)

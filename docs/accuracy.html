@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Камертон: точность и ограничения</title>
+
+<meta name="description" content="Что и с какой ошибкой измеряет виброметр Камертон: полоса частот, шум, крепление, чего он не видит и что делает при отказах.">
+
+<link rel="canonical" href="https://chemobook.github.io/Kamerton/accuracy.html">
+
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/accuracy.html">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/accuracy.html">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0E2A47">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<style>
+/* Kamerton brand: deep navy, brass, signal white; Golos Text (SIL OFL) */
+@font-face{font-family:"Golos Text";src:url(fonts/golos-text.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{
+  --navy:#0E2A47;--navy2:#133A60;--brass:#C9A24B;--on-navy:#F3F6FA;--on-navy-mut:#A9B9CC;
+  --bg:#ffffff;--bg2:#F3F6F9;--text:#0F1D2E;--mut:#526173;--line:#DCE3EA;
+  --acc:#174A7C;--acc-text:#ffffff;--acc-soft:#E7EEF6;--ink:#8E6D22;
+  --warn-bg:#FBF5E6;--warn-line:#E2CB8F;--bezel:#18222E;
+  --w:1080px;--r:10px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --navy:#0A2038;--navy2:#0F2C4B;
+  --bg:#07121E;--bg2:#0B1A2A;--text:#E4EAF1;--mut:#97A6B8;--line:#1B2C40;
+  --acc:#8FBBEA;--acc-text:#06121F;--acc-soft:#13263C;--ink:#D8B566;
+  --warn-bg:#1F1A0E;--warn-line:#5A4A20;--bezel:#1A2532;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 "Golos Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 24px}
+.mark{width:26px;height:26px;flex:none}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--on-navy);border-bottom:1px solid rgba(201,162,75,.35)}
+.top .wrap{display:flex;align-items:center;gap:24px;height:58px}
+.brand{font-weight:700;letter-spacing:.01em;color:var(--on-navy);display:flex;align-items:center;gap:10px;font-size:17px}
+.brand:hover{text-decoration:none}
+.nav{display:flex;gap:22px;flex:1;font-size:14px}
+.nav a{color:var(--on-navy-mut)}.nav a:hover{color:#fff;text-decoration:none}
+.lang{display:flex;border:1px solid rgba(255,255,255,.22);border-radius:6px;overflow:hidden;font-size:13px}
+.lang a{color:var(--on-navy-mut);padding:5px 10px}
+.lang a:hover{text-decoration:none;color:#fff}
+.lang a[aria-current]{background:var(--brass);color:var(--navy);font-weight:700}
+.hint{display:none;background:var(--acc-soft);border-bottom:1px solid var(--line);font-size:14px;padding:8px 0}
+.hint.show{display:block}
+/* hero */
+.hero{position:relative;overflow:hidden;color:var(--on-navy);padding:68px 0 64px;
+  background:
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px) 0 0/40px 40px,
+    radial-gradient(120% 90% at 85% 10%,var(--navy2),var(--navy) 60%);}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;opacity:.5;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' preserveAspectRatio='none'%3E%3Cpath d='M0 40 C25 40 30 20 50 20 S75 60 100 60 125 30 150 30 175 50 200 50 225 25 250 25 275 55 300 55 325 35 350 35 375 40 400 40' fill='none' stroke='%23C9A24B' stroke-width='1.2'/%3E%3C/svg%3E") 0 0/400px 70px repeat-x}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.eyebrow{font-size:13px;color:var(--brass);letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px;font-weight:600}
+h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-weight:750}
+.lead{font-size:18px;color:var(--on-navy-mut);margin:0 0 30px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--acc);color:var(--acc-text);font-weight:650;font-size:15px;padding:11px 20px;border-radius:8px;border:1px solid var(--acc);cursor:pointer;font-family:inherit}
+.btn:hover{filter:brightness(1.08);text-decoration:none}
+.hero .btn,.panel .btn{background:var(--brass);border-color:var(--brass);color:#0E2A47}
+.hero .btn.ghost{background:transparent;color:var(--on-navy);border-color:rgba(255,255,255,.3)}
+.facts{display:flex;gap:32px;margin:34px 0 0;padding:0;list-style:none;font-size:14px;color:var(--on-navy-mut)}
+.facts b{display:block;color:#fff;font-size:15px;font-weight:650}
+.device{margin:0;max-width:480px;justify-self:end;width:100%}
+.device svg{display:block;width:100%;height:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55))}
+.device figcaption{margin-top:18px;color:var(--on-navy-mut);font-size:12px;text-align:center;letter-spacing:.1em}
+/* devices, tachometer */
+.devs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.devcard{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:22px;background:var(--bg)}
+.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;min-height:232px}
+.devcard figure svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+.tag{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--acc-soft);color:var(--acc);margin-left:8px;vertical-align:3px}
+.tag.soon{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
+.devcard .list{font-size:15px}
+.devrole{font-size:14px;font-weight:500;color:var(--mut);margin-left:6px}
+.cmph{margin:32px 0 10px}.cmpw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:center}
+.cmp tr>:first-child{text-align:left;font-weight:500}.cmp thead th{background:var(--bg2);font-weight:700}
+.cmp tbody tr:last-child>*{border-bottom:0}.cmp .y{color:var(--acc);font-weight:700}.cmp .n{color:var(--mut)}
+@media (max-width:560px){.cmp{font-size:14px}.cmp th,.cmp td{padding:8px}}
+.tacho{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.tacho figure{margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.tacho figure svg{display:block;width:100%;height:auto}
+.lsteps{counter-reset:l;list-style:none;padding:0;margin:0}
+.lsteps li{counter-increment:l;position:relative;padding:0 0 14px 38px}
+.lsteps li:before{content:counter(l);position:absolute;left:0;top:1px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px}
+@media (max-width:900px){.devs,.tacho,.abouthead{grid-template-columns:1fr}}
+/* three modes, spoilers */
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 28px}
+.modes a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--text);background:var(--bg)}
+.modes a b{color:var(--ink)}
+.mode-k{font-size:13px;color:var(--ink);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin:0 0 6px}
+.sound{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
+.sound .frame{background:var(--bezel);border-radius:12px;padding:10px;max-width:480px}
+.sound img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
+@media (max-width:900px){.sound{grid-template-columns:1fr}}
+.botgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.botgrid>div{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
+.botgrid p,.botgrid li{color:var(--mut);font-size:15px}
+.botgrid .btn{margin-top:6px;font-size:14px;padding:8px 14px}
+@media (max-width:900px){.botgrid{grid-template-columns:1fr}}
+details.sp{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);margin:0 0 12px}
+details.sp>summary{cursor:pointer;list-style:none;padding:16px 22px;font-weight:650;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+details.sp>summary::-webkit-details-marker{display:none}
+details.sp>summary:after{content:"+";color:var(--ink);font-size:22px;font-weight:400;line-height:1}
+details.sp[open]>summary:after{content:"−"}
+details.sp>summary .small{font-weight:400;margin-left:8px}
+details.sp[open]>summary{border-bottom:1px solid var(--line)}
+details.sp>.db{padding:24px 22px 12px}
+/* sections */
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+h2{font-size:28px;letter-spacing:-.01em;margin:0 0 8px;font-weight:700}
+
+h2:before{content:"";display:block;width:36px;height:3px;background:var(--brass);border-radius:2px;margin:0 0 14px}
+.mode-k+h2:before{display:none}
+.sub{color:var(--mut);margin:0 0 32px;max-width:46em}.sub p{margin:0}
+h3{font-size:18px;margin:0 0 6px;font-weight:650}
+p{margin:0 0 12px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.cols div{border-top:2px solid var(--brass);padding-top:12px}
+.cols h3{font-size:15px}.cols p{color:var(--mut);font-size:14.5px;margin:0}
+.start{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;counter-reset:st;margin:0 0 48px;padding:0;list-style:none}
+.start li{counter-increment:st}
+.start figure{margin:0 0 14px;border-radius:var(--r);overflow:hidden;aspect-ratio:7/4;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
+.start figure svg{display:block;width:100%;height:100%}
+.start h3:before{content:counter(st);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--brass);color:#0E2A47;font-size:13px;margin-right:10px;vertical-align:2px}
+.start p{color:var(--mut);font-size:15px;margin:0}
+.need{display:grid;grid-template-columns:300px 1fr;gap:48px;align-items:start;border-top:1px solid var(--line);padding-top:40px}
+.stickfig{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.stickrow{display:flex;align-items:center;gap:10px}
+.stick{display:block;width:49.2mm;height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.dimw,.dimh{font-size:12px;color:var(--mut);letter-spacing:.04em}
+.dimw{width:48mm;text-align:center;border-bottom:1px solid var(--mut);line-height:1.3;margin-bottom:4px}
+.dimh{border-left:1px solid var(--mut);height:24mm;display:flex;align-items:center;padding-left:6px}
+.stickfig .small{margin:10px 0 0}
+@media (max-width:900px){.start{grid-template-columns:1fr;max-width:460px}.need{grid-template-columns:1fr;gap:28px}}
+.notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
+.panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
+.pickh{font-weight:650;margin:0 0 12px}
+.pick>input{position:absolute;opacity:0}
+.picks{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
+.picks label{display:flex;align-items:center;gap:14px;min-width:220px;padding:14px 18px;border:2px solid var(--line);border-radius:var(--r);cursor:pointer;font-weight:650;font-size:17px;background:var(--bg)}
+.picks svg{width:72px;height:46px;flex:none}
+.picks label:hover{border-color:var(--mut)}
+.pick .panel{display:none}
+.panel .meta{color:var(--mut);font-size:14px}
+esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allowed]{display:block;color:var(--text);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 24px;counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s}
+.steps figure{margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;aspect-ratio:7/4;background:var(--bg2)}
+.steps figure img{display:block;width:100%;height:100%;object-fit:cover}
+.steps h3:before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--brass);font-size:13px;margin-right:10px;vertical-align:2px}
+.steps p{color:var(--mut);font-size:15px}
+.note{font-size:13.5px;color:var(--mut);margin-top:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.two>*,.hero .wrap>*{min-width:0}
+.list{margin:0;padding-left:20px}.list li{margin:0 0 8px}.list li::marker{color:var(--ink)}
+.shot{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#0f1115}
+.shot img{display:block;width:100%}
+.small{font-size:14px;color:var(--mut)}
+.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px}
+.abouthead{display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:start;margin-bottom:32px}.abouthead .sub{margin:0}
+.hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
+.screens figure,.phones figure{margin:0}
+.screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
+.screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
+.phones{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.phones .frame{border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:390/700;background:#0f1115}
+.phones img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+pre{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;margin:8px 0 0}
+footer{background:var(--navy);color:var(--on-navy-mut);padding:36px 0 44px;font-size:14px;border-top:1px solid rgba(201,162,75,.35)}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+footer .who{display:flex;align-items:center;gap:12px}
+footer b{color:var(--on-navy);font-weight:650}
+footer a{color:var(--brass)}
+@media (max-width:900px){
+  .hero .wrap,.two{grid-template-columns:1fr;gap:36px}
+  .device{justify-self:start}
+  .cols,.screens{grid-template-columns:repeat(2,1fr)}
+  .phones{grid-template-columns:repeat(2,1fr)}
+  .nav{display:none}
+}
+@media (max-width:520px){
+  .wrap{padding:0 18px}
+  h1{font-size:31px}.lead{font-size:16.5px}
+  .hero{padding:42px 0 56px}section{padding:44px 0}
+  h2{font-size:24px}
+  .cols{grid-template-columns:1fr}
+  .facts{gap:20px;flex-wrap:wrap}
+  .screens{grid-template-columns:1fr 1fr;gap:10px}
+  .phones{gap:12px}
+  .top .wrap{gap:12px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0E2A47"/><circle cx="32" cy="32" r="21.5" fill="#133A60" stroke="#C9A24B" stroke-width="3"/><g fill="#C9A24B"><circle cx="32" cy="5.5" r="2.2"/><circle cx="32" cy="58.5" r="2.2"/><circle cx="5.5" cy="32" r="2.2"/><circle cx="58.5" cy="32" r="2.2"/><circle cx="13.3" cy="13.3" r="2.2"/><circle cx="50.7" cy="13.3" r="2.2"/><circle cx="13.3" cy="50.7" r="2.2"/><circle cx="50.7" cy="50.7" r="2.2"/></g><path d="M14 33h6l3.5-9 5 18 4-13 3 6 3-3h11" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></symbol></svg>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Камертон</a>
+  <div class="lang" role="group" aria-label="Language" style="margin-left:auto">
+    <a href="accuracy.html" hreflang="ru" lang="ru" aria-current="page">RU</a><a href="en/accuracy.html" hreflang="en" lang="en">EN</a>
+
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h1 style="color:var(--text)">Точность и ограничения</h1>
+  <div class="sub">
+    <p><b>Камертон — индикативный прибор. Он не заменяет поверенный виброметр.</b> Сверка с эталоном ещё не проведена: расчёты проверены, а сам датчик и крепление — нет. Прибор годится, чтобы следить за трендом, сравнивать одинаковые насосы и решать, что смотреть в первую очередь. Для приёмки, претензий и отчётов классу берите поверенный прибор.</p>
+
+  </div>
+
+  <h2>Что измеряет</h2>
+  <div class="cmpw"><table class="cmp"><thead><tr><th></th><th scope="col">Встроенный BMI270 (стик)</th><th scope="col">Внешний LIS3DSH</th></tr></thead><tbody>
+    <tr><th scope="row">Частота выборки</th><td>1600 Гц, прибор сам уточняет её</td><td>1600 Гц</td></tr>
+    <tr><th scope="row">Полоса виброскорости</th><td>10–740 Гц</td><td>10–400 Гц</td></tr>
+    <tr><th scope="row">Диапазон</th><td>±4 g, в настройках от ±2 до ±16 g</td><td>то же</td></tr>
+    <tr><th scope="row">Шум в покое</th><td>0,06–0,1 мм/с (замер на столе)</td><td>не измеряли</td></tr>
+    <tr><th scope="row">Шаг спектра</th><td>0,39 Гц</td><td>0,39 Гц</td></tr>
+  </tbody></table></div>
+
+  <h2 style="margin-top:40px">Насколько точно</h2>
+  <ul class="list">
+    <li><b>Расчёт</b> проверен на сигналах с известным ответом. Виброскорость от 11 до 700 Гц: ошибка меньше 0,2 %. Частота пика: меньше 0,01 Гц. Обороты автопоиском: меньше 0,1 %. <a href="https://github.com/chemobook/Kamerton/blob/main/docs/verification.md">Все тесты и таблицы</a>.</li>
+    <li><b>Датчик и крепление</b> добавляют свою ошибку, и она заметно больше. Насколько — без эталона честно сказать нельзя.</li>
+    <li><b>Один и тот же прибор в одной и той же точке</b> обычно повторяет сам себя лучше, чем показывает «правильное» число. Поэтому тренду верьте больше, чем абсолютному значению.</li>
+  </ul>
+
+  <h2 style="margin-top:40px">Чего он не видит и где ошибается</h2>
+  <ul class="list">
+    <li><b>Ранний износ подшипника.</b> Он слышен на 2–20 кГц, а датчик видит до 740 Гц. Видны только развитые дефекты.</li>
+    <li><b>Верх полосы ISO 10816.</b> Норма берёт до 1000 Гц, прибор — до 740, и у самой границы занижает примерно на 30 %.</li>
+    <li><b>Машины около 600 об/мин.</b> Их обороты стоят на границе полосы (10 Гц): ровно на ней прибор занижает на четверть. Поставьте в настройках нижнюю границу 5 Гц.</li>
+    <li><b>Магнит и крепление.</b> На магните высокие частоты искажаются: ВЧ-энергия и всё выше нескольких сотен герц — только для сравнения с собой. На чистом ровном металле лучше, на краске и кривой поверхности хуже. В руке — лишь грубая оценка.</li>
+    <li><b>Сильные удары.</b> Больше 4 g (по вертикали больше 3 g) не помещаются в обычный диапазон. С версии 0.3.7 прибор пишет «Перегрузка датчика» и зону не даёт: поставьте диапазон ±8 или ±16 g.</li>
+    <li><b>Чужая вибрация.</b> На ходу в показания входит корпус: главный двигатель, винт, соседние насосы. Запишите фон при остановленном насосе или введите данные судна.</li>
+    <li><b>Зона для агрегата без паспорта</b> — ориентир по мощности, а не норма именно для него.</li>
+  </ul>
+
+  <h2 style="margin-top:40px">Что будет, если что-то откажет</h2>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">Что случилось</th><th scope="col" style="text-align:left">Что делает прибор</th></tr></thead><tbody>
+    <tr><th scope="row">Датчик замолчал</th><td style="text-align:left">Пишет «Датчик не отвечает» и перезапускает его, пока не ответит. Старое число за замер не выдаёт (с версии 0.3.7).</td></tr>
+    <tr><th scope="row">Пропал внешний датчик</th><td style="text-align:left">Переходит на встроенный и предупреждает.</td></tr>
+    <tr><th scope="row">Не хватило памяти</th><td style="text-align:left">Пропускает один результат и мерит дальше.</td></tr>
+    <tr><th scope="row">Нет Wi-Fi или интернета</th><td style="text-align:left">Измерениям не нужен. Своя сеть KAMERTON работает всегда. Без интернета не уйдёт только отчёт на ИИ: его можно скачать и отправить позже.</td></tr>
+    <tr><th scope="row">Программа зависла</th><td style="text-align:left">Через 15 секунд перезапускается сама. После трёх сбоев подряд — безопасный режим: без измерений, но со страницей, чтобы обновить прошивку.</td></tr>
+    <tr><th scope="row">Неудачное обновление</th><td style="text-align:left">Возвращается прежняя версия.</td></tr>
+    <tr><th scope="row">Садится батарея</th><td style="text-align:left">Стик предупреждает при 3,5 В, при 3,3 В сохраняет настройки и выключается. На пустой батарее не включится, пока не зарядится.</td></tr>
+  </tbody></table></div>
+
+  <p style="margin-top:32px">Есть поверенный виброметр и желание сравнить? Напишите в <a href="https://github.com/chemobook/Kamerton/issues">GitHub Issues</a>: это самая полезная помощь проекту.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><b>Камертон</b> · открытые инструменты для машинного отделения.</div>
+  <div><a href="./">На главную</a> · <a href="https://github.com/chemobook/Kamerton">GitHub</a></div>
+</div></footer>
+</body>
+</html>

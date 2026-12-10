@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title class="ru">Камертон: точность и ограничения</title>
+<title class="en">Kamerton: accuracy and limits</title>
+<meta class="ru" name="description" content="Что и с какой ошибкой измеряет виброметр Камертон: полоса частот, шум, крепление, чего он не видит и что делает при отказах.">
+<meta class="en" name="description" content="What the Kamerton vibration meter measures and how well: band, noise, mounting, what it cannot see and what it does when something fails.">
+<link class="ru" rel="canonical" href="https://chemobook.github.io/Kamerton/accuracy.html">
+<link class="en" rel="canonical" href="https://chemobook.github.io/Kamerton/en/accuracy.html">
+<link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/accuracy.html">
+<link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/accuracy.html">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0E2A47">
+<link rel="icon" href="{{ROOT}}img/favicon.svg" type="image/svg+xml">
+{{STYLE}}
+</head>
+<body>
+{{LOGO}}
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span class="ru">Камертон</span><span class="en">Kamerton</span></a>
+  <div class="lang" role="group" aria-label="Language" style="margin-left:auto">
+    <a class="ru" href="accuracy.html" hreflang="ru" lang="ru" aria-current="page">RU</a><a class="ru" href="en/accuracy.html" hreflang="en" lang="en">EN</a>
+    <a class="en" href="../accuracy.html" hreflang="ru" lang="ru">RU</a><a class="en" href="accuracy.html" hreflang="en" lang="en" aria-current="page">EN</a>
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h1 style="color:var(--text)"><span class="ru">Точность и ограничения</span><span class="en">Accuracy and limits</span></h1>
+  <div class="sub">
+    <p class="ru"><b>Камертон — индикативный прибор. Он не заменяет поверенный виброметр.</b> Сверка с эталоном ещё не проведена: расчёты проверены, а сам датчик и крепление — нет. Прибор годится, чтобы следить за трендом, сравнивать одинаковые насосы и решать, что смотреть в первую очередь. Для приёмки, претензий и отчётов классу берите поверенный прибор.</p>
+    <p class="en"><b>Kamerton gives an indication. It does not replace a calibrated vibration meter.</b> It has not yet been compared with a reference: the calculations are checked, the sensor itself and its mounting are not. Use it to follow trends, compare identical pumps and decide what to look at first. For acceptance, claims and class reports use a calibrated instrument.</p>
+  </div>
+
+  <h2><span class="ru">Что измеряет</span><span class="en">What it measures</span></h2>
+  <div class="cmpw"><table class="cmp"><thead><tr><th></th><th scope="col"><span class="ru">Встроенный BMI270 (стик)</span><span class="en">Built-in BMI270 (the stick)</span></th><th scope="col"><span class="ru">Внешний LIS3DSH</span><span class="en">External LIS3DSH</span></th></tr></thead><tbody>
+    <tr><th scope="row"><span class="ru">Частота выборки</span><span class="en">Sampling rate</span></th><td><span class="ru">1600 Гц, прибор сам уточняет её</span><span class="en">1600 Hz, refined by the device itself</span></td><td><span class="ru">1600 Гц</span><span class="en">1600 Hz</span></td></tr>
+    <tr><th scope="row"><span class="ru">Полоса виброскорости</span><span class="en">Velocity band</span></th><td><span class="ru">10–740 Гц</span><span class="en">10–740 Hz</span></td><td><span class="ru">10–400 Гц</span><span class="en">10–400 Hz</span></td></tr>
+    <tr><th scope="row"><span class="ru">Диапазон</span><span class="en">Range</span></th><td><span class="ru">±4 g, в настройках от ±2 до ±16 g</span><span class="en">±4 g, ±2 to ±16 g in the settings</span></td><td><span class="ru">то же</span><span class="en">the same</span></td></tr>
+    <tr><th scope="row"><span class="ru">Шум в покое</span><span class="en">Noise at rest</span></th><td><span class="ru">0,06–0,1 мм/с (замер на столе)</span><span class="en">0.06–0.1 mm/s (measured on a table)</span></td><td><span class="ru">не измеряли</span><span class="en">not measured</span></td></tr>
+    <tr><th scope="row"><span class="ru">Шаг спектра</span><span class="en">Spectrum resolution</span></th><td><span class="ru">0,39 Гц</span><span class="en">0.39 Hz</span></td><td><span class="ru">0,39 Гц</span><span class="en">0.39 Hz</span></td></tr>
+  </tbody></table></div>
+
+  <h2 style="margin-top:40px"><span class="ru">Насколько точно</span><span class="en">How accurate</span></h2>
+  <ul class="list ru">
+    <li><b>Расчёт</b> проверен на сигналах с известным ответом. Виброскорость от 11 до 700 Гц: ошибка меньше 0,2 %. Частота пика: меньше 0,01 Гц. Обороты автопоиском: меньше 0,1 %. <a href="https://github.com/chemobook/Kamerton/blob/main/docs/verification.md">Все тесты и таблицы</a>.</li>
+    <li><b>Датчик и крепление</b> добавляют свою ошибку, и она заметно больше. Насколько — без эталона честно сказать нельзя.</li>
+    <li><b>Один и тот же прибор в одной и той же точке</b> обычно повторяет сам себя лучше, чем показывает «правильное» число. Поэтому тренду верьте больше, чем абсолютному значению.</li>
+  </ul>
+  <ul class="list en">
+    <li><b>The calculation</b> is checked with signals whose answer is known. Velocity from 11 to 700 Hz: error below 0.2 %. Peak frequency: below 0.01 Hz. Running speed found automatically: below 0.1 %. <a href="https://github.com/chemobook/Kamerton/blob/main/docs/verification.md">All tests and tables</a> (in Russian).</li>
+    <li><b>The sensor and the mounting</b> add their own error, and it is clearly larger. How large cannot honestly be said without a reference.</li>
+    <li><b>The same device at the same point</b> usually repeats itself better than it hits the “true” number. So trust the trend more than the absolute value.</li>
+  </ul>
+
+  <h2 style="margin-top:40px"><span class="ru">Чего он не видит и где ошибается</span><span class="en">What it misses and where it errs</span></h2>
+  <ul class="list ru">
+    <li><b>Ранний износ подшипника.</b> Он слышен на 2–20 кГц, а датчик видит до 740 Гц. Видны только развитые дефекты.</li>
+    <li><b>Верх полосы ISO 10816.</b> Норма берёт до 1000 Гц, прибор — до 740, и у самой границы занижает примерно на 30 %.</li>
+    <li><b>Машины около 600 об/мин.</b> Их обороты стоят на границе полосы (10 Гц): ровно на ней прибор занижает на четверть. Поставьте в настройках нижнюю границу 5 Гц.</li>
+    <li><b>Магнит и крепление.</b> На магните высокие частоты искажаются: ВЧ-энергия и всё выше нескольких сотен герц — только для сравнения с собой. На чистом ровном металле лучше, на краске и кривой поверхности хуже. В руке — лишь грубая оценка.</li>
+    <li><b>Сильные удары.</b> Больше 4 g (по вертикали больше 3 g) не помещаются в обычный диапазон. С версии 0.3.7 прибор пишет «Перегрузка датчика» и зону не даёт: поставьте диапазон ±8 или ±16 g.</li>
+    <li><b>Чужая вибрация.</b> На ходу в показания входит корпус: главный двигатель, винт, соседние насосы. Запишите фон при остановленном насосе или введите данные судна.</li>
+    <li><b>Зона для агрегата без паспорта</b> — ориентир по мощности, а не норма именно для него.</li>
+  </ul>
+  <ul class="list en">
+    <li><b>Early bearing wear.</b> It shows at 2–20 kHz; the sensor sees up to 740 Hz. Only developed defects are visible.</li>
+    <li><b>The top of the ISO 10816 band.</b> The standard goes up to 1000 Hz, the device to 740, and reads about 30 % low right at the edge.</li>
+    <li><b>Machines at about 600 rpm.</b> Their running speed sits at the edge of the band (10 Hz), and exactly there the device reads a quarter low. Set the lower limit to 5 Hz in the settings.</li>
+    <li><b>Magnet and mounting.</b> A magnet distorts high frequencies: use HF energy and everything above a few hundred hertz only to compare with itself. Clean flat metal is better, paint and curved surfaces are worse. Hand-held is a rough estimate only.</li>
+    <li><b>Strong knocks.</b> More than 4 g (3 g vertically) does not fit the usual range. From version 0.3.7 the device says “Sensor overload” and gives no zone: set the range to ±8 or ±16 g.</li>
+    <li><b>Vibration of others.</b> Under way the hull comes in too: main engine, propeller, the pumps next to it. Record the background with the pump stopped, or enter the ship’s data.</li>
+    <li><b>The zone of a unit without a passport</b> is a rough guide by power, not a limit made for it.</li>
+  </ul>
+
+  <h2 style="margin-top:40px"><span class="ru">Что будет, если что-то откажет</span><span class="en">When something fails</span></h2>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col"><span class="ru">Что случилось</span><span class="en">What happens</span></th><th scope="col" style="text-align:left"><span class="ru">Что делает прибор</span><span class="en">What the device does</span></th></tr></thead><tbody>
+    <tr><th scope="row"><span class="ru">Датчик замолчал</span><span class="en">The sensor falls silent</span></th><td style="text-align:left"><span class="ru">Пишет «Датчик не отвечает» и перезапускает его, пока не ответит. Старое число за замер не выдаёт (с версии 0.3.7).</span><span class="en">Says so and restarts the sensor until it answers. An old number is not passed off as a measurement (from 0.3.7).</span></td></tr>
+    <tr><th scope="row"><span class="ru">Пропал внешний датчик</span><span class="en">The external sensor is lost</span></th><td style="text-align:left"><span class="ru">Переходит на встроенный и предупреждает.</span><span class="en">Goes on with the built-in one and warns.</span></td></tr>
+    <tr><th scope="row"><span class="ru">Не хватило памяти</span><span class="en">Out of memory</span></th><td style="text-align:left"><span class="ru">Пропускает один результат и мерит дальше.</span><span class="en">Skips one result and goes on measuring.</span></td></tr>
+    <tr><th scope="row"><span class="ru">Нет Wi-Fi или интернета</span><span class="en">No Wi-Fi or internet</span></th><td style="text-align:left"><span class="ru">Измерениям не нужен. Своя сеть KAMERTON работает всегда. Без интернета не уйдёт только отчёт на ИИ: его можно скачать и отправить позже.</span><span class="en">Measuring does not need it. The own network KAMERTON is always on. Only the AI report needs the internet: download the file and send it later.</span></td></tr>
+    <tr><th scope="row"><span class="ru">Программа зависла</span><span class="en">The program hangs</span></th><td style="text-align:left"><span class="ru">Через 15 секунд перезапускается сама. После трёх сбоев подряд — безопасный режим: без измерений, но со страницей, чтобы обновить прошивку.</span><span class="en">It restarts by itself after 15 seconds. After three crashes in a row comes safe mode: no measuring, but the page works, so the firmware can be updated.</span></td></tr>
+    <tr><th scope="row"><span class="ru">Неудачное обновление</span><span class="en">A bad update</span></th><td style="text-align:left"><span class="ru">Возвращается прежняя версия.</span><span class="en">The previous version comes back.</span></td></tr>
+    <tr><th scope="row"><span class="ru">Садится батарея</span><span class="en">The battery runs low</span></th><td style="text-align:left"><span class="ru">Стик предупреждает при 3,5 В, при 3,3 В сохраняет настройки и выключается. На пустой батарее не включится, пока не зарядится.</span><span class="en">The stick warns at 3.5 V; at 3.3 V it saves the settings and switches off. With an empty battery it does not start until charged.</span></td></tr>
+  </tbody></table></div>
+
+  <p style="margin-top:32px"><span class="ru">Есть поверенный виброметр и желание сравнить? Напишите в </span><span class="en">Do you have a calibrated meter and would compare the two? Write in </span><a href="https://github.com/chemobook/Kamerton/issues">GitHub Issues</a><span class="ru">: это самая полезная помощь проекту.</span><span class="en">: it would help the project most.</span></p>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span class="ru"><b>Камертон</b> · открытые инструменты для машинного отделения.</span><span class="en"><b>Kamerton</b> · open tools for the engine room.</span></div>
+  <div><a href="./"><span class="ru">На главную</span><span class="en">Home</span></a> · <a href="https://github.com/chemobook/Kamerton">GitHub</a></div>
+</div></footer>
+</body>
+</html>

@@ -64,7 +64,8 @@ The stick works with the **built-in** sensor, with an **external** one, or with 
 The 740 Hz limit belongs to the BMI270 chip, not to Kamerton: the sensors have one common interface (`main/sensor.h`), and
 a sensor with a wider band can be added as one more driver. Early bearing damage (2–20 kHz) is out of reach of both sensors
 above. Kamerton is a tool for assessment
-and trending, not a certified measuring instrument.
+and trending, not a certified measuring instrument: it does not replace a calibrated meter and has not yet been compared with one.
+In detail: [accuracy and limits](https://chemobook.github.io/Kamerton/en/accuracy.html), [checks of the calculations](docs/verification.md) (in Russian).
 
 ## What you need
 
@@ -150,6 +151,7 @@ Code comments are in English, user-facing texts in Russian.
   then the maths (FFT, velocity, speed, coherence). Both devices.
 * `python3 tests/device_test.py 192.168.4.1 --load 60` tests a real device over Wi-Fi: answers, bad requests, then an hour of
   page loads and live streams; no restart is allowed.
+* **The calculations checked against reference signals**, with tolerances and the discrepancies found: [docs/verification.md](docs/verification.md) (in Russian).
 * GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
 **Reliability.** 0.3.5 was tested under load for more than an hour on both devices: two live graph streams and constant page loads.

@@ -76,6 +76,7 @@ TR = {
 'Снимайте в одной точке и по одной оси, тогда тренд и сравнение честные.': ('Measure at the same point and along the same axis, then the trend and the comparison are fair.', 'Immer am selben Punkt und in derselben Achse messen, dann sind Trend und Vergleich aussagekräftig.', 'Sumukat sa iisang punto at iisang axis para patas ang trend at paghahambing.'),
 'обход, точек: {0}': ('walk, points: {0}', 'Rundgang, Punkte: {0}', 'ikot, mga punto: {0}'),
 'старый вид, на ИИ не уходит': ('old format, not for the AI', 'altes Format, nicht für die KI', 'lumang format, hindi para sa AI'),
+'Предлагать бета-версии': ('Offer beta versions', 'Beta-Versionen anbieten', 'Mag-alok ng beta na bersyon'),
 'перегрузка': ('overload', 'übersteuert', 'sobra'),
 'отправлен': ('sent', 'gesendet', 'naipadala'),
 'Выбрано: {0}': ('Selected: {0}', 'Ausgewählt: {0}', 'Napili: {0}'),

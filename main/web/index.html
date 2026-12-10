@@ -610,6 +610,7 @@ details.more{margin:8px 0 0}
   <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в Wi-Fi судна, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
   <h3 style="margin:18px 0 4px">Прошивка</h3>
   <div class="row"><button class="btn pri" id="upChk">Проверить обновление</button><button class="btn pri hide" id="upGo">Обновить</button></div>
+  <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="upBeta" style="width:auto"> <span>Предлагать бета-версии</span></label>
   <div class="hint" id="upMsg">Телефон берёт новую прошивку с сайта Камертона и сам загружает её в прибор. Нужен интернет на телефоне (мобильные данные), прибор при этом остаётся в своей сети.</div>
   <div class="hint" id="fwName">Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для этого прибора. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
   <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button class="btn" id="fwB">Загрузить</button></div>
@@ -1303,13 +1304,18 @@ async function otaWait(want,msg){msg(T('Готово, прибор переза�
 // ---------- update from the site: the phone downloads, the device takes it over Wi-Fi ----------
 const UPD='https://chemobook.github.io/Kamerton/firmware/';
 let upInfo=null;
-const verNum=v=>String(v||'0').split('.').map(x=>parseInt(x)||0).reduce((a,x)=>a*1000+x,0);
+// 0.4.0-beta.2 is newer than 0.4.0-beta.1 and older than 0.4.0
+const verNum=v=>{const[,a=0,b=0,c=0,n]=/^(\d+)\.(\d+)\.?(\d*)(?:-beta\.?(\d*))?/.exec(String(v||''))||[];return((+a*1000+ +b)*1000+ +c)*1000+(n===undefined?999:+n)};
+const upBeta=()=>localStorage.getItem('kam_beta')==='1';
+$('upBeta').checked=upBeta();$('upBeta').onchange=e=>{e.target.checked?localStorage.setItem('kam_beta','1'):localStorage.removeItem('kam_beta');$('upGo').classList.add('hide');upInfo=null;$('upChk').click()};
+async function upBetaInfo(me){try{const r=await fetch(UPD+'beta/ota.json?'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return null;const j=await r.json();return j.files&&j.files[me.model]?j:null}catch(e){return null}}
 async function upCheck(quiet){const say=t=>{if(!quiet)$('upMsg').textContent=t};let j=null;
   try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000),r=await fetch(UPD+'ota.json?'+Date.now(),{cache:'no-store',signal:ctl.signal});
     // The answer decides: no version file on the site = nothing newer. Only a failed request means no internet.
     if(r.ok)j=await r.json().catch(()=>null);else if(r.status!==404){clearTimeout(tm);return say(T('Ошибка')+': '+T('сайт ответил {0}',r.status))}clearTimeout(tm)}
   catch(e){return say(T('Нет связи с сайтом Камертона: проверьте интернет на этом телефоне или компьютере.'))}
   try{const me=state||await api('/api/state');
+    if(upBeta()){const b=await upBetaInfo(me);if(b&&(!j||verNum(b.version)>verNum(j.version))){j=b;for(const x of Object.values(j.files))x.file='beta/'+x.file}}
     if(!j)return say(T('Установлена последняя версия: {0}.',me.version));
     const fl=j.files&&j.files[me.model];
     if(!fl)throw new Error(T('нет прошивки для {0}',me.model));

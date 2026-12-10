@@ -9,6 +9,7 @@ language carries the class "ru" or "en". The script writes
     docs/index.html     Russian page  (https://chemobook.github.io/Kamerton/)
     docs/en/index.html  English page  (https://chemobook.github.io/Kamerton/en/)
 
+(and accuracy.html of both, from site/accuracy.src.html, which takes its style and logo from index.src.html),
 keeping only that language's elements and filling {{ROOT}} (path to docs/),
 so each page is plain static HTML that search engines read without scripts.
 
@@ -20,6 +21,12 @@ To add a device, add an entry there (and its drawing <symbol> to index.src.html)
 The version on the pages is that of docs/firmware/ota.json. For a new release, after building the firmware:
 
     python3 site/build.py --firmware    # copies the images to docs/firmware and writes ota.json, manifests, SHA256.txt
+    python3 site/build.py --firmware --beta    # a beta (PROJECT_VER like "0.4.0-beta.1"): into docs/firmware/beta
+
+Stable is what everybody is offered. A beta goes into docs/firmware/beta and is offered only to those who ticked
+"beta versions" in the settings of the device page; on the site it sits in a closed block. On GitHub publish it with
+`gh release create v0.4.0-beta.1 --prerelease`, so that "Latest" stays the stable one. The next stable release of the
+same or a higher version removes docs/firmware/beta.
 
 Only the standard library is used.
 """
@@ -74,8 +81,26 @@ def keep_lang(html, lang):
     return text
 
 
-def version():
-    return json.load(open(os.path.join(FW, "ota.json")))["version"]
+def version(fw=FW):
+    return json.load(open(os.path.join(fw, "ota.json")))["version"]
+
+
+def base(ver):
+    return [int(x) for x in ver.split("-")[0].split(".")]
+
+
+def beta_block():
+    """The install buttons of the beta; nothing if there is none."""
+    fw = os.path.join(FW, "beta")
+    if not os.path.exists(os.path.join(fw, "ota.json")):
+        return ""
+    ver = version(fw)
+    btn = "".join(f'<esp-web-install-button manifest="{{{{ROOT}}}}firmware/beta/{d["manifest"]}"><button slot="activate" class="btn">{d["name"]} · {ver}</button></esp-web-install-button>\n'
+                  for d in DEVICES)
+    return f"""  <details class="sp" id="beta"><summary><span><span class="ru">Бета-версия {ver}</span><span class="en">Beta version {ver}</span><span class="small"><span class="ru">для тех, кто помогает проверять</span><span class="en">for those who help testing</span></span></span></summary><div class="db">
+  <p class="ru">Новое раньше других, но возможны ошибки. По Wi-Fi: на странице прибора «Настройки» → «Прошивка» отметьте «Предлагать бета-версии». Кабелем — кнопкой ниже.</p>
+  <p class="en">New things earlier, but with possible errors. Over Wi-Fi: on the device page, Settings → Firmware, tick “Offer beta versions”. By cable, use a button below.</p>
+  {btn}  </div></details>"""
 
 
 def install_block():
@@ -101,16 +126,19 @@ def install_block():
             + '<span class="en">2. Connect it by cable and press Install</span></p>\n' + "\n".join(panels) + "\n  </div>")
 
 
-def firmware():
+def firmware(beta):
     ver = re.search(r'PROJECT_VER "([^"]+)"', open(os.path.join(REPO, "CMakeLists.txt")).read()).group(1)
+    assert beta == ("-beta." in ver), f"version {ver}: a beta is called x.y.z-beta.n, a stable one x.y.z"
+    out = os.path.join(FW, "beta") if beta else FW
+    os.makedirs(out, exist_ok=True)
     ota = {"version": ver, "files": {}}
     for d in DEVICES:
         b = os.path.join(REPO, d["build"])
         for src, dst in (("kamerton.bin", d["app"]), ("bootloader/bootloader.bin", d["bootloader"]),
                          ("partition_table/partition-table.bin", "partition-table.bin"),
                          ("ota_data_initial.bin", "ota_data_initial.bin")):   # the last two are the same for all
-            shutil.copyfile(os.path.join(b, src), os.path.join(FW, dst))
-        app = os.path.join(FW, d["app"])
+            shutil.copyfile(os.path.join(b, src), os.path.join(out, dst))
+        app = os.path.join(out, d["app"])
         data = open(app, "rb").read()
         assert ver.encode() in data, f"{d['app']} is not version {ver}: build it first"
         assert f"KMTN-BOARD={d['model']};".encode() in data, f"{d['app']} is not for {d['model']}"
@@ -119,21 +147,30 @@ def firmware():
             {"chipFamily": "ESP32-S3", "parts": [
                 {"path": d["bootloader"], "offset": 0}, {"path": "partition-table.bin", "offset": 0x8000},
                 {"path": "ota_data_initial.bin", "offset": 0xd000}, {"path": d["app"], "offset": 0x20000}]}]}
-        json.dump(man, open(os.path.join(FW, d["manifest"]), "w"), indent=2)
-    json.dump(ota, open(os.path.join(FW, "ota.json"), "w"), indent=1)
-    with open(os.path.join(FW, "SHA256.txt"), "w") as f:
-        for n in sorted(x for x in os.listdir(FW) if x.endswith(".bin")):
-            f.write(hashlib.sha256(open(os.path.join(FW, n), "rb").read()).hexdigest() + "  " + n + "\n")
+        json.dump(man, open(os.path.join(out, d["manifest"]), "w"), indent=2)
+    json.dump(ota, open(os.path.join(out, "ota.json"), "w"), indent=1)
+    with open(os.path.join(out, "SHA256.txt"), "w") as f:
+        for n in sorted(x for x in os.listdir(out) if x.endswith(".bin")):
+            f.write(hashlib.sha256(open(os.path.join(out, n), "rb").read()).hexdigest() + "  " + n + "\n")
     print("firmware", ver)
+    old = os.path.join(FW, "beta")
+    if not beta and os.path.exists(os.path.join(old, "ota.json")) and base(version(old)) <= base(ver):
+        shutil.rmtree(old)
+        print("the beta is older than this: docs/firmware/beta removed")
 
 
 def main():
     if "--firmware" in sys.argv:
-        firmware()
+        firmware("--beta" in sys.argv)
     src = open(os.path.join(HERE, "index.src.html"), encoding="utf-8").read()
-    src = src.replace("{{DEVICES}}", install_block()).replace("{{VERSION}}", version())
-    for lang, rel, root in (("ru", "index.html", ""), ("en", "en/index.html", "../")):
-        page = keep_lang(src, lang).replace("{{ROOT}}", root).replace("{{LANG}}", lang)
+    src = src.replace("{{BETA}}", beta_block()).replace("{{DEVICES}}", install_block()).replace("{{VERSION}}", version())
+    acc = open(os.path.join(HERE, "accuracy.src.html"), encoding="utf-8").read()
+    acc = acc.replace("{{STYLE}}", re.search(r"<style>.*?</style>", src, re.S).group(0))
+    acc = acc.replace("{{LOGO}}", '<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
+                      + re.search(r'<symbol id="logo".*?</symbol>', src, re.S).group(0) + "</svg>")
+    for text, lang, rel, root in ((src, "ru", "index.html", ""), (src, "en", "en/index.html", "../"),
+                                  (acc, "ru", "accuracy.html", ""), (acc, "en", "en/accuracy.html", "../")):
+        page = keep_lang(text, lang).replace("{{ROOT}}", root).replace("{{LANG}}", lang)
         page = re.sub(r"\n\s*\n+", "\n\n", page)
         path = os.path.join(DOCS, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)

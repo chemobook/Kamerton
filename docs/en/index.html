@@ -584,7 +584,7 @@ footer a{color:var(--brass)}
         <li>Cavitation: broadband pump noise.</li>
         <li>Bearings and friction: the high-frequency part.</li>
         <li>Impacts: short pulses in the signal.</li>
-        <li>Engine-room background: a long press of the big button (<code>Enter</code> on the Cardputer) records it for 2 seconds; after that it is subtracted from the reading. Another long press clears it.</li>
+        <li>Engine-room background: a long press of the big button (<code>Enter</code> on the Cardputer) starts recording it after 2 seconds, for 3 seconds; after that it is subtracted from the reading. Another long press clears it.</li>
       </ul>
       <p class="small">Works on the M5StickS3 and the Cardputer ADV. The bars light up only above 42 dB(A): a quiet room has nothing for them to show.</p>
     </div>
@@ -724,7 +724,7 @@ footer a{color:var(--brass)}
   <div class="botgrid">
     <div>
       <h3>PDF report</h3>
-      <p>Link the stick with the QR code on its “Telegram” screen. Saved pump readings are sent for AI analysis (a paid feature) from the “Data analysis” tab of the device page, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</p>
+      <p>Link the stick with the bot’s QR code, found in the device Settings. Saved pump readings are sent for AI analysis (a paid feature) from the “Data analysis” tab of the device page, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</p>
       <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener">Open the bot</a>
     </div>
     <div>
@@ -747,7 +747,7 @@ footer a{color:var(--brass)}
 
 <section id="screens" class="alt"><div class="wrap">
   <h2>Screens</h2>
-  <p class="sub">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version, a key hint and the Settings screen with the network and the address for your phone. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</p>
+  <p class="sub">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version, a key hint and the Settings screen with the network and the address for your phone. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one pauses the measurement (on the Bridge it sets zero, on the Sound meter it records the background). The dots in the status bar show which screen you are on.</p>
 
   <div class="screens">
     <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Vibration meter: pump velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
@@ -806,7 +806,7 @@ footer a{color:var(--brass)}
       <p>Writing takes 1–2 minutes. Keep the cable connected.</p></li>
     <li><figure><img src="../img/flash-5.png" alt="" loading="lazy"></figure>
       <h3>Done</h3>
-      <p>The stick restarts into the Kamerton main screen.</p></li>
+      <p>The stick restarts into the Settings screen with the address for your phone.</p></li>
   </ol>
   <p class="note">Illustrations are schematic: the windows in your browser may look slightly different.</p>
   <div style="margin-top:32px;max-width:46em">
@@ -848,7 +848,7 @@ footer a{color:var(--brass)}
         <ul class="list">
           <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
           <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
-          <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter, records the background), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
+          <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter it records the background, on the Bridge it sets zero), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small">Without the Launcher, the full image <code>kamerton-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</p>

@@ -9,6 +9,7 @@
 #include <esp_ota_ops.h>
 #include <esp_system.h>
 #include <esp_timer.h>
+#include <lwip/sockets.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
@@ -222,6 +223,7 @@ void send_job(void *arg) {
         if (!ok) {
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws.erase(std::remove(s_ws.begin(), s_ws.end(), fd), s_ws.end());
+            s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());
             ESP_LOGI(TAG, "WebSocket %d closed", fd);
         }
     }
@@ -385,10 +387,11 @@ esp_err_t h_ws(httpd_req_t *r) {
     }
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
-    if (f.len && f.len < 256) {
+    if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border
+    if (f.len) {
         uint8_t buf[256];
         f.payload = buf;
-        httpd_ws_recv_frame(r, &f, f.len);
+        if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
         int fd = httpd_req_to_sockfd(r);
         bool local = f.len == 5 && !memcmp(buf, "spec0", 5), dev = f.len == 5 && !memcmp(buf, "spec1", 5);
         if (local || dev) {
@@ -635,6 +638,9 @@ esp_err_t h_control(httpd_req_t *r) {
     cJSON *jh = cJSON_GetObjectItem(o, "heel"), *jt = cJSON_GetObjectItem(o, "trim");
     float heel = cJSON_IsNumber(jh) ? float(jh->valuedouble) : 0, trim = cJSON_IsNumber(jt) ? float(jt->valuedouble) : 0;
     cJSON_Delete(o);
+    // The Bridge takes the mean of the last seconds: say so instead of dropping the command silently.
+    if ((act == "bridge_zero" || act == "bridge_cal_level" || act == "bridge_cal_turn") && bridge::state().seconds < 12)
+        return bad(r, "too early: less than 12 s of data");
     if (act == "freeze") analysis::freeze(true);
     else if (act == "run") analysis::freeze(false);
     else if (act == "restart") analysis::restart();
@@ -701,7 +707,7 @@ esp_err_t h_vessel_get(httpd_req_t *r) { return send_json(r, settings::vessel())
 
 esp_err_t h_vessel_post(httpd_req_t *r) {
     std::string body;
-    if (!read_body(r, body, 2048)) return bad(r, "too big");
+    if (!read_body(r, body, 2600)) return bad(r, "too big");
     if (!settings::set_vessel(body)) return bad(r, "bad json or too big");
     settings::save_now();
     return send_ok(r);
@@ -957,7 +963,31 @@ esp_err_t h_reboot(httpd_req_t *r) {
     return ESP_OK;
 }
 
-// Firmware update: raw .bin in the body: a new vibroscope.bin or any other
+// Looks for the board mark (board.h) in the image as it comes in, across the pieces.
+struct BoardMark {
+    char tail[48] = {};          // the text being read after the prefix, or the prefix's start
+    size_t n = 0;
+    bool other = false, found = false;
+    void feed(const char *p, size_t len) {
+        static const char own[] = BOARD_MARK;
+        constexpr size_t PREFIX = 11;   // "KMTN-BOARD="
+        for (size_t i = 0; i < len && !found; ++i) {
+            char c = p[i];
+            if (n < PREFIX) {
+                n = c == own[n] ? n + 1 : c == own[0] ? 1 : 0;
+                continue;
+            }
+            if (n - PREFIX >= sizeof(tail) - 1) { n = 0; continue; }   // not a mark after all
+            tail[n++ - PREFIX] = c;
+            if (c != ';') continue;
+            tail[n - PREFIX] = 0;
+            found = true;
+            other = strcmp(tail, own + PREFIX) != 0;
+        }
+    }
+};
+
+// Firmware update: raw .bin in the body: a new kamerton.bin or any other
 // application image for the stick. The new image boots on
 // probation and is kept after a minute of normal work (rollback otherwise).
 esp_err_t h_ota(httpd_req_t *r) {
@@ -969,10 +999,12 @@ esp_err_t h_ota(httpd_req_t *r) {
     char *buf = static_cast<char *>(malloc(4096));
     size_t left = r->content_len;
     bool ok = buf != nullptr;
+    BoardMark mark;
     while (ok && left) {
         int n = httpd_req_recv(r, buf, std::min<size_t>(left, 4096));
         if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
         if (n <= 0 || esp_ota_write(h, buf, n) != ESP_OK) { ok = false; break; }
+        mark.feed(buf, n);
         left -= n;
     }
     free(buf);
@@ -980,6 +1012,12 @@ esp_err_t h_ota(httpd_req_t *r) {
         esp_ota_abort(h);
         analysis::freeze(false);
         return bad(r, "upload failed");
+    }
+    if (mark.other) {
+        esp_ota_abort(h);
+        analysis::freeze(false);
+        ESP_LOGW(TAG, "Update refused: firmware of %s", mark.tail);
+        return bad(r, "this firmware is for another device");
     }
     if (esp_ota_end(h) != ESP_OK || esp_ota_set_boot_partition(part) != ESP_OK) {
         analysis::freeze(false);
@@ -993,8 +1031,23 @@ esp_err_t h_ota(httpd_req_t *r) {
 
 // Unknown address (captive portal checks of phones): send them to the panel.
 esp_err_t h_404(httpd_req_t *r, httpd_err_code_t) {
+    // The address the request came to: 192.168.4.1 in the own network, another one on the ship's Wi-Fi.
+    char url[40] = "http://192.168.4.1/";
+    sockaddr_storage sa = {};
+    socklen_t sl = sizeof sa;
+    if (getsockname(httpd_req_to_sockfd(r), reinterpret_cast<sockaddr *>(&sa), &sl) == 0) {
+        const uint8_t *ip = nullptr;
+        if (sa.ss_family == AF_INET) ip = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in *>(&sa)->sin_addr);
+#if CONFIG_LWIP_IPV6
+        else if (sa.ss_family == AF_INET6) {   // an IPv4 address inside an IPv6 one; a real IPv6 address keeps the default
+            const uint8_t *a = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in6 *>(&sa)->sin6_addr);
+            if (a[10] == 0xFF && a[11] == 0xFF) ip = a + 12;
+        }
+#endif
+        if (ip && ip[0]) snprintf(url, sizeof url, "http://%u.%u.%u.%u/", ip[0], ip[1], ip[2], ip[3]);
+    }
     httpd_resp_set_status(r, "302 Found");
-    httpd_resp_set_hdr(r, "Location", "http://192.168.4.1/");
+    httpd_resp_set_hdr(r, "Location", url);
     return httpd_resp_send(r, nullptr, 0);
 }
 }  // namespace

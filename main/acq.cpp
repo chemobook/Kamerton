@@ -35,7 +35,7 @@ struct Chan {
     bool timed = false;
     // task-local
     std::unique_ptr<sensor::Driver> drv;
-    int64_t t0 = 0, retry_at = 0, next_poll = 0;
+    int64_t t0 = 0, retry_at = 0, next_poll = 0, last_data = 0;
     uint64_t f0 = 0;
 };
 
@@ -119,6 +119,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         }
         c.t0 = 0;
         c.next_poll = now;
+        c.last_data = now;
         return;
     }
     if (now < c.next_poll) return;
@@ -129,6 +130,15 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
     int64_t t_read = esp_timer_get_time();
     if (n < 0) {
         ESP_LOGW(TAG, "sensor %d read failed, restarting it", idx);
+        stop(c, "датчик перестал отвечать");
+        c.retry_at = now + 1000000;
+        return;
+    }
+    // An unplugged sensor may keep answering "no new data": the readings would just stand still.
+    if (n > 0) {
+        c.last_data = now;
+    } else if (now - c.last_data > 2000000) {
+        ESP_LOGW(TAG, "sensor %d gives no data, restarting it", idx);
         stop(c, "датчик перестал отвечать");
         c.retry_at = now + 1000000;
         return;

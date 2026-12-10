@@ -235,10 +235,10 @@ TR = {
 'Загружаю в прибор': ('Loading into the device', 'Lade ins Gerät', 'Inilalagay sa device'),
 'Готово, прибор перезапускается. Страница обновится сама.': ('Done, the device restarts. The page will reload by itself.', 'Fertig, das Gerät startet neu. Die Seite lädt sich selbst neu.', 'Tapos na, nagre-restart ang device. Kusang magre-reload ang page.'),
 'Прибор не ответил за 2 минуты. Обновите страницу.': ('The device did not answer within 2 minutes. Reload the page.', 'Das Gerät hat 2 Minuten nicht geantwortet. Laden Sie die Seite neu.', 'Hindi sumagot ang device sa loob ng 2 minuto. I-reload ang page.'),
-'Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.':
- ('Firmware .bin file: a new Kamerton version (<b>kamerton.bin</b>) or another firmware for the M5StickS3. If the new firmware does not run for a minute, the stick returns to the previous one by itself.',
-  'Firmware-Datei .bin: neue Kamerton-Version (<b>kamerton.bin</b>) oder eine andere Firmware für den M5StickS3. Läuft die neue Firmware keine Minute, kehrt der Stick selbst zur vorherigen zurück.',
-  'Firmware na .bin: bagong bersyon ng Kamerton (<b>kamerton.bin</b>) o ibang firmware para sa M5StickS3. Kung hindi tumakbo nang isang minuto ang bagong firmware, kusang babalik ang stick sa dati.'),
+'Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для этого прибора. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.':
+ ('Firmware .bin file: a new Kamerton version (<b>kamerton.bin</b>) or another firmware for this device. If the new firmware does not run for a minute, the stick returns to the previous one by itself.',
+  'Firmware-Datei .bin: neue Kamerton-Version (<b>kamerton.bin</b>) oder eine andere Firmware für dieses Gerät. Läuft die neue Firmware keine Minute, kehrt der Stick selbst zur vorherigen zurück.',
+  'Firmware na .bin: bagong bersyon ng Kamerton (<b>kamerton.bin</b>) o ibang firmware para sa device na ito. Kung hindi tumakbo nang isang minuto ang bagong firmware, kusang babalik ang stick sa dati.'),
 'Загрузить': ('Upload', 'Hochladen', 'I-upload'),
 'Журнал': ('Log', 'Protokoll', 'Log'),
 'Перезапуск': ('Restart', 'Neustart', 'I-restart'),
@@ -539,7 +539,7 @@ TR = {
 # Telegram bot (0.2.7)
 'Сервер Камертона разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.': ('The Kamerton server reads the ticked measurements with AI, and the Telegram bot sends the PDF report to your chat. The AI gives a hint, not a verdict: the engineer decides.', 'Der Vibroskop-Server wertet die markierten Messungen mit KI aus, und der Telegram-Bot schickt den PDF-Bericht in Ihren Chat. Die KI gibt einen Hinweis, kein Urteil: Die Entscheidung trifft der Ingenieur.', 'Babasahin ng Kamerton server ang mga minarkahang sukat gamit ang AI, at ipapadala ng Telegram bot ang PDF report sa inyong chat. Pahiwatig lang ang AI, hindi hatol: ang engineer ang magpapasya.'),
 '1. Telegram': ('1. Telegram', '1. Telegram', '1. Telegram'),
-'Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.': ('Link the stick to your chat once: open the bot with the button below and press "Start". Or use the phone camera: on the stick, press B until the "Telegram" screen with the QR code.', 'Den Stick einmal mit Ihrem Chat verbinden: Bot mit der Taste unten öffnen und „Starten“ drücken. Oder mit der Handykamera: am Stick mit Taste B den Bildschirm „Telegram“ mit dem QR-Code öffnen.', 'I-link ang stick sa inyong chat nang isang beses: buksan ang bot gamit ang button sa ibaba at pindutin ang "Start". O gamitin ang camera ng phone: sa stick, pindutin ang B hanggang sa screen na "Telegram" na may QR code.'),
+'Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на приборе откройте «Настройки» и большой кнопкой (на Cardputer Enter) дойдите до QR-кода бота.': ('Link the stick to your chat once: open the bot with the button below and press "Start". Or use the phone camera: on the device open Settings and press the big button (Enter on the Cardputer) until the bot\'s QR code.', 'Den Stick einmal mit Ihrem Chat verbinden: Bot mit der Taste unten öffnen und „Starten“ drücken. Oder mit der Handykamera: am Gerät die Einstellungen öffnen und mit der großen Taste (Cardputer: Enter) bis zum QR-Code des Bots blättern.', 'I-link ang stick sa inyong chat nang isang beses: buksan ang bot gamit ang button sa ibaba at pindutin ang "Start". O gamitin ang camera ng phone: sa device, buksan ang Settings at pindutin ang malaking button (Enter sa Cardputer) hanggang sa QR code ng bot.'),
 'Открыть бота': ('Open the bot', 'Bot öffnen', 'Buksan ang bot'),
 'Одинаково названные агрегаты сервер собирает в историю.': ('Units with the same name are gathered into one history on the server.', 'Gleich benannte Aggregate fasst der Server zu einer Historie zusammen.', 'Pinagsasama ng server sa isang history ang mga unit na pareho ang pangalan.'),
 'Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.': ('The more data, the sharper the analysis. Don\'t know? Leave it empty: the AI will say what is worth finding. Units with the same name are gathered into one history on the server.', 'Je mehr Daten, desto genauer die Analyse. Unbekannt? Leer lassen: Die KI sagt, was sich herauszufinden lohnt. Gleich benannte Aggregate fasst der Server zu einer Historie zusammen.', 'Mas maraming datos, mas tumpak ang analysis. Hindi alam? Iwanang blangko: sasabihin ng AI kung ano ang dapat hanapin. Pinagsasama ng server sa isang history ang mga unit na pareho ang pangalan.'),
@@ -711,6 +711,14 @@ TR = {
 'фон вычтен': ('background removed', 'Hintergrund abgezogen', 'tinanggal ang background'),
 'Тихо: полосы загораются, когда шум громче 42 дБ(A).': ('Quiet: the bars light up above 42 dB(A).', 'Leise: die Balken leuchten ab 42 dB(A).', 'Tahimik: umiilaw ang mga bar kapag lampas 42 dB(A).'),
 'дБ(A)': ('dB(A)', 'dB(A)', 'dB(A)'),
+'Пароль сети KAMERTON: от 8 до 63 символов или пусто (тогда 12345678).': ('KAMERTON network password: 8 to 63 characters, or empty (then 12345678).', 'Passwort des Netzes KAMERTON: 8 bis 63 Zeichen oder leer (dann 12345678).', 'Password ng network na KAMERTON: 8 hanggang 63 character, o blangko (12345678 ang gagamitin).'),
+'Это прошивка для другого прибора.': ('This firmware is for another device.', 'Diese Firmware ist für ein anderes Gerät.', 'Para sa ibang device ang firmware na ito.'),
+'Этот файл не похож на прошивку.': ('This file does not look like firmware.', 'Diese Datei sieht nicht nach einer Firmware aus.', 'Mukhang hindi firmware ang file na ito.'),
+'Сначала нажмите «Шаг 1».': ('Press "Step 1" first.', 'Zuerst „Schritt 1“ drücken.', 'Pindutin muna ang "Hakbang 1".'),
+'Сырой сигнал {0} с (CSV)': ('Raw signal {0} s (CSV)', 'Rohsignal {0} s (CSV)', 'Raw signal {0} s (CSV)'),
+'Пины внешнего датчика (разъём EXT)': ('External sensor pins (EXT header)', 'Pins des externen Sensors (EXT-Anschluss)', 'Mga pin ng external sensor (EXT header)'),
+'разброс': ('spread', 'Streuung', 'spread'),
+'Сервер не принял запрос ({0})': ('The server did not accept the request ({0})', 'Der Server hat die Anfrage nicht angenommen ({0})', 'Hindi tinanggap ng server ang request ({0})'),
 }
 
 if __name__ == '__main__':

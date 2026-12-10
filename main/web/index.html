@@ -276,8 +276,8 @@ details.more{margin:8px 0 0}
   </div>
   <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или палубу рядом (опорный). Всё, что одинаково приходит на оба (вибрация судна), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
   <div class="hint" id="sensInfo"></div>
-  <details><summary class="hint">Пины внешнего датчика (разъём Hat2)</summary>
-    <div class="hint">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
+  <details><summary class="hint" id="extPins">Пины внешнего датчика (разъём Hat2)</summary>
+    <div class="hint" id="hatPins">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
     <div class="two">
       <div><label class="f">SCK</label><input id="cSck" type="number"></div>
       <div><label class="f">MOSI (SDA/SDI)</label><input id="cMosi" type="number"></div>
@@ -459,7 +459,7 @@ details.more{margin:8px 0 0}
   <div class="hint">ИИ разбирает замеры виброметра и записи оборотометра и звукометра. Можно отправить и одни записи, без вибрации.</div>
   <div class="hint">Сервер Камертона разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.</div>
   <fieldset><legend>1. Telegram</legend>
-    <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.</div>
+    <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на приборе откройте «Настройки» и большой кнопкой (на Cardputer Enter) дойдите до QR-кода бота.</div>
     <div class="row"><a class="btn pri" id="aiBot" target="_blank" rel="noopener">Открыть бота</a></div>
     <div class="verdict" id="aiNet">Проверяю связь с сервером…</div>
     <div class="hint" id="aiQuota"></div>
@@ -544,7 +544,7 @@ details.more{margin:8px 0 0}
   <h3 style="margin:18px 0 4px">Прошивка</h3>
   <div class="row"><button class="btn pri" id="upChk">Проверить обновление</button><button class="btn pri hide" id="upGo">Обновить</button></div>
   <div class="hint" id="upMsg">Телефон берёт новую прошивку с сайта Камертона и сам загружает её в прибор. Нужен интернет на телефоне (мобильные данные), прибор при этом остаётся в своей сети.</div>
-  <div class="hint">Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
+  <div class="hint" id="fwName">Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для этого прибора. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
   <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button class="btn" id="fwB">Загрузить</button></div>
   <div class="hint" id="fwMsg"></div>
   <div class="row"><a class="btn" href="/api/log" target="_blank">Журнал</a><button class="btn dng" id="bReboot">Перезапуск</button></div>
@@ -599,13 +599,26 @@ const st={unit:'v',scale:'lin',axes:[1,1,1],marks:true,other:true,bgShow:false,w
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-async function api(u,body){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)};
-  const r=await fetch(u,o);if(!r.ok)throw new Error(await r.text());return r.json()}
+async function api(u,body,ms){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)};
+  let tm;if(ms){const ctl=new AbortController();tm=setTimeout(()=>ctl.abort(),ms);o.signal=ctl.signal}
+  try{const r=await fetch(u,o);if(!r.ok)throw new Error(errTxt(await r.text()));return await r.json()}finally{clearTimeout(tm)}}
+// What the device answers in English.
+const DEVERR={'this firmware is for another device':'Это прошивка для другого прибора.','wrong file size':'Этот файл не похож на прошивку.','image invalid':'Этот файл не похож на прошивку.',
+  'step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
+function errTxt(t){t=String(t||'').trim();return DEVERR[t]?T(DEVERR[t]):t}
+// The Cardputer: what it does not have, or has different.
+let boardDone=false;
+function boardUi(s){if(boardDone||!s.model)return;boardDone=true;if(!/cardputer/i.test(s.model))return;
+  for(const o of[...$('cFft').options])if(+o.value>1024)o.remove();
+  const[a,b]=document.querySelectorAll('#p-wave a[href*="capture.csv"]');a.href='/api/capture.csv?s=2';a.textContent=T('Сырой сигнал {0} с (CSV)',2);b.remove();
+  $('extPins').textContent=T('Пины внешнего датчика (разъём EXT)');$('hatPins').remove();
+  const n=$('fwName').querySelector('b');if(n)n.textContent='kamerton-cardputer.bin'}
 function f(v,d=2){return v==null||!isFinite(v)?'—':(+v).toFixed(d)}
 function vf(v){return v==null||!isFinite(v)?'—':v<10?v.toFixed(2):v<100?v.toFixed(1):v.toFixed(0)}
 function gf(v){return v==null||!isFinite(v)?'—':v<0.01?v.toFixed(4):v.toFixed(3)}
 function num(id){const v=$(id).value.trim();return v===''?0:(+v||0)}
 function setNum(id,v){$(id).value=v?v:''}
+const csvQ=v=>'"'+String(v??'').replace(/"/g,'""')+'"';   // quotes inside a CSV field are doubled
 const rpmOf=m=>m&&m.rpm&&m.rpm.hz>0?m.rpm.hz:0;
 function rpmSure(m){return m&&m.rpm&&(m.rpm.src==='man'||(m.rpm.src==='auto'&&m.rpm.conf>=0.4))}
 
@@ -799,11 +812,12 @@ function showMetrics(m){
   pumpLive();shipLive()}
 let ws=null,wsTimer=null;
 function connect(){
-  ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{ws.send('hi');ws.send(specLocal?'spec0':'spec1');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
-  ws.onclose=()=>{clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
-  ws.onerror=()=>ws.close();
-  ws.onmessage=e=>{
+  clearTimeout(wsTimer);if(ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
+  const me=ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
+  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
+  ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
+  ws.onerror=()=>me.close();
+  ws.onmessage=e=>{if(ws!==me)return;
     if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.t==='m'){showMetrics(m);specMode()}else if(m.t==='l')liveIn(m);return}
     const dv=new DataView(e.data),t=String.fromCharCode(dv.getUint8(0));
     if(t==='W'){const n=dv.getUint16(2,true),rate=dv.getFloat32(4,true);
@@ -816,7 +830,9 @@ function connect(){
       const arr=i=>new Float32Array(e.data,16+i*bins*4,bins);
       spec={df,bins,data:[0,1,2].map(arr),clean:cnt>=9?[3,4,5].map(arr):null,coh:cnt>=9?[6,7,8].map(arr):null};drawSpec()}}}
 
-async function poll(){try{const s=await api('/api/state');state=s;if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
+let pollP=null;
+function poll(){return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
+async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
   $('sens').style.color=s.notice?'var(--C)':'';
@@ -888,7 +904,7 @@ function drawHist(){const all=hist(),sel=$('hFilter'),pumps=[...new Set(all.map(
 $('hTable').onchange=e=>{if(e.target.name==='cA')cmpA=+e.target.value;if(e.target.name==='cB')cmpB=+e.target.value;drawCmp()};
 $('hFilter').onchange=drawHist;
 $('hCsv').onclick=()=>{const h=hist(),cols=['t','pump','rpm','rpm_src','sensor','axis','v','vp','ve','zone','vx','vy','vz','fp','fv','o1','o2','bl','gmf','sb','a','ku','cr','hf','bg'];
-  const csv=cols.join(',')+',corr\n'+h.map(x=>cols.map(c=>c==='t'?new Date(x.t).toISOString():JSON.stringify(x[c]??'')).join(',')+','+JSON.stringify(JSON.stringify(x.corr||{}))).join('\n');
+  const csv=cols.join(',')+',corr\n'+h.map(x=>cols.map(c=>c==='t'?new Date(x.t).toISOString():csvQ(x[c])).join(',')+','+csvQ(JSON.stringify(x.corr||{}))).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vibro-zamery.csv';a.click()};
 $('hClear').onclick=()=>{if(confirm(T('Удалить все сохранённые замеры в этом браузере?'))){localStorage.removeItem('vibro_hist');cmpA=cmpB=null;drawHist()}};
 
@@ -967,7 +983,7 @@ $('pPreset').onchange=e=>{const p=PRESETS[e.target.value];if(p)for(const k in p)
 $('gCalc').onclick=()=>{const n=+$('gN').value,d=+$('gD').value,P=+$('gP').value,a=(+$('gA').value||0)*Math.PI/180;
   if(!n||!d||!P)return toast(T('Заполните геометрию'));const r=d/P*Math.cos(a);
   $('pBPFO').value=(n/2*(1-r)).toFixed(4);$('pBPFI').value=(n/2*(1+r)).toFixed(4);$('pBSF').value=(P/(2*d)*(1-r*r)).toFixed(4);$('pFTF').value=(0.5*(1-r)).toFixed(4);freqTable()};
-async function saveProfiles(quiet){const body=JSON.stringify(profiles);if(body.length>3900){$('pMsg').textContent=T('Слишком много профилей: удалите лишние');return}
+async function saveProfiles(quiet){const body=JSON.stringify(profiles);if(new TextEncoder().encode(body).length>3900){$('pMsg').textContent=T('Слишком много профилей: удалите лишние');return}
   try{await api('/api/profiles',body);if(!quiet)$('pMsg').textContent=T('Сохранено');}catch(e){$('pMsg').textContent=T('Ошибка')+': '+e.message}}
 $('pSave').onclick=()=>{const p=profRead();p.active=true;const i=+$('pSel').value;profiles.forEach(x=>x.active=false);
   if(i>=0&&profiles[i])profiles[i]=p;else profiles.push(p);activeProf=p;saveProfiles();profList()};
@@ -995,7 +1011,8 @@ function shipTable(){const v=shipRead(),rows=[];
 function shipLive(){const m=metrics;if(!m||!m.me_scale||!vessel.me||!vessel.me.rpm)return;
   $('vMeInfo').textContent=Math.abs(m.me_scale-1)>0.002?T('По спектру ГД вращается со скоростью {0} об/мин (введено {1}): линии ГД сдвинуты туда.',f(vessel.me.rpm*m.me_scale,1),vessel.me.rpm):T('Частота вспышек = об/мин / 60 × цилиндров (у 4-тактного делится на 2).')}
 document.querySelectorAll('#p-ship input,#p-ship select').forEach(i=>i.addEventListener('input',shipTable));
-$('vSave').onclick=async()=>{const v=shipRead();try{await api('/api/vessel',v);vessel=v;$('vMsg').textContent=T('Сохранено');toast(T('Судно сохранено'));scheme(state&&state.bridge)}catch(e){$('vMsg').textContent=T('Ошибка')+': '+e.message}};
+$('vSave').onclick=async()=>{try{vessel=await api('/api/vessel')}catch(e){}   // the device may have set its zero since
+  const v=shipRead();try{await api('/api/vessel',v);vessel=v;$('vMsg').textContent=T('Сохранено');toast(T('Судно сохранено'));scheme(state&&state.bridge)}catch(e){$('vMsg').textContent=T('Ошибка')+': '+e.message}};
 
 // ---------- settings ----------
 function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.range_g;$('cFft').value=c.fft_n;$('cAvg').value=c.averages;
@@ -1006,7 +1023,8 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
-$('cSave').onclick=async()=>{try{vessel=await api('/api/vessel')}catch(e){}   // the device may have set its zero since
+$('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encode(pw).length;
+  if(pw&&(pwN<8||pwN>63)){$('cMsg').textContent=T('Пароль сети KAMERTON: от 8 до 63 символов или пусто (тогда 12345678).');return}
   const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
@@ -1026,7 +1044,7 @@ $('wScanB').onclick=async()=>{if(!cfg.sta){toast(T('Сначала включи�
 $('cLang').onchange=e=>{try{e.target.value==='auto'?localStorage.removeItem('vibro_lang'):localStorage.setItem('vibro_lang',e.target.value)}catch(err){}location.reload()};
 $('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHttpRequest();x.open('POST','/api/ota');
   x.upload.onprogress=e=>$('fwMsg').textContent=T('Загрузка')+' '+Math.round(e.loaded/e.total*100)+'%';
-  x.onload=()=>$('fwMsg').textContent=x.status===200?T('Готово, стик перезапускается.'):T('Ошибка')+': '+x.responseText;
+  x.onload=()=>$('fwMsg').textContent=x.status===200?T('Готово, стик перезапускается.'):T('Ошибка')+': '+errTxt(x.responseText);
   x.onerror=()=>$('fwMsg').textContent=T('Связь прервалась');x.send(fl)};
 // ---------- update from the site: the phone downloads, the device takes it over Wi-Fi ----------
 const UPD='https://chemobook.github.io/Kamerton/firmware/';
@@ -1056,7 +1074,7 @@ $('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обно�
     if(new Uint8Array(await bin.slice(0,1).arrayBuffer())[0]!==0xE9)throw new Error(T('это не прошивка'));
     await new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');
       x.upload.onprogress=e=>msg(T('Загружаю в прибор')+' '+Math.round(e.loaded/e.total*100)+'%');
-      x.onload=()=>x.status===200?ok():bad(new Error(x.responseText));x.onerror=()=>bad(new Error(T('Связь прервалась')));x.send(bin)});
+      x.onload=()=>x.status===200?ok():bad(new Error(errTxt(x.responseText)));x.onerror=()=>bad(new Error(T('Связь прервалась')));x.send(bin)});
     msg(T('Готово, прибор перезапускается. Страница обновится сама.'));
     const t0=Date.now();const wait=async()=>{try{const s=await api('/api/state');if(s.version===u.version){location.reload();return}}catch(e){}
       if(Date.now()-t0<120000)setTimeout(wait,3000);else msg(T('Прибор не ответил за 2 минуты. Обновите страницу.'))};setTimeout(wait,8000)}
@@ -1077,7 +1095,7 @@ const AIERR={bad_device:'Стик не сообщил свой номер: об�
   blocked:'Доступ закрыт',no_measurements:'Отметьте хотя бы один замер',too_large:'Слишком много данных: уберите фото или часть замеров',
   too_many_measurements:'Не больше 20 замеров',net:'Нет связи с сервером',photo:'Фото не удалось уменьшить'};
 let aiSrv=SRV_DEF,aiBot='vibrometer_bot',aiNetT=0,aiOk=false,aiInit=false;
-const aiE=k=>T(AIERR[k]||AIERR.net);
+const aiE=k=>AIERR[k]?T(AIERR[k]):T('Сервер не принял запрос ({0})',k||'?');
 const aiDev=()=>({id:(state&&state.device_id||'').toLowerCase(),key:state&&state.device_key||''});
 async function aiFetch(url,ms){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);try{return await fetch(url,{signal:ctl.signal,cache:'no-store'})}finally{clearTimeout(tm)}}
 async function aiFindSrv(){const own=localStorage.getItem('vibro_srv');if(own){aiSrv=own;return}
@@ -1167,7 +1185,8 @@ $('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textConten
 // With two sensors (cleaned spectrum, coherence) the device still sends its own.
 let specLocal=false;
 const FF={n:0,rate:0,avg:0,next:-1,fill:0,buf:null,pow:null,blocks:0,win:null,ws:0,re:null,im:null,cs:null,sn:null,rev:null};
-function specMode(){const loc=!!(metrics&&!metrics.dual&&metrics.n>=64);if(loc===specLocal)return;specLocal=loc;
+let specGave=0;   // when this page last gave up computing the spectrum (a weak link loses packets)
+function specMode(){const loc=!!(metrics&&!metrics.dual&&metrics.n>=64&&!(specGave&&Date.now()-specGave<120000));if(loc===specLocal)return;specLocal=loc;
   if(ws&&ws.readyState===1)ws.send(loc?'spec0':'spec1')}
 function fftReset(){FF.blocks=0;FF.pow=null}
 function fftSetup(n,rate){Object.assign(FF,{n,rate,next:-1,fill:0,blocks:0,pow:null,buf:[0,1,2].map(()=>new Float32Array(n)),
@@ -1179,7 +1198,7 @@ function fftAxis(x){const n=FF.n,re=FF.re,im=FF.im;let m=0;for(let i=0;i<n;i++)m
   for(let i=0;i<n;i++){re[FF.rev[i]]=(x[i]-m)*FF.win[i];im[FF.rev[i]]=0}
   for(let len=2,step=n/2;len<=n;len<<=1,step>>=1){const h=len/2;for(let i=0;i<n;i+=len)for(let j=0;j<h;j++){
     const c=FF.cs[j*step],s=FF.sn[j*step],p=i+j,q=p+h,tr=re[q]*c-im[q]*s,ti=re[q]*s+im[q]*c;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti}}}
-function fftBlock(){const n=FF.n,nb=n/2;if(!FF.pow)FF.pow=[0,1,2].map(()=>new Float64Array(nb));
+function fftBlock(){const n=FF.n,nb=n/2+1;FF.tb=performance.now();if(!FF.pow)FF.pow=[0,1,2].map(()=>new Float64Array(nb));
   FF.blocks++;const al=1/Math.min(FF.blocks,FF.avg);
   for(let a=0;a<3;a++){fftAxis(FF.buf[a]);const P=FF.pow[a];for(let k=0;k<nb;k++)P[k]+=al*(FF.re[k]*FF.re[k]+FF.im[k]*FF.im[k]-P[k])}
   if(!specLocal||frozen)return;
@@ -1187,6 +1206,9 @@ function fftBlock(){const n=FF.n,nb=n/2;if(!FF.pow)FF.pow=[0,1,2].map(()=>new Fl
   spec={df:FF.rate/n,bins:nb,data,clean:null,coh:null};drawSpec()}
 function fftIn(d,cnt,rate,first){const m=metrics;if(!specLocal||!m||!(m.n>=64))return;
   if(m.n!==FF.n||Math.abs(rate-FF.rate)>0.5)fftSetup(m.n,rate);FF.avg=Math.max(1,m.avg||8);
+  // Packets arrive but no block gets complete for long: the link is too weak, let the device send its spectrum.
+  const now=performance.now();if(!FF.tb||now-(FF.tw||0)>2000)FF.tb=now;FF.tw=now;
+  if(now-FF.tb>Math.max(10000,5000*FF.n/rate)){FF.tb=0;specGave=Date.now();specMode();return}
   if(first!==FF.next)FF.fill=0;   // a gap in the stream: start a new block
   FF.next=(first+cnt)>>>0;
   for(let i=0;i<cnt;i++){for(let a=0;a<3;a++)FF.buf[a][FF.fill]=d[i*3+a];
@@ -1277,7 +1299,7 @@ function recPut(r){try{localStorage.setItem('kam_rec',JSON.stringify(r.slice(-10
 let recKind='*';
 function recAdd(o){const r=recs();r.push({t:Date.now(),pump:activeProf?activeProf.name:'',...o});if(recPut(r))toast(T('Запись сохранена'));if(fCur===5)recList()}
 function recList(){const r=recs().filter(x=>recKind==='*'||x.kind===recKind).slice().reverse().slice(0,300);
-  const what=x=>x.kind==='tacho'?`${f(x.rpm,x.rpm<100?1:0)} ${T('об/мин')} · ${T('среднее')} ${f(x.avg,0)} · ±${f(x.spread,1)}`:
+  const what=x=>x.kind==='tacho'?`${f(x.rpm,x.rpm<100?1:0)} ${T('об/мин')} · ${T('среднее')} ${f(x.avg,0)} · ${T('разброс')} ${f(x.spread,1)}`:
     `${f(x.dba,0)} ${T('дБА')} · ${T('Кавитация')} ${f(x.cav,2)} · ${T('Подшипники')} ${f(x.bear,2)} · ${T('Удары')} ${f(x.imp,2)}${x.bg?' · '+T('фон вычтен'):''}`;
   $('rTable').innerHTML=r.length?`<tr><th>${T('Когда')}</th><th>${T('Режим')}</th><th>${T('Насос')}</th><th>${T('Значения')}</th><th></th></tr>`+
     r.map(x=>`<tr><td>${dt(x.t)}</td><td>${x.kind==='tacho'?T('Оборотометр'):T('Звукометр')}</td><td>${esc(x.pump||'')}</td><td>${what(x)}</td><td><button class="btn" data-del="${x.t}" style="padding:2px 8px">✕</button></td></tr>`).join(''):
@@ -1285,7 +1307,7 @@ function recList(){const r=recs().filter(x=>recKind==='*'||x.kind===recKind).sli
 seg('rKind',b=>{recKind=b.dataset.v;recList()});
 $('rTable').onclick=e=>{const t=e.target.dataset&&e.target.dataset.del;if(!t)return;recPut(recs().filter(x=>x.t!=+t));recList()};
 $('rCsv').onclick=()=>{const c=['t','kind','pump','rpm','avg','spread','dba','cav','bear','imp','bg'];
-  const csv=c.join(',')+'\n'+recs().map(x=>c.map(k=>k==='t'?new Date(x.t).toISOString():JSON.stringify(x[k]??'')).join(',')).join('\n');
+  const csv=c.join(',')+'\n'+recs().map(x=>c.map(k=>k==='t'?new Date(x.t).toISOString():csvQ(x[k])).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='kamerton-zapisi.csv';a.click()};
 $('rClear').onclick=()=>{if(confirm(T('Удалить все записи оборотометра и звукометра в этом браузере?'))){localStorage.removeItem('kam_rec');recList()}};
 $('tSave').onclick=()=>{const t=state&&state.tacho;if(!t||!(t.avg>0))return toast(T('Нет данных'));recAdd({kind:'tacho',rpm:t.rpm,avg:t.avg,spread:t.spread,revs:t.revs})};
@@ -1308,7 +1330,7 @@ function soundShow(s){const o=s.sound;
   for(const[k,id]of[['cavitation','sCav'],['bearings','sBear'],['impacts','sImp']]){const v=o[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
   }
-$('sBg').onclick=()=>{const had=state&&state.sound&&state.sound.background;api('/api/control',{action:'sound_bg'}).then(()=>{toast(had?T('Фон сброшен'):T('Не трогайте прибор: через {0} с запись фона',2));poll()})};
+$('sBg').onclick=()=>{const o=state&&state.sound,had=!!(o&&(o.background||o.learning||o.bg_wait));api('/api/control',{action:'sound_bg'}).then(()=>{toast(had?T('Фон сброшен'):T('Не трогайте прибор: через {0} с запись фона',2));poll()})};
 
 // ---------- bridge ----------
 const deg=v=>v==null||!isFinite(v)?'—':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'°';
@@ -1356,15 +1378,18 @@ function zeroInfo(){$('bZeroInfo').textContent=vessel.z_tied?T('Привязан
   $('cCalInfo').textContent=vessel.cal_r||vessel.cal_p?T('Наклон датчика: {0}° вправо, {1}° вверх (убран)',f(vessel.cal_r||0,2),f(vessel.cal_p||0,2)):T('Датчик не калиброван.');
   const t=zTrim();$('zTrimInfo').textContent=num('zDf')&&num('zDa')?(num('vLen')?T('Дифферент по осадкам: {0}°',(t>=0?'+':'')+f(t,2)):T('Введите длину L выше: по ней дифферент из осадок.')):T('Дифферент считается по осадкам и длине L. Без осадок — 0°.')}
 ['zDf','zDa','vLen'].forEach(id=>$(id).addEventListener('input',zeroInfo));
-async function bridgeCmd(body,msg){try{await api('/api/control',body);await new Promise(r=>setTimeout(r,800));vessel=await api('/api/vessel');zeroInfo();toast(msg)}
+async function bridgeCmd(body,msg){try{await api('/api/control',body);await new Promise(r=>setTimeout(r,800));vessel=await api('/api/vessel');zeroInfo();toast(msg);
+    // the new zero is saved 5 s later, on a rolling ship a minute later
+    if(body.action==='bridge_here')for(const s of[6,66])setTimeout(()=>api('/api/vessel').then(v=>{vessel=v;zeroInfo()}).catch(()=>{}),s*1000)}
   catch(e){toast(T('Ошибка')+': '+e.message)}}
-$('bZero').onclick=()=>{if(!(state&&state.bridge&&state.bridge.seconds>=30))return toast(T('Подождите: прибор лежит меньше 30 секунд'));
+const still30=()=>{if(state&&state.bridge&&state.bridge.seconds>=30)return true;toast(T('Подождите: прибор лежит меньше 30 секунд'));return false};
+$('bZero').onclick=()=>{if(!still30())return;
   bridgeCmd({action:'bridge_zero',heel:num('zHeel'),trim:zTrim()},T('Привязано к судну'))};
 $('bHere').onclick=()=>bridgeCmd({action:'bridge_here'},T('Это положение принято за 0'));
 $('bUnzero').onclick=()=>bridgeCmd({action:'bridge_unzero'},T('Привязка снята'));
-$('cLevel').onclick=()=>{if(confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
-$('cTurn1').onclick=()=>bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));
-$('cTurn2').onclick=()=>bridgeCmd({action:'bridge_cal_turn',seconds:2},T('Датчик откалиброван: верните прибор как было'));
+$('cLevel').onclick=()=>{if(still30()&&confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
+$('cTurn1').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));
+$('cTurn2').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:2},T('Датчик откалиброван: верните прибор как было'));
 $('cSave2').onclick=()=>$('cSave').click();
 
 // ---------- start ----------

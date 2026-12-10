@@ -12,6 +12,7 @@
 
 #include "acq.h"
 #include "config.h"
+#include "settings.h"
 
 #if defined(BOARD_CARDPUTER)
 #include <driver/sdspi_host.h>
@@ -179,8 +180,8 @@ std::string status_text(bool en) {
 bool rec_start(std::string &err) {
 #if defined(BOARD_CARDPUTER)
     if (s_rec) return true;
-    if (!acq::status(acq::main_ch()).running) { err = "датчик не запущен"; return false; }
-    if (!use()) { err = status_text(false); return false; }
+    if (!acq::status(acq::main_ch()).running) { err = settings::en() ? "sensor not running" : "датчик не запущен"; return false; }
+    if (!use()) { err = status_text(settings::en()); return false; }
     time_t now = time(nullptr);
     tm t;
     localtime_r(&now, &t);
@@ -197,7 +198,7 @@ bool rec_start(std::string &err) {
     if (xTaskCreatePinnedToCore(rec_task, "sdrec", 4096, nullptr, 2, nullptr, 0) != pdPASS) {
         release();
         s_rec = false;
-        err = "нет памяти";
+        err = settings::en() ? "no memory" : "нет памяти";
         return false;
     }
     return true;

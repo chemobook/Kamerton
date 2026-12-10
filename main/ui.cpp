@@ -197,7 +197,7 @@ void status_bar(const char *) {
     }
     int right = wifi_mark(bx - 6) - 6;
     std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")
-                       : analysis::frozen() && f == 0 ? L("ПАУЗА", "PAUSE") : "";
+                       : analysis::frozen() && (f == 0 || s_page == PAGE_HULL) ? L("ПАУЗА", "PAUSE") : "";
     if (!mark.empty()) {
         text(mark, right, 2, &F14, sdcard::recording() ? BAD : WARN, textdatum_t::top_right);
         right -= (int)s_c.textWidth(mark.c_str(), &F14) + 6;
@@ -698,8 +698,9 @@ void page_tacho(const analysis::Result &r) {
         px = x, py = y;
     }
     // Slip against the synchronous speed, as a load hint; spread.
-    float mains = r.mo.mains_hz > 0 ? r.mo.mains_hz : 50.f;
-    float ns = sync_rpm(avg, mains);
+    // Mains not found yet: 50 Hz, and if no motor speed fits, the 60 Hz of most ships.
+    float ns = sync_rpm(avg, r.mo.mains_hz > 0 ? r.mo.mains_hz : 50.f);
+    if (ns <= 0 && r.mo.mains_hz <= 0) ns = sync_rpm(avg, 60.f);
     std::string l1;
     uint32_t c1 = MUTED;
     if (ns > 0) {
@@ -727,9 +728,9 @@ void page_title() {
 void page_keys() {
     text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
     static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Большая, держать — пауза",
-                                           "Режимы: вибрация, обороты,", "звук, мостик, настройки"};
+                                           "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
-                                           "Modes: vibration, rpm,", "sound, bridge, settings"};
+                                           "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
     static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
                                         "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
     static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",

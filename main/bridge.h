@@ -46,7 +46,7 @@ Ship ship();
 // Two separate corrections, both from the mean of the last 30 s, saved with the ship data:
 // 1. The sensor's own tilt, once per device: on a surface known to be level (cal_level), or by
 //    the 180° turn on any steady surface (cal_turn(1), turn the device half round on the same spot,
-//    cal_turn(2)): the half difference is the sensor, the mean is the surface.
+//    cal_turn(2)): the mean of the two is the sensor, the half difference is the surface.
 // 2. The installation on this ship: the ship's heel and trim are now heel_now and trim_now (the
 //    ship's clinometer, the draught marks). Without it the figures are relative to the surface
 //    the device stands on.

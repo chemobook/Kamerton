@@ -15,6 +15,9 @@
 #endif
 
 namespace board {
+// Written into the image so that an update can tell whose firmware it is (web.cpp, h_ota).
+// Keep the format: older firmware looks for it in newer images.
+#define BOARD_MARK "KMTN-BOARD=" BOARD_MODEL ";"
 #if defined(BOARD_CARDPUTER)
 constexpr bool CARDPUTER = true;
 constexpr bool HAS_PSRAM = false;   // StampS3A: 8 MB flash, no PSRAM, ~512 KB RAM in all

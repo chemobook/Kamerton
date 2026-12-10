@@ -194,7 +194,7 @@ bool mic(bool on) {
     return true;
 }
 
-void process(bool frozen) {
+void process() {
     // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
     double mean = 0;
     for (int i = 0; i < N; ++i) mean += s_raw[i];
@@ -264,7 +264,6 @@ void process(bool frozen) {
     float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET;   // +3 dB: re a full-scale sine
     float flat = asum > 0 ? float(std::exp(lsum / nb) / (asum / nb)) : 0.f;        // 1 = white noise
     float hf_db = ptot > 0 ? 10.f * std::log10(float(phf / ptot) + 1e-9f) : -60.f;
-    if (frozen) return;
     std::lock_guard<std::mutex> l(s_mu);
     State &s = s_state;
     s.running = true;
@@ -323,7 +322,7 @@ void task(void *) {
             continue;
         }
         while (M5.Mic.isRecording()) vTaskDelay(1);
-        process(analysis::frozen());
+        process();   // a pause on the vibration meter is not a pause here
     }
 }
 }  // namespace

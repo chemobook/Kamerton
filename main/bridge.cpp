@@ -206,6 +206,7 @@ void task(void *) {
         load_ship();
         int64_t t_now = esp_timer_get_time();
         if (!s_want) {
+            s_req = 0;   // the bridge screens are closed: a command now must not fire when they open again
             if (s_roll) {
                 free_bufs();
                 zeroing = false;
@@ -349,8 +350,9 @@ void task(void *) {
             if (req == 3) nch = rh, nct = rt, nzh = nzt = 0;   // level surface: everything is the sensor
             if (req == 4) s_turn_h = rh, s_turn_t = rt, s_turn1 = true;
             if (req == 5) {
-                // Turned half round: the sensor's own tilt changes sign in ship axes, the surface does not.
-                nch = (s_turn_h - rh) / 2, nct = (s_turn_t - rt) / 2, s_turn1 = false;
+                // Turned half round on the same spot, the mount setting left as it was: the surface's tilt
+                // changes sign in the device's axes, the sensor's own stays: the half sum is the sensor.
+                nch = (s_turn_h + rh) / 2, nct = (s_turn_t + rt) / 2, s_turn1 = false;
                 if (nzh != 0 || nzt != 0) nzh += ch - nch, nzt += ct - nct;   // keep a tie to the ship as it was
             }
             if (req && req != 4) {
@@ -386,7 +388,11 @@ void task(void *) {
         r.pitch_t = period(s_pitch, n, a), r.pitch_amp = a / 100.f;
         if (r.pitch_amp < 0.2f) r.pitch_t = 0;
         r.heave_t = period(s_az, n, a);
-        if (a / 10000.f < 0.007f) r.heave_t = 0;   // about 0.005 g RMS
+        // Rolling alone swings the measured vertical by A^2/4 (g, A in radians) at twice the roll frequency,
+        // and the device above the roll axis adds about as much: without the limit by A every heavy roll
+        // would look like a wave of half its period, a false parametric resonance.
+        const float ra = std::max(r.roll_amp, r.pitch_amp) * RAD;
+        if (a / 10000.f < std::max(0.007f, 0.75f * ra * ra)) r.heave_t = 0;   // 0.007: about 0.005 g RMS
         double e = 0;
         int mx = 0;
         for (int i = 0; i < n; ++i) {

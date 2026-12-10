@@ -80,6 +80,12 @@ void front_hold() {
         if (board::KEYBOARD) ui::page_step(1);   // stick a short press does, and a long one does nothing.
         return;
     }
+    if (ui::func() == 2) return;   // sound meter test: nothing to pause
+    if (ui::func() == 1) {         // tachometer: the vibration analysis is not shown here, so only a new reading
+        tacho::reset();
+        ui::toast(settings::en() ? "New reading" : "Новый замер");
+        return;
+    }
     pause_toggle();
 }
 

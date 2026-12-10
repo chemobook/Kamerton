@@ -2,7 +2,9 @@
 // live charts on a phone (web page, no app).
 #include <M5Unified.h>
 #include <esp_event.h>
+#include <esp_heap_caps.h>
 #include <esp_log.h>
+#include <esp_system.h>
 #include <nvs_flash.h>
 
 #include <cstdlib>
@@ -93,5 +95,13 @@ extern "C" void app_main(void) {
         vTaskDelay(pdMS_TO_TICKS(1000));
         settings::tick();
         safe_boot::tick();
+        // The last resort: with no memory for a whole minute the network is dead and only a restart helps.
+        static int starved = 0;
+        starved = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 2048 ? starved + 1 : 0;
+        if (starved >= 60) {
+            ESP_LOGE(TAG, "No memory for a minute: restarting");
+            settings::save_now();
+            esp_restart();
+        }
     }
 }

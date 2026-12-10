@@ -19,9 +19,12 @@ unsigned random_seed = 1;
 using namespace fake;
 
 // ---------- memory that can run out ----------
+void *fake_alloc(size_t n) {
+    if (alloc_fail > 0 && --alloc_fail == 0) { alloc_fail = -1; return nullptr; }   // just this one
+    return malloc(n ? n : 1);
+}
 void *operator new(size_t n) {
-    if (alloc_fail) throw std::bad_alloc();
-    if (void *p = malloc(n ? n : 1)) return p;
+    if (void *p = fake_alloc(n)) return p;
     throw std::bad_alloc();
 }
 void operator delete(void *p) noexcept { free(p); }

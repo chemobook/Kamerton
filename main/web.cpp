@@ -65,10 +65,24 @@ std::atomic<bool> s_updating{false};       // a firmware upload runs: nothing el
 std::atomic<int> s_pending{0};              // send jobs queued in the server task
 
 // ---------- helpers ----------
-std::string to_str(cJSON *j) {
-    char *p = cJSON_PrintUnformatted(j);
-    struct Free { char *p; cJSON *j; ~Free() { cJSON_free(p); cJSON_Delete(j); } } f{p, j};   // also when the copy does not fit
-    return p ? p : "null";
+// Owns a JSON tree: freed also when memory runs out half-way (std::bad_alloc), or every failed answer would
+// take its part of the memory away for good.
+struct Json {
+    cJSON *p;
+    explicit Json(cJSON *j) : p(j) {}
+    ~Json() { cJSON_Delete(p); }
+    Json(const Json &) = delete;
+    Json &operator=(const Json &) = delete;
+    operator cJSON *() const { return p; }
+};
+// Into an array; without memory for the array the item is freed, not lost.
+void add(cJSON *array, cJSON *item) {
+    if (!cJSON_AddItemToArray(array, item)) cJSON_Delete(item);
+}
+std::string to_str(const Json &j) {
+    struct Text { char *p; ~Text() { cJSON_free(p); } } t{cJSON_PrintUnformatted(j)};
+    if (!j.p || !t.p) throw std::bad_alloc();   // better no answer than "null"
+    return t.p;
 }
 
 esp_err_t send_json(httpd_req_t *r, const std::string &s) {
@@ -147,7 +161,7 @@ void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
         num(x, "fv", m.peak_v_mms);
         num(x, "ve", r.v_eff[a]);
         num(x, "vp", r.mo.v_pump[a]);
-        cJSON_AddItemToArray(ax, x);
+        add(ax, x);
     }
     const machine::Output &mo = r.mo;
     cJSON *rpm = cJSON_AddObjectToObject(o, "rpm");
@@ -182,21 +196,21 @@ void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
     cJSON *co = cJSON_AddArrayToObject(o, "corr");
     for (auto &c : mo.corr) {
         cJSON *x = cJSON_CreateArray();
-        cJSON_AddItemToArray(x, cJSON_CreateString(c.name.c_str()));
-        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.lo * 100) / 100));
-        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.hi * 100) / 100));
-        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(c.a_g * 1e6) / 1e6));
-        cJSON_AddItemToArray(co, x);
+        add(x, cJSON_CreateString(c.name.c_str()));
+        add(x, cJSON_CreateNumber(std::round(c.lo * 100) / 100));
+        add(x, cJSON_CreateNumber(std::round(c.hi * 100) / 100));
+        add(x, cJSON_CreateNumber(std::round(c.a_g * 1e6) / 1e6));
+        add(co, x);
     }
     cJSON_AddStringToObject(o, "note", mo.bearing_note.c_str());
     if (!full) return;
     cJSON *ls = cJSON_AddArrayToObject(o, "lines");
     for (auto &l : mo.lines) {
         cJSON *x = cJSON_CreateArray();
-        cJSON_AddItemToArray(x, cJSON_CreateNumber(std::round(l.hz * 100) / 100));
-        cJSON_AddItemToArray(x, cJSON_CreateNumber(l.kind));
-        cJSON_AddItemToArray(x, cJSON_CreateString(l.label.c_str()));
-        cJSON_AddItemToArray(ls, x);
+        add(x, cJSON_CreateNumber(std::round(l.hz * 100) / 100));
+        add(x, cJSON_CreateNumber(l.kind));
+        add(x, cJSON_CreateString(l.label.c_str()));
+        add(ls, x);
     }
 }
 
@@ -318,7 +332,7 @@ void stream_task(void *) {
                 if (!board::HAS_PSRAM && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 12288) continue;
                 analysis::Result r = analysis::latest(false);   // metrics only: the spectrum goes below without a copy
                 if (!r.seq) continue;
-                cJSON *o = cJSON_CreateObject();
+                Json o(cJSON_CreateObject());
                 cJSON_AddStringToObject(o, "t", "m");
                 add_metrics(o, r, true);
                 cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
@@ -408,7 +422,7 @@ esp_err_t h_ws(httpd_req_t *r) {
 
 esp_err_t h_state(httpd_req_t *r) {
     analysis::Result res = analysis::latest(false);
-    cJSON *o = cJSON_CreateObject();
+    Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
     // An update that did not live long enough to be confirmed: the bootloader went back to this one.
     static const std::string refused = [] {
@@ -554,7 +568,7 @@ esp_err_t h_state(httpd_req_t *r) {
                 cJSON_AddNumberToObject(e, "set", x.set);
                 cJSON_AddNumberToObject(e, "got", std::round(x.got * 100) / 100);
                 cJSON_AddNumberToObject(e, "hits", x.hits);
-                cJSON_AddItemToArray(a, e);
+                add(a, e);
             }
         }
     }
@@ -583,12 +597,12 @@ esp_err_t h_config_post(httpd_req_t *r) {
 }
 
 esp_err_t h_wifi_get(httpd_req_t *r) {
-    cJSON *arr = cJSON_CreateArray();
+    Json arr(cJSON_CreateArray());
     for (auto &w : settings::wifi()) {
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "ssid", w.ssid.c_str());
         cJSON_AddBoolToObject(o, "has_pass", !w.pass.empty());
-        cJSON_AddItemToArray(arr, o);
+        add(arr, o);
     }
     return send_json(r, to_str(arr));
 }
@@ -597,12 +611,12 @@ esp_err_t h_wifi_get(httpd_req_t *r) {
 esp_err_t h_wifi_post(httpd_req_t *r) {
     std::string body;
     if (!read_body(r, body, 4096)) return bad(r, "too big");
-    cJSON *arr = cJSON_Parse(body.c_str());
-    if (!cJSON_IsArray(arr)) { cJSON_Delete(arr); return bad(r, "bad json"); }
+    Json arr(cJSON_Parse(body.c_str()));
+    if (!cJSON_IsArray(arr)) { return bad(r, "bad json"); }
     auto old = settings::wifi();
     std::vector<WifiNet> list;
     cJSON *o;
-    cJSON_ArrayForEach(o, arr) {
+    cJSON_ArrayForEach(o, arr.p) {
         cJSON *s = cJSON_GetObjectItem(o, "ssid"), *p = cJSON_GetObjectItem(o, "pass");
         if (!cJSON_IsString(s) || !s->valuestring[0] || strlen(s->valuestring) > 32) continue;
         WifiNet w{s->valuestring, ""};
@@ -615,7 +629,6 @@ esp_err_t h_wifi_post(httpd_req_t *r) {
         list.push_back(w);
         if (list.size() >= 10) break;
     }
-    cJSON_Delete(arr);
     settings::set_wifi(list);
     settings::save_now();
     net::reload();
@@ -639,7 +652,7 @@ esp_err_t h_profiles_post(httpd_req_t *r) {
 esp_err_t h_control(httpd_req_t *r) {
     std::string body;
     if (!read_body(r, body, 256)) return bad(r, "too big");
-    cJSON *o = cJSON_Parse(body.c_str());
+    Json o(cJSON_Parse(body.c_str()));
     cJSON *a = cJSON_GetObjectItem(o, "action");
     std::string act = cJSON_IsString(a) ? a->valuestring : "";
     cJSON *sec = cJSON_GetObjectItem(o, "seconds");
@@ -647,7 +660,6 @@ esp_err_t h_control(httpd_req_t *r) {
     bool on = cJSON_IsTrue(cJSON_GetObjectItem(o, "on"));
     cJSON *jh = cJSON_GetObjectItem(o, "heel"), *jt = cJSON_GetObjectItem(o, "trim");
     float heel = cJSON_IsNumber(jh) ? float(jh->valuedouble) : 0, trim = cJSON_IsNumber(jt) ? float(jt->valuedouble) : 0;
-    cJSON_Delete(o);
     // The Bridge takes the mean of the last seconds: say so instead of dropping the command silently.
     if ((act == "bridge_zero" || act == "bridge_cal_level" || act == "bridge_cal_turn") && bridge::state().seconds < 12)
         return bad(r, "too early: less than 12 s of data");
@@ -865,7 +877,7 @@ esp_err_t h_screen(httpd_req_t *r) {
 #if defined(BOARD_CARDPUTER)
 // microSD recordings: GET /api/sd/list (JSON), GET /api/sd/file?name=<file>, POST /api/sd/rec?on=1|0.
 esp_err_t h_sd_list(httpd_req_t *r) {
-    cJSON *a = cJSON_CreateArray();
+    Json a(cJSON_CreateArray());
     bool used = sdcard::use();
     if (DIR *d = used ? opendir("/sd/Vibroscope/rec") : nullptr) {
         while (dirent *e = readdir(d)) {
@@ -876,17 +888,12 @@ esp_err_t h_sd_list(httpd_req_t *r) {
             cJSON *f = cJSON_CreateObject();
             cJSON_AddStringToObject(f, "name", e->d_name);
             cJSON_AddNumberToObject(f, "size", double(st.st_size));
-            cJSON_AddItemToArray(a, f);
+            add(a, f);
         }
         closedir(d);
     }
     if (used) sdcard::release();
-    char *txt = cJSON_PrintUnformatted(a);
-    cJSON_Delete(a);
-    httpd_resp_set_type(r, "application/json");
-    esp_err_t e = httpd_resp_sendstr(r, txt ? txt : "[]");
-    free(txt);
-    return e;
+    return send_json(r, to_str(a));
 }
 
 esp_err_t h_sd_file(httpd_req_t *r) {

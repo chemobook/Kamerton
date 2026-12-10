@@ -2,6 +2,7 @@
 // handlers, called as the server calls them.
 #include "test.h"
 #include <cJSON.h>
+#include <tuple>
 #include "acq.h"
 #include "analysis.h"
 #include "bridge.h"
@@ -105,10 +106,16 @@ namespace log_ring { std::string dump() { return "log"; } }
 // ---------- calling it ----------
 static void boot() {
     static bool started = false;
-    if (!started) { web::start(); started = true; }
+    if (!started) {
+        cJSON_Hooks h{[](size_t n) -> void * { return fake_alloc(n); }, free};
+        cJSON_InitHooks(&h);
+        web::start();
+        started = true;
+    }
     settings::load();
 }
 static void client(const std::string &body = "") { Http h; h.headers = http.headers; h.local = http.local; h.peer = http.peer; h.body = body; http = h; }
+static int fail_at = 0;                  // run out of memory at this allocation of the next call
 // Returns the answer's status; 0 = the connection was dropped.
 static int call(int method, const std::string &uri) {
     boot();
@@ -120,7 +127,10 @@ static int call(int method, const std::string &uri) {
     for (auto &u : routes)
         if (path == u.uri && int(u.method) == method) {
             r.user_ctx = u.user_ctx;
+            alloc_fail = fail_at;
             esp_err_t e = u.handler(&r);
+            fail_at = alloc_fail;
+            alloc_fail = 0;
             return e == ESP_OK || http.status >= 400 ? http.status : 0;
         }
     not_found(&r, HTTPD_404_NOT_FOUND);
@@ -222,18 +232,23 @@ TEST("server: the raw signal as CSV; refused without a sensor") {
 TEST("server: the screen as a picture") {
     CHECK(get("/api/screen.bmp") == 200 && http.out.size() == 54 + 2 * 16 && http.out.substr(0, 2) == "BM");
 }
-TEST("server: out of memory drops the request, it does not take the device down") {
-    get("/api/state");
-    client();
-    for (auto &u : routes) if (!strcmp(u.uri, "/api/state")) {
-        httpd_req_t r = {};
-        r.method = HTTP_GET;
-        strcpy(r.uri, u.uri);
-        r.user_ctx = u.user_ctx;
-        alloc_fail = 1;
-        esp_err_t e = u.handler(&r);
-        alloc_fail = 0;
-        CHECK(e == ESP_FAIL);
+TEST("server: out of memory at any moment drops the request; nothing is lost, the device lives on") {
+    for (auto [method, uri, body] : {std::tuple<int, std::string, std::string>{HTTP_GET, "/api/state", ""},
+                                     {HTTP_GET, "/api/config", ""}, {HTTP_GET, "/api/wifi", ""},
+                                     {HTTP_POST, "/api/wifi", "[{\"ssid\":\"a-long-network-name-1\",\"pass\":\"a-long-password-123\"}]"},
+                                     {HTTP_POST, "/api/control", "{\"action\":\"a-very-long-unknown-command-name\"}"},
+                                     {HTTP_POST, "/api/config", "{\"tz\":\"a-long-time-zone-name-here\"}"}}) {
+        client(body);
+        call(method, uri);                       // once for whatever is made on first use
+        bool answered = false;
+        for (int n = 1; n < 400 && !answered; ++n) {
+            client(body);
+            fail_at = n;                         // the n-th allocation fails, cJSON's included
+            call(method, uri);
+            answered = fail_at > 0;              // never came to the n-th
+            fail_at = 0;
+        }
+        CHECK(answered);
     }
     CHECK(get("/api/state") == 200);
 }

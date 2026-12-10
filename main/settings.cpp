@@ -61,11 +61,10 @@ bool nvs_put(const char *ns, const char *key, const std::string &value) {
     return ok;
 }
 
+// Frees the tree, also when memory runs out. "" = no memory.
 std::string to_string(cJSON *j) {
-    char *p = cJSON_PrintUnformatted(j);
-    std::string s = p ? p : "";
-    cJSON_free(p);
-    return s;
+    struct Own { cJSON *j; char *p; ~Own() { cJSON_free(p); cJSON_Delete(j); } } o{j, cJSON_PrintUnformatted(j)};
+    return o.p ? o.p : "";
 }
 
 template <typename T>
@@ -80,11 +79,9 @@ std::string wifi_to_string(const std::vector<WifiNet> &list) {
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "s", w.ssid.c_str());
         cJSON_AddStringToObject(o, "p", w.pass.c_str());
-        cJSON_AddItemToArray(arr, o);
+        if (!cJSON_AddItemToArray(arr, o)) cJSON_Delete(o);
     }
-    std::string s = to_string(arr);
-    cJSON_Delete(arr);
-    return s;
+    return to_string(arr);
 }
 
 std::vector<WifiNet> wifi_from_string(const std::string &s) {
@@ -364,11 +361,13 @@ std::string device_key() {
 void save_now() {
     std::lock_guard<std::mutex> l(s_mu);
     if (s_dirty_cfg) {
-        cJSON *o = cfg_to_json(s_cfg);
-        if (nvs_put(NS, "cfg", to_string(o))) s_dirty_cfg = false;
-        cJSON_Delete(o);
+        std::string t = to_string(cfg_to_json(s_cfg));
+        if (!t.empty() && nvs_put(NS, "cfg", t)) s_dirty_cfg = false;   // never an empty one over the saved settings
     }
-    if (s_dirty_wifi && nvs_put(NS, "wifi", wifi_to_string(s_wifi))) s_dirty_wifi = false;
+    if (s_dirty_wifi) {
+        std::string t = wifi_to_string(s_wifi);
+        if (!t.empty() && nvs_put(NS, "wifi", t)) s_dirty_wifi = false;
+    }
     if (s_dirty_prof && nvs_put(NS, "profiles", s_profiles)) s_dirty_prof = false;
     if (s_dirty_vessel && nvs_put(NS, "vessel", s_vessel)) s_dirty_vessel = false;
 }
@@ -384,11 +383,10 @@ void tick() {
 
 std::string config_json() {
     Config c = get();
+    std::string host = hostname();
     cJSON *o = cfg_to_json(c);
-    cJSON_AddStringToObject(o, "hostname_effective", hostname().c_str());
-    std::string s = to_string(o);
-    cJSON_Delete(o);
-    return s;
+    cJSON_AddStringToObject(o, "hostname_effective", host.c_str());
+    return to_string(o);
 }
 
 bool apply_json(const std::string &json) {

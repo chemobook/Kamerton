@@ -154,6 +154,7 @@ esp_err_t spi_bus_free(spi_host_device_t);
 esp_err_t spi_device_polling_transmit(spi_device_handle_t, spi_transaction_t *);
 
 // ---------- what the tests steer and look at ----------
+void *fake_alloc(size_t n);
 namespace fake {
 struct Bmi {                       // BMI270 on I2C
     uint8_t addr = 0x68, id = 0x24;
@@ -204,7 +205,7 @@ extern esp_err_t (*not_found)(httpd_req_t *, httpd_err_code_t);
 extern int64_t now_us;
 extern bool restart_asked;
 extern int wifi_ps;
-extern int alloc_fail;             // operator new fails from now on
+extern int alloc_fail;             // n: the n-th allocation from now fails (then -1)
 extern std::vector<std::string> ws_sent;
 extern std::string ws_in;
 extern unsigned random_seed;

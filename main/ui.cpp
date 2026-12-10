@@ -1068,15 +1068,19 @@ void page_hull(const analysis::Result &r) {
     Row rows[3] = {{"ГД 1×", "ME 1×", me_hz},
                    {"Зажигание ГД", "ME firing", s_hull.cyl > 0 ? me_hz * s_hull.cyl / (s_hull.stroke == 4 ? 2.f : 1.f) : 0},
                    {"Лопастная", "Blade rate", s_hull.blades > 0 ? sh_hz * s_hull.blades : 0}};
+    // The Cardputer's spectrum step is 1.6 Hz: below 10 Hz its figures cannot be trusted.
+    bool hidden = false;
     int y = 44;
     for (auto &w : rows) {
         if (w.hz <= 0) continue;
+        if (board::CARDPUTER && w.hz < 10) { hidden = true; continue; }
         float v = analysis::line_velocity(w.hz);
         text(settings::en() ? w.en : w.ru, 4, y, &F14, MUTED);
         text(fmt("%.1f", w.hz) + L(" Гц", " Hz"), 130, y, &F14, DIM, textdatum_t::top_right);
         text(v >= 0 ? vfmt(v) + L(" мм/с", " mm/s") : "—", 236, y, &F14, TEXT, textdatum_t::top_right);
         y += 18;
     }
+    if (hidden) text(L("Линии ниже 10 Гц не показаны", "Lines below 10 Hz are not shown"), 4, y, &F14, DIM);
     text(std::string(L("всего ", "overall ")) + vfmt(r.v_rms) + L(" мм/с RMS", " mm/s RMS"), 4, 118, &F14, MUTED);
 }
 

@@ -506,8 +506,8 @@ void net_row(int i, bool on, const std::string &left, const std::string &right) 
         while (!l.empty() && (l.back() & 0xC0) == 0x80) l.pop_back();
         if (!l.empty()) l.pop_back();
     }
-    text(l, 6, y + 1, &F18, on ? ACCENT : TEXT);
-    text(right, 234, y + 4, &F14, MUTED, textdatum_t::top_right);
+    text(l, 6, y - 1, &F18, on ? ACCENT : TEXT);
+    text(right, 234, y + 2, &F14, MUTED, textdatum_t::top_right);
 }
 void net_bar(float p) {
     s_c.fillRoundRect(20, 76, 200, 8, 4, DIM);
@@ -534,7 +534,7 @@ void net_menu(const netscan::Summary &sm) {
             if (sm.busy && !strcmp(sm.what, net_job(i))) r = fmt("%.0f %%", sm.progress * 100);
             else if (i == NA_LINK) r = sm.mon && sm.down ? L("обрыв", "down") : v == 1 ? L("интернет есть", "Internet") : v >= 0 ? L("интернета нет", "no Internet") : "";
             else if (v >= 0) r = std::to_string(v);
-            if (i == NA_HOSTS && v >= 0 && sm.fresh > 0) r += std::string(L(", новых ", ", new ")) + std::to_string(sm.fresh);
+            if (i == NA_HOSTS && v >= 0 && sm.fresh > 0) r += " +" + std::to_string(sm.fresh);
         }
         net_row(i, i == s_nsel, name[i], r);
     }
@@ -565,14 +565,14 @@ void net_joining(const netscan::Summary &sm) {
     const char *t = j == net::Join::OK ? L("Подключено", "Connected") : j == net::Join::BAD_PASS ? L("Пароль не подошёл", "Wrong password")
                   : j == net::Join::NOT_FOUND ? L("Сеть не отвечает", "No answer") : j == net::Join::FAILED ? L("Не подключилось", "Not connected")
                   : L("Подключаюсь…", "Joining…");
-    text(t, 120, 24, &F26, j == net::Join::OK ? ACCENT : j == net::Join::TRYING ? TEXT : WARN, textdatum_t::top_center);
+    text(t, 120, j == net::Join::OK || j == net::Join::TRYING ? 24 : 30, j == net::Join::OK || j == net::Join::TRYING ? &F26 : &F18, j == net::Join::OK ? ACCENT : j == net::Join::TRYING ? TEXT : WARN, textdatum_t::top_center);
     text(name, 120, 54, &F14, TEXT, textdatum_t::top_center);
     if (j == net::Join::OK) {
         wrap(L("Сеть мостика, ECDIS или управления машиной не сканируйте без разрешения.",
                "Do not scan a bridge, ECDIS or engine control network without permission."), 10, 70, 220, &F14, WARN, 15);
         net_hint(L("Enter: дальше", "Enter: next"));
     } else if (j == net::Join::TRYING) {
-        text(L("KAMERTON остаётся включённой,", "KAMERTON stays on,"), 120, 80, &F14, MUTED, textdatum_t::top_center);
+        text(L("KAMERTON не выключается,", "KAMERTON stays on,"), 120, 80, &F14, MUTED, textdatum_t::top_center);
         text(L("телефон может мигнуть связью", "the phone may drop for a moment"), 120, 97, &F14, MUTED, textdatum_t::top_center);
     } else {
         net_hint(j == net::Join::BAD_PASS ? L("Enter: ввести снова   Esc: назад", "Enter: type again   Esc: back") : L("Enter: другая сеть", "Enter: another network"));
@@ -582,9 +582,8 @@ void net_joining(const netscan::Summary &sm) {
 void net_confirm(const netscan::Summary &sm) {
     bool ports = s_nact == NA_PORTS;
     text(ports ? L("Активный скан", "Active scan") : sm.ssid.c_str(), 120, 18, &F26, WARN, textdatum_t::top_center);
-    int y = wrap(ports ? L("Только в своей сети. Прибор постучится в порты всех найденных устройств.", "Your own network only. The device will try the ports of every device found.")
-                       : L("Прибор отправит запросы всем адресам сети.", "The device will send requests to every address."), 10, 46, 220, &F14, TEXT, 17);
-    wrap(L("Мостик, ECDIS, машина — нельзя.", "Never on bridge, ECDIS, engine control."), 4, y + 2, 234, &F14, WARN, 17);
+    wrap(ports ? L("Только в своей сети: не на мостике, не в ECDIS, не в управлении машиной.", "Your own network only: never bridge, ECDIS or engine control.")
+                       : L("Прибор отправит запросы всем адресам. В сети мостика, ECDIS и машины нельзя.", "Requests go to every address. Never on bridge, ECDIS or engine control."), 8, 48, 226, &F14, TEXT, 17);
     net_hint(L("Enter: да     Esc: нет", "Enter: yes     Esc: no"));
 }
 void net_show(const netscan::Summary &sm) {
@@ -595,15 +594,16 @@ void net_show(const netscan::Summary &sm) {
         text(sm.inet == 1 && !no_net ? L("Интернет есть", "Internet is on") : sm.inet == 2 && !no_net ? L("Нужен вход", "Login needed")
                  : sm.inet < 0 && busy ? L("Проверяю…", "Checking…") : sm.rtt < 0 && (no_net || !sm.joined) ? L("Нет связи", "No link")
                  : sm.inet < 0 ? "" : L("Интернета нет", "No Internet"), 120, 20, &F26, sm.inet == 1 && !no_net ? ACCENT : sm.inet < 0 ? MUTED : BAD, textdatum_t::top_center);
-        std::string ms = std::string(L("шлюз ", "gateway ")) + (sm.rtt >= 0 ? std::to_string(sm.rtt) + L(" мс", " ms") : std::string("—"));
-        if (sm.sat != -2) ms += std::string(L("   спутник ", "   satellite ")) + (sm.sat >= 0 ? std::to_string(sm.sat) + L(" мс", " ms") : std::string("—"));
+        std::string ms = std::string(L("шлюз ", "gateway ")) + (sm.rtt >= 0 ? std::to_string(sm.rtt) : std::string("—"));
+        if (sm.sat != -2) ms += std::string(L("  спутник ", "  satellite ")) + (sm.sat >= 0 ? std::to_string(sm.sat) : std::string("—"));
+        ms += L(" мс", " ms");
         text(ms, 120, 52, &F18, TEXT, textdatum_t::top_center);
         if (sm.mon) {
             int m = (sm.off_s + 59) / 60;
             text(std::string(L("За сутки без связи: ", "Off in 24 h: ")) + std::to_string(m) + L(" мин", " min"), 120, 78, &F14, m ? WARN : MUTED, textdatum_t::top_center);
             text(std::string(L("обрывов: ", "outages: ")) + std::to_string(sm.day_outs), 120, 95, &F14, sm.day_outs ? WARN : MUTED, textdatum_t::top_center);
         } else {
-            text(sm.ip + "/" + std::to_string(sm.prefix) + L("  шлюз ", "  gw ") + sm.gw, 120, 78, &F14, MUTED, textdatum_t::top_center);
+            text(sm.ip + "/" + std::to_string(sm.prefix), 120, 78, &F14, MUTED, textdatum_t::top_center);
             if (!sm.dns.empty()) text("DNS " + sm.dns, 120, 95, &F14, DIM, textdatum_t::top_center);
         }
         net_hint(sm.mon ? L("Enter: не следить   Esc: меню", "Enter: stop   Esc: menu") : L("Enter: следить   Esc: меню", "Enter: watch   Esc: menu"));

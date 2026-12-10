@@ -79,13 +79,19 @@ If the new firmware does not run for 15 seconds, the stick returns to the previo
 The Cardputer is installed with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
 [kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
 Without the Launcher, write the full image `kamerton-cardputer-full.bin` from the release at address 0x0.
-Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space pauses (on the sound meter, records the background), R resets averaging, S records to microSD, W adds Wi-Fi.
+Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space pauses (on the sound meter, records the background), R resets averaging, A changes the shaft axis, S records to microSD, W adds Wi-Fi.
 
 ## Using it
 
 * Fix the stick **rigidly** to the bearing housing: a magnet, a clamp or 3M VHB double-sided tape.
   Held in the hand it gives only a rough estimate.
-* Always measure at the same point and axis, so the trend and the comparison are fair.
+* **Axes V, H, A.** The device finds the vertical by gravity and names its axes the way ISO 10816 does:
+  V vertical, H horizontal across the shaft, A axial along the shaft (on a vertical pump A points up, H and H2 are horizontal).
+  The shaft is taken along the long side of the device; if it runs another way, hold the big button on the **Axes** screen
+  (Cardputer: key A) or press “Change shaft” on the page. Set the pump’s shaft (horizontal or vertical) on the “Pump” tab.
+  The ISO zone is judged by the highest radial axis (V or H).
+* Place it on the end shield or the motor housing next to the bearing, on flat metal: not on the fan cover or thin fins.
+  Always measure at the same point (mark it) and pick its number 1–4 when saving, so the trend and the comparison are fair.
 * On the “Pump” tab enter at least kW and mains, or turn on “All automatic”. Peaks get labels: 1×, 2×, blade pass, BPFO…
 * On the “Ship” tab enter the machinery running nearby: its lines turn grey.
 * For the bearing watch the kurtosis (≈3 is normal, above 4–5 means impacts) and a rising HF energy.
@@ -94,7 +100,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 * At power-on: a splash with the firmware version, then a key hint (any button to start).
 * **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Settings.
-* **Big button**: click for the next screen of the mode (vibration: Overview · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
+* **Big button**: click for the next screen of the mode (vibration: Overview · Axes · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
 ### External LIS3DSH

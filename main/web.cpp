@@ -469,6 +469,7 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
     cJSON_AddNumberToObject(o, "page", ui::page());
     cJSON_AddNumberToObject(o, "func", ui::func());
+    if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
         tacho::State t = tacho::state();

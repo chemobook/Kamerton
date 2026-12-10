@@ -50,7 +50,7 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 constexpr int PAGES = 15;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
-constexpr int PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14;
+constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14;
 
 // Functions, switched with the side button (Cardputer: arrows left/right); each has its pages,
 // switched with the front button (Cardputer: arrows up/down). Link comes last: it is for setting up.
@@ -84,7 +84,8 @@ M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
 lgfx::VLWfont F14, F18, F26, F44;
 
-std::atomic<int> s_page{PAGE_TITLE};        // the title, then the key hint, then the vibration meter
+std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
+std::atomic<bool> s_boot_link{false};       // that address still shows, nobody has changed the page
 int64_t s_boot_us = 0;
 std::atomic<uint32_t> s_rev{1};
 std::atomic<bool> s_hold{false};              // a power message owns the screen
@@ -968,7 +969,7 @@ void task(void *) {
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
         // Boot: the title for 2.5 s, then the key hint until a key (or half a minute).
         if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
-        if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = 0, ++s_rev;
+        if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
         bool due = page == 2 ? now - last_draw > 125000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
@@ -988,6 +989,7 @@ void page_step(int dir) {
     const Func &fn = FUNCS_ALL[f];
     int i = (index_in(f, page) + dir + fn.n) % fn.n;
     s_page = fn.pages[i];
+    s_boot_link = false;
     ++s_rev;
 }
 
@@ -996,12 +998,14 @@ void func_step(int dir) {
     do f = (f + dir + NFUNCS) % NFUNCS;
     while (!func_on(f));
     s_page = FUNCS_ALL[f].pages[0];   // always the top page of a function
+    s_boot_link = false;
     ++s_rev;
 }
 
 void show_func(int f) {
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = FUNCS_ALL[f].pages[0];
+    s_boot_link = false;
     ++s_rev;
 }
 
@@ -1012,6 +1016,7 @@ void show_func_key(int n) {
 }
 
 int func() { return func_of(s_page); }
+bool boot_link() { return s_boot_link; }
 int pages_in_func() { return FUNCS_ALL[func_of(s_page)].n; }
 
 void show_page(int page) {
@@ -1019,7 +1024,7 @@ void show_page(int page) {
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
-    s_page = page;
+    s_page = page, s_boot_link = false;
     ++s_rev;
 }
 
@@ -1112,7 +1117,8 @@ void power_screen(const std::string &title, const std::string &line1, const std:
 bool intro_key() {
     int p = s_page;
     if (p != PAGE_TITLE && p != PAGE_KEYS) return false;
-    s_page = p == PAGE_TITLE ? PAGE_KEYS : 0;
+    s_page = p == PAGE_TITLE ? PAGE_KEYS : PAGE_LINK;
+    if (p == PAGE_KEYS) s_boot_link = true;
     if (p == PAGE_TITLE) s_boot_us = esp_timer_get_time() - 2500000;   // the hint's half minute starts now
     ++s_rev;
     return true;

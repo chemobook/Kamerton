@@ -1375,7 +1375,10 @@ $('cSave2').onclick=()=>$('cSave').click();
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
   profList();shipForm(vessel);
   buildSpec();buildWave();buildTrend();
-  connect();poll().then(()=>{if(state&&state.func!=null&&state.func<=4&&state.page!==10&&state.page!==11)fShow(state.func)});wifiLoad().catch(()=>{});
+  connect();poll().then(()=>{
+    // The device has just started and shows its address: the phone is here, both go to the vibration meter.
+    if(state&&state.boot){fClick=Date.now();api('/api/control',{action:'func',seconds:0}).catch(()=>{});return}
+    if(state&&state.func!=null&&state.func<=4&&state.page!==10&&state.page!==11)fShow(state.func)});wifiLoad().catch(()=>{});
   zeroInfo();
 })();
 </script>

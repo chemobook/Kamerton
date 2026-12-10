@@ -194,9 +194,7 @@ details.more{margin:8px 0 0}
 </details>
 
 <div class="row" style="margin-top:10px">
-  <button class="btn" id="bFreeze">Пауза</button>
-  <button class="btn" id="bReset">Сбросить усреднение</button>
-  <select id="sPt" title="Точка замера"><option value="">точка —</option><option value="1">1 · мотор, свободный конец</option><option value="2">2 · мотор у муфты</option><option value="3">3 · насос у муфты</option><option value="4">4 · насос, свободный конец</option></select>
+  <button class="btn" id="bFreeze">Заморозить показания</button>
   <button class="btn pri" id="bSave">Сохранить замер</button>
 </div>
 <details class="more"><summary class="hint">Как ставить прибор: оси В, Г, О</summary>
@@ -525,7 +523,7 @@ details.more{margin:8px 0 0}
         </div>
       </details>
     </details>
-    <div class="row" style="margin-top:10px"><button class="btn pri hide" id="aiSend">Отправить на анализ</button><button class="btn" id="aiFile">Скачать файл отчёта</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="aiSend">Отправить на анализ</button><button class="btn" id="aiFile">Скачать файл отчёта</button></div>
     <div class="hint" id="aiStatus"></div>
     <div class="hint bad" id="aiErr"></div>
     <div class="hint" id="aiQuota"></div>
@@ -864,7 +862,7 @@ function oriKey(){const o=metrics&&metrics.ori;return o?o.r.join(''):''}
 function byDir(m){const o=m.ori,d={};if(!o)return d;o.r.forEach((r,i)=>{if(r>=0)d[['vv','vh','va','vh2'][r]]=m.axes[i].v});return d}
 function isoName(n){return !n||n==='set'?T('нормы из настроек'):'ISO '+n}
 function showMetrics(m){
-  metrics=m;frozen=m.frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза');
+  metrics=m;frozen=m.frozen;frzShow();
   const z=m.zone;$('zone').textContent=z;$('zone').style.background=ZC[z]||'#444';
   $('vbig').textContent=vf(m.v);
   const a=m.axes[m.worst];
@@ -994,9 +992,11 @@ function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(
   else if(g.step===2)b=(g.hint?`<div class="gdh">${T(G_HINT[g.hint])}</div>`:'')+`<h3>${esc(cap)}</h3><div class="gdn">${g.left}</div><div style="margin:6px 0 10px">${T('Уберите руку')}</div><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
   else if(g.step===3)b=`<h3>${esc(cap)}</h3><div class="gbl">${T('Идёт замер')}</div><div style="margin:6px 0">${T('Не трогайте прибор')}</div><progress max="1" value="${g.pr}" style="width:100%;margin-bottom:10px"></progress><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
   else if(g.step===4){const q=g.pts[g.pt]||{},z=G_ZONE[q.z||0];b=chips+`<div class="good" style="font-weight:600">${T('Замер завершён')}</div><h3>${esc(cap)}</h3><div style="margin-bottom:6px">${q.z?`<span class="gdz" style="background:${ZC[z]}">${z}</span> `:''}<span class="big">${vf(q.v)}</span> <span class="unit">${T('мм/с')}</span></div><div style="margin-bottom:8px;font-weight:600;color:${bad(q)}">${say(q)}</div>`+
-    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">'+(g.kind===1?gBtn(6,1):gBtn(7,1))+gBtn(8)+(g.kind===0&&g.pt+1<g.n?gBtn(6):'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`;gCapture(s)}
+    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">';gCapture(s);const kept=gKept(s),ai=p=>`<button class="btn${p?' pri':''}" data-ai="1">${T('Отправить на анализ')}</button>`;
+    b+=kept?`<div class="good" style="font-weight:600;margin-bottom:6px">✓ ${T(g.kind===1?'Сохранено. Дальше: отправьте на анализ или нажмите «Итог».':g.pt+1<g.n?'Сохранено. Дальше: следующая точка, «Итог» или отправка на анализ.':'Сохранено. Дальше: «Итог» или отправка на анализ.')}</div>`:`<button class="btn pri" data-keep="1">${T('Сохранить замер')}</button>`;
+    b+=(g.kind===1?(kept?ai(1):'')+gBtn(6):gBtn(7,kept))+gBtn(8)+(g.kind===0&&g.pt+1<g.n?gBtn(6):'')+(kept&&g.kind===0?ai():'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`}
   else{const w=gWorst(g);p='';b=`<h3>${T('Итог замера')}</h3><table>${g.pts.map((q,i)=>`<tr class="${i===w?'w':''}"><td>${esc(gPt(g.kind,i))}</td><td style="text-align:right">${q.v!=null?vf(q.v)+' '+T('мм/с'):'—'}</td><td>${q.z?`<span class="gdz" style="background:${ZC[G_ZONE[q.z]]}">${G_ZONE[q.z]}</span>`:''}</td></tr>`).join('')}</table>`+
-    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать судно и IMO.')}</div>`+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на ИИ')}</button>`;gSave(s,w)}
+    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать судно и IMO.')}</div>`+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на анализ')}</button>`;gSave(s,w)}
   const html=`<div class="gd">${p}<div>${b}</div></div>`;if(html!==gHtml){gHtml=html;$('gBody').innerHTML=html}
   $('gSet').classList.toggle('hide',g.kind!==0||g.step!==1);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0;
   $('gHelp').classList.toggle('hide',g.step!==1);const hk=g.kind+'/'+g.vert;if(hk!==gHelpK){gHelpK=hk;$('gHelpB').innerHTML=gHelp(g.kind,g.vert)}
@@ -1012,17 +1012,28 @@ function gSave(s,w){const g=s.guide,key=JSON.stringify([s.device_id,g.walk,g.kin
   if(w<0)return;const q=g.pts[w],pr=passCur(g),h=hist(),zs=g.pts.map(x=>x.z||0).join(),sig=[pr?pr.name:'',pr&&pr.kw||'',pr&&pr.nom||'',pr&&pr.type||0,zs].join('|');
   if(last&&last.key===key&&last.sig===sig)return;
   const old=last&&last.key===key?h.find(x=>x.t===last.t):null;if(last&&last.key===key&&!old)return;   // deleted by hand
-  const base={pump:pr?pr.name:T(g.kind===1?'Юнит':'Насос без паспорта'),prof:pr?{...pr}:null,zone:G_ZONE[q.z||0],iso:g.ab>0?{ab:g.ab,bc:g.bc,cd:g.cd}:null};
-  let rec=old;if(old){Object.assign(old,base);old.walk.forEach((p,i)=>{if(g.pts[i])p.z=g.pts[i].z})}
-  else{rec={t:Date.now(),...base,kind:g.kind,g2:1,walk:g.pts.map((p,i)=>p.v!=null&&gCap[i]?{...p,x:gCap[i]}:p),v:q.v,pt:w+1,vert:!!g.vert};
-    const x=gCap[w];if(x&&x.rpm)rec.rpm=x.rpm;
-    if(q.c!=null)Object.assign(rec,gDirs(q,g.vert));h.push(rec);gCap={}}
-  if(histPut(h)){try{localStorage.setItem('vibro_walk',JSON.stringify({key,sig,t:rec.t}))}catch(e){}if(!old)toast(T('Замер сохранён'))}}
+  const dr=gDraft(s),kept=dr&&h.find(x=>x.t===dr.t);let rec=old;
+  if(old){Object.assign(old,gBase(g,q,pr));old.walk.forEach((p,i)=>{if(g.pts[i])p.z=g.pts[i].z})}
+  else{rec=gRec(g,w,pr,kept);if(!kept)h.push(rec);gCap={}}
+  if(histPut(h)){try{localStorage.setItem('vibro_walk',JSON.stringify({key,sig,t:rec.t}))}catch(e){}if(!old&&!kept)toast(T('Замер сохранён'))}}
+function gBase(g,q,pr){return{pump:pr?pr.name:T(g.kind===1?'Юнит':'Насос без паспорта'),prof:pr?{...pr}:null,zone:G_ZONE[q.z||0],iso:g.ab>0?{ab:g.ab,bc:g.bc,cd:g.cd}:null}}
+// The walk as one saved measurement; rec = the one already saved from it with the button.
+function gRec(g,w,pr,rec){const q=g.pts[w],x=gCap[w],was=rec&&rec.walk||[];rec=rec||{t:Date.now()};
+  Object.assign(rec,gBase(g,q,pr),{kind:g.kind,g2:1,walk:g.pts.map((p,i)=>{const c=p.v==null?null:gCap[i]||(was[i]&&was[i].v===p.v?was[i].x:null);return c?{...p,x:c}:p}),v:q.v,pt:w+1,vert:!!g.vert});
+  if(g.pts.some(p=>p.o))rec.over=1;else delete rec.over;
+  if(x&&x.rpm)rec.rpm=x.rpm;if(q.c!=null)Object.assign(rec,gDirs(q,g.vert));return rec}
+// "Save" under the result of a point: this walk so far. The rest of the walk goes into the same record.
+const gVs=g=>g.pts.map(q=>q.v??null),gWalkId=s=>[s.device_id,s.guide.step===5?s.guide.walk:s.guide.walk+1,s.guide.kind].join('/');
+function gDraft(s){let d=null;try{d=JSON.parse(localStorage.getItem('vibro_draft')||'null')}catch(e){}
+  return d&&d.id===gWalkId(s)&&gVs(s.guide).some((v,i)=>v!=null&&v===d.v[i])?d:null}
+function gKept(s){const d=gDraft(s);return!!d&&JSON.stringify(d.v)===JSON.stringify(gVs(s.guide))&&hist().some(x=>x.t===d.t)}
+function gKeep(s){const g=s.guide,w=gWorst(g);if(w<0)return;const h=hist(),d=gDraft(s),old=d&&h.find(x=>x.t===d.t),rec=gRec(g,w,passCur(g),old);if(!old)h.push(rec);
+  if(!histPut(h))return;try{localStorage.setItem('vibro_draft',JSON.stringify({id:gWalkId(s),t:rec.t,v:gVs(g)}))}catch(e){}toast(T('Замер сохранён'));guideShow(s)}
 function gDirs(q,vert){return vert?{vh2:q.a,vh:q.b,va:q.c}:{vv:q.a,vh:q.b,va:q.c}}
 // A walk as separate measurements, the way the report to the AI wants them.
 function walkRecs(r){return r.walk.map((q,i)=>q.v==null?null:{...(q.x||{}),t:q.x&&q.x.t||r.t+i,pump:r.pump,prof:r.prof||null,v:q.v,zone:G_ZONE[q.z||0],iso:r.iso,pt:i+1,place:r.kind===1?'unit casing':['motor, drive end (A)','motor, non-drive end (B)','pump, drive end (A)','pump, non-drive end (B)'][i],vert:!!r.vert,...(q.c!=null?gDirs(q,r.vert):{})}).filter(x=>x)}
 $('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.ai){aiSel.clear();fShow(5)}else gAct('guide_take',+d.g)};
+  if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.keep)gKeep(state);else if(d.ai){aiSel.clear();fShow(5)}else gAct('guide_take',+d.g)};
 
 // ---------- the passport of the machine in the guide: an ordinary pump profile, filled in with a few taps ----------
 const PS_SYS=['HT','LT','SW','Fuel','Oil','Ballast','Sewage','Hydraulic','Cooling','Other'],PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Fuel:2,Oil:2,Hydraulic:1};
@@ -1072,10 +1083,10 @@ $('psSave').onclick=()=>{const g=state&&state.guide;if(!g)return;const unit=g.ki
   psOpen=false;psStore().then(()=>toast(T('Сохранено')))};
 $('gShaft').onchange=e=>{const n=+e.target.value;api('/api/config',{shaft:n===0?3:n}).then(()=>{cfg.shaft=n===0?3:n;$('cShaft').value=cfg.shaft;toast(T('Сохранено'))}).catch(x=>toast(T('Ошибка')+': '+x.message))};
 
-$('bFreeze').onclick=()=>api('/api/control',{action:frozen?'run':'freeze'}).then(()=>{frozen=!frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза')});
+$('bFreeze').onclick=()=>api('/api/control',{action:frozen?'run':'freeze'}).then(()=>{frozen=!frozen;if(!frozen)fftReset();frzShow()}).catch(e=>toast(T('Ошибка')+': '+e.message));
+function frzShow(){$('bFreeze').textContent=frozen?T('Заморожено: снять'):T('Заморозить показания');$('bFreeze').classList.toggle('on',!!frozen)}
 $('bShaft').onclick=()=>{const o=metrics&&metrics.ori;if(!o)return;const n=(o.sh+1)%3;
   api('/api/config',{shaft:n}).then(()=>{cfg.shaft=n;$('cShaft').value=n;toast(n===o.up?T('Вал вертикальный'):T('Вал {0}',T(['вдоль прибора','поперёк прибора','сквозь экран'][n])));fftReset()}).catch(e=>toast(T('Ошибка')+': '+e.message))};
-$('bReset').onclick=()=>api('/api/control',{action:'restart'}).then(()=>{fftReset();toast(T('Усреднение сброшено'))});
 
 // ---------- background: on the stick (RAM) and in this browser ----------
 function b64(buf){let s='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
@@ -1108,7 +1119,7 @@ function hist(){try{return JSON.parse(localStorage.getItem('vibro_hist')||'[]')}
 function histPut(h){for(let keep=60;keep>=0;keep-=20){let n=0;for(let i=h.length-1;i>=0;i--){if(h[i].sp&&++n>keep)delete h[i].sp;if(h[i].walk)for(const w of h[i].walk)if(w.x&&w.x.sp&&++n>keep)delete w.x.sp}
   try{localStorage.setItem('vibro_hist',JSON.stringify(h.slice(-2000)));return true}catch(e){}}toast(T('Память браузера заполнена'));return false}
 function measRec(){const m=metrics,a=m.axes[m.worst],corr={};for(const[n,lo,hi,ag]of(m.corr||[]))corr[n]=ag;
-  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:axN(m.worst),...(m.over?{over:1}:{}),pt:+$('sPt').value||null,vert:m.ori?!!m.ori.vert:null,...byDir(m),fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
+  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:axN(m.worst),...(m.over?{over:1}:{}),vert:m.ori?!!m.ori.vert:null,...byDir(m),fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
     a:a.a,ku:a.ku,cr:a.cr,hf:a.hf,vx:m.axes[0].v,vy:m.axes[1].v,vz:m.axes[2].v,rpm:rpmOf(m)*60||null,rpm_src:m.rpm?m.rpm.src:'',
     o1:m.o1,o2:m.o2,bl:m.bl,gmf:m.gear&&!m.gear.above?m.gear.a:null,sb:m.gear?m.gear.sb:null,corr,
     sensor:m.ch==='ext'?(m.dual?'2 датчика':'внешний'):'встроенный',bg:!!(m.bg&&m.bg.sub)};
@@ -1342,7 +1353,7 @@ const RLANGS={ru:'Русский',en:'English',de:'Deutsch',fil:'Filipino',uk:'�
 const AIERR={bad_device:'Стик не сообщил свой номер: обновите прошивку',not_linked:'Стик ещё не привязан к Telegram: нажмите «Открыть бота» и «Старт»',
   bad_key:'Ключ стика не подошёл: этот стик уже привязан с другим ключом. Напишите об этом боту',
   too_many_requests:'Слишком часто, подождите немного',quota_exceeded:'Лимит отчётов в этом месяце исчерпан',service_busy:'Сервис перегружен, попробуйте завтра',
-  blocked:'Доступ закрыт',no_measurements:'Отметьте хотя бы один замер',too_large:'Слишком много данных: уберите фото или часть замеров',
+  device_mismatch:'Отчёт от другого стика: обновите страницу',blocked:'Доступ закрыт',no_measurements:'Отметьте хотя бы один замер',too_large:'Слишком много данных: уберите фото или часть замеров',
   too_many_measurements:'Не больше 20 замеров',net:'Нет связи с сервером',photo:'Фото не удалось уменьшить'};
 let aiSrv=SRV_DEF,aiBot='vibrometer_bot',aiNetT=0,aiOk=false,aiInit=false;
 const aiE=k=>AIERR[k]?T(AIERR[k]):T('Сервер не принял запрос ({0})',k||'?');
@@ -1356,11 +1367,13 @@ async function srv(path,body){const d=aiDev(),o={headers:{'X-Device-Id':d.id,'X-
   if(body!==undefined){o.method='POST';o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),body?120000:15000);o.signal=ctl.signal;let r;
   try{r=await fetch(aiSrv+path,o)}catch(e){const er=new Error(aiE('net'));er.code='net';throw er}finally{clearTimeout(tm)}
-  const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(aiE(j.error));er.code=j.error;er.j=j;throw er}return j}
+  const j=await r.json().catch(()=>({}));if(!r.ok){const er=new Error(AIERR[j.error]?aiE(j.error):T('Сервер не принял запрос ({0})',[j.message||j.detail,j.error||r.status].filter(x=>typeof x==='string'||typeof x==='number').join(', ')));er.code=j.error;er.j=j;throw er}return j}
 function aiQuota(q){if(!q){$('aiQuota').textContent='';return}
   $('aiQuota').textContent=T('Бесплатных отчётов в этом месяце: {0} из {1}',q.free_left,q.limit)+(q.credits?' · '+T('дополнительных: {0}',q.credits):'')+
-    (q.left<=0?'. '+T('Бесплатные отчёты в этом месяце кончились. Новые будут с {0}.',q.resets||''):'');
-  $('aiSend').disabled=q.left<=0}
+    '';
+  if(q.left<=0)aiNoQuota(q);else if($('aiErr').querySelector('a'))$('aiErr').textContent=''}
+let aiPrice=40;
+function aiNoQuota(q,kept){$('aiErr').innerHTML=`<div style="font-weight:600;margin:6px 0">${esc(T('Бесплатные отчёты на этот месяц закончились (новые с {0}). Отчёт можно купить в боте за {1}⭐.',q&&q.resets||'',aiPrice))}</div>`+(kept?`<div class="hint" style="margin-bottom:6px">${esc(T('Отчёт сохранён, после оплаты придёт в Telegram.'))}</div>`:'')+`<a class="btn pri" target="_blank" rel="noopener" href="https://t.me/${esc(aiBot)}?start=buy">${esc(T('Купить в боте'))}</a>`}
 function aiBotLink(){const d=aiDev();$('aiBot').href=$('aiBot2').href=`https://t.me/${aiBot}?start=${d.id}_${d.key}`}
 async function aiOpen(){clearTimeout(aiNetT);if(fCur!==5)return;
   if(!aiInit){aiInit=true;const sel=$('aiLang');sel.innerHTML=Object.entries(RLANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
@@ -1368,10 +1381,10 @@ async function aiOpen(){clearTimeout(aiNetT);if(fCur!==5)return;
   if(state&&state.auth===false&&!await login()){$('aiNet').textContent=errTxt('password required');return}
   if(!aiDev().id||!aiDev().key){$('aiNet').textContent=aiE('bad_device');return}
   await aiFindSrv();aiBotLink();
-  try{const j=await srv('/api/device');aiOk=true;aiQuota(j.quota);
+  try{const j=await srv('/api/device');aiOk=true;if(j.bot)aiBot=String(j.bot).replace(/^@/,'');aiPrice=+j.price_stars||40;aiBotLink();aiQuota(j.quota);
     $('aiNet').innerHTML=j.linked?`<span class="good">${T('Стик привязан к Telegram, чатов: {0}',j.chats)}</span>`:T('Стик ещё не привязан к Telegram: нажмите «Открыть бота» и «Старт»');
-    $('aiSend').classList.toggle('hide',!j.linked);$('aiLink').classList.toggle('hide',!!j.linked);if(!j.linked)aiNetT=setTimeout(aiOpen,8000)}
-  catch(e){aiOk=false;$('aiSend').classList.add('hide');aiQuota(null);
+    $('aiLink').classList.toggle('hide',!!j.linked);if(!j.linked)aiNetT=setTimeout(aiOpen,8000)}
+  catch(e){aiOk=false;aiQuota(null);
     $('aiNet').textContent=e.code==='net'?T('Нет связи с сервером. Нужен интернет на телефоне: мобильные данные или Wi-Fi с интернетом. Без связи скачайте файл отчёта и перешлите его боту позже.'):e.message;
     aiNetT=setTimeout(aiOpen,10000)}}
 $('aiSrvB').onclick=()=>{const v=$('aiSrv').value.trim().replace(/\/+$/,'');v?localStorage.setItem('vibro_srv',v):localStorage.removeItem('vibro_srv');aiOk=false;aiOpen()};
@@ -1433,15 +1446,16 @@ $('aiFile').onclick=async()=>{$('aiErr').textContent='';
     a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));
     a.download=`vibroscope-${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;a.click();
     toast(T('Файл сохранён: перешлите его боту в Telegram'))}catch(e){$('aiErr').textContent=e.message}};
-$('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textContent='';
-  $('aiSend').disabled=true;
-  try{const rep=await aiReport(),went=new Set(aiSel);
-    $('aiStatus').textContent=T('Отправляю…');
-    const j=await srv('/api/report',rep);
-    {const now=Date.now(),mark=(k,l)=>{for(const x of l)if(went.has(k+x.t))x.sent=now;return l};histPut(mark('h',hist()));if(recs().length)recPut(mark('r',recs()))}lsDraw();aiQuota(j.quota);$('aiPhoto').value='';
-    $('aiStatus').innerHTML=`<span class="good">${T('Принято. Бот пришлёт отчёт PDF в Telegram, обычно через 1–3 минуты.')}</span>`;
-    setTimeout(()=>{if(j.quota&&j.quota.left>0)$('aiSend').disabled=false},5000)}
-  catch(e){$('aiStatus').textContent='';$('aiErr').textContent=e.message;if(e.j&&e.j.quota)aiQuota(e.j.quota);else $('aiSend').disabled=false}};
+$('aiSend').onclick=async()=>{const st=t=>{$('aiStatus').innerHTML=t},bt=$('aiSend');$('aiErr').textContent='';st(esc(T('Отправляю…')));bt.disabled=true;
+  try{if(state&&state.auth===false&&!await login())throw new Error(errTxt('password required'));
+    const rep=await aiReport(),went=new Set(aiSel),j=await srv('/api/report',rep);
+    {const now=Date.now(),mark=(k,l)=>{for(const x of l)if(went.has(k+x.t))x.sent=now;return l};histPut(mark('h',hist()));if(recs().length)recPut(mark('r',recs()))}lsDraw();
+    $('aiPhoto').value='';if(j.quota){j.quota.left>0&&($('aiErr').textContent='');const q=j.quota;$('aiQuota').textContent=T('Бесплатных отчётов в этом месяце: {0} из {1}',q.free_left,q.limit)+(q.credits?' · '+T('дополнительных: {0}',q.credits):'')}
+    st(`<span class="good">${esc(T('Принято. Бот пришлёт отчёт PDF в Telegram, обычно через 1–3 минуты.'))}</span>`)}
+  catch(e){st('');if(e.code==='quota_exceeded'){const q=e.j&&e.j.quota;if(q)aiQuota(q);aiNoQuota(q,true);toast(T('Отчёт не отправлен: бесплатные закончились'))}
+    else{$('aiErr').textContent=e.message;toast(e.message);if(e.code==='not_linked')$('aiLink').classList.remove('hide')}}
+  bt.disabled=false;$('aiStatus').scrollIntoView({block:'center',behavior:'smooth'})};
+
 
 
 // ---------- spectrum in the browser ----------

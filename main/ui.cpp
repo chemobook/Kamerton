@@ -211,7 +211,7 @@ void status_bar(const char *) {
     }
     int right = wifi_mark(bx - 6) - 6;
     std::string mark = sdcard::recording() ? std::string(L("ЗАПИСЬ ", "REC ")) + std::to_string(sdcard::rec_seconds()) + L(" с", " s")
-                       : analysis::frozen() && (f == 0 || s_page == PAGE_HULL) ? L("ПАУЗА", "PAUSE") : "";
+                       : analysis::frozen() && (f == 0 || s_page == PAGE_HULL) ? L("СТОП-КАДР", "FROZEN") : "";
     if (!mark.empty()) {
         text(mark, right, 2, &F14, sdcard::recording() ? BAD : WARN, textdatum_t::top_right);
         right -= (int)s_c.textWidth(mark.c_str(), &F14) + 6;
@@ -1205,9 +1205,9 @@ void page_title() {
 
 void page_keys() {
     text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
-    static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Большая, держать — пауза",
+    static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Держать — заморозить",
                                            "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
-    static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
+    static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold it: freeze the figures",
                                            "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
     static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
                                         "Сеть:  ↑ ↓, Enter, Esc — назад", "W  подключить Wi-Fi по имени"};
@@ -1511,7 +1511,9 @@ void task(void *) {
         analysis::Result r = analysis::latest(page == 1);
         if (fresh && page == PAGE_VTEST) soundtest::feed(r);
         if (page == PAGE_GUIDE) {
-            if (guide::tick(now, r, acq::status(acq::main_ch()).running, std::min<int>(c.averages, 8), c.shaft)) analysis::freeze(false), analysis::restart();
+            auto st = guide::state().step;
+            if (st == guide::COUNT || st == guide::MEASURE) analysis::freeze(false);   // frozen figures are no measurement
+            if (guide::tick(now, r, acq::status(acq::main_ch()).running, std::min<int>(c.averages, 8), c.shaft)) analysis::restart();   // every measurement is averaged from scratch
         }
         render(r);
     }

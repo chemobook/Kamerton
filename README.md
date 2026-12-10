@@ -80,7 +80,7 @@ If the new firmware does not run for 15 seconds, the stick returns to the previo
 The Cardputer is installed with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
 [kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
 Without the Launcher, write the full image `kamerton-cardputer-full.bin` from the release at address 0x0.
-Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space pauses (on the sound meter, records the background), R resets averaging, A changes the shaft axis, S records to microSD, W adds Wi-Fi.
+Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space freezes the readings (on the sound meter, records the background), A changes the shaft axis, S records to microSD, W adds Wi-Fi.
 
 ## Using it
 

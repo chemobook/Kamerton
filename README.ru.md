@@ -80,7 +80,7 @@
 Cardputer ставится через M5Launcher: поставьте Launcher с https://bmorcelli.github.io/Launcher/, скопируйте
 [kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) в корень карты microSD (FAT32), в Launcher откройте SD и нажмите Install.
 Без Launcher полный образ `kamerton-cardputer-full.bin` из выпуска пишется с адреса 0x0.
-Клавиши: ← → или Tab — режимы, 1–4 — сразу на нужный, ↑ ↓ — экраны режима, Enter или пробел — пауза (на звукометре — запись фона), R — сброс усреднения, A — сменить ось вала, S — запись на microSD, W — добавить Wi-Fi.
+Клавиши: ← → или Tab — режимы, 1–4 — сразу на нужный, ↑ ↓ — экраны режима, Enter или пробел — заморозить показания (на звукометре — запись фона), A — сменить ось вала, S — запись на microSD, W — добавить Wi-Fi.
 
 ## Как пользоваться
 

@@ -551,14 +551,14 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
         for (int i = 0; i < guide::points(g.kind); ++i) {
             cJSON *p = cJSON_CreateObject();
-            cJSON_AddItemToArray(pa, p);
-            if (!g.pts[i].done) continue;
+            if (!g.pts[i].done) { add(pa, p); continue; }
             num(p, "v", g.pts[i].v, 3);
             cJSON_AddNumberToObject(p, "z", g.pts[i].zone);
             if (g.pts[i].over) cJSON_AddTrueToObject(p, "o");
             if (g.pts[i].dir[2] >= 0) {
                 num(p, "a", g.pts[i].dir[0], 3), num(p, "b", g.pts[i].dir[1], 3), num(p, "c", g.pts[i].dir[2], 3);
             }
+            add(pa, p);   // frees it if there is no memory
         }
     }
     cJSON_AddNumberToObject(o, "func", ui::func());

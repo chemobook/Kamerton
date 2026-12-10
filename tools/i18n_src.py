@@ -782,7 +782,7 @@ TR = {
 'все': ('all', 'alle', 'lahat'),
 'звукометр': ('sound meter', 'Schallmesser', 'sound meter'),
 'оборотометр': ('tachometer', 'Drehzahlmesser', 'tachometer'),
-'платная функция': ('paid feature', 'kostenpflichtig', 'bayad na feature'),
+'2 отчёта в месяц бесплатно, дальше платно': ('2 free reports a month, then paid', '2 Berichte im Monat kostenlos, danach kostenpflichtig', '2 libreng ulat bawat buwan, pagkatapos ay may bayad'),
 'среднее': ('mean', 'Mittel', 'average'),
 'фон вычтен': ('background removed', 'Hintergrund abgezogen', 'tinanggal ang background'),
 'Тихо: полосы загораются, когда шум громче 42 дБ(A).': ('Quiet: the bars light up above 42 dB(A).', 'Leise: die Balken leuchten ab 42 dB(A).', 'Tahimik: umiilaw ang mga bar kapag lampas 42 dB(A).'),

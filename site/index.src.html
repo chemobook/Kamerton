@@ -103,11 +103,18 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 /* devices, tachometer */
 .devs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .devcard{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:22px;background:var(--bg)}
-.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;aspect-ratio:16/8}
+.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;min-height:232px}
 .devcard figure svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
 .tag{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--acc-soft);color:var(--acc);margin-left:8px;vertical-align:3px}
 .tag.soon{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
 .devcard .list{font-size:15px}
+.devrole{font-size:14px;font-weight:500;color:var(--mut);margin-left:6px}
+.cmph{margin:32px 0 10px}.cmpw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:center}
+.cmp tr>:first-child{text-align:left;font-weight:500}.cmp thead th{background:var(--bg2);font-weight:700}
+.cmp tbody tr:last-child>*{border-bottom:0}.cmp .y{color:var(--acc);font-weight:700}.cmp .n{color:var(--mut)}
+@media (max-width:560px){.cmp{font-size:14px}.cmp th,.cmp td{padding:8px}}
 .tacho{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
 .tacho figure{margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
 .tacho figure svg{display:block;width:100%;height:auto}
@@ -304,8 +311,7 @@ footer a{color:var(--brass)}
 <rect x="43.5" y="52" width="5" height="8" rx="2.5" fill="#D8343A"/><path d="M41.5 57a4.5 4.5 0 0 0 9 0" fill="none" stroke="#111" stroke-width="1.2"/>
 <rect x="86" y="10" width="104" height="64" rx="3" fill="#0A0C0F"/>
 <rect x="90" y="13" width="96" height="56" fill="#000"/>
-<g font-family="Golos Text,Arial,sans-serif"><text x="93" y="21" font-size="6" fill="#9AA3AE" class="ru">Обзор</text><text x="93" y="21" font-size="6" fill="#9AA3AE" class="en">Overview</text><text x="93" y="42" font-size="18" font-weight="700" fill="#fff" class="ru">3,44</text><text x="93" y="42" font-size="18" font-weight="700" fill="#fff" class="en">3.44</text><text x="135" y="42" font-size="7" fill="#9AA3AE" class="ru">мм/с</text><text x="135" y="42" font-size="7" fill="#9AA3AE" class="en">mm/s</text><rect x="160" y="27" width="20" height="17" rx="3" fill="#E8A33A"/><text x="170" y="39.5" text-anchor="middle" font-size="10" font-weight="700" fill="#111">C</text></g>
-<polyline points="93,62 100,58 107,63 114,56 121,61 128,57 135,62 142,56 149,60 156,57 163,61 170,58 182,60" fill="none" stroke="#35D6B4" stroke-width="1.2"/>
+<g font-family="Golos Text,Arial,sans-serif"><text x="93" y="21" font-size="6" font-weight="400" fill="#fff" class="ru">Сеть</text><text x="93" y="21" font-size="6" font-weight="400" fill="#fff" class="en">Network</text><text x="93" y="41" font-size="18" font-weight="700" fill="#fff">4</text><text x="108" y="41" font-size="6.5" font-weight="400" fill="#9AA3AE" class="ru">мс до шлюза</text><text x="108" y="41" font-size="6.5" font-weight="400" fill="#9AA3AE" class="en">ms to gateway</text><text x="93" y="53" font-size="6.5" font-weight="400" fill="#9AA3AE" class="ru">потери 0.0 %</text><text x="93" y="53" font-size="6.5" font-weight="400" fill="#9AA3AE" class="en">loss 0.0 %</text><text x="93" y="63" font-size="6.5" font-weight="400" fill="#35D6B4" class="ru">обрывов: 0</text><text x="93" y="63" font-size="6.5" font-weight="400" fill="#35D6B4" class="en">outages: 0</text></g>
 <text x="196" y="30" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="300" fill="none" stroke="#A9AEB4" stroke-width=".9">M5</text>
 <rect x="238" y="6" width="114" height="72" rx="6" fill="#1B1D21"/>
 <rect x="242" y="10" width="106" height="64" rx="3" fill="#E7EAEE"/>
@@ -458,8 +464,8 @@ footer a{color:var(--brass)}
     <p class="eyebrow"><span class="ru">Открытые инструменты для машинного отделения</span><span class="en">Open tools for the engine room</span></p>
     <h1><span class="ru">Карманный диагност судовых механизмов</span><span class="en">Pocket diagnostic tool for ship machinery</span></h1>
     <p class="lead">
-      <span class="ru">Камертон помогает быстро проверить насос или другой механизм машинного отделения: замерить вибрацию и обороты, увидеть спектр и вероятную причину неисправности. Это бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Стик прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотометр, звукометр и режим «Мостик» для крена, дифферента и качки.</span>
-      <span class="en">Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the stick on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.</span>
+      <span class="ru">Камертон помогает быстро проверить насос или другой механизм машинного отделения: замерить вибрацию и обороты, увидеть спектр и вероятную причину неисправности. Это бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Стик прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотометр, звукометр и режим «Мостик» для крена, дифферента и качки. Cardputer смотрит за судовой сетью Wi-Fi.</span>
+      <span class="en">Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the stick on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion. The Cardputer watches the ship’s Wi-Fi network.</span>
     </p>
     <div class="cta">
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
@@ -468,7 +474,7 @@ footer a{color:var(--brass)}
     </div>
     <ul class="facts">
       <li><b data-ver>{{VERSION}}</b><span class="ru">версия</span><span class="en">version</span></li>
-      <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два устройства</span><span class="en">two devices</span></li>
+      <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два прибора</span><span class="en">two devices</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
   </div>
@@ -479,17 +485,18 @@ footer a{color:var(--brass)}
 </div></div>
 
 <section id="vibro"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 1</span><span class="en">Mode 1</span></p>
+  <p class="mode-k"><span class="ru">Режим 1 · только M5StickS3</span><span class="en">Mode 1 · M5StickS3 only</span></p>
   <h2><span class="ru">Виброметр: замер вибрации и вибродиагностика насосов</span><span class="en">Vibration meter: pump vibration measurement and analysis</span></h2>
   <div class="abouthead">
   <div class="sub">
-    <p class="ru">Прибор крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
-    <p class="en">The device is fixed to the bearing housing and within a minute shows velocity on three axes, the ISO 10816 zone, the spectrum and the running speed. The result and the likely causes appear on its screen and on the phone: the pump is fine, a repair should be planned, or it must be stopped. It is a pocket tool for a quick assessment, not a lab analyser. An external LIS3DSH sensor on the bearing separates the pump’s vibration from the foundation’s.</p>
+    <p class="ru">Стик крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
+    <p class="en">The stick is fixed to the bearing housing and within a minute shows velocity on three axes, the ISO 10816 zone, the spectrum and the running speed. The result and the likely causes appear on its screen and on the phone: the pump is fine, a repair should be planned, or it must be stopped. It is a pocket tool for a quick assessment, not a lab analyser. An external LIS3DSH sensor on the bearing separates the pump’s vibration from the foundation’s.</p>
     <div class="modes" style="margin:22px 0 0">
       <a href="#vibro"><b>1</b><span class="ru">Виброметр</span><span class="en">Vibration meter</span></a>
       <a href="#tacho"><b>2</b><span class="ru">Оборотометр</span><span class="en">Tachometer</span></a>
       <a href="#sound"><b>3</b><span class="ru">Звукометр</span><span class="en">Sound meter</span></a>
       <a href="#bridge"><b>4</b><span class="ru">Мостик</span><span class="en">Bridge</span></a>
+          <a href="#devices"><b>5</b><span class="ru">Сеть</span><span class="en">Network</span></a>
     </div>
   </div>
   <figure class="hand"><svg viewBox="0 0 560 340" role="img">
@@ -529,7 +536,7 @@ footer a{color:var(--brass)}
     <div><h3><span class="ru">Судовой фон</span><span class="en">Ship background</span></h3><p><span class="ru">Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</span><span class="en">Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</span></p></div>
     <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi KAMERTON. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, KAMERTON. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
   </div>
-  <p class="note"><span class="ru">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Оба прибора работают со встроенным датчиком (до ~740 Гц), с внешним LIS3DSH на проводе (до ~400 Гц) или с обоими сразу. Этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников; ранние дефекты (2–20 кГц) этим датчикам не видны.</span><span class="en">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. Both devices work with the built-in sensor (up to ~740 Hz), with an external LIS3DSH on a wire (up to ~400 Hz) or with both at once. That is enough for unbalance, misalignment, looseness and developed bearing defects; early bearing damage (2–20 kHz) is out of reach of these sensors.</span></p>
+  <p class="note"><span class="ru">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Стик работает со встроенным датчиком (до ~740 Гц), с внешним LIS3DSH на проводе (до ~400 Гц) или с обоими сразу. Этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников; ранние дефекты (2–20 кГц) этим датчикам не видны.</span><span class="en">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. The stick works with the built-in sensor (up to ~740 Hz), with an external LIS3DSH on a wire (up to ~400 Hz) or with both at once. That is enough for unbalance, misalignment, looseness and developed bearing defects; early bearing damage (2–20 kHz) is out of reach of these sensors.</span></p>
 </div></section>
 
 <section id="tacho" class="alt"><div class="wrap">
@@ -598,7 +605,7 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="sound"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 3</span><span class="en">Mode 3</span></p>
+  <p class="mode-k"><span class="ru">Режим 3 · M5StickS3 и Cardputer ADV</span><span class="en">Mode 3 · M5StickS3 and Cardputer ADV</span></p>
   <h2><span class="ru">Звукометр: шум механизмов и кавитация насоса</span><span class="en">Sound meter: machinery noise and pump cavitation</span></h2>
   <p class="sub"><span class="ru">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Микрофон включается только на экранах звукометра, на остальных он выключен.</span><span class="en">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</span></p>
   <div class="sound">
@@ -625,7 +632,7 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="bridge" class="alt"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 4</span><span class="en">Mode 4</span></p>
+  <p class="mode-k"><span class="ru">Режим 4 · M5StickS3 и Cardputer ADV</span><span class="en">Mode 4 · M5StickS3 and Cardputer ADV</span></p>
   <h2><span class="ru">Мостик: крен, дифферент и качка судна</span><span class="en">Bridge: heel, trim and ship motion</span></h2>
   <p class="sub"><span class="ru">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема судна, чтобы прибор легко было правильно положить: стик кладут USB к корме. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</span><span class="en">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and an outline of the ship so the device is easy to place correctly: the stick lies with its USB to the stern. Details and the ship's data are on the browser page, tab "Bridge".</span></p>
   <div class="sound">
@@ -637,14 +644,14 @@ footer a{color:var(--brass)}
         <li>Бортовая и килевая качка: период и размах за последние 2 минуты; вертикальные ускорения и удары о волну за час.</li>
         <li>Оценка метацентрической высоты GM по периоду качки и ширине судна. Это грубая оценка (ошибка 20–30 % и больше): она показывает тенденцию, но не заменяет расчёт остойчивости.</li>
         <li>Предупреждение о параметрическом резонансе, когда период качки примерно вдвое больше периода встречи с волной, и об обычном резонансе.</li>
-        <li>Вибрация корпуса от главного двигателя, вала и винта (лопастная частота) по заданным оборотам и числу лопастей.</li>
+        <li>Вибрация корпуса от главного двигателя и винта (лопастная частота) по заданным оборотам и числу лопастей. Только на стике.</li>
       </ul>
       <ul class="list en">
         <li>Heel and trim: the large figures show this moment, the mean without the rolling is beside them. Any position becomes 0 with one button.</li>
         <li>Roll and pitch: period and amplitude over the last 2 minutes; vertical accelerations and slamming per hour.</li>
         <li>A GM estimate from the roll period and the beam. It is rough (20–30 % off or more): it shows the trend but does not replace a stability calculation.</li>
         <li>A warning of parametric resonance, when the roll period is about twice the wave encounter period, and of ordinary resonance.</li>
-        <li>Hull vibration from the main engine, shaft and propeller (blade rate) from the set speeds and blade count.</li>
+        <li>Hull vibration from the main engine and propeller (blade rate) from the set speeds and blade count. On the stick only.</li>
       </ul>
       <p class="small"><span class="ru">Ровный стол не нужен. Положите прибор и нажмите Enter (на стике подержите большую кнопку): текущее положение станет нулём, а на качке прибор за минуту сам уточнит его по середине размаха. Если нужен крен относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой.</span><span class="en">No level table is needed. Lay the device down and press Enter (hold the big button on the stick): this position becomes 0, and on a rolling ship the device refines it for a minute to the middle of the swing. For heel relative to the ship, enter once in the browser the heel from the clinometer and the draughts forward and aft.</span></p>
     </div>
@@ -652,42 +659,56 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="devices"><div class="wrap">
-  <h2><span class="ru">Два устройства — одна программа</span><span class="en">Two devices, one program</span></h2>
-  <p class="sub"><span class="ru">Камертон работает на двух готовых карманных компьютерах M5Stack. Измерения, оценка по ISO 10816 и страница на телефоне у них одинаковые; различаются размер, память и способ установки.</span><span class="en">Kamerton runs on two ready-made M5Stack pocket computers. The measurements, the ISO 10816 assessment and the phone page are the same; size, memory and the way to install differ.</span></p>
+  <h2><span class="ru">Два прибора — разные задачи</span><span class="en">Two devices, different jobs</span></h2>
+  <p class="sub"><span class="ru">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за судовой сетью Wi-Fi. Звукометр и Мостик есть на обоих.</span><span class="en">The stick checks machinery: vibration and running speed. The Cardputer watches the ship’s Wi‑Fi network. Both have the sound meter and the Bridge.</span></p>
   <div class="devs">
     <div class="devcard">
-      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
-      <h3>M5StickS3</h3>
+      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use width="480" height="240" href="#dev"/></svg></figure>
+      <h3>M5StickS3 <span class="devrole"><span class="ru">для насосов и механизмов</span><span class="en">for pumps and machinery</span></span></h3>
       <ul class="list ru">
-        <li>Размер 48 × 24 × 15 мм, масса 20 г. Крепится непосредственно на корпус подшипника.</li>
-        <li>Встроенный датчик вибрации, экран и аккумулятор. Дополнительная память: запись сигнала до 30 с, спектр до 8192 точек.</li>
-        <li>ИК-излучатель и ИК-приёмник используются для бесконтактного <a href="#tacho">оборотометра</a>.</li>
-        <li>Установка из браузера: <a href="#install">порядок прошивки</a>.</li>
+        <li>Крепится прямо на корпус подшипника: 48 × 24 × 15 мм, 20 г.</li>
+        <li>Меряет вибрацию по ISO 10816 и строит спектр.</li>
+        <li>Считает обороты вала <a href="#tacho">ИК-лучом</a>, без контакта.</li>
+        <li>Ставится <a href="#install">из браузера</a>.</li>
       </ul>
       <ul class="list en">
-        <li>Size 48 × 24 × 15 mm, weight 20 g. Mounts directly on the bearing housing.</li>
-        <li>Built-in vibration sensor, screen and battery. Extra memory: signal recordings up to 30 s, spectra up to 8192 points.</li>
-        <li>The IR emitter and IR receiver serve as a contactless <a href="#tacho">tachometer</a>.</li>
-        <li>Installed from the browser: <a href="#install">flashing steps</a>.</li>
+        <li>Mounts right on the bearing housing: 48 × 24 × 15 mm, 20 g.</li>
+        <li>Measures vibration to ISO 10816 and shows the spectrum.</li>
+        <li>Counts shaft speed <a href="#tacho">with an IR beam</a>, without contact.</li>
+        <li>Installed <a href="#install">from the browser</a>.</li>
       </ul>
     </div>
     <div class="devcard">
-      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV</h3>
+      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use width="360" height="232" href="#cardputer"/></svg></figure>
+      <h3>Cardputer ADV <span class="devrole"><span class="ru">для судовой сети</span><span class="en">for the ship’s network</span></span></h3>
       <ul class="list ru">
-        <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
-        <li>Звукометр, Мостик (крен, дифферент, качка) и режим «Сеть»: Wi-Fi вокруг, устройства в своей сети, наблюдение за связью.</li>
-        <li>Виброметра на нём нет: его трудно закрепить на насосе. Для вибрации берите стик. Находки режима «Сеть» пишутся на карту microSD.</li>
-        <li>Устанавливается <a href="#install">из браузера</a> или <a href="#launcher">через M5Launcher</a> с карты microSD.</li>
+        <li>Показывает сети Wi-Fi вокруг и загрузку каналов.</li>
+        <li>Находит устройства и подсети в вашей сети. Запросы шлёт только по нажатию: в чужой сети спросите разрешения.</li>
+        <li>Следит за связью и пишет обрывы на карту microSD.</li>
+        <li>Ставится <a href="#install">из браузера</a> или <a href="#launcher">через M5Launcher</a>.</li>
       </ul>
       <ul class="list en">
-        <li>A pocket computer with a keyboard. Screens are switched with keys; the Wi-Fi network is entered on the keyboard without a phone.</li>
-        <li>Sound meter, Bridge (heel, trim, ship motion) and a Network mode: Wi-Fi around, devices in your network, a watch over the link.</li>
-        <li>No vibration meter: the device is hard to fix to a pump. For vibration take the stick. What the Network mode finds goes to a microSD card.</li>
-        <li>Installed <a href="#install">from the browser</a> or <a href="#launcher">with M5Launcher</a> from a microSD card.</li>
+        <li>Shows the Wi-Fi networks around and the channel load.</li>
+        <li>Finds devices and subnets in your network. It sends requests only when you press the key: ask before doing it in someone else’s network.</li>
+        <li>Watches the link and logs outages to the microSD card.</li>
+        <li>Installed <a href="#install">from the browser</a> or <a href="#launcher">with M5Launcher</a>.</li>
       </ul>
     </div>
   </div>
+  <h3 class="cmph"><span class="ru">Что на чём работает</span><span class="en">What works on which</span></h3>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col"><span class="ru">Что умеет</span><span class="en">What it does</span></th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody>
+<tr><th scope="row"><span class="ru">Виброметр: ISO 10816, спектр, три оси</span><span class="en">Vibration meter: ISO 10816, spectrum, three axes</span></th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row"><span class="ru">Оборотометр по ИК-метке</span><span class="en">Tachometer with an IR mark</span></th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row"><span class="ru">Отчёт ИИ по замерам вибрации</span><span class="en">AI report on the vibration readings</span></th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row"><span class="ru">Звукометр</span><span class="en">Sound meter</span></th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row"><span class="ru">Мостик: крен, дифферент, качка</span><span class="en">Bridge: heel, trim, ship motion</span></th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row"><span class="ru">Мостик: вибрация корпуса</span><span class="en">Bridge: hull vibration</span></th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row"><span class="ru">Сеть: Wi-Fi вокруг, устройства, подсети</span><span class="en">Network: Wi-Fi around, devices, subnets</span></th><td class="n">—</td><td class="y">✓</td></tr>
+<tr><th scope="row"><span class="ru">Слежение за связью, журнал на microSD</span><span class="en">Link watch, log on microSD</span></th><td class="n">—</td><td class="y">✓</td></tr>
+<tr><th scope="row"><span class="ru">Wi-Fi KAMERTON и страница на телефоне</span><span class="en">KAMERTON Wi-Fi and the phone page</span></th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row"><span class="ru">Управление</span><span class="en">Controls</span></th><td><span class="ru">две кнопки</span><span class="en">two buttons</span></td><td><span class="ru">клавиатура</span><span class="en">keyboard</span></td></tr>
+</tbody></table></div>
+  <p class="small" style="margin-top:12px"><span class="ru">Виброметра на Cardputer нет: его трудно закрепить на насосе. Позже планируем вернуть его с внешним датчиком на проводе.</span><span class="en">The Cardputer has no vibration meter: it is hard to fix to a pump. We plan to bring it back later with an external sensor on a wire.</span></p>
 </div></section>
 
 <section id="start" class="alt"><div class="wrap">
@@ -718,7 +739,7 @@ footer a{color:var(--brass)}
 <g transform="translate(176 58)"><svg width="86" height="43" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
 </svg></figure>
       <h3><span class="ru">Прошейте с этой страницы</span><span class="en">Flash it from this page</span></h3>
-      <p><span class="ru">Подключите стик кабелем к компьютеру и нажмите «Установить». Две минуты, без программ.</span><span class="en">Connect the stick to a computer and press Install. Two minutes, no software to install.</span></p></li>
+      <p><span class="ru">Подключите стик к компьютеру кабелем и нажмите «Установить». Две минуты, без программ.</span><span class="en">Connect the stick to a computer and press Install. Two minutes, no software to install.</span></p></li>
     <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
 <rect x="14" y="128" width="168" height="8" rx="2" fill="#0A2038" stroke="#5E7A99" stroke-width="1.2"/>
 <g stroke="#8FA8C4" stroke-width="1.3" stroke-linejoin="round">
@@ -903,12 +924,12 @@ footer a{color:var(--brass)}
     <div>
 
       <ol class="list ru">
-        <li>Прибор сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> со случайным паролем из 8 знаков. Название, пароль и адрес видны на экране «Сеть»; в настройках можно задать свой пароль.</li>
+        <li>Прибор сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> со случайным паролем из 8 знаков. Название, пароль и адрес видны на экране «Настройки»; на странице прибора можно задать свой пароль.</li>
         <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
         <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
       </ol>
       <ol class="list en">
-        <li>The device starts its own Wi-Fi network, <b>KAMERTON</b>, right away, with a random password of 8 characters. The name, password and address are on its Network screen; you can set your own password in the settings.</li>
+        <li>The device starts its own Wi-Fi network, <b>KAMERTON</b>, right away, with a random password of 8 characters. The name, password and address are on its Settings screen; you can set your own password on the device page.</li>
         <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
         <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
@@ -936,13 +957,13 @@ footer a{color:var(--brass)}
         <ul class="list ru">
           <li><code>←</code> <code>→</code> или <code>Tab</code> — листать режимы, <code>1</code>–<code>4</code> — сразу на нужный.</li>
           <li><code>↑</code> <code>↓</code> — экраны внутри режима.</li>
-          <li><code>Enter</code> или <code>Пробел</code> — пауза (на звукометре — запись фона, на Мостике — ноль), <code>R</code> — сброс усреднения, <code>S</code> — запись сигнала на карту microSD.</li>
+          <li><code>Enter</code> или <code>Пробел</code> — главное действие: на Мостике ноль, на Звукометре запись фона, в Сети поиск.</li>
           <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
         </ul>
         <ul class="list en">
           <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
           <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
-          <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter it records the background, on the Bridge it sets zero), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
+          <li><code>Enter</code> or <code>Space</code> does the main action: zero on the Bridge, background on the Sound meter, search in Network.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small"><span class="ru">Без Launcher Cardputer прошивается кабелем <a href="#install">с этой страницы</a>.</span><span class="en">Without the Launcher, flash the Cardputer by cable <a href="#install">from this page</a>.</span></p>

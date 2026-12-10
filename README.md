@@ -135,6 +135,10 @@ Code comments are in English, user-facing texts in Russian.
   page loads and live streams; no restart is allowed.
 * GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
+**Reliability.** 0.3.5 was tested under load for more than an hour on both devices: two live graph streams and constant page loads.
+No restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %),
+and its spare memory almost runs out under this load: we are working on it. The sensor, update and web server tests run on GitHub on every change.
+
 ### Layout
 
 * `main/sensor_*.cpp` sensor drivers, `acq.cpp` acquisition into a ring buffer (32 s, two channels).

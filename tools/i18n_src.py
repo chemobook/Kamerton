@@ -535,6 +535,7 @@ TR = {
 'Найдено': ('Found', 'Gefunden', 'Nahanap'),
 'Загрузка': ('Uploading', 'Hochladen', 'Nag-a-upload'),
 'Готово, стик перезапускается.': ('Done, the stick is restarting.', 'Fertig, der Stick startet neu.', 'Tapos na, nagre-restart ang stick.'),
+'Связь прервалась': ('Connection lost', 'Verbindung unterbrochen', 'Naputol ang koneksyon'),
 'Перезапустить стик?': ('Restart the stick?', 'Stick neu starten?', 'I-restart ang stick?'),
 'Перезапуск…': ('Restarting…', 'Neustart…', 'Nagre-restart…'),
 'найдены по спектру': ('found from the spectrum', 'aus dem Spektrum', 'nahanap sa spectrum'),

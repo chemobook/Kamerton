@@ -73,7 +73,11 @@ void front_hold() {
     }
     if (ui::page() == 6) {
         bool en = settings::en();
-        ui::toast(soundmeter::background_toggle() ? (en ? "Recording bg, 2 s" : "Запись фона, 2 с") : (en ? "Background off" : "Фон сброшен"));
+        if (!soundmeter::background_toggle()) ui::toast(en ? "Background off" : "Фон сброшен");   // the start shows on the page
+        return;
+    }
+    if (ui::func() == 4) {   // Settings: nothing to pause. Enter steps through the address and the QR codes; on the
+        if (board::KEYBOARD) ui::page_step(1);   // stick a short press does, and a long one does nothing.
         return;
     }
     pause_toggle();
@@ -155,7 +159,7 @@ void task(void *) {
     }
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(10));
-        bool a_click, a_hold, b_click, b_hold;
+        bool a_click, a_hold, a_down, b_click, b_hold;
         int keys[8], nk = 0;
         {
             std::lock_guard<std::recursive_mutex> l(bus::i2c);
@@ -167,6 +171,7 @@ void task(void *) {
             }
             a_click = M5.BtnA.wasClicked();
             a_hold = M5.BtnA.wasHold();
+            a_down = M5.BtnA.isPressed();
             b_click = M5.BtnB.wasClicked();
             b_hold = M5.BtnB.wasHold();
             keyboard::Event e;
@@ -178,6 +183,7 @@ void task(void *) {
         if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;
         if (a_click) front_click();
         if (a_hold) front_hold();
+        if (a_down) soundmeter::background_hold();
         if (b_click) ui::func_step(1);
         if (b_hold) ui::func_step(-1);
     }

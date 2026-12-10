@@ -56,6 +56,9 @@ bool get_bufs() {
     return true;
 }
 int s_learn_n = 0;
+constexpr int64_t BG_WAIT_US = 2000000;
+constexpr int BG_SECONDS = 3;
+std::atomic<int64_t> s_wait_until{0};   // when the background recording starts, 0 = none asked
 std::atomic<int> s_bg_cmd{0};           // 1 start learning, 2 forget
 bool s_have_bg = false;
 int s_learning = 0;                     // blocks left to learn
@@ -211,8 +214,12 @@ void process(bool frozen) {
     // Power per line, scaled so that the sum is the mean square (Hann: sum w^2 = 3N/8).
     const float norm = 2.f / (float(N) * (3.f * N / 8.f));
     int cmd = s_bg_cmd.exchange(0);
-    if (cmd == 2) s_have_bg = false, s_learning = 0;
-    if (cmd == 1) s_learning = 2 * RATE / N, s_learn_n = 0, s_have_bg = false, std::fill(s_bg, s_bg + H, 0.f);
+    if (cmd) s_have_bg = false, s_learning = 0;
+    // The click of the button and the hand leaving it must not get into the background.
+    if (int64_t w = s_wait_until; w && esp_timer_get_time() >= w) {
+        s_wait_until = 0;
+        s_learning = BG_SECONDS * RATE / N, s_learn_n = 0, std::fill(s_bg, s_bg + H, 0.f);
+    }
     for (int k = 1; k < H; ++k) {
         float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
         s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
@@ -270,6 +277,8 @@ void process(bool frozen) {
     s.imp = std::max(imp, s.imp * 0.9f);   // a knock shows at once and fades in about a second
     s.bg = s_have_bg;
     s.learning = s_learning > 0;
+    int64_t w = s_wait_until;
+    s.waiting = w ? std::max(1, int((w - esp_timer_get_time() + 999999) / 1000000)) : 0;
 }
 
 void task(void *) {
@@ -280,8 +289,9 @@ void task(void *) {
                 mic(false);
                 running = false;
                 s_active = false;
+                s_wait_until = 0, s_learning = 0;   // left the screen: no recording when it comes back
                 std::lock_guard<std::mutex> l(s_mu);
-                s_state.running = false;
+                s_state.running = false, s_state.learning = false, s_state.waiting = 0;
             }
             vTaskDelay(pdMS_TO_TICKS(100));
             continue;
@@ -352,11 +362,16 @@ bool background_toggle() {
     bool had;
     {
         std::lock_guard<std::mutex> l(s_mu);
-        had = s_state.bg || s_state.learning;
-        s_state.bg = false;
-        s_state.learning = !had;
+        had = s_state.bg || s_state.learning || s_state.waiting;
+        s_state.bg = s_state.learning = false;
+        s_state.waiting = had ? 0 : int(BG_WAIT_US / 1000000);
     }
+    s_wait_until = had ? 0 : esp_timer_get_time() + BG_WAIT_US;
     s_bg_cmd = had ? 2 : 1;
     return !had;
+}
+
+void background_hold() {
+    if (s_wait_until) s_wait_until = esp_timer_get_time() + BG_WAIT_US;
 }
 }  // namespace soundmeter

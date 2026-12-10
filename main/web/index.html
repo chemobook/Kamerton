@@ -1302,13 +1302,13 @@ function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);doc
 // ---------- sound meter ----------
 function soundShow(s){const o=s.sound;
   if(!o){$('sDba').textContent='—';return}
-  $('sBgInfo').textContent=o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан');
+  $('sBgInfo').textContent=o.bg_wait?T('Не трогайте прибор: через {0} с запись фона',o.bg_wait):o.learning?T('Не трогайте прибор: запись фона…'):o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан');
   if(Date.now()-liveAt<1500)return;   // the live stream shows the figures
   $('sDba').textContent=f(o.dba,0);$('sQuiet').classList.toggle('hide',!(o.dba<42));
   for(const[k,id]of[['cavitation','sCav'],['bearings','sBear'],['impacts','sImp']]){const v=o[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
-  $('sBgInfo').textContent=o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан')}
-$('sBg').onclick=()=>api('/api/control',{action:'sound_bg'}).then(()=>toast(T('Запись фона 2 с или сброс')));
+  }
+$('sBg').onclick=()=>{const had=state&&state.sound&&state.sound.background;api('/api/control',{action:'sound_bg'}).then(()=>{toast(had?T('Фон сброшен'):T('Не трогайте прибор: через {0} с запись фона',2));poll()})};
 
 // ---------- bridge ----------
 const deg=v=>v==null||!isFinite(v)?'—':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'°';

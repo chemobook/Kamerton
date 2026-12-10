@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <mutex>
 #include <vector>
 
@@ -48,9 +49,9 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 5 IR tachometer (stick only), 6 sound meter.
 // 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
-constexpr int PAGES = 15;
+constexpr int PAGES = 16;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
-constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14;
+constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
 
 // Functions, switched with the side button (Cardputer: arrows left/right); each has its pages,
 // switched with the front button (Cardputer: arrows up/down). Link comes last: it is for setting up.
@@ -64,7 +65,7 @@ const Func FUNCS_ALL[] = {
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
-    {"Настройки", "Settings", {3, 4}, 2},
+    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
 };
 constexpr int NFUNCS = 5;
 bool func_on(int f) { return f != 1 || tacho::AVAILABLE; }
@@ -443,6 +444,25 @@ void page_net(const acq::Status &st) {
     }
 }
 
+// A QR code that joins the phone to the device's own Wi-Fi network.
+void page_wifi_qr() {
+    status_bar("Wi-Fi");
+    auto esc = [](const std::string &v) {
+        std::string o;
+        for (char c : v) {
+            if (strchr("\\;,:\"", c)) o += '\\';
+            o += c;
+        }
+        return o;
+    };
+    std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
+    s_c.fillRect(0, 18, 117, 117, TEXT);
+    s_c.qrcode(url.c_str(), 4, 22, 109, 3);
+    static const char *const RU[] = {"Снимите", "QR-код: Wi-Fi", SETUP_AP_SSID, "", "Потом откройте", "192.168.4.1"};
+    static const char *const EN[] = {"Scan the QR:", "Wi-Fi", SETUP_AP_SSID, "", "Then open", "192.168.4.1"};
+    for (int i = 0; i < 6; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, i == 2 || i == 5 ? ACCENT : i < 3 ? TEXT : MUTED);
+}
+
 // Telegram: a QR code that opens the bot and links this stick to the chat.
 void page_tg() {
     status_bar("Telegram");
@@ -533,6 +553,18 @@ void page_sound() {
         text(settings::en() ? EN[i] : RU[i], 4, y, &F14, m.quiet ? MUTED : TEXT);
         bar(104, y + 3, 132, 11, m.quiet ? 0 : vals[i]);
     }
+    // Over the bars: the background recording, step by step.
+    static bool was_learning = false;
+    if (m.waiting || m.learning) {
+        s_c.fillRoundRect(4, 64, 232, 66, 8, SURF);
+        s_c.drawRoundRect(4, 64, 232, 66, 8, WARN);
+        text(L("Не трогайте прибор", "Hands off the device"), 120, 72, &F18, TEXT, textdatum_t::top_center);
+        text(m.learning ? std::string(L("Запись фона…", "Recording background…"))
+                        : std::string(L("Запись фона через ", "Background recording in ")) + std::to_string(m.waiting) + L(" с", " s"),
+             120, 102, &F14, WARN, textdatum_t::top_center);
+    }
+    if (was_learning && !m.learning && m.bg) toast(L("Готово", "Done"));
+    was_learning = m.learning;
 }
 
 // Instructions on a test page while it waits: hand-split lines.
@@ -922,6 +954,7 @@ void render(const analysis::Result &r) {
     case PAGE_VTEST: page_vtest(); break;
     case PAGE_STEST: page_stest(); break;
     case PAGE_TTEST: page_ttest(); break;
+    case PAGE_WIFI_QR: page_wifi_qr(); break;
     case PAGE_TITLE: page_title(); break;
     case PAGE_KEYS: page_keys(); break;
     case PAGE_BRIDGE: page_bridge(); break;
@@ -989,7 +1022,7 @@ void page_step(int dir) {
     const Func &fn = FUNCS_ALL[f];
     int i = (index_in(f, page) + dir + fn.n) % fn.n;
     s_page = fn.pages[i];
-    s_boot_link = false;
+    if (f != 4) s_boot_link = false;   // the QR codes are still about connecting the phone
     ++s_rev;
 }
 

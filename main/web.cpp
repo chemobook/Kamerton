@@ -524,6 +524,8 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "bearings", std::round(sm.bear * 100) / 100);
             cJSON_AddNumberToObject(so, "impacts", std::round(sm.imp * 100) / 100);
             cJSON_AddBoolToObject(so, "background", sm.bg);
+            if (sm.waiting) cJSON_AddNumberToObject(so, "bg_wait", sm.waiting);
+            if (sm.learning) cJSON_AddTrueToObject(so, "learning");
         }
         soundtest::State t = soundtest::state();
         if (t.phase != soundtest::IDLE) {

@@ -16,6 +16,7 @@ struct State {
     float dba = 0;               // A-weighted level, dB
     float cav = 0, bear = 0, imp = 0;   // 0..1 each
     bool bg = false;             // a background is subtracted
+    int waiting = 0;             // s before the background recording starts (the click of the button must not get into it)
     bool learning = false;       // the background is being recorded now
     bool quiet = false;          // too quiet for the bars to mean anything
 };
@@ -35,6 +36,7 @@ struct Test {
 void test_enable(bool on);        // the test page turns waiting for the marker on and off
 Test test();
 
-// Front button: records the background (2 s), or forgets it when one is set. Returns true when recording starts.
+// Front button: 2 s of silence, then records the background (3 s); or forgets it when one is set. Returns true when recording starts.
 bool background_toggle();
+void background_hold();             // the button is still down: the 2 s start at its release
 }  // namespace soundmeter

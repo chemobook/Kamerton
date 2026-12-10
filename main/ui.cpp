@@ -720,10 +720,10 @@ void ship_scheme(const bridge::Ship &sh, const bridge::State &b) {
     static const int UX[] = {0, 1, 0, -1}, UY[] = {-1, 0, 1, 0};
     const int ux = UX[d], uy = UY[d], vx = -uy, vy = ux;   // unit vectors: to the bow, to starboard
     const bool tall = d % 2 == 0;
-    const int cx = tall ? 196 : 192, cy = 75, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
+    const int cx = 188, cy = 76, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
     if (tall) {
-        text(vx > 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
-        text(vx > 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
+        text(vx > 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx - hw - 4, 67, &F14, MUTED, textdatum_t::top_right);
+        text(vx > 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx + hw + 4, 67, &F14, MUTED, textdatum_t::top_left);
     } else {
         text(vy < 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx, 37, &F14, MUTED, textdatum_t::top_center);
         text(vy < 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx, 98, &F14, MUTED, textdatum_t::top_center);

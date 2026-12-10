@@ -72,7 +72,7 @@ Without the browser:
 3. Join the Wi-Fi network **KAMERTON** (password **12345678**) with your phone and open **http://192.168.4.1**. The address and password are on the stick’s “Settings” screen.
 
 Later versions can be installed without a cable: Settings → Firmware → `kamerton.bin`.
-If the new firmware does not run for a minute, the stick returns to the previous one by itself.
+If the new firmware does not run for 15 seconds, the stick returns to the previous one by itself.
 
 ### Cardputer ADV
 
@@ -164,9 +164,6 @@ Code comments are in English, user-facing texts in Russian.
 * **0.2** “ship mode”: automatic speed and mains, ship machinery, background, gear pumps,
   comparison of measurements, two sensors with coherence-based suppression.
 * **0.1** first version: spectrum, ISO 10816, pump profiles.
-
-Known issue in 0.2.x: a rare restart of the stick (a crash in the web server) is being investigated. No data is lost;
-the stick comes back by itself within seconds.
 
 ## License
 

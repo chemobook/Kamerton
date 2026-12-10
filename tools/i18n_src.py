@@ -205,6 +205,7 @@ TR = {
 'Добавить': ('Add', 'Hinzufügen', 'Idagdag'),
 'Найти сети': ('Find networks', 'Netze suchen', 'Hanapin ang network'),
 'Прошивка': ('Firmware', 'Firmware', 'Firmware'),
+'Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.': ('Mean without the rolling: heel {0}, trim {1}. The large figures are this moment.', 'Mittel ohne Rollen: Krängung {0}, Trimm {1}. Groß: der jetzige Moment.', 'Average na walang paggulong: heel {0}, trim {1}. Ang malalaki ay sa sandaling ito.'),
 'ИИ разбирает замеры виброметра и записи оборотометра и звукометра. Можно отправить и одни записи, без вибрации.': ('The AI analyses vibration measurements and the tachometer and sound meter records. Records alone can be sent too, without vibration.', 'Die KI wertet Schwingungsmessungen und die Aufzeichnungen von Drehzahlmesser und Schallmesser aus. Auch nur Aufzeichnungen ohne Schwingung können gesendet werden.', 'Sinusuri ng AI ang mga sukat ng vibration at mga tala ng tachometer at sound meter. Puwede ring magpadala ng mga tala lamang, walang vibration.'),
 'Ярлык на экран «Домой»': ('Home screen shortcut', 'Verknüpfung auf dem Startbildschirm', 'Shortcut sa home screen'),
 'Откройте': ('Open', 'Öffnen Sie', 'Buksan ang'),

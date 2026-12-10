@@ -762,18 +762,23 @@ void page_bridge() {
                "Lay it flat, bright edge to the bow. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
         return;
     }
-    text(sh.tied ? L("Крен", "Heel") : L("Крен (к месту)", "Heel (to mount)"), 4, 18, &F14, MUTED);
-    std::string h = deg(b.heel);
+    // Big: this moment. The label line: the mean, free of the rolling.
+    auto mean = [&](const char *name, float v, const char *plus, const char *minus) {
+        return std::string(name) + L(", ср. ", ", avg ") + deg(v) + (std::fabs(v) < 0.1f ? "" : v > 0 ? plus : minus);
+    };
+    text(mean(L("Крен", "Heel"), b.heel, L(" ПБ", " stb"), L(" ЛБ", " prt")), 4, 18, &F14, MUTED);
+    std::string h = deg(b.roll_now);
     text(h, 4, 32, &F26, TEXT);
-    if (std::fabs(b.heel) >= 0.1f)
-        text(b.heel > 0 ? L("на ПБ", "to stbd") : L("на ЛБ", "to port"), 10 + (int)s_c.textWidth(h.c_str(), &F26), 42, &F14, MUTED);
-    text(L("Дифферент", "Trim"), 4, 62, &F14, MUTED);
-    std::string t = deg(b.trim);
+    if (std::fabs(b.roll_now) >= 0.1f)
+        text(b.roll_now > 0 ? L("на ПБ", "to stbd") : L("на ЛБ", "to port"), 10 + (int)s_c.textWidth(h.c_str(), &F26), 42, &F14, MUTED);
+    text(mean(L("Дифф.", "Trim"), b.trim, L(" К", " st"), L(" Н", " bow")), 4, 62, &F14, MUTED);
+    std::string t = deg(b.pitch_now);
     text(t, 4, 76, &F26, TEXT);
-    if (std::fabs(b.trim) >= 0.1f)
-        text(b.trim > 0 ? L("на корму", "by stern") : L("на нос", "by bow"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
+    if (std::fabs(b.pitch_now) >= 0.1f)
+        text(b.pitch_now > 0 ? L("на корму", "by stern") : L("на нос", "by bow"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
     std::string roll = b.roll_t > 0 ? std::string(L("качка ", "roll ")) + fmt("%.1f", b.roll_t) + L(" с ±", " s ±") + deg(b.roll_amp)
-                                    : L("качка: считаю период", "roll: finding period");
+                       : sh.tied ? std::string(L("качка: считаю период", "roll: finding period"))
+                                 : std::string(L("к месту установки", "to the mount"));
     text(roll, 4, 116, &F14, b.resonance ? BAD : MUTED);
 }
 

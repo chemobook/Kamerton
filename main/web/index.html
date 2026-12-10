@@ -1218,7 +1218,7 @@ function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=L
   else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
     for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
       $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
-  else if(m.f===3){lv.push(now,[m.r,m.p]);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=-Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
+  else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=-Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
 function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
 requestAnimationFrame(liveLoop);   // starts after the whole script ran
 
@@ -1319,11 +1319,12 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,key=m+L
   if(b&&b.ready&&Date.now()-liveAt<1500)return;
   if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=-Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
   else c.style.opacity=0}
+function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('на правый борт'):T('на левый борт');
+  $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('на корму'):T('на нос')}
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
   if(!b.ready){$('bHeel').textContent=$('bTrim').textContent='—';$('bNow').textContent=T('Прибор успокаивается: положите его неподвижно, 10 с.');return}
-  $('bHeel').textContent=deg(b.heel);$('bHeelS').textContent=Math.abs(b.heel)<0.1?'':b.heel>0?T('на правый борт'):T('на левый борт');
-  $('bTrim').textContent=deg(b.trim);$('bTrimS').textContent=Math.abs(b.trim)<0.1?'':b.trim>0?T('на корму'):T('на нос');
-  $('bNow').textContent=T('Сейчас: крен {0}, дифферент {1}. В покое крен и дифферент обновляются за 2 с, при качке — среднее за минуту.',(b.roll_now>=0?'+':'−')+deg(b.roll_now),(b.pitch_now>=0?'+':'−')+deg(b.pitch_now));
+  if(Date.now()-liveAt>1500)bridgeNow(b.roll_now,b.pitch_now);   // else the live stream shows them
+  $('bNow').textContent=T('Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('на правый борт'):T('на левый борт'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('на корму'):T('на нос'))));
   const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):'—')+' · ±'+deg(a);
   $('bRoll').textContent=per(b.roll_t,b.roll_amp);$('bPitch').textContent=per(b.pitch_t,b.pitch_amp);
   $('bHeave').textContent=b.heave_t>0?f(b.heave_t,1)+' '+T('с'):'—';

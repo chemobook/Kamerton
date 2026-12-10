@@ -11,7 +11,7 @@
 датчиков (очищенный спектр и когерентность), --gear — шестерённый насос (GMF 246 Гц).
 Цифры показателей грубые: имитатор проверяет страницу, а не математику (её проверяет test_dsp).
 """
-import argparse, base64, hashlib, json, math, os, random, socket, struct, threading, time
+import argparse, base64, hashlib, hmac, json, math, os, random, socket, struct, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main', 'web')
@@ -19,6 +19,7 @@ A = argparse.ArgumentParser()
 A.add_argument('--port', type=int, default=8080)
 A.add_argument('--dual', action='store_true')
 A.add_argument('--gear', action='store_true')
+A.add_argument('--password', default='', help='как через чужую сеть Wi-Fi: изменения только после входа с этим паролем')
 ARGS = A.parse_args()
 
 RATE, N = 1600.0, 4096
@@ -147,8 +148,16 @@ class H(BaseHTTPRequestHandler):
     def body(self):
         return self.rfile.read(int(self.headers.get('Content-Length') or 0))
 
+    def trusted(self):
+        return not ARGS.password or 'kamerton=sim' in (self.headers.get('Cookie') or '')
+
+    def refuse(self):
+        self.send(401, b'password required', 'text/plain')
+
     def do_GET(self):
         p = self.path.split('?')[0]
+        if p == '/api/auth': return self.js(dict(ok=self.trusted(), nonce='0123456789abcdef', wait=0))
+        if p in ('/api/wifi', '/api/scan', '/api/log') and not self.trusted(): return self.refuse()
         if p == '/':
             return self.send(200, open(os.path.join(ROOT, 'index.html'), 'rb').read(), 'text/html; charset=utf-8')
         if p == '/i18n.js':
@@ -158,8 +167,14 @@ class H(BaseHTTPRequestHandler):
                              'application/javascript' if p.endswith('js') else 'text/css', {'Content-Encoding': 'gzip'})
         if p == '/ws':
             return self.websocket()
-        if p == '/api/state': return self.js(state())
-        if p == '/api/config': return self.js(cfg)
+        if p == '/api/state':
+            s = dict(state(), auth=self.trusted())
+            if not self.trusted(): del s['device_key']
+            return self.js(s)
+        if p == '/api/config':
+            c = dict(cfg, ap_own=bool(cfg['ap_pass']))
+            if not self.trusted(): del c['ap_pass']
+            return self.js(c)
         if p == '/api/profiles': return self.js(profiles)
         if p == '/api/vessel': return self.js(vessel)
         if p == '/api/wifi': return self.js([dict(ssid='sim', has_pass=True)])
@@ -172,6 +187,11 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         global profiles, vessel
         p, b = self.path, self.body()
+        if not self.headers.get('X-Kamerton'): return self.send(403, b'X-Kamerton header missing', 'text/plain')
+        if p == '/api/login':
+            ok = json.loads(b).get('mac') == hmac.new(ARGS.password.encode(), b'kamerton:0123456789abcdef', 'sha256').hexdigest()
+            return self.send(200, b'{"ok":true}', extra={'Set-Cookie': 'kamerton=sim; Path=/; HttpOnly; SameSite=Strict'}) if ok else self.refuse()
+        if not self.trusted(): return self.refuse()
         if p == '/api/config': cfg.update(json.loads(b)); return self.js(dict(ok=True))
         if p == '/api/profiles': profiles = json.loads(b); return self.js(dict(ok=True))
         if p == '/api/vessel': vessel = json.loads(b); return self.js(dict(ok=True))

@@ -10,7 +10,7 @@ ${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
 for board in "" "-DBOARD_CARDPUTER=1"; do
     echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
     ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \
-        tests/*.cpp main/web.cpp main/settings.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
+        tests/*.cpp main/web.cpp main/webauth.cpp main/settings.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
     ASAN_OPTIONS=detect_leaks=$([ "$(uname)" = Linux ] && echo 1 || echo 0) "$T/tests"
 done
 echo "== maths"

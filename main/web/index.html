@@ -526,7 +526,7 @@ details.more{margin:8px 0 0}
     <div><label class="f">Яркость</label><select id="cBright"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
     <div><label class="f">Экран</label><select id="cFlip"><option value="0">обычно</option><option value="1">повёрнут на 180°</option></select></div>
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="kamerton"></div>
-    <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = 12345678, от 8 символов"></div>
+    <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = случайный, он на экране прибора"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
@@ -547,7 +547,7 @@ details.more{margin:8px 0 0}
   <div class="hint" id="fwName">Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для этого прибора. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
   <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button class="btn" id="fwB">Загрузить</button></div>
   <div class="hint" id="fwMsg"></div>
-  <div class="row"><a class="btn" href="/api/log" target="_blank">Журнал</a><button class="btn dng" id="bReboot">Перезапуск</button></div>
+  <div class="row"><a class="btn" id="logA" href="/api/log" target="_blank">Журнал</a><button class="btn dng" id="bReboot">Перезапуск</button></div>
   <div class="hint" id="devInfo"></div>
 </div>
 
@@ -599,13 +599,47 @@ const st={unit:'v',scale:'lin',axes:[1,1,1],marks:true,other:true,bgShow:false,w
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
-async function api(u,body,ms){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)};
+// quiet: not the user's own action: asks for the password at most once
+async function api(u,body,ms,quiet){const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Kamerton':'1'},body:typeof body==='string'?body:JSON.stringify(body)};
   let tm;if(ms){const ctl=new AbortController();tm=setTimeout(()=>ctl.abort(),ms);o.signal=ctl.signal}
-  try{const r=await fetch(u,o);if(!r.ok)throw new Error(errTxt(await r.text()));return await r.json()}finally{clearTimeout(tm)}}
+  try{let r=await fetch(u,o);if(r.status===401){clearTimeout(tm);if(await login(quiet)){delete o.signal;r=await fetch(u,o)}}
+    if(!r.ok)throw new Error(errTxt(await r.text()));return await r.json()}finally{clearTimeout(tm)}}
 // What the device answers in English.
 const DEVERR={'this firmware is for another device':'Это прошивка для другого прибора.','wrong file size':'Этот файл не похож на прошивку.','image invalid':'Этот файл не похож на прошивку.',
-  'upload failed':'Загрузка прервалась, повторите.','step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
+  'password required':'Нужен пароль сети KAMERTON, он на экране прибора.','upload failed':'Загрузка прервалась, повторите.','step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
 function errTxt(t){t=String(t||'').trim();return DEVERR[t]?T(DEVERR[t]):t}
+// ---------- login: through another Wi-Fi the device wants its own network's password ----------
+// SHA-256 and HMAC over bytes: the browser's own are off on pages without https.
+function sha256(m){const K=[],H=[],p=[];for(let n=2;p.length<64;n++)if(p.every(q=>n%q))p.push(n);
+  const fr=x=>(x-Math.floor(x))*4294967296|0;p.forEach((n,i)=>{K[i]=fr(Math.cbrt(n));if(i<8)H[i]=fr(Math.sqrt(n))});
+  const len=m.length,b=new Uint8Array((len+9+63>>6)<<6),dv=new DataView(b.buffer),w=new Int32Array(64),rr=(x,n)=>x>>>n|x<<32-n;
+  b.set(m);b[len]=128;dv.setUint32(b.length-4,len*8);
+  for(let o=0;o<b.length;o+=64){for(let i=0;i<64;i++)w[i]=i<16?dv.getInt32(o+i*4):
+      (rr(w[i-2],17)^rr(w[i-2],19)^w[i-2]>>>10)+w[i-7]+(rr(w[i-15],7)^rr(w[i-15],18)^w[i-15]>>>3)+w[i-16];
+    let[a,B,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t=h+(rr(e,6)^rr(e,11)^rr(e,25))+(e&f^~e&g)+K[i]+w[i]|0,u=(rr(a,2)^rr(a,13)^rr(a,22))+(a&B^a&c^B&c)|0;
+      h=g;g=f;f=e;e=d+t|0;d=c;c=B;B=a;a=t+u|0}
+    [a,B,c,d,e,f,g,h].forEach((x,i)=>H[i]=H[i]+x|0)}
+  const out=new Uint8Array(32),od=new DataView(out.buffer);H.forEach((x,i)=>od.setInt32(i*4,x));return out}
+function hmac(key,text){const u=s=>new TextEncoder().encode(s),k=new Uint8Array(64),kb=u(key);k.set(kb.length>64?sha256(kb):kb);
+  const cat=(x,a,b)=>{const r=new Uint8Array(64+b.length);r.set(a.map(v=>v^x));r.set(b,64);return r};
+  return[...sha256(cat(0x5c,k,sha256(cat(0x36,k,u(text)))))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let loginP=null,loginNo=false,lastTap=0;
+for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>lastTap=Date.now(),true);
+// true = the device lets us in. Asks only after a tap; a refusal is remembered for what is not the user's own action.
+function login(quiet){return loginP=loginP||loginAsk(quiet).finally(()=>loginP=null)}
+async function loginAsk(quiet){
+  const get=async()=>(await fetch('/api/auth',{cache:'no-store'})).json();let a=await get(),first=true;
+  if(a.ok)return true;
+  if(quiet&&(loginNo||Date.now()-lastTap>10000))return false;
+  for(;;){
+    const pw=prompt((first?'':T('Пароль не подошёл.')+' ')+T('Введите пароль сети KAMERTON: он на экране прибора, раздел «Сеть».'));
+    if(!pw){loginNo=true;return false}
+    first=false;a=await get();
+    if(a.wait){alert(T('Слишком много попыток. Подождите {0} с.',a.wait));return false}
+    const r=await fetch('/api/login',{method:'POST',headers:{'X-Kamerton':'1'},body:JSON.stringify({mac:hmac(pw.trim(),'kamerton:'+a.nonce)})});
+    if(r.ok){loginNo=false;toast(T('Вход выполнен'));api('/api/config').then(c=>{cfg=c;$('cAp').value=c.ap_pass||''}).catch(()=>{});wifiLoad().catch(()=>{});await poll();return true}
+    if(r.status===429){alert(T('Слишком много попыток. Подождите {0} с.',30));return false}}}
 // The Cardputer: what it does not have, or has different.
 let boardDone=false;
 function boardUi(s){if(boardDone||!s.model)return;boardDone=true;if(!/cardputer/i.test(s.model))return;
@@ -865,9 +899,9 @@ async function bgState(b){if(!b||bgBusy)return;
     const l=bgLocal();$('bgInfo').textContent=T('Фон записан: {0} с',f(b.seconds,0))+(l?', '+dt(l.t):'')+(b.match?'':' — '+T('снят с другим БПФ, не подходит'))+(b.sub?' · '+T('вычитается'):'');return}
   bgKey='';
   // The stick forgot it (restart): bring back the copy from this browser.
-  const l=bgLocal();if(l&&!bgBusy){const bd=parseBg(unb64(l.b));
+  const l=bgLocal();if(l&&!bgBusy&&!(state&&state.auth===false)){const bd=parseBg(unb64(l.b));
     if(bd&&metrics&&bd.bins===metrics.n/2+1&&Math.abs(bd.df-metrics.df)<0.01*metrics.df){bgBusy=true;
-      try{await fetch('/api/background',{method:'POST',body:unb64(l.b)});bgData=bd;toast(T('Фон восстановлен из браузера'))}catch(e){}finally{bgBusy=false}return}}
+      try{const r=await fetch('/api/background',{method:'POST',headers:{'X-Kamerton':'1'},body:unb64(l.b)});if(!r.ok)throw 0;bgData=bd;toast(T('Фон восстановлен из браузера'))}catch(e){}finally{bgBusy=false}return}}
   bgData=null;$('bgInfo').textContent=T('Фон не записан.')+(l?' '+T('В браузере есть фон с другими настройками БПФ.'):'')}
 $('bgRec').onclick=()=>api('/api/control',{action:'bg_record',seconds:+$('bgSecs').value}).then(()=>{toast(T('Записываю фон — держите стик неподвижно'));$('bgInfo').textContent=T('Записываю фон…');bgKey='';
   const t=setInterval(async()=>{await poll();if(state&&state.bg&&!state.bg.recording){clearInterval(t);if(state.bg.have)toast(T('Фон записан'))}},1000)});
@@ -1020,20 +1054,22 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
   $('cFlo').value=c.f_lo;$('cFhi').value=c.f_hi;$('cHf').value=c.hf_lo;$('cAxis').value=c.axis;$('cAB').value=+(+c.zone_ab).toFixed(2);$('cBC').value=+(+c.zone_bc).toFixed(2);$('cCD').value=+(+c.zone_cd).toFixed(2);
   const iso=[c.zone_ab,c.zone_bc,c.zone_cd].map(x=>+(+x).toFixed(2)).join(',');$('cIso').value=[...$('cIso').options].some(o=>o.value===iso)?iso:'custom';
   $('cSck').value=c.pin_sck;$('cMosi').value=c.pin_mosi;$('cMiso').value=c.pin_miso;$('cCs').value=c.pin_cs;
-  $('cBright').value=c.brightness;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass;$('cSta').value=c.sta?1:0;fftInfo()}
+  $('cBright').value=c.brightness;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
 $('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encode(pw).length;
-  if(pw&&(pwN<8||pwN>63)){$('cMsg').textContent=T('Пароль сети KAMERTON: от 8 до 63 символов или пусто (тогда 12345678).');return}
+  if(pw&&(pwN<8||pwN>63)){$('cMsg').textContent=T('Пароль сети KAMERTON: от 8 до 63 символов или пусто (тогда случайный).');return}
   const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
-  brightness:+$('cBright').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim(),ap_pass:$('cAp').value};
+  brightness:+$('cBright').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
+  // not logged in: the page does not know the password and must not wipe it
+  if(pw||cfg.ap_pass!==undefined)c.ap_pass=pw;
   if(c.sensor===0&&c.range_g===6)c.range_g=8;
   try{await api('/api/config',c);cfg=await api('/api/config');cfgForm();$('cMsg').textContent=T('Сохранено');toast(T('Настройки сохранены'))}catch(e){$('cMsg').textContent=T('Ошибка')+': '+e.message}};
 
-async function wifiLoad(){const l=await api('/api/wifi');$('wList').innerHTML=l.map((w,i)=>`<tr><td>${esc(w.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')||`<tr><td class="hint">${T('Нет сохранённых сетей')}</td></tr>`;
+async function wifiLoad(){const l=await api('/api/wifi',undefined,0,true);$('wList').innerHTML=l.map((w,i)=>`<tr><td>${esc(w.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')||`<tr><td class="hint">${T('Нет сохранённых сетей')}</td></tr>`;
   $('wList').onclick=async e=>{const i=e.target.dataset.i;if(i==null)return;l.splice(+i,1);await api('/api/wifi',l.map(w=>({ssid:w.ssid,pass:null})));wifiLoad()};
   $('wAdd').onclick=async()=>{const s=$('wSsid').value.trim();if(!s)return;const nl=l.filter(w=>w.ssid!==s).map(w=>({ssid:w.ssid,pass:null}));nl.unshift({ssid:s,pass:$('wPass').value});
     await api('/api/wifi',nl);$('wPass').value='';toast(T('Сеть добавлена'));wifiLoad()}}
@@ -1046,22 +1082,24 @@ $('cLang').onchange=e=>{try{e.target.value==='auto'?localStorage.removeItem('vib
 $('fwB').onclick=async()=>{const fl=$('fw').files[0];if(!fl)return;const msg=t=>$('fwMsg').textContent=t;$('fwB').disabled=true;
   try{await otaSend(fl,msg);await otaWait('',msg)}catch(e){msg(T('Ошибка')+': '+e.message)}$('fwB').disabled=false};
 // The file goes to the device; the page is quiet meanwhile. No progress for 40 s = the link is lost.
-function otaSend(bin,msg){return new Promise((ok,bad)=>{updating=true;if(ws)ws.close();wakeStart();
-  const x=new XMLHttpRequest();let tm,why='Связь прервалась';x.open('POST','/api/ota');
+async function otaSend(bin,msg){if(!await login())throw new Error(errTxt('password required'));return new Promise((ok,bad)=>{updating=true;if(ws)ws.close();wakeStart();
+  const x=new XMLHttpRequest();let tm,why='Связь прервалась';x.open('POST','/api/ota');x.setRequestHeader('X-Kamerton','1');
   const alive=()=>{clearTimeout(tm);tm=setTimeout(()=>{why='Загрузка остановилась. Подойдите ближе к прибору и повторите.';x.abort()},40000)};
   const end=f=>{clearTimeout(tm);f()},fail=e=>end(()=>{updating=false;connect();bad(e)});
   x.upload.onprogress=e=>{alive();msg(T('Загружаю в прибор')+' '+Math.round(e.loaded/e.total*100)+'%')};
   x.onload=()=>x.status===200?end(ok):fail(new Error(errTxt(x.responseText)));
   x.onerror=x.onabort=()=>fail(new Error(T(why)));alive();x.send(bin)})}
+// A new firmware makes a new password, unless the user has set one.
+function passNote(){return cfg.ap_own?'':' '+T('У новой прошивки новый пароль сети KAMERTON: он на экране прибора.')}
 // Waits for the device to come back and says which version it runs now.
-async function otaWait(want,msg){msg(T('Готово, прибор перезапускается. Не выключайте его полминуты.'));const t0=Date.now(),old=state&&state.version;
+async function otaWait(want,msg){msg(T('Готово, прибор перезапускается. Не выключайте его полминуты.')+passNote());const t0=Date.now(),old=state&&state.version;
   await new Promise(r=>setTimeout(r,8000));
   while(Date.now()-t0<120000){let s=null;try{s=await api('/api/state',undefined,5000)}catch(e){}
     if(s&&s.uptime<110){updating=false;
       if(s.upd_failed&&(!want||s.upd_failed===want)||want&&s.version===old&&old!==want){connect();throw new Error(T('новая версия не запустилась, прибор вернулся к {0}. Повторите обновление.',s.version))}
       location.reload();return}
     await new Promise(r=>setTimeout(r,3000))}
-  updating=false;connect();throw new Error(T('Прибор не ответил за 2 минуты. Обновите страницу.'))}
+  updating=false;connect();throw new Error(T('Прибор не ответил за 2 минуты. Обновите страницу.')+passNote())}
 // ---------- update from the site: the phone downloads, the device takes it over Wi-Fi ----------
 const UPD='https://chemobook.github.io/Kamerton/firmware/';
 let upInfo=null;
@@ -1081,7 +1119,7 @@ async function upCheck(quiet){const say=t=>{if(!quiet)$('upMsg').textContent=t};
     else say(T('Установлена последняя версия: {0}.',me.version))}
   catch(e){say(T('Ошибка')+': '+e.message)}}
 $('upChk').onclick=()=>{$('upMsg').textContent=T('Проверяю…');upCheck(false)};
-$('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обновить прибор до версии {0}?',u.version)))return;
+$('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обновить прибор до версии {0}?',u.version)+passNote()))return;
   $('upGo').disabled=$('upChk').disabled=true;const msg=t=>$('upMsg').textContent=t;
   try{msg(T('Скачиваю {0}…',u.file));const r=await fetch(UPD+u.file+'?v='+u.version,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
     const total=u.size||+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
@@ -1092,6 +1130,7 @@ $('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обно�
   catch(e){msg(T('Ошибка')+': '+e.message);$('upGo').disabled=$('upChk').disabled=false}};
 setTimeout(()=>upCheck(true),6000);   // quietly once: a mark on the Settings tab when there is a new version
 
+$('logA').onclick=e=>{if(state&&state.auth===false){e.preventDefault();login().then(ok=>{if(ok)location.href='/api/log'})}};
 $('bReboot').onclick=()=>{if(confirm(T('Перезапустить стик?')))api('/api/reboot',{}).then(()=>toast(T('Перезапуск…')))};
 
 // ---------- AI analysis: the phone sends to the Kamerton server, the Telegram bot brings the PDF ----------
@@ -1127,6 +1166,7 @@ async function aiOpen(){clearTimeout(aiNetT);if(fCur!==5)return;
   if(!aiInit){aiInit=true;const sel=$('aiLang');sel.innerHTML=Object.entries(RLANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
     sel.value=localStorage.getItem('vibro_rlang')||LANG;$('aiSrv').value=localStorage.getItem('vibro_srv')||''}
   aiPumps();
+  if(state&&state.auth===false&&!await login()){$('aiNet').textContent=errTxt('password required');return}
   if(!aiDev().id||!aiDev().key){$('aiNet').textContent=aiE('bad_device');return}
   await aiFindSrv();aiBotLink();
   try{const j=await srv('/api/device');aiOk=true;aiQuota(j.quota);
@@ -1300,7 +1340,7 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
-  if(n<=4)api('/api/control',{action:'func',seconds:n}).catch(()=>{})};
+  if(n<=4)api('/api/control',{action:'func',seconds:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
 function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5)return;const n=s.func;if(n<=4&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
 
@@ -1406,14 +1446,14 @@ $('cSave2').onclick=()=>$('cSave').click();
 // ---------- start ----------
 (async()=>{
   try{cfg=await api('/api/config');cfgForm();
-    const sl=LANG==='ru'?'ru':'en';if(cfg.lang!==sl){await api('/api/config',{lang:sl});cfg.lang=sl}}catch(e){}
+    const sl=LANG==='ru'?'ru':'en';if(cfg.lang!==sl){await api('/api/config',{lang:sl},0,true);cfg.lang=sl}}catch(e){}
   try{profiles=await api('/api/profiles')}catch(e){profiles=[]}
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
   profList();shipForm(vessel);
   buildSpec();buildWave();buildTrend();
   connect();poll().then(()=>{
     // The device has just started and shows its address: the phone is here, both go to the vibration meter.
-    if(state&&state.boot){fClick=Date.now();api('/api/control',{action:'func',seconds:0}).catch(()=>{});return}
+    if(state&&state.boot){fClick=Date.now();api('/api/control',{action:'func',seconds:0},0,true).catch(()=>{});return}
     if(state&&state.func!=null&&state.func<=4&&state.page!==10&&state.page!==11)fShow(state.func)});wifiLoad().catch(()=>{});
   zeroInfo();
 })();

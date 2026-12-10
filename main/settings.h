@@ -35,7 +35,7 @@ struct Config {
     uint8_t brightness = 3;       // 1..5
     bool flip = false;            // screen rotated 180 degrees
     std::string hostname = "";    // empty = "kamerton"
-    std::string ap_pass = "";     // own network password, empty = DEFAULT_AP_PASS
+    std::string ap_pass = "";     // own network password, empty = the random one
     // Own network KAMERTON is always on (ships have no Wi-Fi). Optionally
     // also join a known network (home, port office) for updates and the clock.
 #ifdef CONFIG_VIBRO_STA_DEFAULT
@@ -67,7 +67,7 @@ bool set_vessel(const std::string &json);
 uint32_t machine_revision();                   // bumps when profiles or the ship change
 
 std::string hostname();
-std::string ap_pass();                         // never empty: the default until the user sets one
+std::string ap_pass();                         // never empty: random until the user sets one
 bool sta();
 bool en();                                     // stick screen language: English
 std::string tz();
@@ -78,6 +78,6 @@ std::string device_key();
 
 void tick();                                   // saves pending changes when due
 void save_now();
-std::string config_json();                     // for the web panel
+std::string config_json(bool secrets);   // for the web panel; secrets: with the network password
 bool apply_json(const std::string &json);      // partial update from the web panel
 }  // namespace settings

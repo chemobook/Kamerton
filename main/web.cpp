@@ -41,6 +41,7 @@
 #include "soundtest.h"
 #include "settings.h"
 #include "ui.h"
+#include "webauth.h"
 
 extern const uint8_t index_html_start[] asm("_binary_index_html_gz_start");
 extern const uint8_t index_html_end[] asm("_binary_index_html_gz_end");
@@ -434,7 +435,9 @@ esp_err_t h_state(httpd_req_t *r) {
     if (!refused.empty() && refused != VIBRO_VERSION) cJSON_AddStringToObject(o, "upd_failed", refused.c_str());
     // factory MAC (survives reflashing) and the stick's own key for the analysis server and the bot
     cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());
-    cJSON_AddStringToObject(o, "device_key", settings::device_key().c_str());
+    bool trusted = webauth::trusted(r);
+    cJSON_AddBoolToObject(o, "auth", trusted);
+    if (trusted) cJSON_AddStringToObject(o, "device_key", settings::device_key().c_str());
     cJSON_AddStringToObject(o, "model", BOARD_MODEL);
     if (sdcard::state() != sdcard::NOT_BUILT) {
         cJSON *sd = cJSON_AddObjectToObject(o, "sd");
@@ -581,7 +584,7 @@ esp_err_t h_state(httpd_req_t *r) {
     return send_json(r, to_str(o));
 }
 
-esp_err_t h_config_get(httpd_req_t *r) { return send_json(r, settings::config_json()); }
+esp_err_t h_config_get(httpd_req_t *r) { return send_json(r, settings::config_json(webauth::trusted(r))); }
 
 esp_err_t h_config_post(httpd_req_t *r) {
     std::string body;
@@ -1105,55 +1108,60 @@ void start() {
         ESP_LOGE(TAG, "Web server failed to start");
         return;
     }
-    struct Route { const char *uri; httpd_method_t m; esp_err_t (*fn)(httpd_req_t *); bool ws; };
+    // secret: only for the own network or after a login (webauth.h)
+    struct Route { const char *uri; httpd_method_t m; esp_err_t (*fn)(httpd_req_t *); bool ws, secret; };
     static const Route routes[] = {
-        {"/", HTTP_GET, h_index, false},
-        {"/uplot.js", HTTP_GET, h_uplot_js, false},
-        {"/i18n.js", HTTP_GET, h_i18n_js, false},
-        {"/uplot.css", HTTP_GET, h_uplot_css, false},
-        {"/icon.png", HTTP_GET, h_icon, false},
-        {"/apple-touch-icon.png", HTTP_GET, h_icon, false},
-        {"/manifest.json", HTTP_GET, h_manifest, false},
-        {"/ws", HTTP_GET, h_ws, true},
-        {"/api/state", HTTP_GET, h_state, false},
-        {"/api/config", HTTP_GET, h_config_get, false},
-        {"/api/config", HTTP_POST, h_config_post, false},
-        {"/api/wifi", HTTP_GET, h_wifi_get, false},
-        {"/api/wifi", HTTP_POST, h_wifi_post, false},
-        {"/api/scan", HTTP_GET, h_scan, false},
-        {"/api/profiles", HTTP_GET, h_profiles_get, false},
-        {"/api/profiles", HTTP_POST, h_profiles_post, false},
-        {"/api/control", HTTP_POST, h_control, false},
-        {"/api/background", HTTP_GET, h_bg_get, false},
-        {"/api/background", HTTP_POST, h_bg_post, false},
-        {"/api/vessel", HTTP_GET, h_vessel_get, false},
-        {"/api/vessel", HTTP_POST, h_vessel_post, false},
-        {"/api/capture.csv", HTTP_GET, h_capture, false},
-        {"/api/screen.bmp", HTTP_GET, h_screen, false},
-        {"/api/spectrum.csv", HTTP_GET, h_spectrum, false},
+        {"/", HTTP_GET, h_index, false, false},
+        {"/uplot.js", HTTP_GET, h_uplot_js, false, false},
+        {"/i18n.js", HTTP_GET, h_i18n_js, false, false},
+        {"/uplot.css", HTTP_GET, h_uplot_css, false, false},
+        {"/icon.png", HTTP_GET, h_icon, false, false},
+        {"/apple-touch-icon.png", HTTP_GET, h_icon, false, false},
+        {"/manifest.json", HTTP_GET, h_manifest, false, false},
+        {"/ws", HTTP_GET, h_ws, true, false},
+        {"/api/auth", HTTP_GET, webauth::h_auth, false, false},
+        {"/api/login", HTTP_POST, webauth::h_login, false, false},
+        {"/api/state", HTTP_GET, h_state, false, false},
+        {"/api/config", HTTP_GET, h_config_get, false, false},
+        {"/api/config", HTTP_POST, h_config_post, false, true},
+        {"/api/wifi", HTTP_GET, h_wifi_get, false, true},
+        {"/api/wifi", HTTP_POST, h_wifi_post, false, true},
+        {"/api/scan", HTTP_GET, h_scan, false, true},
+        {"/api/profiles", HTTP_GET, h_profiles_get, false, false},
+        {"/api/profiles", HTTP_POST, h_profiles_post, false, true},
+        {"/api/control", HTTP_POST, h_control, false, true},
+        {"/api/background", HTTP_GET, h_bg_get, false, false},
+        {"/api/background", HTTP_POST, h_bg_post, false, true},
+        {"/api/vessel", HTTP_GET, h_vessel_get, false, false},
+        {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
+        {"/api/capture.csv", HTTP_GET, h_capture, false, false},
+        {"/api/screen.bmp", HTTP_GET, h_screen, false, true},
+        {"/api/spectrum.csv", HTTP_GET, h_spectrum, false, false},
 #if defined(BOARD_CARDPUTER)
-        {"/api/sd/list", HTTP_GET, h_sd_list, false},
-        {"/api/sd/file", HTTP_GET, h_sd_file, false},
-        {"/api/sd/rec", HTTP_POST, h_sd_rec, false},
+        {"/api/sd/list", HTTP_GET, h_sd_list, false, false},
+        {"/api/sd/file", HTTP_GET, h_sd_file, false, false},
+        {"/api/sd/rec", HTTP_POST, h_sd_rec, false, true},
 #endif
-        {"/api/log", HTTP_GET, h_log, false},
-        {"/api/reboot", HTTP_POST, h_reboot, false},
-        {"/api/ota", HTTP_POST, h_ota, false},
+        {"/api/log", HTTP_GET, h_log, false, true},
+        {"/api/reboot", HTTP_POST, h_reboot, false, true},
+        {"/api/ota", HTTP_POST, h_ota, false, true},
     };
-    for (auto &rt : routes) {
+    for (auto &rt : routes) {   // static: the handlers keep pointers into it
         httpd_uri_t u = {};
         u.uri = rt.uri;
         u.method = rt.m;
         u.is_websocket = rt.ws;
         // Out of memory in a handler: drop this connection (the page asks again) instead of restarting the device.
-        u.user_ctx = reinterpret_cast<void *>(rt.fn);
+        u.user_ctx = const_cast<Route *>(&rt);
         u.handler = [](httpd_req_t *r) -> esp_err_t {
 #if CONFIG_HEAP_POISONING_COMPREHENSIVE
             // Debug builds: log every request, to see what ran before a corruption.
             ESP_LOGI("req", "%s %s", r->method == HTTP_GET ? "GET" : "POST", r->uri);
 #endif
             try {
-                return reinterpret_cast<esp_err_t (*)(httpd_req_t *)>(r->user_ctx)(r);
+                const Route &rt = *static_cast<const Route *>(r->user_ctx);
+                esp_err_t refused;
+                return webauth::allowed(r, rt.secret, refused) ? rt.fn(r) : refused;
             } catch (const std::bad_alloc &) {
                 ESP_LOGW(TAG, "Not enough memory for %s", r->uri);
                 return ESP_FAIL;

@@ -4,11 +4,11 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.3.4"
+#define VIBRO_VERSION     "0.3.5"
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1
-#define DEFAULT_AP_PASS   "12345678"         // its password until the user sets another (WPA2: 8+ chars)
+#define OLD_AP_PASS       "12345678"         // its password before 0.3.5; now each firmware makes a random one
 #define DEFAULT_TZ        "<+04>-4"          // Tbilisi
 #define TG_BOT            "vibrometer_bot"   // Telegram bot that takes reports: t.me/vibrometer_bot
 

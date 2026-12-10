@@ -15,6 +15,7 @@ int wifi_ps = -1, alloc_fail = 0;
 std::vector<std::string> ws_sent;
 std::string ws_in;
 unsigned random_seed = 1;
+std::string firmware = "aaaa11112";
 }  // namespace fake
 using namespace fake;
 
@@ -47,6 +48,61 @@ int xTaskCreatePinnedToCore(void (*)(void *), const char *, uint32_t, void *, in
 uint32_t esp_random() { return random_seed = random_seed * 1664525u + 1013904223u; }
 void esp_fill_random(void *p, size_t n) { for (size_t i = 0; i < n; ++i) static_cast<uint8_t *>(p)[i] = uint8_t(esp_random() >> 16); }
 esp_err_t esp_wifi_set_ps(int v) { wifi_ps = v; return ESP_OK; }
+
+int esp_app_get_elf_sha256(char *dst, size_t n) { return snprintf(dst, n, "%s", firmware.c_str()); }
+static std::string sha256(std::string m) {
+    uint32_t k[64], h[8];
+    for (int n = 2, c = 0; c < 64; ++n) {
+        bool prime = true;
+        for (int q = 2; q * q <= n; ++q) prime &= n % q != 0;
+        if (!prime) continue;
+        auto root = [n](int p) {
+            unsigned __int128 want = (unsigned __int128)(n) << (32 * p), lo = 0, hi = (unsigned __int128)(1) << 37;
+            while (hi - lo > 1) {
+                unsigned __int128 x = (lo + hi) / 2, y = x * x * (p == 3 ? x : 1);
+                (y <= want ? lo : hi) = x;
+            }
+            return uint32_t(lo);
+        };
+        if (c < 8) h[c] = root(2);
+        k[c++] = root(3);
+    }
+    uint64_t bits = m.size() * 8;
+    m += char(0x80);
+    while (m.size() % 64 != 56) m += char(0);
+    for (int i = 7; i >= 0; --i) m += char(bits >> (i * 8));
+    auto rr = [](uint32_t x, int n) { return x >> n | x << (32 - n); };
+    for (size_t o = 0; o < m.size(); o += 64) {
+        uint32_t w[64], v[8];
+        for (int i = 0; i < 16; ++i) {
+            w[i] = 0;
+            for (int b = 0; b < 4; ++b) w[i] = w[i] << 8 | uint8_t(m[o + size_t(i * 4 + b)]);
+        }
+        for (int i = 16; i < 64; ++i)
+            w[i] = (rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ w[i - 2] >> 10) + w[i - 7] + (rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ w[i - 15] >> 3) + w[i - 16];
+        memcpy(v, h, sizeof v);
+        for (int i = 0; i < 64; ++i) {
+            uint32_t t = v[7] + (rr(v[4], 6) ^ rr(v[4], 11) ^ rr(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + k[i] + w[i];
+            uint32_t u = (rr(v[0], 2) ^ rr(v[0], 13) ^ rr(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
+            memmove(v + 1, v, 7 * sizeof *v);
+            v[4] += t;
+            v[0] = t + u;
+        }
+        for (int i = 0; i < 8; ++i) h[i] += v[i];
+    }
+    std::string out;
+    for (uint32_t x : h) for (int s = 24; s >= 0; s -= 8) out += char(x >> s);
+    return out;
+}
+int mbedtls_md_hmac(const mbedtls_md_info_t *, const uint8_t *key, size_t kn, const uint8_t *in, size_t n, uint8_t *out) {
+    std::string k(reinterpret_cast<const char *>(key), kn), a, b;
+    if (k.size() > 64) k = sha256(k);
+    k.resize(64, 0);
+    for (char c : k) { a += char(c ^ 0x36); b += char(c ^ 0x5c); }
+    std::string r = sha256(b + sha256(a + std::string(reinterpret_cast<const char *>(in), n)));
+    memcpy(out, r.data(), 32);
+    return 0;
+}
 
 // ---------- NVS ----------
 static std::string nvs_ns[2] = {"", ""};
@@ -222,6 +278,7 @@ void fresh() {
     ws_sent.clear();
     restart_asked = false;
     wifi_ps = -1;
+    firmware = "aaaa11112";
     alloc_fail = 0;
 }
 int main() {

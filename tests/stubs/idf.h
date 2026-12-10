@@ -53,6 +53,11 @@ inline unsigned uxTaskGetStackHighWaterMark(TaskHandle_t) { return 0; }
 inline esp_err_t esp_efuse_mac_get_default(uint8_t *m) { memcpy(m, "\xaa\xbb\xcc\x01\x02\x03", 6); return ESP_OK; }
 void esp_fill_random(void *p, size_t n);
 uint32_t esp_random();
+enum mbedtls_md_type_t { MBEDTLS_MD_SHA256 };
+struct mbedtls_md_info_t {};
+inline const mbedtls_md_info_t *mbedtls_md_info_from_type(mbedtls_md_type_t) { static mbedtls_md_info_t i; return &i; }
+int mbedtls_md_hmac(const mbedtls_md_info_t *, const uint8_t *key, size_t kn, const uint8_t *in, size_t n, uint8_t *out);
+int esp_app_get_elf_sha256(char *dst, size_t size);
 inline void bootloader_random_enable() {}
 inline void bootloader_random_disable() {}
 enum { WIFI_PS_NONE, WIFI_PS_MIN_MODEM };
@@ -185,7 +190,7 @@ struct Http {                      // one request and its answer
     size_t cut = SIZE_MAX;         // ...but the link dies after that many bytes
     int cut_code = 0;              // 0 = closed, HTTPD_SOCK_ERR_TIMEOUT = silence
     int timeouts = 0;              // that many pauses first
-    std::map<std::string, std::string> headers;
+    std::map<std::string, std::string> headers{{"Host", "192.168.4.1"}, {"X-Kamerton", "1"}};
     std::string local = "192.168.4.1", peer = "192.168.4.2";
     int fd = 50;
     size_t pos = 0;
@@ -209,4 +214,5 @@ extern int alloc_fail;             // n: the n-th allocation from now fails (the
 extern std::vector<std::string> ws_sent;
 extern std::string ws_in;
 extern unsigned random_seed;
+extern std::string firmware;       // SHA of the running one
 }  // namespace fake

@@ -175,7 +175,7 @@ TEST("server: settings are saved; values out of range are limited, nonsense is i
 }
 TEST("server: broken or oversized requests are refused and change nothing") {
     boot();
-    auto before = settings::config_json();
+    auto before = settings::config_json(true);
     CHECK(post("/api/config", "{\"range_g\":") == 400);
     CHECK(post("/api/config", "[]") == 400);
     CHECK(post("/api/config", std::string(2049, ' ')) == 400);
@@ -185,7 +185,7 @@ TEST("server: broken or oversized requests are refused and change nothing") {
     CHECK(post("/api/vessel", "[]") == 400);
     CHECK(post("/api/control", "") == 400);
     CHECK(post("/api/control", "{\"action\":\"nope\"}") == 400);
-    CHECK(settings::config_json() == before);
+    CHECK(settings::config_json(true) == before);
 }
 TEST("server: a body that breaks off is dropped") {
     client("{\"range_g\":16}");
@@ -323,4 +323,132 @@ TEST("update: flash errors and a damaged image leave the old firmware in charge"
 TEST("update: during the first seconds of a new firmware it is confirmed first") {
     ota.pending = true;
     CHECK(post("/api/ota", image(300000, OWN)) == 200 && ota.marked_valid);
+}
+
+// ---------- the password and the protected operations ----------
+static std::string field(const std::string &json, const char *name) {
+    cJSON *j = cJSON_Parse(json.c_str()), *v = cJSON_GetObjectItem(j, name);
+    std::string s = cJSON_IsString(v) ? v->valuestring : "";
+    cJSON_Delete(j);
+    return s;
+}
+static void from_lan() { http = {}; http.local = "192.168.1.50"; http.peer = "192.168.1.20"; http.headers["Host"] = "192.168.1.50"; }
+// Logs in as the page does; returns the status. The browser's part, the cookie, goes into http.headers.
+static int login(const std::string &pass) {
+    get("/api/auth");
+    std::string text = "kamerton:" + field(http.out, "nonce"), mac;
+    uint8_t m[32];
+    mbedtls_md_hmac(nullptr, reinterpret_cast<const uint8_t *>(pass.data()), pass.size(), reinterpret_cast<const uint8_t *>(text.data()), text.size(), m);
+    char h[3];
+    for (uint8_t b : m) { snprintf(h, sizeof h, "%02x", b); mac += h; }
+    int st = post("/api/login", "{\"mac\":\"" + mac + "\"}");
+    if (http.out_headers.count("Set-Cookie")) {
+        std::string c = http.out_headers["Set-Cookie"];
+        http.headers["Cookie"] = c.substr(0, c.find(';'));
+    }
+    return st;
+}
+TEST("password: 8 random characters for each firmware, kept until the next one") {
+    settings::load();
+    std::string a = settings::ap_pass();
+    CHECK(a.size() == 8 && a.find_first_not_of("abcdefghjkmnpqrstuvwxyz23456789") == std::string::npos);
+    settings::load();
+    CHECK(settings::ap_pass() == a);                 // a restart
+    firmware = "bbbb22223";
+    settings::load();
+    std::string b = settings::ap_pass();
+    CHECK(b.size() == 8 && b != a);                  // another firmware
+    nvs.clear();
+    settings::load();
+    CHECK(settings::ap_pass() != b && settings::ap_pass().size() == 8);
+}
+TEST("password: the user's own one wins and stays with a new firmware; 12345678 and short ones are refused") {
+    CHECK(post("/api/config", "{\"ap_pass\":\"my own pass\"}") == 200 && settings::ap_pass() == "my own pass");
+    firmware = "cccc33334";
+    settings::load();
+    CHECK(settings::ap_pass() == "my own pass");
+    for (const char *p : {"12345678", "short", ""}) {
+        CHECK(post("/api/config", std::string("{\"ap_pass\":\"") + p + "\"}") == 200);
+        CHECK(settings::ap_pass().size() == 8 && settings::ap_pass() != "12345678");
+    }
+    nvs["vibro/cfg"] = "{\"ap_pass\":\"12345678\"}";      // saved by an old firmware
+    settings::load();
+    CHECK(settings::ap_pass().size() == 8 && settings::ap_pass() != "12345678");
+}
+TEST("access: through another Wi-Fi only the measurements, everything else wants the password") {
+    from_lan();
+    for (const char *p : {"/", "/api/state", "/api/config", "/api/profiles", "/api/vessel"}) CHECK(get(p) == 200);
+    get("/api/state");
+    CHECK(http.out.find("device_key") == std::string::npos && http.out.find("\"auth\":false") != std::string::npos);
+    get("/api/config");
+    CHECK(http.out.find("ap_pass") == std::string::npos);
+    for (const char *p : {"/api/wifi", "/api/scan", "/api/log", "/api/screen.bmp"}) CHECK(get(p) == 401);
+    int posts = 0;
+    for (auto &u : routes)
+        if (u.method == HTTP_POST && strcmp(u.uri, "/api/login")) { CHECK(post(u.uri, "{}") == 401); ++posts; }
+    CHECK(posts >= 7);
+    called = "";
+    CHECK(post("/api/control", "{\"action\":\"restart\"}") == 401 && called.empty());
+    from_lan();
+    client(image(40000, OWN));
+    CHECK(call(HTTP_POST, "/api/ota") == 401 && !ota.begun && !restart_asked && http.pos == 0);
+}
+TEST("access: a login with the password opens it, a new password ends the login") {
+    from_lan();
+    settings::load();
+    CHECK(login("wrong-password") == 401 && !http.headers.count("Cookie"));
+    CHECK(login(settings::ap_pass()) == 200 && http.out.find("ok") != std::string::npos);
+    CHECK(http.out_headers["Set-Cookie"].find("HttpOnly") != std::string::npos && http.out_headers["Set-Cookie"].find("SameSite=Strict") != std::string::npos);
+    CHECK(http.out_headers["Set-Cookie"].find(settings::ap_pass()) == std::string::npos);
+    CHECK(get("/api/wifi") == 200 && post("/api/control", "{\"action\":\"restart\"}") == 200);
+    get("/api/state");
+    CHECK(http.out.find("device_key") != std::string::npos);
+    std::string good = http.headers["Cookie"];
+    http.headers["Cookie"] = "a=b; " + good + "; c=d";
+    CHECK(get("/api/wifi") == 200);
+    for (std::string bad : {std::string("kamerton="), good + "0", good.substr(0, good.size() - 1), std::string("xkamerton=1")}) {
+        http.headers["Cookie"] = bad;
+        CHECK(get("/api/wifi") == 401);
+    }
+    http.headers["Cookie"] = good;
+    CHECK(post("/api/config", "{\"ap_pass\":\"another one\"}") == 200);
+    CHECK(get("/api/wifi") == 401);
+}
+TEST("access: an answer works once; five wrong passwords close the door for 30 seconds") {
+    from_lan();
+    settings::load();
+    get("/api/auth");
+    CHECK(login(settings::ap_pass()) == 200);
+    std::string said = http.body;
+    CHECK(post("/api/login", said) == 401);          // heard on the air and sent again
+    CHECK(login(settings::ap_pass()) == 200);
+    for (const char *b : {"", "{}", "{\"mac\":5}", "{\"mac\":\"\"}", "not json"}) CHECK(post("/api/login", b) == 401);
+    CHECK(login(settings::ap_pass()) == 429);
+    now_us += 31000000;
+    CHECK(login(settings::ap_pass()) == 200);
+    CHECK(post("/api/login", std::string(500, 'x')) == 400);
+}
+TEST("access: other web sites cannot command the device through the user's browser") {
+    http.headers.erase("X-Kamerton");
+    called = "";
+    CHECK(post("/api/control", "{\"action\":\"restart\"}") == 403 && called.empty());      // a form on another site
+    http.headers["X-Kamerton"] = "1";
+    http.headers["Host"] = "evil.example.com";        // a name that points at the device
+    CHECK(get("/api/state") == 403 && post("/api/control", "{\"action\":\"restart\"}") == 403 && called.empty());
+    for (const char *h : {"kamerton.local", "Kamerton.local:80", "192.168.4.1", "192.168.4.1:80", "kamerton", "kamerton.lan"}) {
+        http.headers["Host"] = h;
+        CHECK(get("/api/state") == 200);
+    }
+    for (const char *h : {"", "kamerton.evil.com", "1.2.3.4.evil.com", "localhost"}) {
+        http.headers["Host"] = h;
+        CHECK(get("/api/state") == 403);
+    }
+}
+TEST("access: only the own network counts as the own network") {
+    http.peer = "192.168.1.20";                       // reached the own address from another Wi-Fi
+    CHECK(get("/api/wifi") == 401);
+    http.peer = "192.168.4.3";
+    CHECK(get("/api/wifi") == 200);
+    http.local = "192.168.1.50";
+    CHECK(get("/api/wifi") == 401);
 }

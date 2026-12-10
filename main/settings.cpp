@@ -1,6 +1,8 @@
 #include "settings.h"
 
+#include <bootloader_random.h>
 #include <cJSON.h>
+#include <esp_app_desc.h>
 #include <esp_log.h>
 #include <esp_timer.h>
 #include <esp_mac.h>
@@ -26,6 +28,7 @@ constexpr int64_t SAVE_DELAY_US = 3 * 1000 * 1000;
 
 std::mutex s_mu;
 Config s_cfg;
+std::string s_random_pass;
 std::vector<WifiNet> s_wifi;
 std::string s_profiles = "[]";
 std::string s_vessel = "{}";
@@ -194,7 +197,32 @@ void apply(Config &c, cJSON *o) {
     str("ap_pass", c.ap_pass, 63);
     str("tz", c.tz, 47);
     if (!c.ap_pass.empty() && c.ap_pass.size() < 8) c.ap_pass.clear();   // WPA2 needs 8+
+    if (c.ap_pass == OLD_AP_PASS) c.ap_pass.clear();   // everybody knows it
     if (c.f_hi <= c.f_lo + 10) c.f_hi = c.f_lo + 10;
+}
+
+// The password of the own network: 8 random characters, made when a firmware starts for the first time and kept
+// until the next one. NVS "appass" = "<firmware>:<password>". Called before the radio starts, so the random
+// numbers need the bootloader's noise source.
+void make_random_pass() {
+    char fw[17] = "";
+    esp_app_get_elf_sha256(fw, sizeof fw);
+    std::string stored = nvs_str(NS, "appass"), head = std::string(fw) + ":";
+    if (stored.size() == head.size() + 8 && stored.compare(0, head.size(), head) == 0) {
+        s_random_pass = stored.substr(head.size());
+        return;
+    }
+    static const char A[] = "abcdefghjkmnpqrstuvwxyz23456789";   // nothing that looks alike: no 0 o 1 l i
+    constexpr int N = sizeof A - 1;
+    s_random_pass.clear();
+    bootloader_random_enable();
+    while (s_random_pass.size() < 8) {
+        uint32_t v = esp_random() >> 24;
+        if (v < 256 / N * N) s_random_pass += A[v % N];              // every character equally likely
+    }
+    bootloader_random_disable();
+    ESP_LOGI(TAG, "New firmware: new password of the own network");
+    if (!nvs_put(NS, "appass", head + s_random_pass)) ESP_LOGW(TAG, "password not saved");
 }
 
 void mark(bool &flag) {
@@ -212,6 +240,7 @@ void load() {
         if (cJSON_IsObject(o)) apply(s_cfg, o);
         cJSON_Delete(o);
     }
+    make_random_pass();
     std::string w = nvs_str(NS, "wifi");
     if (w.empty()) {
         s_wifi = import_wifi();
@@ -303,7 +332,7 @@ std::string hostname() {
 
 std::string ap_pass() {
     std::lock_guard<std::mutex> l(s_mu);
-    return s_cfg.ap_pass.empty() ? DEFAULT_AP_PASS : s_cfg.ap_pass;
+    return s_cfg.ap_pass.empty() ? s_random_pass : s_cfg.ap_pass;
 }
 
 bool en() {
@@ -381,11 +410,13 @@ void tick() {
     save_now();
 }
 
-std::string config_json() {
+std::string config_json(bool secrets) {
     Config c = get();
     std::string host = hostname();
     cJSON *o = cfg_to_json(c);
     cJSON_AddStringToObject(o, "hostname_effective", host.c_str());
+    cJSON_AddBoolToObject(o, "ap_own", !c.ap_pass.empty());   // false: the password changes with the firmware
+    if (!secrets) cJSON_DeleteItemFromObject(o, "ap_pass");
     return to_string(o);
 }
 

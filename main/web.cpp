@@ -499,6 +499,7 @@ esp_err_t h_state(httpd_req_t *r) {
         num(bo, "trim", b.trim, 2);
         num(bo, "roll_now", b.roll_now, 2);
         num(bo, "pitch_now", b.pitch_now, 2);
+        if (b.zeroing > 0) num(bo, "zeroing", b.zeroing, 0);
         num(bo, "roll_t", b.roll_t, 1);
         num(bo, "roll_amp", b.roll_amp, 2);
         num(bo, "pitch_t", b.pitch_t, 1);
@@ -641,6 +642,7 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "page") ui::show_page(int(seconds));
     else if (act == "bridge_zero") bridge::zero(heel, trim);
     else if (act == "bridge_unzero") bridge::unzero();
+    else if (act == "bridge_here") bridge::zero_here();
     else if (act == "bridge_cal_level") bridge::cal_level();
     else if (act == "bridge_cal_turn") {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");

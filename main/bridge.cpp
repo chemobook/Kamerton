@@ -36,7 +36,7 @@ uint32_t s_ship_rev = ~0u;
 // screens are open: its 10 KB would starve the analysis and the sound meter.
 std::atomic<bool> s_want{!board::CARDPUTER};
 std::atomic<int64_t> s_want_since{0};
-// Requests to the task: 1 tie to the ship, 2 untie, 3 level calibration, 4 turn step 1, 5 turn step 2.
+// Requests to the task: 1 tie to the ship, 2 untie, 3 level calibration, 4 turn step 1, 5 turn step 2, 6 zero here.
 int s_req = 0;
 float s_req_heel = 0, s_req_trim = 0;   // the ship's true heel and trim at that moment (clinometer, draughts)
 float s_turn_h = 0, s_turn_t = 0;       // step 1 of the 180° turn: raw heel and trim
@@ -68,16 +68,17 @@ void load_ship() {
         s.to_bow = float(std::clamp(jnum(o, "to_bow"), 0.0, 500.0));
         s.to_stern = float(std::clamp(jnum(o, "to_stern"), 0.0, 500.0));
         s.mount = int(std::clamp(jnum(o, "mount"), 0.0, 3.0));
-        s.zero_heel = float(std::clamp(jnum(o, "z_heel"), -30.0, 30.0));
-        s.zero_trim = float(std::clamp(jnum(o, "z_trim"), -30.0, 30.0));
+        s.zero_heel = float(std::clamp(jnum(o, "z_heel"), -60.0, 60.0));
+        s.zero_trim = float(std::clamp(jnum(o, "z_trim"), -60.0, 60.0));
         s.tied = cJSON_IsTrue(cJSON_GetObjectItem(o, "z_tied"));
+        s.here = cJSON_IsTrue(cJSON_GetObjectItem(o, "z_here"));
         s.cal_r = float(std::clamp(jnum(o, "cal_r"), -10.0, 10.0));
         s.cal_p = float(std::clamp(jnum(o, "cal_p"), -10.0, 10.0));
     }
     // Up to 0.3.2 the stick's axes were half a turn off: its own tilt changes sign, a tie to the ship is void.
     if (!board::CARDPUTER && !cJSON_IsTrue(cJSON_GetObjectItem(o, "ax2"))) {
         s.cal_r = -s.cal_r, s.cal_p = -s.cal_p;
-        s.zero_heel = s.zero_trim = 0, s.tied = false;
+        s.zero_heel = s.zero_trim = 0, s.tied = s.here = false;
     }
     cJSON_Delete(o);
     std::lock_guard<std::mutex> l(s_mu);
@@ -171,7 +172,9 @@ void save_keys(std::initializer_list<std::pair<const char *, float>> kv, int tie
     }
     if (tied >= 0) {
         cJSON_DeleteItemFromObject(o, "z_tied");
-        if (tied) cJSON_AddTrueToObject(o, "z_tied");
+        cJSON_DeleteItemFromObject(o, "z_here");
+        if (tied == 1) cJSON_AddTrueToObject(o, "z_tied");
+        if (tied == 2) cJSON_AddTrueToObject(o, "z_here");
     }
     cJSON_DeleteItemFromObject(o, "ax2");
     cJSON_AddTrueToObject(o, "ax2");   // written in the right axes (see load_ship)
@@ -192,6 +195,11 @@ void task(void *) {
     float heel = 0, trim = 0, motion = 0, rf = 0, pf = 0;
     bool have_g = false, first = true;
     int64_t last_calc = 0;
+    // Zero here: the mean of the raw angles since the press, until zn reaches the end.
+    bool zeroing = false;
+    int zn = 0;
+    double zsh = 0, zst = 0;
+    float zlo_h = 0, zhi_h = 0, zlo_t = 0, zhi_t = 0;
     int64_t retry_at = 0;
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -200,6 +208,7 @@ void task(void *) {
         if (!s_want) {
             if (s_roll) {
                 free_bufs();
+                zeroing = false;
                 have_g = false, first = true, heel = trim = 0, sess = 0, sx = sy = sz = 0, sn = 0;
             }
             continue;
@@ -244,6 +253,29 @@ void task(void *) {
                 float g = std::sqrt(gf * gf + gs * gs + gu * gu);
                 float ch, ct;
                 cal_ship(sh, ch, ct);
+                if (zeroing) {
+                    float h = std::atan2(-s, u) / RAD - ch, t = std::atan2(f, std::sqrt(s * s + u * u)) / RAD - ct;
+                    if (!zn) zlo_h = zhi_h = h, zlo_t = zhi_t = t;
+                    zlo_h = std::min(zlo_h, h), zhi_h = std::max(zhi_h, h);
+                    zlo_t = std::min(zlo_t, t), zhi_t = std::max(zhi_t, t);
+                    zsh += h, zst += t, ++zn;
+                    float dh = sh.zero_heel - float(zsh / zn), dt = sh.zero_trim - float(zst / zn);
+                    sh.zero_heel -= dh, sh.zero_trim -= dt;
+                    heel += dh, trim += dt, rf += dh, pf += dt;
+                    bool calm = std::max(zhi_h - zlo_h, zhi_t - zlo_t) < 1.f;
+                    bool done = zn >= int(60 * HZ) || (calm && zn >= int(5 * HZ));
+                    {
+                        std::lock_guard<std::mutex> l(s_mu);
+                        s_ship.zero_heel = sh.zero_heel, s_ship.zero_trim = sh.zero_trim;
+                        s_state.zeroing = done || calm ? 0 : 60 - zn / HZ;
+                    }
+                    if (done) {
+                        zeroing = false;
+                        // The sensor tilt too: save_keys marks the data as written in the right axes.
+                        save_keys({{"cal_r", sh.cal_r}, {"cal_p", sh.cal_p}, {"z_heel", sh.zero_heel}, {"z_trim", sh.zero_trim}}, 2);
+                        ESP_LOGI(TAG, "Zero here: %.2f %.2f, %d samples", sh.zero_heel, sh.zero_trim, zn);
+                    }
+                }
                 float roll = std::atan2(-s, u) / RAD - ch - sh.zero_heel;
                 float pitch = std::atan2(f, std::sqrt(s * s + u * u)) / RAD - ct - sh.zero_trim;
                 float az = g > 0 ? (f * gf + s * gs + u * gu) / g - g : 0;
@@ -268,12 +300,33 @@ void task(void *) {
                     s_slam_t[s_slam_head] = now, s_slam_head = (s_slam_head + 1) % 64;
                 s_state.roll_now = roll, s_state.pitch_now = pitch;
                 s_state.heel = heel, s_state.trim = trim;
-                s_state.ready = s_count >= int(10 * HZ);
+                s_state.ready = s_state.ready || s_count >= int(10 * HZ);
             }
         }
         if (s_req) {
             int req = s_req;
             s_req = 0;
+            zeroing = false;
+            if (req == 6) {
+                // The last second first (the figures go to 0 at once), then the mean since the press.
+                float h = 0, t = 0;
+                std::lock_guard<std::mutex> l(s_mu);
+                int m = std::min(s_count, int(HZ));
+                for (int i = 1; i <= m; ++i) {
+                    int j = (s_head - i + HIST) % HIST;
+                    h += s_roll[j] / 100.f / m, t += s_pitch[j] / 100.f / m;
+                }
+                s_ship.zero_heel += h, s_ship.zero_trim += t, s_ship.here = true, s_ship.tied = false;
+                zeroing = true, zn = 0, zsh = zst = 0;
+                // What came before was the carrying and the putting down.
+                heel = trim = motion = rf = pf = 0;
+                have_g = false;
+                s_count = 0, s_head = 0;
+                std::fill(std::begin(s_slam_t), std::end(s_slam_t), int64_t(0));
+                s_state.heel = s_state.trim = s_state.roll_now = s_state.pitch_now = 0;
+                s_state.ready = true;
+                continue;
+            }
             // The mean of the last 30 s, not the slow one-minute filter: the device may have just been put down.
             float mh = 0, mt = 0;
             int m;
@@ -365,7 +418,7 @@ void task(void *) {
         {
             std::lock_guard<std::mutex> l(s_mu);
             r.roll_now = s_state.roll_now, r.pitch_now = s_state.pitch_now;
-            r.heel = s_state.heel, r.trim = s_state.trim, r.ready = s_state.ready;
+            r.heel = s_state.heel, r.trim = s_state.trim, r.ready = s_state.ready, r.zeroing = s_state.zeroing;
             s_state = r;
         }
     }
@@ -424,6 +477,7 @@ void zero(float heel_now, float trim_now) {
     s_req = 1;
 }
 void unzero() { s_req = 2; }
+void zero_here() { s_req = 6; }
 void cal_level() { s_req = 3; }
 int cal_turn(int step) {
     if (step == 2 && !s_turn1) return 0;

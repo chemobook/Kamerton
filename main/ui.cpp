@@ -697,9 +697,9 @@ void page_keys() {
                                            "Режимы: вибрация, обороты,", "звук, мостик, настройки"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
                                            "Modes: vibration, rpm,", "sound, bridge, settings"};
-    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Звукометр: фон)",
+    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
                                         "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
-    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Sound meter: bg)",
+    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",
                                         "S  record to the card,  W  Wi-Fi", "R  reset averaging"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
@@ -792,8 +792,11 @@ void page_bridge() {
     if (std::fabs(b.pitch_now) >= 0.1f)
         text(b.pitch_now > 0 ? L("на корму", "by stern") : L("на нос", "by bow"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
     std::string roll = b.roll_t > 0 ? std::string(L("качка ", "roll ")) + fmt("%.1f", b.roll_t) + L(" с ±", " s ±") + deg(b.roll_amp)
-                       : sh.tied ? std::string(L("качка: считаю период", "roll: finding period"))
-                                 : std::string(L("к месту установки", "to the mount"));
+                       : b.zeroing > 0 ? std::string(L("уточняю ноль: ", "refining 0: ")) + fmt("%.0f", b.zeroing) + L(" с", " s")
+                       : sh.tied       ? std::string(L("качка: считаю период", "roll: finding period"))
+                       : sh.here       ? std::string(L("от принятого нуля", "from the set 0"))
+                       : board::CARDPUTER ? std::string(L("Enter — принять за 0", "Enter: set as 0"))
+                                          : std::string(L("держать кнопку — 0", "hold button: set 0"));
     text(roll, 4, 116, &F14, b.resonance ? BAD : MUTED);
 }
 

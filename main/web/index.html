@@ -353,6 +353,7 @@ details.more{margin:8px 0 0}
       <div class="l unit">Крен</div><div><span class="big" id="bHeel">—</span> <span class="unit" id="bHeelS"></span></div>
       <div class="l unit" style="margin-top:8px">Дифферент</div><div><span class="big" id="bTrim">—</span> <span class="unit" id="bTrimS"></span></div>
       <div class="hint" id="bNow"></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="bHere">Принять положение за 0</button></div>
     </div>
     <svg class="scheme" id="bScheme" viewBox="0 0 150 200"></svg>
   </div>
@@ -977,7 +978,7 @@ $('vDg').innerHTML=[0,1,2].map(i=>`<div class="three"><div><label class="f">${T(
   <div><label class="f">${T('тактность')}</label><select id="vDg${i}St"><option value="4">${T('4-тактный')}</option><option value="2">${T('2-тактный')}</option></select></div></div>`).join('');
 function eng(pre){const e={rpm:num(pre+'Rpm'),cyl:num(pre+'Cyl'),st:+$(pre+'St').value};return e.rpm?e:null}
 const BR_F=[['beam','vBeam'],['length','vLen'],['draught','vDraught'],['speed','vSpeed'],['height','vHeight'],['to_bow','vToBow'],['to_stern','vToStern']];
-function shipRead(){const v={};for(const k of['z_heel','z_trim','z_tied','cal_r','cal_p','ax2'])if(vessel[k])v[k]=vessel[k];
+function shipRead(){const v={};for(const k of['z_heel','z_trim','z_tied','z_here','cal_r','cal_p','ax2'])if(vessel[k])v[k]=vessel[k];
   v.mains=+$('vMains').value;v.mount=+$('vMount').value;for(const[k,id]of BR_F)if(num(id))v[k]=num(id);
   const me=eng('vMe');if(me)v.me=me;
   const dg=[0,1,2].map(i=>eng('vDg'+i)||{});if(dg.some(d=>d.rpm))v.dg=dg;
@@ -1005,7 +1006,8 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
-$('cSave').onclick=async()=>{const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
+$('cSave').onclick=async()=>{try{vessel=await api('/api/vessel')}catch(e){}   // the device may have set its zero since
+  const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
   brightness:+$('cBright').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim(),ap_pass:$('cAp').value};
@@ -1336,7 +1338,7 @@ function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Ma
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
   if(!b.ready){$('bHeel').textContent=$('bTrim').textContent='—';$('bNow').textContent=T('Прибор успокаивается: положите его неподвижно, 10 с.');return}
   if(Date.now()-liveAt>1500)bridgeNow(b.roll_now,b.pitch_now);   // else the live stream shows them
-  $('bNow').textContent=T('Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('на правый борт'):T('на левый борт'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('на корму'):T('на нос'))));
+  $('bNow').textContent=T('Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('на правый борт'):T('на левый борт'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('на корму'):T('на нос'))))+(b.zeroing?' '+T('Уточняю ноль по качке: {0} с.',b.zeroing):'');
   const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):'—')+' · ±'+deg(a);
   $('bRoll').textContent=per(b.roll_t,b.roll_amp);$('bPitch').textContent=per(b.pitch_t,b.pitch_amp);
   $('bHeave').textContent=b.heave_t>0?f(b.heave_t,1)+' '+T('с'):'—';
@@ -1350,7 +1352,7 @@ function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
     b.resonance===2?T('Резонанс: период бортовой качки ≈ периоду встречи с волной ({0} и {1} с). Измените курс или скорость.',f(b.roll_t,1),f(b.heave_t,1)):''}
 function zTrim(){const fw=num('zDf'),af=num('zDa'),L=num('vLen');return fw>0&&af>0&&L>0?Math.atan((af-fw)/L)*180/Math.PI:0}
 function zeroInfo(){$('bZeroInfo').textContent=vessel.z_tied?T('Привязано к судну: поправка места установки — крен {0}°, дифферент {1}°',f(vessel.z_heel||0,2),f(vessel.z_trim||0,2)):
-  T('Не привязано: крен и дифферент относительно поверхности, на которой стоит прибор.');
+  vessel.z_here?T('Крен и дифферент считаются от положения, принятого за 0.'):T('Не привязано: крен и дифферент относительно поверхности, на которой стоит прибор.');
   $('cCalInfo').textContent=vessel.cal_r||vessel.cal_p?T('Наклон датчика: {0}° вправо, {1}° вверх (убран)',f(vessel.cal_r||0,2),f(vessel.cal_p||0,2)):T('Датчик не калиброван.');
   const t=zTrim();$('zTrimInfo').textContent=num('zDf')&&num('zDa')?(num('vLen')?T('Дифферент по осадкам: {0}°',(t>=0?'+':'')+f(t,2)):T('Введите длину L выше: по ней дифферент из осадок.')):T('Дифферент считается по осадкам и длине L. Без осадок — 0°.')}
 ['zDf','zDa','vLen'].forEach(id=>$(id).addEventListener('input',zeroInfo));
@@ -1358,6 +1360,7 @@ async function bridgeCmd(body,msg){try{await api('/api/control',body);await new 
   catch(e){toast(T('Ошибка')+': '+e.message)}}
 $('bZero').onclick=()=>{if(!(state&&state.bridge&&state.bridge.seconds>=30))return toast(T('Подождите: прибор лежит меньше 30 секунд'));
   bridgeCmd({action:'bridge_zero',heel:num('zHeel'),trim:zTrim()},T('Привязано к судну'))};
+$('bHere').onclick=()=>bridgeCmd({action:'bridge_here'},T('Это положение принято за 0'));
 $('bUnzero').onclick=()=>bridgeCmd({action:'bridge_unzero'},T('Привязка снята'));
 $('cLevel').onclick=()=>{if(confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
 $('cTurn1').onclick=()=>bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));

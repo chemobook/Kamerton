@@ -10,6 +10,7 @@
 #include <freertos/task.h>
 
 #include "analysis.h"
+#include "bridge.h"
 #include "bus.h"
 #include "config.h"
 #include "keyboard.h"
@@ -63,8 +64,13 @@ void pause_toggle() {
 void front_click() { ui::page_step(1); }
 
 // Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
-// background instead (or forgets it).
+// background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (ui::page() == 12 || ui::page() == 13) {
+        bridge::zero_here();
+        ui::toast(settings::en() ? "This position is 0" : "Принято за 0");
+        return;
+    }
     if (ui::page() == 6) {
         bool en = settings::en();
         ui::toast(soundmeter::background_toggle() ? (en ? "Recording bg, 2 s" : "Запись фона, 2 с") : (en ? "Background off" : "Фон сброшен"));

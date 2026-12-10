@@ -19,6 +19,7 @@ struct Ship {
     int mount = 0;                             // the front (stick: IR end, Cardputer: top of the screen) to: 0 bow, 1 starboard, 2 stern, 3 port
     float cal_r = 0, cal_p = 0;                // the sensor's own tilt in the device frame (factory or 180° turn), degrees
     float zero_heel = 0, zero_trim = 0;        // installation: the surface under the device vs the ship, degrees
+    bool here = false;                         // zero_heel/zero_trim: the position where zero_here() was called
     bool tied = false;                         // zero_heel/zero_trim come from the ship's clinometer / draughts
 };
 
@@ -34,6 +35,7 @@ struct State {
     float gm = 0;                        // rough GM, m (0 = no beam or no roll period)
     float a_bow = 0;                     // vertical acceleration at the bow from pitch, g (0 = not given)
     int resonance = 0;                   // 0 none, 1 parametric (Troll ~ 2 Te), 2 synchronous (Troll ~ Te)
+    float zeroing = 0;                   // s left of refining the zero on a rolling ship (0 = done)
     float seconds = 0;                   // history length behind the periods
 };
 
@@ -53,4 +55,7 @@ int cal_turn(int step);            // returns the step done (1, 2), or 0 if step
 void enable(bool on);              // Cardputer: only while the bridge screens are open (the stick: always)
 void zero(float heel_now, float trim_now);
 void unzero();
+// The position now becomes 0. At rest it takes 5 s; on a rolling ship the zero is refined for a
+// minute to the middle of the swing. The history (periods, slams) starts anew.
+void zero_here();
 }  // namespace bridge

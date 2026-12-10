@@ -4,7 +4,7 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.3.3"
+#define VIBRO_VERSION     "0.3.4"
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1
@@ -69,7 +69,7 @@ constexpr int LIS_SPI_HZ = 8000000;
 constexpr uint32_t HOLD_MS = 600;
 
 // ---------- Reliability ----------
-constexpr uint32_t BOOT_OK_AFTER_MS  = 60000;  // then an update counts as good
+constexpr uint32_t BOOT_OK_AFTER_MS  = 15000;  // then an update counts as good (a switch-off before that goes back)
 constexpr int      SAFE_MODE_CRASHES = 3;      // quick crashes in a row
 
 }  // namespace cfg

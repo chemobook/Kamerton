@@ -1,0 +1,12 @@
+[
+ {"id": "stick", "model": "M5StickS3", "name": "M5StickS3", "icon": "dev", "box": "-10 -14 500 268",
+  "build": "build", "app": "kamerton.bin", "bootloader": "bootloader.bin", "manifest": "manifest.json",
+  "ru": "Стик. Пошаговые картинки — в разделе «Пошаговая установка» ниже.",
+  "en": "The stick. Pictures of every step are in “Step-by-step install” below.",
+  "more_ru": "", "more_en": ""},
+ {"id": "cardputer", "model": "M5CardputerADV", "name": "Cardputer ADV", "icon": "cardputer", "box": "-4 -4 368 240",
+  "build": "build_cardputer", "app": "kamerton-cardputer.bin", "bootloader": "cardputer-bootloader.bin", "manifest": "manifest-cardputer.json",
+  "ru": "Cardputer с клавиатурой. Установка заменит M5Launcher и другие программы на приборе.",
+  "en": "The Cardputer with a keyboard. Installing replaces M5Launcher and other programs on the device.",
+  "more_ru": "Пользуетесь M5Launcher? <a href=\"#launcher\">Ставьте через него</a>.", "more_en": "Using M5Launcher? <a href=\"#launcher\">Install through it</a>."}
+]

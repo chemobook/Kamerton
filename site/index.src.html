@@ -39,8 +39,8 @@
 <meta class="ru" property="og:image:alt" content="Логотип Камертона и экран стика с виброскоростью">
 <meta class="en" property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
-<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.3","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
-<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.3","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"{{VERSION}}","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"{{VERSION}}","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="{{ROOT}}fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -165,6 +165,13 @@ p{margin:0 0 12px}
 @media (max-width:900px){.start{grid-template-columns:1fr;max-width:460px}.need{grid-template-columns:1fr;gap:28px}}
 .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
 .panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
+.pickh{font-weight:650;margin:0 0 12px}
+.pick>input{position:absolute;opacity:0}
+.picks{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
+.picks label{display:flex;align-items:center;gap:14px;min-width:220px;padding:14px 18px;border:2px solid var(--line);border-radius:var(--r);cursor:pointer;font-weight:650;font-size:17px;background:var(--bg)}
+.picks svg{width:72px;height:46px;flex:none}
+.picks label:hover{border-color:var(--mut)}
+.pick .panel{display:none}
 .panel .meta{color:var(--mut);font-size:14px}
 esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allowed]{display:block;color:var(--text);font-size:15px}
 .steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 24px;counter-reset:s;margin:0;padding:0;list-style:none}
@@ -458,7 +465,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Новости в Telegram</span><span class="en">News on Telegram</span></a>
     </div>
     <ul class="facts">
-      <li><b>0.3.3</b><span class="ru">версия</span><span class="en">version</span></li>
+      <li><b data-ver>{{VERSION}}</b><span class="ru">версия</span><span class="en">version</span></li>
       <li><b>M5StickS3 · Cardputer ADV</b><span class="ru">два устройства</span><span class="en">two devices</span></li>
       <li><b>MIT</b><span class="ru">открытый код</span><span class="en">open source</span></li>
     </ul>
@@ -667,13 +674,13 @@ footer a{color:var(--brass)}
         <li>Карманный компьютер с клавиатурой. Экраны переключаются клавишами, сеть Wi-Fi вводится с клавиатуры без телефона.</li>
         <li>Встроенный датчик вибрации BMI270; внешний датчик LIS3DSH подключается к разъёму EXT.</li>
         <li>Памяти меньше, чем у стика: спектр до 1024 точек. Длинные записи сигнала сохраняются на карту microSD (клавиша S). Без карты остальные функции работают.</li>
-        <li>Устанавливается через M5Launcher с карты microSD: <a href="#launcher">порядок установки</a>.</li>
+        <li>Устанавливается <a href="#install">из браузера</a> или <a href="#launcher">через M5Launcher</a> с карты microSD.</li>
       </ul>
       <ul class="list en">
         <li>A pocket computer with a keyboard. Screens are switched with keys; the Wi-Fi network is entered on the keyboard without a phone.</li>
         <li>Built-in BMI270 vibration sensor; an external LIS3DSH sensor plugs into the EXT header.</li>
         <li>Less memory than the stick: spectra up to 1024 points. Long signal recordings are saved to a microSD card (key S). Without a card all other functions work.</li>
-        <li>Installed with M5Launcher from a microSD card: <a href="#launcher">installation steps</a>.</li>
+        <li>Installed <a href="#install">from the browser</a> or <a href="#launcher">with M5Launcher</a> from a microSD card.</li>
       </ul>
     </div>
   </div>
@@ -843,24 +850,18 @@ footer a{color:var(--brass)}
 
 <section id="install"><div class="wrap">
   <h2><span class="ru">Установка и обновление</span><span class="en">Installing and updating</span></h2>
-  <p class="sub"><span class="ru">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</span><span class="en">The M5StickS3 is flashed from this page: a USB-C data cable and a computer with Chrome or Edge (Windows, macOS, Linux). Safari and Firefox cannot use the USB port. The Cardputer ADV is installed with M5Launcher. Details are in the sections below.</span></p>
-  <div class="panel">
-    <esp-web-install-button manifest="{{ROOT}}firmware/manifest.json">
-      <button slot="activate" class="btn"><span class="ru">Установить Камертон 0.3.3</span><span class="en">Install Kamerton 0.3.3</span></button>
-      <span slot="unsupported"><span class="ru">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span><span class="en">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span></span>
-      <span slot="not-allowed"><span class="ru">Прошивка работает только со страницы по https.</span><span class="en">Flashing works only from an https page.</span></span>
-    </esp-web-install-button>
-    <span class="meta"><span class="ru">Занимает 1–2 минуты. Окна установщика на английском, шаги — в разделе «Пошаговая установка».</span><span class="en">Takes 1–2 minutes. See “Step-by-step install” below.</span></span>
-  </div>
-  <details class="sp" id="steps"><summary><span><span class="ru">Пошаговая установка на M5StickS3</span><span class="en">Step-by-step install on the M5StickS3</span><span class="small"><span class="ru">5 шагов, 1–2 минуты</span><span class="en">5 steps, 1–2 minutes</span></span></span></summary><div class="db">
+  <p class="sub"><span class="ru">Нужны компьютер с Chrome или Edge (Windows, macOS, Linux) и кабель USB-C с передачей данных. Safari и Firefox с USB-портом не работают. Камертон уже стоит? <a href="#update">Обновите его по Wi-Fi</a>.</span><span class="en">You need a computer with Chrome or Edge (Windows, macOS, Linux) and a USB-C data cable. Safari and Firefox cannot use the USB port. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>.</span></p>
+  <p class="pickh"><span class="ru">1. Выберите свой прибор</span><span class="en">1. Choose your device</span></p>
+{{DEVICES}}
+  <details class="sp" id="steps"><summary><span><span class="ru">Пошаговая установка из браузера</span><span class="en">Step-by-step install from the browser</span><span class="small"><span class="ru">5 шагов, 1–2 минуты</span><span class="en">5 steps, 1–2 minutes</span></span></span></summary><div class="db">
   <div class="notice">
-    <span class="ru"><b>Установка стирает текущую прошивку стика.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Kamerton">репозитория</a>.</span>
-    <span class="en"><b>Installing replaces the firmware on the stick.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Kamerton">repository</a>.</span>
+    <span class="ru"><b>Установка заменяет программу на приборе.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Kamerton">репозитория</a>.</span>
+    <span class="en"><b>Installing replaces the firmware on the device.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Kamerton">repository</a>.</span>
   </div>
   <ol class="steps">
     <li><figure><img src="{{ROOT}}img/flash-1.png" alt="" loading="lazy"></figure>
-      <h3><span class="ru">Подключите стик</span><span class="en">Connect the stick</span></h3>
-      <p><span class="ru">Соедините стик с компьютером кабелем и нажмите «Установить Камертон».</span><span class="en">Connect the stick to the computer and press Install Kamerton.</span></p></li>
+      <h3><span class="ru">Подключите прибор</span><span class="en">Connect the device</span></h3>
+      <p><span class="ru">Соедините прибор с компьютером кабелем, выберите его на этой странице и нажмите «Установить».</span><span class="en">Connect the device to the computer, choose it on this page and press Install.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-2.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Выберите порт</span><span class="en">Choose the port</span></h3>
       <p><span class="ru">В списке выберите «USB JTAG/serial debug unit» (в Windows — COM-порт) и нажмите Connect.</span><span class="en">Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</span></p></li>
@@ -872,23 +873,25 @@ footer a{color:var(--brass)}
       <p><span class="ru">Запись идёт 1–2 минуты. Кабель в это время не отключайте.</span><span class="en">Writing takes 1–2 minutes. Keep the cable connected.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-5.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Готово</span><span class="en">Done</span></h3>
-      <p><span class="ru">Стик перезагрузится и откроет экран «Настройки» с адресом для телефона.</span><span class="en">The stick restarts into the Settings screen with the address for your phone.</span></p></li>
+      <p><span class="ru">Прибор перезагрузится и откроет экран «Настройки» с адресом для телефона.</span><span class="en">The device restarts into the Settings screen with the address for your phone.</span></p></li>
   </ol>
   <p class="note"><span class="ru">Иллюстрации схематичные: в вашем браузере окна могут выглядеть немного иначе.</span><span class="en">Illustrations are schematic: the windows in your browser may look slightly different.</span></p>
   <div style="margin-top:32px;max-width:46em">
 
-      <h3><span class="ru">Стика нет в списке портов</span><span class="en">The stick is not in the port list</span></h3>
+      <h3><span class="ru">Прибора нет в списке портов</span><span class="en">The device is not in the port list</span></h3>
       <ul class="list ru">
         <li>Замените кабель: многие кабели USB-C годятся только для зарядки.</li>
+        <li>Переведите Cardputer в режим загрузки: выключите его, удерживая кнопку G0 подключите кабель и снова нажмите «Установить». После записи выключите и включите прибор.</li>
         <li>Переведите стик в режим загрузки: при подключённом кабеле удерживайте боковую кнопку около 2 секунд, пока внутри не замигает зелёный светодиод, и снова нажмите «Установить». После записи один раз нажмите боковую кнопку.</li>
         <li>Закройте программы, которые могут занять порт: Arduino IDE, монитор порта, вторую вкладку с установщиком.</li>
-        <li>Драйвер ставить не нужно: USB встроен в процессор стика.</li>
+        <li>Драйвер ставить не нужно: USB встроен в процессор прибора.</li>
       </ul>
       <ul class="list en">
         <li>Try another cable: many USB-C cables only charge.</li>
+        <li>Put the Cardputer into download mode: switch it off, hold the G0 button while connecting the cable, then press Install again. After writing, switch the device off and on.</li>
         <li>Put the stick into download mode: with the cable connected, hold the side button for about 2 seconds until the green LED inside blinks, then press Install again. After writing, press the side button once.</li>
         <li>Close anything that may hold the port: Arduino IDE, a serial monitor, another tab with the installer.</li>
-        <li>No driver is needed: USB is built into the stick’s chip.</li>
+        <li>No driver is needed: USB is built into the chip.</li>
       </ul>
   </div>
   </div></details>
@@ -896,12 +899,12 @@ footer a{color:var(--brass)}
     <div>
 
       <ol class="list ru">
-        <li>Стик сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране стика «Сеть»; пароль можно сменить в настройках.</li>
+        <li>Прибор сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> с паролем <b>12345678</b>. Название, пароль и адрес видны на экране «Настройки»; пароль можно сменить в настройках.</li>
         <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
         <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
       </ol>
       <ol class="list en">
-        <li>The stick starts its own Wi-Fi network, <b>KAMERTON</b>, right away; the password is <b>12345678</b>. The name, password and address are on the stick’s “Network” screen; the password can be changed in the settings.</li>
+        <li>The device starts its own Wi-Fi network, <b>KAMERTON</b>, right away; the password is <b>12345678</b>. The name, password and address are on its Settings screen; the password can be changed in the settings.</li>
         <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
         <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
@@ -938,7 +941,7 @@ footer a{color:var(--brass)}
           <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter it records the background, on the Bridge it sets zero), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
-        <p class="small"><span class="ru">Без Launcher полный образ <code>kamerton-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</span><span class="en">Without the Launcher, the full image <code>kamerton-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</span></p>
+        <p class="small"><span class="ru">Без Launcher Cardputer прошивается кабелем <a href="#install">с этой страницы</a>.</span><span class="en">Without the Launcher, flash the Cardputer by cable <a href="#install">from this page</a>.</span></p>
       </div>
     </div>
   </div></details>
@@ -950,22 +953,22 @@ footer a{color:var(--brass)}
       <p class="en">With the device and the phone on the same Wi-Fi with internet, open the device page, Settings → Firmware → check for an update. The phone downloads the new version and loads it into the device.</p>
       <h3><span class="ru">По Wi-Fi, файлом</span><span class="en">Over Wi-Fi, from a file</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> (версия 0.3.3): в сети KAMERTON интернета нет.</li>
+        <li>Заранее скачайте файл для своего прибора: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> для стика или <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> для Cardputer (версия <span data-ver>{{VERSION}}</span>): в сети KAMERTON интернета нет.</li>
         <li>Подключитесь к KAMERTON и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
-        <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
+        <li>Выберите файл и нажмите «Загрузить». После загрузки минуту не выключайте прибор: иначе он вернётся к прежней версии.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> (version 0.3.3) in advance: KAMERTON has no internet.</li>
+        <li>Download the file for your device in advance: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>{{VERSION}}</span>): KAMERTON has no internet.</li>
         <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
-        <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
+        <li>Choose the file and press Upload. Keep the device on for a minute afterwards, or it goes back to the previous version.</li>
       </ol>
     </div>
     <div class="shot"><img class="ru" src="{{ROOT}}img/phone-ru-fw.png" alt="Раздел «Прошивка» в настройках" loading="lazy"><img class="en" src="{{ROOT}}img/phone-en-fw.png" alt="Firmware section in the settings" loading="lazy"></div>
   </div>
   <div style="margin-top:32px;max-width:46em">
     <h3><span class="ru">Кабелем, с этой страницы</span><span class="en">By cable, from this page</span></h3>
-    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если стик не запускается или забыт пароль сети KAMERTON, отметку оставьте: стик вернётся к заводским настройкам.</p>
-    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the stick does not start or the KAMERTON password is lost, leave it ticked: the stick returns to its defaults.</p>
+    <p class="ru">Так же, как при установке, но на третьем шаге снимите отметку Erase device — настройки останутся. Если прибор не запускается или забыт пароль сети KAMERTON, отметку оставьте: прибор вернётся к заводским настройкам.</p>
+    <p class="en">Same as installing, but untick Erase device at step 3 to keep the settings. If the device does not start or the KAMERTON password is lost, leave it ticked: the device returns to its defaults.</p>
   </div>
   </div></details>
   <details class="sp" id="cli"><summary><span><span class="ru">Из командной строки</span><span class="en">From the command line</span></span></summary><div class="db">
@@ -996,6 +999,16 @@ footer a{color:var(--brass)}
   <div><span class="ru">Исходники на </span><span class="en">Source code on </span><a href="https://github.com/chemobook/Kamerton">GitHub</a> · <span class="ru">лицензия MIT</span><span class="en">MIT license</span></div>
 </div></footer>
 
+<script>
+// The published version comes from the site itself, so a page kept in the browser's cache installs and shows the current one.
+(function(){
+  fetch('{{ROOT}}firmware/ota.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!/^[0-9.]+$/.test(j.version||''))return;
+    document.querySelectorAll('[data-ver]').forEach(function(e){e.textContent=j.version});
+    document.querySelectorAll('esp-web-install-button').forEach(function(e){e.setAttribute('manifest',e.getAttribute('manifest').split('?')[0]+'?v='+j.version)});
+  }).catch(function(){});
+})();
+</script>
 <script>
 (function(){
   function openTo(h){if(!h)return;var t=document.getElementById(h.slice(1));if(!t)return;var d=t.closest('details');if(d&&!d.open){d.open=true;}if(d)setTimeout(function(){t.scrollIntoView()},0);}

@@ -83,7 +83,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 * At power-on: a splash with the firmware version, then a key hint (any button to start).
 * **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Settings.
-* **Big button**: click for the next screen of the mode (vibration: Overview · Spectrum · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
+* **Big button**: click for the next screen of the mode (vibration: Overview · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
 ### External LIS3DSH

@@ -604,7 +604,7 @@ async function api(u,body,ms){const o=body===undefined?{}:{method:'POST',headers
   try{const r=await fetch(u,o);if(!r.ok)throw new Error(errTxt(await r.text()));return await r.json()}finally{clearTimeout(tm)}}
 // What the device answers in English.
 const DEVERR={'this firmware is for another device':'Это прошивка для другого прибора.','wrong file size':'Этот файл не похож на прошивку.','image invalid':'Этот файл не похож на прошивку.',
-  'step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
+  'upload failed':'Загрузка прервалась, повторите.','step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
 function errTxt(t){t=String(t||'').trim();return DEVERR[t]?T(DEVERR[t]):t}
 // The Cardputer: what it does not have, or has different.
 let boardDone=false;
@@ -811,8 +811,9 @@ function showMetrics(m){
   if(uTrend&&$('p-trend').classList.contains('on'))uTrend.setData([tr.t,tr.v,tr.vp,tr.hf]);
   pumpLive();shipLive()}
 let ws=null,wsTimer=null;
+let updating=false;   // a firmware upload runs: the device needs all its memory and radio for it
 function connect(){
-  clearTimeout(wsTimer);if(ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
+  clearTimeout(wsTimer);if(updating||ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
   const me=ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
   ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
   ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
@@ -831,7 +832,7 @@ function connect(){
       spec={df,bins,data:[0,1,2].map(arr),clean:cnt>=9?[3,4,5].map(arr):null,coh:cnt>=9?[6,7,8].map(arr):null};drawSpec()}}}
 
 let pollP=null;
-function poll(){return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
+function poll(){if(updating)return Promise.resolve();return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
 async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
@@ -1042,10 +1043,25 @@ $('wScanB').onclick=async()=>{if(!cfg.sta){toast(T('Сначала включи�
 
 {let p='auto';try{p=localStorage.getItem('vibro_lang')||'auto'}catch(e){}$('cLang').value=LANGS[p]?p:'auto'}
 $('cLang').onchange=e=>{try{e.target.value==='auto'?localStorage.removeItem('vibro_lang'):localStorage.setItem('vibro_lang',e.target.value)}catch(err){}location.reload()};
-$('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHttpRequest();x.open('POST','/api/ota');
-  x.upload.onprogress=e=>$('fwMsg').textContent=T('Загрузка')+' '+Math.round(e.loaded/e.total*100)+'%';
-  x.onload=()=>$('fwMsg').textContent=x.status===200?T('Готово, стик перезапускается.'):T('Ошибка')+': '+errTxt(x.responseText);
-  x.onerror=()=>$('fwMsg').textContent=T('Связь прервалась');x.send(fl)};
+$('fwB').onclick=async()=>{const fl=$('fw').files[0];if(!fl)return;const msg=t=>$('fwMsg').textContent=t;$('fwB').disabled=true;
+  try{await otaSend(fl,msg);await otaWait('',msg)}catch(e){msg(T('Ошибка')+': '+e.message)}$('fwB').disabled=false};
+// The file goes to the device; the page is quiet meanwhile. No progress for 40 s = the link is lost.
+function otaSend(bin,msg){return new Promise((ok,bad)=>{updating=true;if(ws)ws.close();wakeStart();
+  const x=new XMLHttpRequest();let tm,why='Связь прервалась';x.open('POST','/api/ota');
+  const alive=()=>{clearTimeout(tm);tm=setTimeout(()=>{why='Загрузка остановилась. Подойдите ближе к прибору и повторите.';x.abort()},40000)};
+  const end=f=>{clearTimeout(tm);f()},fail=e=>end(()=>{updating=false;connect();bad(e)});
+  x.upload.onprogress=e=>{alive();msg(T('Загружаю в прибор')+' '+Math.round(e.loaded/e.total*100)+'%')};
+  x.onload=()=>x.status===200?end(ok):fail(new Error(errTxt(x.responseText)));
+  x.onerror=x.onabort=()=>fail(new Error(T(why)));alive();x.send(bin)})}
+// Waits for the device to come back and says which version it runs now.
+async function otaWait(want,msg){msg(T('Готово, прибор перезапускается. Не выключайте его полминуты.'));const t0=Date.now(),old=state&&state.version;
+  await new Promise(r=>setTimeout(r,8000));
+  while(Date.now()-t0<120000){let s=null;try{s=await api('/api/state',undefined,5000)}catch(e){}
+    if(s&&s.uptime<110){updating=false;
+      if(s.upd_failed&&(!want||s.upd_failed===want)||want&&s.version===old&&old!==want){connect();throw new Error(T('новая версия не запустилась, прибор вернулся к {0}. Повторите обновление.',s.version))}
+      location.reload();return}
+    await new Promise(r=>setTimeout(r,3000))}
+  updating=false;connect();throw new Error(T('Прибор не ответил за 2 минуты. Обновите страницу.'))}
 // ---------- update from the site: the phone downloads, the device takes it over Wi-Fi ----------
 const UPD='https://chemobook.github.io/Kamerton/firmware/';
 let upInfo=null;
@@ -1072,12 +1088,7 @@ $('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обно�
     for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(total)msg(T('Скачиваю')+' '+Math.round(got/total*100)+'%')}
     const bin=new Blob(parts);if(u.size&&bin.size!==u.size)throw new Error(T('файл скачался не целиком'));
     if(new Uint8Array(await bin.slice(0,1).arrayBuffer())[0]!==0xE9)throw new Error(T('это не прошивка'));
-    await new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');
-      x.upload.onprogress=e=>msg(T('Загружаю в прибор')+' '+Math.round(e.loaded/e.total*100)+'%');
-      x.onload=()=>x.status===200?ok():bad(new Error(errTxt(x.responseText)));x.onerror=()=>bad(new Error(T('Связь прервалась')));x.send(bin)});
-    msg(T('Готово, прибор перезапускается. Страница обновится сама.'));
-    const t0=Date.now();const wait=async()=>{try{const s=await api('/api/state');if(s.version===u.version){location.reload();return}}catch(e){}
-      if(Date.now()-t0<120000)setTimeout(wait,3000);else msg(T('Прибор не ответил за 2 минуты. Обновите страницу.'))};setTimeout(wait,8000)}
+    await otaSend(bin,msg);await otaWait(u.version,msg)}
   catch(e){msg(T('Ошибка')+': '+e.message);$('upGo').disabled=$('upChk').disabled=false}};
 setTimeout(()=>upCheck(true),6000);   // quietly once: a mark on the Settings tab when there is a new version
 

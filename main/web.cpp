@@ -9,6 +9,7 @@
 #include <esp_ota_ops.h>
 #include <esp_system.h>
 #include <esp_timer.h>
+#include <esp_wifi.h>
 #include <lwip/sockets.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -59,6 +60,7 @@ httpd_handle_t s_server = nullptr;
 std::mutex s_ws_mu;
 std::vector<int> s_ws;                      // WebSocket client sockets
 std::vector<int> s_ws_local;                // clients that compute the spectrum themselves ("spec0")
+std::atomic<bool> s_updating{false};       // a firmware upload runs: nothing else uses the memory and the radio
 std::atomic<int> s_pending{0};              // send jobs queued in the server task
 
 // ---------- helpers ----------
@@ -261,7 +263,7 @@ void stream_task(void *) {
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(100));
         int mch = acq::main_ch();
-        if (clients() == 0) { wave_next = acq::head(mch); continue; }
+        if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
         // The other functions: their fast figures ten times a second, the page draws them live.
         if (int fn = ui::func(); fn != 0) {
             wave_next = acq::head(mch);
@@ -408,6 +410,14 @@ esp_err_t h_state(httpd_req_t *r) {
     analysis::Result res = analysis::latest(false);
     cJSON *o = cJSON_CreateObject();
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
+    // An update that did not live long enough to be confirmed: the bootloader went back to this one.
+    static const std::string refused = [] {
+        const esp_partition_t *p = esp_ota_get_last_invalid_partition();
+        esp_app_desc_t d;
+        if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return std::string();
+        return std::string(d.version, strnlen(d.version, sizeof d.version));
+    }();
+    if (!refused.empty() && refused != VIBRO_VERSION) cJSON_AddStringToObject(o, "upd_failed", refused.c_str());
     // factory MAC (survives reflashing) and the stick's own key for the analysis server and the bot
     cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());
     cJSON_AddStringToObject(o, "device_key", settings::device_key().c_str());
@@ -993,16 +1003,33 @@ struct BoardMark {
 esp_err_t h_ota(httpd_req_t *r) {
     const esp_partition_t *part = esp_ota_get_next_update_partition(nullptr);
     if (!part || r->content_len < 100000 || r->content_len > part->size) return bad(r, "wrong file size");
+    // An update during the first seconds of a fresh firmware: it works well enough to get here.
+    esp_ota_img_states_t st;
+    if (esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY)
+        esp_ota_mark_app_valid_cancel_rollback();
+    // Without PSRAM: erase as the file comes in. Erasing 2 MB at once stops Wi-Fi for long, and its few buffers overflow.
     esp_ota_handle_t h;
-    if (esp_ota_begin(part, r->content_len, &h) != ESP_OK) return bad(r, "ota begin failed");
+    if (esp_ota_begin(part, board::HAS_PSRAM ? size_t(r->content_len) : size_t(OTA_WITH_SEQUENTIAL_WRITES), &h) != ESP_OK)
+        return bad(r, "ota begin failed");
+    const bool was_frozen = analysis::frozen();
+    struct Busy {   // the radio stays awake, the live streams stop
+        Busy() { s_updating = true; esp_wifi_set_ps(WIFI_PS_NONE); }
+        ~Busy() { s_updating = false; esp_wifi_set_ps(WIFI_PS_MIN_MODEM); }
+    } busy;
     analysis::freeze(true);
     char *buf = static_cast<char *>(malloc(4096));
     size_t left = r->content_len;
     bool ok = buf != nullptr;
+    int silent = 0;   // the phone went away: give up, or this handler would block the whole web server for good
     BoardMark mark;
     while (ok && left) {
         int n = httpd_req_recv(r, buf, std::min<size_t>(left, 4096));
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            if (++silent < 2) continue;
+            ok = false;
+            break;
+        }
+        silent = 0;
         if (n <= 0 || esp_ota_write(h, buf, n) != ESP_OK) { ok = false; break; }
         mark.feed(buf, n);
         left -= n;
@@ -1010,17 +1037,18 @@ esp_err_t h_ota(httpd_req_t *r) {
     free(buf);
     if (!ok) {
         esp_ota_abort(h);
-        analysis::freeze(false);
+        analysis::freeze(was_frozen);
+        ESP_LOGW(TAG, "Update broke off, %u KB left", unsigned(left / 1024));
         return bad(r, "upload failed");
     }
     if (mark.other) {
         esp_ota_abort(h);
-        analysis::freeze(false);
+        analysis::freeze(was_frozen);
         ESP_LOGW(TAG, "Update refused: firmware of %s", mark.tail);
         return bad(r, "this firmware is for another device");
     }
     if (esp_ota_end(h) != ESP_OK || esp_ota_set_boot_partition(part) != ESP_OK) {
-        analysis::freeze(false);
+        analysis::freeze(was_frozen);
         return bad(r, "image invalid");
     }
     ESP_LOGI(TAG, "Update written to %s, restarting", part->label);

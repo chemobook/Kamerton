@@ -16,7 +16,7 @@ struct Ship {
     float speed = 0;                           // knots
     float height = 0;                          // device above the waterline, m
     float to_bow = 0, to_stern = 0;            // device to bow / stern, m
-    int mount = 0;                             // top edge of the screen to: 0 bow, 1 starboard, 2 stern, 3 port
+    int mount = 0;                             // the front (stick: IR end, Cardputer: top of the screen) to: 0 bow, 1 starboard, 2 stern, 3 port
     float cal_r = 0, cal_p = 0;                // the sensor's own tilt in the device frame (factory or 180° turn), degrees
     float zero_heel = 0, zero_trim = 0;        // installation: the surface under the device vs the ship, degrees
     bool tied = false;                         // zero_heel/zero_trim come from the ship's clinometer / draughts

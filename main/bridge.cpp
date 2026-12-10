@@ -74,21 +74,28 @@ void load_ship() {
         s.cal_r = float(std::clamp(jnum(o, "cal_r"), -10.0, 10.0));
         s.cal_p = float(std::clamp(jnum(o, "cal_p"), -10.0, 10.0));
     }
+    // Up to 0.3.2 the stick's axes were half a turn off: its own tilt changes sign, a tie to the ship is void.
+    if (!board::CARDPUTER && !cJSON_IsTrue(cJSON_GetObjectItem(o, "ax2"))) {
+        s.cal_r = -s.cal_r, s.cal_p = -s.cal_p;
+        s.zero_heel = s.zero_trim = 0, s.tied = false;
+    }
     cJSON_Delete(o);
     std::lock_guard<std::mutex> l(s_mu);
     s_ship = s;
 }
 
-// Sensor axes to the ship: (bow, starboard, up). The device lies screen up; the base
-// direction of the screen's top edge in sensor axes, then turned by the mount setting.
+// Sensor axes to the ship: (bow, starboard, up). The device lies screen up. Its front is the IR end
+// of the stick (opposite the USB) or the top of the Cardputer's screen; the mount setting says
+// where the front points. Stick axes measured by tilting it on 2026-12-10: +x to the USB, +y to
+// starboard with the IR end to the bow.
 void to_ship(float x, float y, float z, int mount, float &f, float &s, float &u) {
-    // Screen top and screen right in sensor axes (lying screen up, landscape as shown).
+    // The front and the right-hand side in sensor axes.
     float tx, ty, rx, ry;
     if (board::CARDPUTER) tx = 0, ty = 1, rx = 1, ry = 0;
-    else tx = 1, ty = 0, rx = 0, ry = -1;
+    else tx = -1, ty = 0, rx = 0, ry = 1;
     float top = x * tx + y * ty, right = x * rx + y * ry;
     u = z;
-    switch (mount) {          // where the screen's top points
+    switch (mount) {          // where the front points
     case 1: f = -right, s = top; break;     // to starboard
     case 2: f = -top, s = -right; break;    // to the stern
     case 3: f = right, s = -top; break;     // to port
@@ -166,6 +173,8 @@ void save_keys(std::initializer_list<std::pair<const char *, float>> kv, int tie
         cJSON_DeleteItemFromObject(o, "z_tied");
         if (tied) cJSON_AddTrueToObject(o, "z_tied");
     }
+    cJSON_DeleteItemFromObject(o, "ax2");
+    cJSON_AddTrueToObject(o, "ax2");   // written in the right axes (see load_ship)
     char *p = cJSON_PrintUnformatted(o);
     if (p) settings::set_vessel(p);
     cJSON_free(p);

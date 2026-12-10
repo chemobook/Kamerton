@@ -374,9 +374,9 @@ details.more{margin:8px 0 0}
 
 <div class="card">
   <h3 style="margin-top:0">Судно и установка прибора</h3>
-  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, палубу) в рубке, ближе к диаметральной плоскости, экраном вверх. Яркая кромка на схеме — верх экрана прибора; выберите, куда она смотрит.</div>
+  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, палубу) в рубке, ближе к диаметральной плоскости, экраном вверх. Яркая кромка на схеме — перед прибора: у стика торец с ИК-передатчиком (напротив USB), у Cardputer верх экрана. Выберите, куда он смотрит. Обычно стик кладут USB к корме.</div>
   <div class="two">
-    <div><label class="f">Верх экрана прибора смотрит</label><select id="vMount"><option value="0">в нос</option><option value="1">на правый борт</option><option value="2">в корму</option><option value="3">на левый борт</option></select></div>
+    <div><label class="f">Перед прибора смотрит</label><select id="vMount"><option value="0">в нос</option><option value="1">на правый борт</option><option value="2">в корму</option><option value="3">на левый борт</option></select></div>
     <div><label class="f">Ширина судна B, м</label><input id="vBeam" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Длина L, м</label><input id="vLen" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Осадка средняя, м</label><input id="vDraught" type="number" step="0.01" inputmode="decimal" placeholder="—"></div>
@@ -977,7 +977,7 @@ $('vDg').innerHTML=[0,1,2].map(i=>`<div class="three"><div><label class="f">${T(
   <div><label class="f">${T('тактность')}</label><select id="vDg${i}St"><option value="4">${T('4-тактный')}</option><option value="2">${T('2-тактный')}</option></select></div></div>`).join('');
 function eng(pre){const e={rpm:num(pre+'Rpm'),cyl:num(pre+'Cyl'),st:+$(pre+'St').value};return e.rpm?e:null}
 const BR_F=[['beam','vBeam'],['length','vLen'],['draught','vDraught'],['speed','vSpeed'],['height','vHeight'],['to_bow','vToBow'],['to_stern','vToStern']];
-function shipRead(){const v={};for(const k of['z_heel','z_trim'])if(vessel[k])v[k]=vessel[k];
+function shipRead(){const v={};for(const k of['z_heel','z_trim','z_tied','cal_r','cal_p','ax2'])if(vessel[k])v[k]=vessel[k];
   v.mains=+$('vMains').value;v.mount=+$('vMount').value;for(const[k,id]of BR_F)if(num(id))v[k]=num(id);
   const me=eng('vMe');if(me)v.me=me;
   const dg=[0,1,2].map(i=>eng('vDg'+i)||{});if(dg.some(d=>d.rpm))v.dg=dg;
@@ -1223,7 +1223,7 @@ function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=L
   else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
     for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
       $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
-  else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=-Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
+  else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
 function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
 requestAnimationFrame(liveLoop);   // starts after the whole script ran
 
@@ -1316,9 +1316,9 @@ function hullPath(cx,top,bot,hw){const n=40,L=bot-top,pts=[];
   for(let i=0;i<=n;i++){const t=i/n;pts.push([cx+half(t),top+t*L])}
   const r=pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')),l=pts.slice().reverse().map(p=>(2*cx-p[0]).toFixed(1)+' '+p[1].toFixed(1));
   return 'M'+r.join(' L')+' L'+l.join(' L')+' Z'}
-function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,key=m+LANG;
+function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,stick=!(state&&/cardputer/i.test(state.model||'')),key=m+LANG+stick;
   if(key!==schemeKey){schemeKey=key;
-    const dw=m%2?22:36,dh=m%2?36:22,dx=cx-dw/2,dy=105-dh/2;
+    const dw=m%2===(stick?0:1)?22:36,dh=dw===22?36:22,dx=cx-dw/2,dy=105-dh/2;
     const edge=[[dx,dy,dw,4],[dx+dw-4,dy,4,dh],[dx,dy+dh-4,dw,4],[dx,dy,4,dh]][m]||[dx,dy,dw,4];
     $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('НОС')}</text>
      <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('КОРМА')}</text>
@@ -1329,7 +1329,7 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,key=m+L
      <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .12s linear;opacity:0"/>`}
   const c=$('bBub');if(!c)return;
   if(b&&b.ready&&Date.now()-liveAt<1500)return;
-  if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=-Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
+  if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
   else c.style.opacity=0}
 function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('на правый борт'):T('на левый борт');
   $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('на корму'):T('на нос')}

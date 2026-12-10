@@ -710,45 +710,65 @@ void page_keys() {
 // ---------- Bridge ----------
 std::string deg(float v) { return fmt(std::fabs(v) < 10 ? "%.1f°" : "%.0f°", std::fabs(v)); }
 
-// The ship seen from above, bow up, with the device on it: where to put it and which way.
-void ship_scheme(int cx, const bridge::Ship &sh, const bridge::State &b) {
-    int top = 34, bot = 116, hw = 22;
-    text(L("НОС", "BOW"), cx, 17, &F14, ACCENT, textdatum_t::top_center);
-    text(L("КОРМА", "STERN"), cx, 118, &F14, MUTED, textdatum_t::top_center);
-    text(L("ЛБ", "P"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
-    text(L("ПБ", "S"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
+// The ship seen from above with the device on it. The bow on the picture points the way the real
+// bow does, as seen on the screen of the lying device.
+void ship_scheme(const bridge::Ship &sh, const bridge::State &b) {
+    // Bow on the screen: 0 up, 1 right, 2 down, 3 left. The stick's front (IR end) is at the left
+    // of its landscape screen, the Cardputer's is the top.
+    int d = board::CARDPUTER ? (4 - sh.mount) % 4 : 3 - sh.mount;
+    if (settings::get().flip) d = (d + 2) % 4;
+    static const int UX[] = {0, 1, 0, -1}, UY[] = {-1, 0, 1, 0};
+    const int ux = UX[d], uy = UY[d], vx = -uy, vy = ux;   // unit vectors: to the bow, to starboard
+    const bool tall = d % 2 == 0;
+    const int cx = tall ? 196 : 192, cy = tall ? 75 : 65, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
+    if (tall) {
+        const char *n = L("НОС", "BOW"), *k = L("КОРМА", "STERN");
+        text(d == 0 ? n : k, cx, 17, &F14, d == 0 ? ACCENT : MUTED, textdatum_t::top_center);
+        text(d == 0 ? k : n, cx, 118, &F14, d == 0 ? MUTED : ACCENT, textdatum_t::top_center);
+        text(vx > 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
+        text(vx > 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
+    } else {
+        text(vy < 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx, 27, &F14, MUTED, textdatum_t::top_center);
+        text(vy < 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx, 87, &F14, MUTED, textdatum_t::top_center);
+        text(L("НОС", "BOW"), ux < 0 ? cx - half_len - 4 : 236, 104, &F14, ACCENT, ux < 0 ? textdatum_t::top_left : textdatum_t::top_right);
+        text(L("КОРМА", "STERN"), ux < 0 ? 236 : cx - half_len - 4, 104, &F14, MUTED, ux < 0 ? textdatum_t::top_right : textdatum_t::top_left);
+    }
+    // A point of the ship (f to the bow, s to starboard of the middle) on the screen.
+    auto X = [&](float f, float s) { return cx + f * ux + s * vx; };
+    auto Y = [&](float f, float s) { return cy + f * uy + s * vy; };
     // Hull, seen from above: a rounded bow, straight sides, a transom with rounded corners.
     auto half = [&](float t) {   // half breadth at t = 0 (bow) .. 1 (stern)
         float w = t < 0.45f ? std::sqrt(std::max(0.f, 1.f - (1.f - t / 0.45f) * (1.f - t / 0.45f))) : 1.f;
         if (t > 0.9f) w *= 1.f - 0.22f * ((t - 0.9f) / 0.1f) * ((t - 0.9f) / 0.1f);
         return w * hw;
     };
-    const int len = bot - top;
-    for (int y = top; y <= bot; ++y) {   // fill
-        int w = int(half(float(y - top) / len) + 0.5f);
-        if (w > 0) s_c.drawFastHLine(cx - w, y, 2 * w + 1, 0x141C33u);
+    for (int f = -half_len; f <= half_len; ++f) {   // fill
+        int w = int(half(float(half_len - f) / (2 * half_len)) + 0.5f);
+        if (w > 0) s_c.drawLine(int(X(f, -w)), int(Y(f, -w)), int(X(f, w)), int(Y(f, w)), 0x141C33u);
     }
-    float px = 0, py = top;
+    float px = 0, pf = half_len;
     for (int i = 1; i <= 40; ++i) {   // outline, smooth
-        float t = i / 40.f, x = half(t), y = top + t * len;
-        s_c.drawWideLine(cx + px, py, cx + x, y, 0.8f, MUTED);
-        s_c.drawWideLine(cx - px, py, cx - x, y, 0.8f, MUTED);
-        px = x, py = y;
+        float t = i / 40.f, x = half(t), f = half_len - t * 2 * half_len;
+        s_c.drawWideLine(X(pf, px), Y(pf, px), X(f, x), Y(f, x), 0.8f, MUTED);
+        s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(f, -x), Y(f, -x), 0.8f, MUTED);
+        px = x, pf = f;
     }
-    s_c.drawWideLine(cx - px, py, cx + px, py, 0.8f, MUTED);   // transom
-    // Device: a small screen; the bright edge is its top.
-    int dw = sh.mount % 2 ? 12 : 20, dh = sh.mount % 2 ? 20 : 12, dx = cx - dw / 2, dy = 74 - dh / 2;
-    s_c.fillRect(dx, dy, dw, dh, SURF);
-    switch (sh.mount) {
-    case 1: s_c.fillRect(dx + dw - 2, dy, 2, dh, ACCENT); break;
-    case 2: s_c.fillRect(dx, dy + dh - 2, dw, 2, ACCENT); break;
-    case 3: s_c.fillRect(dx, dy, 2, dh, ACCENT); break;
-    default: s_c.fillRect(dx, dy, dw, 2, ACCENT); break;
-    }
-    // Bubble: where the ship leans right now (2 px a degree).
+    s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(pf, px), Y(pf, px), 0.8f, MUTED);   // transom
+    // The device: long fore and aft for the stick, across for the Cardputer; the bright edge is its front.
+    static const int DF[] = {1, 0, -1, 0}, DS[] = {0, 1, 0, -1};   // the front in ship axes
+    const int df = DF[sh.mount], ds = DS[sh.mount], a = board::CARDPUTER ? 6 : 10, w = board::CARDPUTER ? 10 : 6;
+    auto box = [&](int near, int far, uint32_t c) {   // across the device, from near to far along its front direction
+        float f0 = df * near - ds * w, s0 = ds * near - df * w, f1 = df * far + ds * w, s1 = ds * far + df * w;
+        int x0 = int(std::lround(std::min(X(f0, s0), X(f1, s1)))), y0 = int(std::lround(std::min(Y(f0, s0), Y(f1, s1))));
+        int x1 = int(std::lround(std::max(X(f0, s0), X(f1, s1)))), y1 = int(std::lround(std::max(Y(f0, s0), Y(f1, s1))));
+        s_c.fillRect(x0, y0, x1 - x0, y1 - y0, c);
+    };
+    box(-a, a, SURF);
+    box(a - 2, a, ACCENT);
+    // The ball rolls to the low side (2 px a degree): + roll = starboard down, + pitch = stern down.
     if (b.ready) {
-        int bx = cx + std::clamp(int(b.roll_now * 2), -hw + 4, hw - 4), by = 74 - std::clamp(int(b.pitch_now * 2), -30, 30);
-        s_c.drawCircle(bx, by, 4, WARN);
+        float s = std::clamp(b.roll_now * 2.f, float(-hw + 4), float(hw - 4)), f = -std::clamp(b.pitch_now * 2.f, -30.f, 30.f);
+        s_c.drawCircle(int(X(f, s)), int(Y(f, s)), 4, WARN);
     }
 }
 
@@ -756,10 +776,10 @@ void page_bridge() {
     status_bar("");
     bridge::State b = bridge::state();
     bridge::Ship sh = bridge::ship();
-    ship_scheme(196, sh, b);
+    ship_scheme(sh, b);
     if (!b.ready) {
-        wrap(L("Положите прибор плашмя, яркой кромкой к носу. Жду 10 с.",
-               "Lay it flat, bright edge to the bow. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
+        wrap(board::CARDPUTER ? L("Положите прибор плашмя, как на схеме. Жду 10 с.", "Lay it flat as shown. Wait 10 s.")
+                              : L("Положите плашмя, как на схеме: USB к корме. Жду 10 с.", "Lay it flat as shown: USB to the stern. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
         return;
     }
     // Big: this moment. The label line: the mean, free of the rolling.

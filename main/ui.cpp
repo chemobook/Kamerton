@@ -720,18 +720,13 @@ void ship_scheme(const bridge::Ship &sh, const bridge::State &b) {
     static const int UX[] = {0, 1, 0, -1}, UY[] = {-1, 0, 1, 0};
     const int ux = UX[d], uy = UY[d], vx = -uy, vy = ux;   // unit vectors: to the bow, to starboard
     const bool tall = d % 2 == 0;
-    const int cx = tall ? 196 : 192, cy = tall ? 75 : 65, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
+    const int cx = tall ? 196 : 192, cy = 75, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
     if (tall) {
-        const char *n = L("НОС", "BOW"), *k = L("КОРМА", "STERN");
-        text(d == 0 ? n : k, cx, 17, &F14, d == 0 ? ACCENT : MUTED, textdatum_t::top_center);
-        text(d == 0 ? k : n, cx, 118, &F14, d == 0 ? MUTED : ACCENT, textdatum_t::top_center);
         text(vx > 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx - hw - 4, 66, &F14, MUTED, textdatum_t::top_right);
         text(vx > 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx + hw + 4, 66, &F14, MUTED, textdatum_t::top_left);
     } else {
-        text(vy < 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx, 27, &F14, MUTED, textdatum_t::top_center);
-        text(vy < 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx, 87, &F14, MUTED, textdatum_t::top_center);
-        text(L("НОС", "BOW"), ux < 0 ? cx - half_len - 4 : 236, 104, &F14, ACCENT, ux < 0 ? textdatum_t::top_left : textdatum_t::top_right);
-        text(L("КОРМА", "STERN"), ux < 0 ? 236 : cx - half_len - 4, 104, &F14, MUTED, ux < 0 ? textdatum_t::top_right : textdatum_t::top_left);
+        text(vy < 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx, 37, &F14, MUTED, textdatum_t::top_center);
+        text(vy < 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx, 98, &F14, MUTED, textdatum_t::top_center);
     }
     // A point of the ship (f to the bow, s to starboard of the middle) on the screen.
     auto X = [&](float f, float s) { return cx + f * ux + s * vx; };

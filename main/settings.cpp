@@ -144,6 +144,11 @@ cJSON *cfg_to_json(const Config &c) {
     cJSON_AddBoolToObject(o, "sta", c.sta);
     cJSON_AddStringToObject(o, "lang", c.en ? "en" : "ru");
     cJSON_AddStringToObject(o, "tz", c.tz.c_str());
+    if (board::CARDPUTER) {
+        cJSON_AddStringToObject(o, "net_watch", c.net_watch.c_str());
+        cJSON_AddStringToObject(o, "net_sat", c.net_sat.c_str());
+        cJSON_AddNumberToObject(o, "net_every", c.net_every);
+    }
     return o;
 }
 
@@ -198,6 +203,11 @@ void apply(Config &c, cJSON *o) {
     str("hostname", c.hostname, 31);
     str("ap_pass", c.ap_pass, 63);
     str("tz", c.tz, 47);
+    if (board::CARDPUTER) {
+        str("net_watch", c.net_watch, 32);
+        str("net_sat", c.net_sat, 15);
+        if (cJSON *v = cJSON_GetObjectItem(o, "net_every"); cJSON_IsNumber(v)) c.net_every = uint16_t(std::clamp(v->valuedouble, 15.0, 3600.0));
+    }
     if (!c.ap_pass.empty() && c.ap_pass.size() < 8) c.ap_pass.clear();   // WPA2 needs 8+
     if (c.ap_pass == OLD_AP_PASS) c.ap_pass.clear();   // everybody knows it
     if (c.f_hi <= c.f_lo + 10) c.f_hi = c.f_lo + 10;

@@ -145,13 +145,13 @@ def net_state():
     if NET['hosts']:
         d['hosts'] = dict(t='2026-12-10 16:05:01', range='192.168.1.0/24', list=[dict(ip='192.168.1.1', mac='A4:2B:B0:11:22:33', n='router', svc='http', src=17),
             dict(ip='192.168.1.20', mac='00:11:32:AA:BB:CC', n='NAS-ENGINE', svc='http,smb', src=7), dict(ip='192.168.1.57', mac='24:0A:C4:12:34:56', n='', svc='', src=32),
-            dict(ip='192.168.1.88', mac='DA:A1:19:00:00:01', n='Pixel-7', svc='', src=1), dict(ip='192.168.4.2', mac='3E:22:11:00:00:09', n='', svc='', src=8)])
+            dict(ip='192.168.1.88', mac='DA:A1:19:00:00:01', n='Pixel-7', svc='', src=65), dict(ip='192.168.4.2', mac='3E:22:11:00:00:09', n='', svc='', src=8), dict(ip='192.168.1.99', mac='00:90:E8:01:02:03', n='NPORT', svc='', src=128)])
     if NET['subnets']:
         d['subnets'] = dict(t='2026-12-10 16:05:20', list=[dict(gw='192.168.2.1', rtt=3), dict(gw='10.0.0.1', rtt=7)])
     d['ports'] = dict(t='2026-12-10 16:07:00', checked=5012, list=[['192.168.1.1', 80], ['192.168.1.1', 53], ['192.168.1.20', 445], ['192.168.1.20', 22]]) if NET['ports'] else None
     d.update(fresh=1, inet=1 if NET['link'] else -1, dns='192.168.1.1' if NET['link'] else '')
     d['mon'] = dict(on=NET['mon'], sent=120 if NET['mon'] else 0, lost=4 if NET['mon'] else 0, rtt=5, avg=6,
-                    hist=[5, 6, 4, 7, -1, -1, -1, 9, 5] * 10 if NET['mon'] else [], out=[dict(t='2026-12-10 16:06:30', s=7, now=False)] if NET['mon'] else [])
+                    hist=[5, 6, 4, 7, -1, -1, -1, 9, 5] * 10 if NET['mon'] else [], sat=612, off=720, n=3, down=False, day=[[0, 40 + i % 9] if i % 60 else [240, 90] for i in range(200)], out=[dict(t='2026-12-10 16:06:30', s=7, k=1, now=False), dict(t='2026-12-10 18:06:30', s=95, k=0, now=True)] if NET['mon'] else [])
     return d
 
 def bg_packet():

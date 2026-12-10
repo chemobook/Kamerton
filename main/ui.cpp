@@ -484,7 +484,7 @@ void page_axes(const acq::Status &st, const analysis::Result &r) {
 // ---------- Network (Cardputer) ----------
 // One screen: a short menu (arrows, Enter, Esc) and, after each job, one figure. The lists are on the web page.
 enum NetView : int { NV_MENU, NV_PICK, NV_JOIN, NV_CONFIRM, NV_RESULT };
-enum NetAct : int { NA_HOSTS, NA_SUBNETS, NA_PORTS, NA_LINK, NA_PICK, NA_COUNT };
+enum NetAct : int { NA_LINK, NA_HOSTS, NA_SUBNETS, NA_PORTS, NA_PICK, NA_COUNT };
 std::atomic<int> s_nv{NV_MENU}, s_nsel{0}, s_nact{0};
 std::string s_njoin;      // the network being joined (s_mu)
 std::string s_nok;        // the network where the user has agreed to send requests (input task only)
@@ -525,15 +525,16 @@ void net_menu(const netscan::Summary &sm) {
     }
     text(sm.ssid, 6, 19, &F14, ACCENT);
     text(sm.ip, 234, 19, &F14, MUTED, textdatum_t::top_right);
-    const char *const name[NA_COUNT] = {L("Сканировать сеть", "Scan the network"), L("Найти подсети", "Find subnets"), L("Порты", "Ports"),
-                                        L("Связь", "Link"), L("Другая сеть", "Another network")};
+    const char *const name[NA_COUNT] = {L("Связь", "Link"), L("Сканировать сеть", "Scan the network"), L("Найти подсети", "Find subnets"),
+                                        L("Порты", "Ports"), L("Другая сеть", "Another network")};
     for (int i = 0; i < NA_COUNT; ++i) {
         std::string r;
         if (i < NA_PICK) {
             int v = net_result(sm, i);
             if (sm.busy && !strcmp(sm.what, net_job(i))) r = fmt("%.0f %%", sm.progress * 100);
-            else if (i == NA_LINK) r = sm.mon && sm.rtt >= 0 ? std::to_string(sm.rtt) + L(" мс", " ms") : v == 1 ? L("интернет есть", "Internet") : v >= 0 ? L("интернета нет", "no Internet") : "";
+            else if (i == NA_LINK) r = sm.mon && sm.down ? L("обрыв", "down") : v == 1 ? L("интернет есть", "Internet") : v >= 0 ? L("интернета нет", "no Internet") : "";
             else if (v >= 0) r = std::to_string(v);
+            if (i == NA_HOSTS && v >= 0 && sm.fresh > 0) r += std::string(L(", новых ", ", new ")) + std::to_string(sm.fresh);
         }
         net_row(i, i == s_nsel, name[i], r);
     }
@@ -590,14 +591,22 @@ void net_show(const netscan::Summary &sm) {
     int act = s_nact, v = net_result(sm, act);
     bool busy = sm.busy && (!strcmp(sm.what, net_job(act)) || (act == NA_PORTS && !strcmp(sm.what, "hosts")));
     if (act == NA_LINK) {
-        text(sm.rtt >= 0 ? std::to_string(sm.rtt) : std::string("—"), 6, 20, &F44, sm.rtt >= 0 ? TEXT : MUTED);
-        text(L("мс до шлюза", "ms to gateway"), 234, 24, &F14, MUTED, textdatum_t::top_right);
-        if (sm.mon) text(std::string(L("потеряно ", "lost ")) + std::to_string(sm.lost) + "/" + std::to_string(sm.sent), 234, 42, &F14, sm.lost ? WARN : MUTED, textdatum_t::top_right);
-        text(busy ? L("Проверяю…", "Checking…") : sm.inet == 1 ? L("Интернет есть", "Internet is on") : sm.inet == 2 ? L("Нужен вход на сайте", "A login page is in the way")
-                  : sm.inet < 0 ? "" : L("Интернета нет", "No Internet"), 6, 70, &F18, sm.inet == 1 ? ACCENT : busy ? MUTED : WARN);
-        text(sm.ip + "/" + std::to_string(sm.prefix) + L("  шлюз ", "  gw ") + sm.gw, 6, 92, &F14, MUTED);
-        if (!sm.dns.empty()) text("DNS " + sm.dns, 6, 106, &F14, DIM);
-        text(sm.mon ? L("Enter: стоп", "Enter: stop") : L("Enter: следить", "Enter: watch"), 234, 118, &F14, MUTED, textdatum_t::top_right);
+        bool no_net = sm.mon && sm.down;
+        text(sm.inet == 1 && !no_net ? L("Интернет есть", "Internet is on") : sm.inet == 2 && !no_net ? L("Нужен вход", "Login needed")
+                 : sm.inet < 0 && busy ? L("Проверяю…", "Checking…") : sm.rtt < 0 && (no_net || !sm.joined) ? L("Нет связи", "No link")
+                 : sm.inet < 0 ? "" : L("Интернета нет", "No Internet"), 120, 20, &F26, sm.inet == 1 && !no_net ? ACCENT : sm.inet < 0 ? MUTED : BAD, textdatum_t::top_center);
+        std::string ms = std::string(L("шлюз ", "gateway ")) + (sm.rtt >= 0 ? std::to_string(sm.rtt) + L(" мс", " ms") : std::string("—"));
+        if (sm.sat != -2) ms += std::string(L("   спутник ", "   satellite ")) + (sm.sat >= 0 ? std::to_string(sm.sat) + L(" мс", " ms") : std::string("—"));
+        text(ms, 120, 52, &F18, TEXT, textdatum_t::top_center);
+        if (sm.mon) {
+            int m = (sm.off_s + 59) / 60;
+            text(std::string(L("За сутки без связи: ", "Off in 24 h: ")) + std::to_string(m) + L(" мин", " min"), 120, 78, &F14, m ? WARN : MUTED, textdatum_t::top_center);
+            text(std::string(L("обрывов: ", "outages: ")) + std::to_string(sm.day_outs), 120, 95, &F14, sm.day_outs ? WARN : MUTED, textdatum_t::top_center);
+        } else {
+            text(sm.ip + "/" + std::to_string(sm.prefix) + L("  шлюз ", "  gw ") + sm.gw, 120, 78, &F14, MUTED, textdatum_t::top_center);
+            if (!sm.dns.empty()) text("DNS " + sm.dns, 120, 95, &F14, DIM, textdatum_t::top_center);
+        }
+        net_hint(sm.mon ? L("Enter: не следить   Esc: меню", "Enter: stop   Esc: menu") : L("Enter: следить   Esc: меню", "Enter: watch   Esc: menu"));
         return;
     }
     if (busy) {
@@ -613,7 +622,10 @@ void net_show(const netscan::Summary &sm) {
                                         : count_of(v, "порт открыт", "порта открыто", "портов открыто", "port open", "ports open");
     text(v >= 0 ? cap : L("нет данных", "no data"), 120, 70, &F18, TEXT, textdatum_t::top_center);
     std::string more;
-    if (act == NA_HOSTS && sm.fresh >= 0) more = std::string(L("новых: ", "new: ")) + std::to_string(sm.fresh);
+    if (act == NA_HOSTS && sm.fresh >= 0) {
+        more = std::string(L("новых: ", "new: ")) + std::to_string(sm.fresh);
+        if (sm.gone) more += std::string(L("   не ответили: ", "   no answer: ")) + std::to_string(sm.gone);
+    }
     if (act == NA_PORTS && sm.checked >= 0) more = std::string(L("проверено ", "checked ")) + std::to_string(sm.checked);
     text(more, 120, 93, &F14, sm.fresh > 0 && act == NA_HOSTS ? WARN : MUTED, textdatum_t::top_center);
     net_hint(L("Список — в браузере   Esc: меню", "List: in the browser   Esc: menu"));
@@ -1192,20 +1204,32 @@ void render(const analysis::Result &r) {
 void task(void *) {
     uint8_t rot = 255, bright = 255;
     uint32_t last_seq = ~0u, last_rev = 0;
-    int64_t last_draw = 0;
+    int64_t last_draw = 0, blink_until = 0;
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(50));
         Config c = settings::get();
         uint8_t want_rot = landscape(c.flip);
         if (want_rot != rot) { rot = want_rot; M5.Display.setRotation(rot); last_rev = 0; }
         uint8_t want_bright = uint8_t(c.brightness * 51);
-        if (want_bright != bright && !s_hold) {
+        if (want_bright != bright && !s_hold && esp_timer_get_time() >= blink_until) {
             bright = want_bright;
             std::lock_guard<std::recursive_mutex> l(bus::i2c);   // backlight may sit on the power chip
             M5.Display.setBrightness(bright);
         }
         int64_t now = esp_timer_get_time();
         int page = s_page;
+        // A device not met before has joined the network: say so on any screen and blink.
+        if (netscan::AVAILABLE) {
+            if (int n = netscan::take_alert()) {
+                toast((settings::en() ? "New devices: " : "Новых устройств: ") + std::to_string(n));
+                blink_until = now + 3000000;
+            }
+            if (uint8_t b = (now / 250000) % 2 ? 20 : 255; now < blink_until && b != bright) {
+                bright = b;
+                std::lock_guard<std::recursive_mutex> l(bus::i2c);
+                M5.Display.setBrightness(bright);
+            }
+        }
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
         bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold;
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
@@ -1320,7 +1344,7 @@ static void net_start(int act) {
     s_nact = act;
     s_nv = NV_RESULT;
     netscan::Summary sm = netscan::summary();
-    const int job[] = {netscan::HOSTS, netscan::SUBNETS, netscan::PORTS, netscan::LINK};
+    const int job[] = {netscan::LINK, netscan::HOSTS, netscan::SUBNETS, netscan::PORTS};
     if (!netscan::request(job[act])) toast(sm.busy ? L("Занят, подождите", "Busy, wait") : L("Сначала выберите сеть", "Choose a network first"));
 }
 static void net_ask(int act) {

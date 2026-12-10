@@ -695,7 +695,7 @@ esp_err_t h_net_get(httpd_req_t *r) {
     if (ok) httpd_resp_send_chunk(r, nullptr, 0);
     return ok ? ESP_OK : ESP_FAIL;
 }
-// {"action":"wifi"|"hosts"|"subnets"|"ports"|"link"|"stop"|"monitor","on":bool}: the page asks the user first for the active ones.
+// {"action":"wifi"|"hosts"|"subnets"|"ports"|"link"|"stop"|"known"|"forget"|"monitor","on":bool}: the page asks the user first for the active ones.
 esp_err_t h_net_post(httpd_req_t *r) {
     if (!netscan::AVAILABLE) return bad(r, "not on this device");
     std::string body;
@@ -705,7 +705,11 @@ esp_err_t h_net_post(httpd_req_t *r) {
     if (!cJSON_IsString(a)) return bad(r, "no action");
     std::string act = a->valuestring;
     bool ok;
-    if (act == "monitor") {
+    if (act == "known" || act == "forget") {
+        cJSON *m = cJSON_GetObjectItem(o, "mac");
+        netscan::known(cJSON_IsString(m) ? m->valuestring : "", act == "forget");
+        ok = true;
+    } else if (act == "monitor") {
         netscan::monitor(cJSON_IsTrue(cJSON_GetObjectItem(o, "on")) && netscan::summary().joined);
         ok = true;
     } else if (act == "stop") {

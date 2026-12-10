@@ -30,6 +30,7 @@
 #include <mdns.h>
 #include <sys/stat.h>
 #include "sdcard.h"
+#include "settings.h"
 #endif
 
 namespace netscan {
@@ -46,7 +47,7 @@ struct Ap {
     uint8_t auth;
     char phy[8];
 };
-enum Src : uint8_t { S_ARP = 1, S_MDNS = 2, S_NBNS = 4, S_AP = 8, S_GW = 16, S_SELF = 32, S_NEW = 64 };
+enum Src : uint8_t { S_ARP = 1, S_MDNS = 2, S_NBNS = 4, S_AP = 8, S_GW = 16, S_SELF = 32, S_NEW = 64, S_GONE = 128 };
 struct Host {
     uint32_t ip = 0;          // network order
     uint8_t mac[6] = {};
@@ -57,7 +58,8 @@ struct Host {
 };
 struct Subnet { uint32_t gw; int16_t rtt; };
 struct Open { uint32_t ip; uint16_t port; };
-struct Outage { time_t start; int64_t start_us; int seconds; };
+struct Outage { time_t start; int64_t start_us; int seconds; uint8_t kind; };   // kind: 0 gateway, 1 Internet
+struct Day { uint16_t seen = 0, off = 0; uint32_t sum = 0, n = 0; };      // seconds watched, without a link; ping
 
 std::mutex s_mu;
 std::vector<Ap> s_aps;
@@ -79,6 +81,16 @@ int s_sent = 0, s_lost = 0, s_rtt = -1;
 int s_run_lost = 0;
 #endif
 std::vector<Outage> s_out;
+constexpr int DAY = 288;
+[[maybe_unused]] uint32_t s_day_at = 0;
+bool s_down = false;
+[[maybe_unused]] bool s_inet_seen = false;
+int s_sat = -2;
+std::atomic<bool> s_fresh_watch{false}, s_save{false};
+std::atomic<int> s_alert{0};
+#if defined(BOARD_CARDPUTER)
+Day s_day[DAY];
+#endif
 
 std::atomic<int> s_req{0};
 std::atomic<bool> s_busy{false}, s_mon{false}, s_stop{false};
@@ -342,36 +354,81 @@ void mdns_names(std::vector<Host> &hosts) {
     }
 }
 
-// Devices not met in this network before: their addresses are kept on the card, a file per network.
-// Returns how many, -1 when there is nothing to compare with (the first search, or no card).
-int mark_new(std::vector<Host> &hosts) {
+// ---------- the list of known devices: a file per network ----------
+std::string known_path() {
     wifi_ap_record_t ap;
-    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK || !sdcard::use()) return -1;
+    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK) return "";
     uint32_t h = 2166136261u;
     for (const uint8_t *p = ap.ssid; *p && p < ap.ssid + sizeof ap.ssid; ++p) h = (h ^ *p) * 16777619u;
+    char path[56];
+    snprintf(path, sizeof path, "/sd/Vibroscope/net/known-%08lx.txt", (unsigned long)h);
+    return path;
+}
+bool listed(const Host &h) { return h.has_mac && !(h.src & (S_SELF | S_AP)); }
+void known_save() {
+    std::string path = known_path(), t;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        if (!s_hosts_done) return;
+        for (auto &h : s_hosts)
+            if (listed(h)) t += mac_str(h.mac) + (h.src & S_NEW ? ",N," : ",K,") + ip_str(h.ip) + "," + h.name + "\n";
+    }
+    if (path.empty() || !sdcard::use()) return;
     mkdir("/sd/Vibroscope", 0775);
     mkdir("/sd/Vibroscope/net", 0775);
-    char path[56], line[24];
-    snprintf(path, sizeof path, "/sd/Vibroscope/net/known-%08lx.txt", (unsigned long)h);
-    for (auto &x : hosts) if (x.has_mac && !(x.src & (S_SELF | S_AP))) x.src |= S_NEW;
-    bool first = true;
-    if (FILE *f = fopen(path, "r")) {
-        first = false;
-        while (fgets(line, sizeof line, f))
-            for (auto &x : hosts) if ((x.src & S_NEW) && !strncmp(line, mac_str(x.mac).c_str(), 17)) x.src &= ~S_NEW;
+    if (FILE *f = fopen(path.c_str(), "w")) {
+        fwrite(t.data(), 1, t.size(), f);
         fclose(f);
     }
-    int n = 0;
-    FILE *f = fopen(path, "a");
-    for (auto &x : hosts) {
-        if (!(x.src & S_NEW)) continue;
-        if (f) fprintf(f, "%s\n", mac_str(x.mac).c_str());
-        if (first) x.src &= ~S_NEW;
-        else ++n;
-    }
-    if (f) fclose(f);
     sdcard::release();
-    return first ? -1 : n;
+}
+std::vector<Host> known_load() {
+    std::vector<Host> v;
+    std::string path = known_path();
+    if (!path.empty() && sdcard::use()) {
+        if (FILE *f = fopen(path.c_str(), "r")) {
+            char line[80];
+            while (v.size() < 200 && fgets(line, sizeof line, f)) {
+                unsigned m[6];
+                char flag, ip[16], name[28] = "";
+                if (sscanf(line, "%x:%x:%x:%x:%x:%x,%c,%15[^,],%27[^\r\n]", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &flag, ip, name) < 8) continue;
+                Host h;
+                for (int i = 0; i < 6; ++i) h.mac[i] = uint8_t(m[i]);
+                h.has_mac = true;
+                h.ip = inet_addr(ip);
+                strcpy(h.name, name);
+                if (flag == 'N') h.src = S_NEW;
+                v.push_back(h);
+            }
+            fclose(f);
+        }
+        sdcard::release();
+    }
+    if (v.empty()) {                     // no card: against the previous search
+        std::lock_guard<std::mutex> l(s_mu);
+        for (auto &h : s_hosts) if (listed(h)) { v.push_back(h); v.back().src &= S_NEW; }
+    }
+    return v;
+}
+// Marks the new devices and adds the missing ones; how many are first seen now, -1 = nothing to compare with.
+int compare(std::vector<Host> &hosts) {
+    auto old = known_load();
+    if (old.empty()) return -1;
+    int first = 0;
+    for (auto &h : hosts) {
+        if (!listed(h)) continue;
+        auto it = std::find_if(old.begin(), old.end(), [&](const Host &o) { return !memcmp(o.mac, h.mac, 6); });
+        if (it == old.end()) { h.src |= S_NEW; ++first; continue; }
+        h.src |= it->src & S_NEW;
+        put_name(h, it->name);
+        old.erase(it);
+    }
+    for (auto &o : old) {
+        if (hosts.size() >= 200) break;
+        o.src = (o.src & S_NEW) | S_GONE;
+        hosts.push_back(o);
+    }
+    return first;
 }
 
 void do_hosts() {
@@ -433,7 +490,8 @@ void do_hosts() {
     nbns(hosts);
     mdns_names(hosts);
     std::sort(hosts.begin(), hosts.end(), [](const Host &x, const Host &y) { return ntohl(x.ip) < ntohl(y.ip); });
-    int fresh = joined(info) && !s_stop ? mark_new(hosts) : -1;
+    bool full = joined(info) && !s_stop;
+    int first = full ? compare(hosts) : -1;
     std::string csv = "ip,mac,name,services,found_by\n";
     for (auto &h : hosts) {
         std::string by;
@@ -444,17 +502,20 @@ void do_hosts() {
         if (h.src & S_MDNS) by += "mdns ";
         if (h.src & S_NBNS) by += "netbios ";
         if (h.src & S_NEW) by += "new ";
+        if (h.src & S_GONE) by += "no answer ";
         csv += ip_str(h.ip) + "," + (h.has_mac ? mac_str(h.mac) : "") + "," + csv_q(h.name) + "," + csv_q(h.svc) + "," + by + "\n";
     }
     {
         std::lock_guard<std::mutex> l(s_mu);
         s_hosts = std::move(hosts);
         s_hosts_done = true;
-        s_fresh = fresh;
+        s_fresh = first < 0 ? -1 : 0;   // counted from the list
         s_hosts_t = time(nullptr);
         s_range = range;
     }
     card_write("devices", csv, false);
+    if (full) known_save();
+    if (first > 0) s_alert = first;
 }
 
 // ---------- ping ----------
@@ -645,7 +706,7 @@ void do_ports() {
     {
         std::lock_guard<std::mutex> l(s_mu);
         for (auto &h : s_hosts)
-            if (!(h.src & (S_SELF | S_AP)) && (h.ip & mask) == (own & mask)) ips.push_back(h.ip);
+            if (!(h.src & (S_SELF | S_AP | S_GONE)) && (h.ip & mask) == (own & mask)) ips.push_back(h.ip);
         s_open.clear();
         s_checked = 0;
         s_open_t = time(nullptr);
@@ -732,10 +793,51 @@ void forget() {
     s_rtt = -1;
 }
 
+// The last 24 hours in pieces of 5 minutes.
+void day_step() {
+    uint32_t at = uint32_t(esp_timer_get_time() / 300000000);
+    if (at == s_day_at) return;
+    std::string line;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        const Day &d = s_day[s_day_at % DAY];
+        if (d.seen && time(nullptr) > 1600000000)
+            line = when(time(nullptr)) + "," + std::to_string(d.n ? int(d.sum / d.n) : -1) + "," + std::to_string(s_sat) + "," + std::to_string(s_inet) + "," + std::to_string(d.off) + "\n";
+        for (uint32_t i = s_day_at + 1; i <= at && i <= s_day_at + DAY; ++i) s_day[i % DAY] = Day();
+        s_day_at = at;
+    }
+    if (!line.empty()) card_write("delay", line, true);   // time, gateway ms, satellite ms, Internet, seconds without a link
+}
+
 void watch_once() {
+    static int64_t last = 0, next_sat = 0, next_inet = 0;
+    static int inet_lost = 0;
     esp_netif_ip_info_t info;
+    Config c = settings::get();
     bool up = joined(info) && info.gw.addr;
     int r = up ? ping_ms(info.gw.addr, 1000) : -1;
+    int64_t now = esp_timer_get_time();
+    if (s_fresh_watch.exchange(false)) last = now, next_sat = next_inet = 0, inet_lost = 0;
+    if (up && now >= next_sat) {
+        uint32_t ip = c.net_sat.empty() ? inet_addr("192.168.100.1") : inet_addr(c.net_sat.c_str());
+        int t = ip != INADDR_NONE && ip ? ping_ms(ip, 1500) : -1;
+        std::lock_guard<std::mutex> l(s_mu);
+        // Nothing set and nothing there: no terminal, not a lost one.
+        s_sat = t >= 0 ? t : c.net_sat.empty() && s_sat == -2 ? -2 : -1;
+        next_sat = now + (s_sat == -2 ? 120000000 : 10000000);
+    }
+    if (r >= 0 && now >= next_inet) {
+        int in = internet();
+        inet_lost = in == 1 ? 0 : inet_lost + 1;
+        std::lock_guard<std::mutex> l(s_mu);
+        s_inet = in;
+        if (in == 1) s_inet_seen = true;
+        next_inet = esp_timer_get_time() + (in == 1 || !s_inet_seen ? c.net_every : 15) * 1000000LL;
+    }
+    now = esp_timer_get_time();
+    int dt = int(std::min<int64_t>(now - last, 20000000) / 1000);   // ms; a search in between is not counted
+    last = now;
+    day_step();
     bool ended = false, started = false;
     Outage o = {};
     {
@@ -746,23 +848,44 @@ void watch_once() {
         s_hist[s_hist_at] = int16_t(r);
         s_hist_at = (s_hist_at + 1) % HIST;
         s_hist_n = std::min(HIST, s_hist_n + 1);
-        if (r < 0) {
-            if (++s_run_lost == 3) {   // three in a row (6 s): an outage
-                if (s_out.size() >= 30) s_out.erase(s_out.begin());
-                s_out.push_back({time(nullptr) - 4, esp_timer_get_time() - 4000000, -1});
-                started = true;
-            }
-        } else {
-            if (s_run_lost >= 3 && !s_out.empty() && s_out.back().seconds < 0) {
-                s_out.back().seconds = int((esp_timer_get_time() - s_out.back().start_us) / 1000000);
-                o = s_out.back();
-                ended = true;
-            }
-            s_run_lost = 0;
+        s_run_lost = r < 0 ? s_run_lost + 1 : 0;
+        // The gateway silent three times (6 s), or it answers and the Internet that was there does not, twice.
+        int kind = s_run_lost >= 3 ? 0 : s_inet_seen && inet_lost >= 2 ? 1 : -1;
+        bool down = kind >= 0 || (s_down && s_run_lost > 0);
+        if (down && !s_down) {
+            if (s_out.size() >= 60) s_out.erase(s_out.begin());
+            int ago = kind == 0 ? 4 : 15;
+            s_out.push_back({time(nullptr) - ago, now - ago * 1000000LL, -1, uint8_t(kind)});
+            o = s_out.back();
+            started = true;
+        } else if (!down && s_down && !s_out.empty()) {
+            s_out.back().seconds = int((now - s_out.back().start_us) / 1000000);
+            o = s_out.back();
+            ended = true;
         }
+        s_down = down;
+        Day &d = s_day[s_day_at % DAY];
+        d.seen = uint16_t(std::min(300, d.seen + (dt + 500) / 1000));
+        if (down) d.off = uint16_t(std::min(300, d.off + (dt + 500) / 1000));
+        if (r >= 0) d.sum += r, ++d.n;
     }
-    if (started) card_write("link", when(time(nullptr)) + ",lost," + (up ? ip_str(info.gw.addr) : std::string("no network")) + "\n", true);
+    if (started) card_write("link", when(time(nullptr)) + ",lost," + (o.kind ? "internet" : up ? ip_str(info.gw.addr) : std::string("no network")) + "\n", true);
     if (ended) card_write("link", when(time(nullptr)) + ",back after " + std::to_string(o.seconds) + " s," + std::to_string(r) + " ms\n", true);
+}
+
+void start_watch(bool on) {
+    if (on) {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_sent = s_lost = s_hist_n = s_hist_at = s_run_lost = 0;
+        s_rtt = -1;
+        s_sat = -2;
+        s_down = s_inet_seen = false;
+        s_out.clear();
+        for (auto &d : s_day) d = Day();
+        s_day_at = uint32_t(esp_timer_get_time() / 300000000);
+        s_fresh_watch = true;
+    }
+    s_mon = on;
 }
 
 void task(void *) {
@@ -774,8 +897,10 @@ void task(void *) {
         esp_netif_ip_info_t info;
         if (joined(info) && esp_wifi_sta_get_ap_info(&ap) == ESP_OK && strncmp(last, reinterpret_cast<char *>(ap.ssid), 32)) {
             memcpy(last, ap.ssid, 32);
-            s_mon = false;
             forget();
+            // The watch goes on after a restart, but only in the network it was started in.
+            bool on = settings::get().net_watch == std::string(last);
+            if (on != s_mon) start_watch(on);
         }
         int job = s_req.exchange(0);
         if (job) {
@@ -794,6 +919,7 @@ void task(void *) {
             s_prog = 0;
             s_busy = false;
         }
+        if (s_save.exchange(false)) known_save();
         if (s_mon && esp_timer_get_time() >= next_watch) {
             next_watch = esp_timer_get_time() + 2000000;
             watch_once();
@@ -827,18 +953,30 @@ void stop() { s_stop = true; }
 
 void monitor(bool on) {
 #if defined(BOARD_CARDPUTER)
-    if (on && !s_mon) {
-        std::lock_guard<std::mutex> l(s_mu);
-        s_sent = s_lost = s_hist_n = s_hist_at = s_run_lost = 0;
-        s_rtt = -1;
-        s_out.clear();
-    }
-    s_mon = on;
+    wifi_ap_record_t ap;
+    if (on && esp_wifi_sta_get_ap_info(&ap) != ESP_OK) return;
+    std::string net = on ? reinterpret_cast<char *>(ap.ssid) : "";
+    settings::update([&](Config &c) { c.net_watch = net; });
+    if (on != s_mon) start_watch(on);
 #else
     (void)on;
 #endif
 }
 bool monitoring() { return s_mon; }
+int take_alert() { return s_alert.exchange(0); }
+void known(const std::string &mac, bool forget) {
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        for (size_t i = 0; i < s_hosts.size();) {
+            Host &h = s_hosts[i];
+            bool hit = mac.empty() || (h.has_mac && mac_str(h.mac) == mac);
+            if (hit && forget && (h.src & S_GONE)) { s_hosts.erase(s_hosts.begin() + i); continue; }
+            if (hit && !forget) h.src &= ~S_NEW;
+            ++i;
+        }
+    }
+    s_save = true;   // the card: by the worker
+}
 
 Summary summary() {
     Summary s;
@@ -859,9 +997,23 @@ Summary summary() {
 #endif
     std::lock_guard<std::mutex> l(s_mu);
     if (s_aps_done) s.aps = int(s_aps.size());
-    if (s_hosts_done) s.hosts = int(s_hosts.size());
+    if (s_hosts_done) {
+        s.hosts = 0;
+        if (s_fresh >= 0) s.fresh = 0;
+        for (auto &h : s_hosts) {
+            if (h.src & S_GONE) ++s.gone;
+            else ++s.hosts;
+            if (s_fresh >= 0 && (h.src & S_NEW)) ++s.fresh;
+        }
+    }
+    s.down = s_down;
+    s.sat = s_sat;
+#if defined(BOARD_CARDPUTER)
+    for (auto &d : s_day) s.off_s += d.off;
+#endif
+    int64_t day_ago = esp_timer_get_time() - 86400000000LL;
+    for (auto &o : s_out) if (o.start_us > day_ago) ++s.day_outs;
     if (s_sub_done) s.subnets = int(s_subnets.size());
-    s.fresh = s_fresh;
     s.checked = s_checked;
     s.open = s_checked >= 0 ? int(s_open.size()) : -1;
     s.inet = s_inet;
@@ -892,7 +1044,7 @@ std::vector<Choice> wifi_choices() {
 
 void json(const std::function<bool(const char *, size_t)> &out) {
     Summary sm = summary();
-    char b[320];
+    char b[360];
     auto put = [&](const std::string &s) { return out(s.data(), s.size()); };
     snprintf(b, sizeof b,
              "{\"busy\":%s,\"what\":\"%s\",\"progress\":%.2f,\"joined\":%s,\"ssid\":%s,\"ip\":\"%s\",\"gw\":\"%s\",\"prefix\":%d,"
@@ -945,7 +1097,7 @@ void json(const std::function<bool(const char *, size_t)> &out) {
         }
         if (!put("]}")) return;
     }
-    snprintf(b, sizeof b, ",\"fresh\":%d,\"inet\":%d,\"dns\":\"%s\"", s_fresh, s_inet, s_dns.c_str());
+    snprintf(b, sizeof b, ",\"fresh\":%d,\"inet\":%d,\"dns\":\"%s\"", sm.fresh, s_inet, s_dns.c_str());
     if (!out(b, strlen(b))) return;
     // link watch
     snprintf(b, sizeof b, ",\"mon\":{\"on\":%s,\"sent\":%d,\"lost\":%d,\"rtt\":%d,\"avg\":%d,\"hist\":[", sm.mon ? "true" : "false",
@@ -956,10 +1108,23 @@ void json(const std::function<bool(const char *, size_t)> &out) {
         snprintf(b, sizeof b, "%s%d", i ? "," : "", s_hist[k]);
         if (!out(b, strlen(b))) return;
     }
+    snprintf(b, sizeof b, "],\"sat\":%d,\"off\":%d,\"n\":%d,\"down\":%s,\"day\":[", s_sat, sm.off_s, sm.day_outs, s_down ? "true" : "false");
+    if (!out(b, strlen(b))) return;
+#if defined(BOARD_CARDPUTER)
+    // the last 24 h by 5 minutes, oldest first, from the first one watched: [seconds without a link, ping]
+    bool any = false;
+    for (int i = 1; i <= DAY; ++i) {
+        const Day &d = s_day[(s_day_at + i) % DAY];
+        if (!any && !d.seen) continue;
+        snprintf(b, sizeof b, d.seen ? "%s[%u,%d]" : "%snull", any ? "," : "", d.off, d.n ? int(d.sum / d.n) : -1);
+        any = true;
+        if (!out(b, strlen(b))) return;
+    }
+#endif
     if (!put("],\"out\":[")) return;
     for (size_t i = 0; i < s_out.size(); ++i) {
         int sec = s_out[i].seconds >= 0 ? s_out[i].seconds : int((esp_timer_get_time() - s_out[i].start_us) / 1000000);
-        snprintf(b, sizeof b, "%s{\"t\":%s,\"s\":%d,\"now\":%s}", i ? "," : "", jstr(when(s_out[i].start).c_str()).c_str(), sec,
+        snprintf(b, sizeof b, "%s{\"t\":%s,\"s\":%d,\"k\":%u,\"now\":%s}", i ? "," : "", jstr(when(s_out[i].start).c_str()).c_str(), sec, s_out[i].kind,
                  s_out[i].seconds < 0 ? "true" : "false");
         if (!out(b, strlen(b))) return;
     }

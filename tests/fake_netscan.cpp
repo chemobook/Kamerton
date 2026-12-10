@@ -7,6 +7,8 @@ void start() {}
 bool request(int) { ++g_requests; return AVAILABLE; }
 void monitor(bool on) { g_mon = on; }
 void stop() {}
+void known(const std::string &, bool) {}
+int take_alert() { return 0; }
 bool monitoring() { return g_mon; }
 Summary summary() { Summary s; s.mon = g_mon; return s; }
 std::vector<Choice> wifi_choices() { return {}; }

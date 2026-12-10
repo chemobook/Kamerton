@@ -545,9 +545,12 @@ details.more{margin:8px 0 0}
   </div>
   <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: не запускайте их в сети мостика, ECDIS и управления машиной без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
 </div>
-<div class="card hide" id="nMonC"><h3>Связь со шлюзом</h3><div id="nMonT" class="unit"></div><svg id="nSpark" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div id="nOut" class="hint"></div></div>
+<div class="card hide" id="nMonC"><h3>Связь со шлюзом</h3><div id="nMonT" class="unit"></div><svg id="nSpark" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div id="nDayT" class="unit" style="margin-top:8px"></div><svg id="nDay" viewBox="0 0 288 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div style="overflow-x:auto"><table id="nOut"></table></div>
+  <div class="two" style="margin-top:8px"><div><label class="f">Спутниковый терминал, IP</label><input id="nSat" placeholder="192.168.100.1" inputmode="decimal"></div><div><label class="f">Проверять интернет каждые, с</label><input id="nEvery" type="number" min="15" max="3600"></div></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="nSet">Сохранить</button></div>
+  <div class="hint">Адрес терминала VSAT или Starlink пингуется вместе со шлюзом. Пусто: пробую адрес Starlink 192.168.100.1. Одна проверка интернета тратит около 1 КБ трафика. Обрывы и задержки пишутся на карту microSD: link.csv и delay.csv.</div></div>
 <div class="card hide" id="nWifiC"><h3>Сети Wi-Fi</h3><div id="nCh" class="hint"></div><div style="overflow-x:auto"><table id="nWifiT"></table></div></div>
-<div class="card hide" id="nHostsC"><h3>Устройства</h3><div id="nRange" class="hint"></div><div style="overflow-x:auto"><table id="nHostsT"></table></div></div>
+<div class="card hide" id="nHostsC"><h3>Устройства</h3><div id="nRange" class="hint"></div><div class="row hide" id="nAllR"><button class="btn" id="nAll">Все известные</button></div><div style="overflow-x:auto"><table id="nHostsT"></table></div></div>
 <div class="card hide" id="nPortsC"><h3>Открытые порты</h3><div id="nPortsH" class="hint"></div><div style="overflow-x:auto"><table id="nPortsT"></table></div></div>
 <div class="card hide" id="nSubC"><h3>Подсети, которые отвечают через шлюз</h3><div id="nSubT"></div></div>
 </section>
@@ -1394,7 +1397,7 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   // One live stream for every function: the device sends what the open function measures.
   if(n===0)resize();if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();recList();aiOpen()}
-  if(n===6)netPoll()
+  if(n===6){netPoll();netCfg()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
@@ -1427,8 +1430,8 @@ $('sSave').onclick=()=>{const o=state&&state.sound;if(!o)return toast(T('Нет 
 // ---------- Network (Cardputer): what it finds, the device keeps; the page draws it ----------
 let netT=null,netData=null;
 async function netPoll(){clearTimeout(netT);if(fCur!==6)return;try{netData=await api('/api/net');netDraw()}catch(e){$('nHead').textContent=e.message}
-  netT=setTimeout(netPoll,netData&&(netData.busy||(netData.mon&&netData.mon.on))?1500:5000)}
-const NSRC=[[32,'этот прибор'],[16,'шлюз'],[8,'на KAMERTON'],[1,'ARP'],[2,'mDNS'],[4,'NetBIOS'],[64,'новое']];
+  netT=setTimeout(netPoll,netData&&(netData.busy||(netData.mon&&netData.mon.on))?2500:5000)}
+const NSRC=[[32,'этот прибор'],[16,'шлюз'],[8,'на KAMERTON'],[1,'ARP'],[2,'mDNS'],[4,'NetBIOS'],[64,'новое'],[128,'не ответило']];
 function netDraw(){const d=netData;if(!d)return;
   $('nHead').innerHTML=d.joined?esc(T('Сеть {0}: адрес {1}/{2}, шлюз {3}',d.ssid,d.ip,d.prefix,d.gw)):esc(T('Прибор не подключён к другой сети: найдутся только телефоны на KAMERTON. Подключить: «Настройки» → Wi-Fi.'));
   if(d.busy)$('nHead').innerHTML+=' · <b>'+esc(T({wifi:'слушаю эфир…',hosts:'ищу устройства…',subnets:'ищу подсети…',ports:'проверяю порты…',link:'проверяю связь…'}[d.what]||'занят…'))+'</b>';
@@ -1447,9 +1450,10 @@ function netDraw(){const d=netData;if(!d)return;
       w.list.map(a=>`<tr><td>${a.s?esc(a.s):'<i>'+T('скрытая')+'</i>'}</td><td>${a.c}</td><td>${a.r}</td><td class="${a.a==='open'||a.a==='WEP'?'bad':''}">${esc(a.a==='open'?T('открытая'):a.a)}</td><td>${esc(a.p)}</td><td>${esc(a.b)}</td></tr>`).join('')}
   // devices
   const h=d.hosts;$('nHostsC').classList.toggle('hide',!h);
-  if(h){$('nRange').textContent=T('Найдено устройств: {0}. Просмотрено: {1}. {2}',h.list.length,h.range||T('только своя сеть KAMERTON'),h.t||'');
+  if(h){const here=h.list.filter(x=>!(x.src&128)).length,nw=h.list.filter(x=>x.src&64).length;$('nAllR').classList.toggle('hide',!nw);
+    $('nRange').textContent=(nw?T('Новых: {0}.',nw)+' ':'')+T('Найдено устройств: {0}. Просмотрено: {1}. {2}',here,h.range||T('только своя сеть KAMERTON'),h.t||'');
     $('nHostsT').innerHTML=`<tr><th>IP</th><th>${T('Имя')}</th><th>MAC</th><th>${T('Службы')}</th><th>${T('Как найдено')}</th></tr>`+
-      h.list.map(x=>{const rnd=x.mac&&(parseInt(x.mac.slice(0,2),16)&2);return`<tr><td>${esc(x.ip)}</td><td>${esc(x.n)}</td><td>${esc(x.mac)}${rnd?' <span class="hint">'+T('случайный')+'</span>':''}</td><td>${esc(x.svc)}</td><td>${NSRC.filter(([b])=>x.src&b).map(([,t])=>T(t)).join(', ')}</td></tr>`}).join('')}
+      h.list.map(x=>{const rnd=x.mac&&(parseInt(x.mac.slice(0,2),16)&2);return`<tr${x.src&128?' style="opacity:.55"':''}><td>${esc(x.ip)}</td><td>${esc(x.n)}${x.src&64?` <button class="btn" data-known="${esc(x.mac)}" style="padding:2px 8px">${T('известное')}</button>`:''}${x.src&128?` <button class="btn" data-forget="${esc(x.mac)}" style="padding:2px 8px">${T('забыть')}</button>`:''}</td><td>${esc(x.mac)}${rnd?' <span class="hint">'+T('случайный')+'</span>':''}</td><td>${esc(x.svc)}</td><td>${NSRC.filter(([b])=>x.src&b).map(([,t])=>T(t)).join(', ')}</td></tr>`}).join('')}
   // ports
   const pt=d.ports;$('nPortsC').classList.toggle('hide',!pt);
   if(pt){const by={};for(const[ip,p]of pt.list)(by[ip]=by[ip]||[]).push(p);const nm=ip=>{const x=h&&h.list.find(x=>x.ip===ip);return x?x.n:''};
@@ -1464,8 +1468,16 @@ function netDraw(){const d=netData;if(!d)return;
     $('nMonT').textContent=T('Сейчас {0} мс, среднее {1} мс, потери {2} % ({3} из {4})',m.rtt>=0?m.rtt:'—',m.avg>=0?m.avg:'—',loss,m.lost,m.sent);
     const hs=m.hist||[],mx=Math.max(20,...hs);$('nSpark').innerHTML=hs.map((v,i)=>v<0?`<rect x="${i*300/90}" y="0" width="${300/90}" height="60" fill="var(--D)" opacity=".5"/>`:
       `<rect x="${i*300/90}" y="${60-60*v/mx}" width="${300/90-.5}" height="${60*v/mx}" fill="var(--A)"/>`).join('');
-    $('nOut').textContent=(m.out||[]).length?T('Обрывы')+': '+m.out.map(o=>(o.t||'')+' — '+(o.now?T('идёт {0} с',o.s):T('{0} с',o.s))).join('; '):T('Обрывов нет.')}}
-async function netDo(action,on){try{const j=await api('/api/net',{action,on});if(j&&j.busy)toast(T('Прибор занят, подождите'));setTimeout(netPoll,400)}catch(e){toast(T('Ошибка')+': '+e.message)}}
+    if(m.sat>-2)$('nMonT').textContent+=' · '+T('спутник {0} мс',m.sat>=0?m.sat:'—');
+    $('nDayT').textContent=T('За сутки без связи {0} мин, обрывов {1}',Math.ceil((m.off||0)/60),m.n||0);
+    const dy=m.day||[],dm=Math.max(50,...dy.map(x=>x?x[1]:0));$('nDay').innerHTML=dy.map((x,i)=>{const at=288-dy.length+i;return!x?'':`<rect x="${at}" y="${60-60*Math.max(0,x[1])/dm}" width="1" height="${60*Math.max(0,x[1])/dm}" fill="var(--A)"/>`+(x[0]?`<rect x="${at}" y="0" width="1" height="${Math.max(6,60*x[0]/300)}" fill="var(--D)"/>`:'')}).join('');
+    $('nOut').innerHTML=(m.out||[]).length?`<tr><th>${T('Обрыв')}</th><th>${T('Длился')}</th><th>${T('Что пропало')}</th></tr>`+m.out.slice().reverse().map(o=>`<tr><td>${esc(o.t||'—')}</td><td>${o.now?T('идёт {0} с',o.s):T('{0} с',o.s)}</td><td>${o.k?T('интернет'):T('шлюз')}</td></tr>`).join(''):`<tr><td class="hint">${T('Обрывов нет.')}</td></tr>`}}
+async function netCfg(){try{const c=await api('/api/config');$('nSat').value=c.net_sat||'';$('nEvery').value=c.net_every||60}catch(e){}}
+$('nSet').onclick=async()=>{const ip=$('nSat').value.trim();if(ip&&!(/^\d+(\.\d+){3}$/.test(ip)&&ip.split('.').every(x=>+x<256)))return toast(T('Адрес вида 192.168.100.1'));
+  try{await api('/api/config',{net_sat:ip,net_every:+$('nEvery').value||60});toast(T('Сохранено'))}catch(e){toast(T('Ошибка')+': '+e.message)}};
+$('nHostsT').onclick=e=>{const d=e.target.dataset||{};if(d.known)netDo('known',0,d.known);if(d.forget)netDo('forget',0,d.forget)};
+$('nAll').onclick=()=>netDo('known');
+async function netDo(action,on,mac){try{const j=await api('/api/net',{action,on,mac});if(j&&j.busy)toast(T('Прибор занят, подождите'));setTimeout(netPoll,400)}catch(e){toast(T('Ошибка')+': '+e.message)}}
 const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в сети мостика, ECDIS и управления машиной без разрешения. Продолжить?';
 const NPORT={21:'FTP',22:'SSH',23:'Telnet',25:'SMTP',53:'DNS',80:'HTTP',102:'S7',139:'NetBIOS',143:'IMAP',443:'HTTPS',445:'SMB',502:'Modbus',515:'LPD',548:'AFP',554:'RTSP',631:'IPP',1433:'MSSQL',1883:'MQTT',2404:'IEC 104',3306:'MySQL',3389:'RDP',5000:'UPnP',5060:'SIP',5432:'PostgreSQL',5900:'VNC',8080:'HTTP',8291:'MikroTik',8443:'HTTPS',9100:'JetDirect',10110:'NMEA',20000:'DNP3',44818:'EtherNet/IP'};
 $('nWifi').onclick=()=>netDo('wifi');

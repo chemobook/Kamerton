@@ -308,6 +308,7 @@ TEST("server: the Network mode only on the Cardputer; the active search only on 
         CHECK(post("/api/net", "{\"action\":\"hosts\"}") == 200 && netscan::g_requests == 1);
         CHECK(post("/api/net", "{\"action\":\"nope\"}") == 400 && netscan::g_requests == 1);
         CHECK(post("/api/net", "{\"action\":\"ports\"}") == 200 && netscan::g_requests == 2);
+        CHECK(post("/api/net", "{\"action\":\"known\",\"mac\":\"AA:BB:CC:DD:EE:FF\"}") == 200);
         CHECK(post("/api/net", "{\"action\":\"stop\"}") == 200 && netscan::g_requests == 2);
         CHECK(post("/api/net", "{\"action\":\"monitor\",\"on\":true}") == 200 && !netscan::g_mon);   // not joined
     } else {

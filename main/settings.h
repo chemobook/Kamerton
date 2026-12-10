@@ -45,6 +45,10 @@ struct Config {
     bool sta = false;
 #endif
     std::string tz = "";
+    // Network mode (Cardputer): the network whose link is watched (also after a restart), the satellite
+    // terminal to ping besides the gateway (empty: Starlink's 192.168.100.1 if it answers), Internet check every, s.
+    std::string net_watch = "", net_sat = "";
+    uint16_t net_every = 60;
     bool en = false;              // stick screen in English (else Russian); set by the page
 };
 

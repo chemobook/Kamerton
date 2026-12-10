@@ -7,6 +7,8 @@
 //   Subnets    which other private subnets answer through the gateway (a ping to their .1).
 //   Ports      the open TCP ports of the devices found: a plain connection to each of ~1200 common
 //              ones, four at a time, closed at once. The own /24 only, after a "yes" on the screen.
+//   Devices are kept on the card, a list per network: a new one is marked until the user says it is
+//   known, one that did not answer this time stays in the list as missing.
 //   Link       the gateway pinged every 2 s: delay, losses, every outage with its length;
 //              once, on request: is there a DNS and the Internet.
 // Everything except the passive Wi-Fi scan sends packets into the network, so it starts only
@@ -28,6 +30,9 @@ bool request(int job);
 void stop();                  // end the running job early
 void monitor(bool on);        // the link watch (needs a joined network)
 bool monitoring();
+// A device is known from now on (empty mac: all of them); forget: drops one that is missing.
+void known(const std::string &mac, bool forget);
+int take_alert();             // devices first seen by the last search, once
 
 struct Summary {
     bool busy = false;
@@ -37,11 +42,14 @@ struct Summary {
     std::string ssid, ip, gw;
     int prefix = 0;
     int aps = -1, hosts = -1, subnets = -1;   // -1 = not looked yet
-    int fresh = -1;           // devices never seen in this network before; -1 = its first search, or no card
+    int fresh = -1;           // devices not known yet; -1 = nothing to compare with
+    int gone = 0;             // known ones that did not answer
     int checked = -1, open = -1;   // ports
     int inet = -1;            // the Internet: 0 no, 1 yes, 2 a login page in between, 3 no DNS
     std::string dns;
-    bool mon = false;
+    bool mon = false, down = false;
+    int sat = -1;             // the satellite terminal: ms, -1 no answer, -2 none
+    int off_s = 0, day_outs = 0;   // the last 24 h: seconds without a link, outages
     int sent = 0, lost = 0, rtt = -1, rtt_avg = -1, outages = 0;
     std::string file;         // the last file written to the card
 };

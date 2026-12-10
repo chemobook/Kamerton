@@ -266,6 +266,22 @@ TEST("server: a live stream takes short words only") {
     }
 }
 
+TEST("server: live pages: the Cardputer feeds two at a time, the stick more") {
+    boot();
+    for (auto &u : routes) if (u.is_websocket) {
+        httpd_req_t r = {};
+        strcpy(r.uri, "/ws");
+        r.user_ctx = u.user_ctx;
+        r.method = HTTP_GET;                    // the handshake
+        for (int fd = 50; fd < 54; ++fd) {
+            http.fd = fd;
+            esp_err_t e = u.handler(&r);
+            CHECK(e == (board::HAS_PSRAM || fd < 52 ? ESP_OK : ESP_FAIL));
+        }
+        CHECK(web::clients() == (board::HAS_PSRAM ? 4 : 2));
+    }
+}
+
 // ---------- firmware update ----------
 TEST("update: a good image is written byte for byte, then the device restarts into it") {
     std::string img = image(300000, OWN);

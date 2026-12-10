@@ -64,6 +64,20 @@ std::vector<int> s_ws;                      // WebSocket client sockets
 std::vector<int> s_ws_local;                // clients that compute the spectrum themselves ("spec0")
 std::atomic<bool> s_updating{false};       // a firmware upload runs: nothing else uses the memory and the radio
 std::atomic<int> s_pending{0};              // send jobs queued in the server task
+std::atomic<int> s_big_sends{0};            // the page or a script is being sent right now
+
+// Boards without PSRAM (the Cardputer): a live packet goes out only with room to spare. Every
+// packet is copied once per open page into the TCP buffers and the Wi-Fi driver needs its own
+// buffers on top; under a load test the free memory once fell to 44 bytes. While the page itself
+// is being sent (60-80 KB through the same buffers) the live pictures wait.
+constexpr size_t LIVE_RESERVE = 28 * 1024;
+bool room_for(size_t bytes) {
+    if (board::HAS_PSRAM) return true;
+    if (s_big_sends > 0) return false;
+    size_t copies = std::max<size_t>(1, size_t(web::clients()));
+    return heap_caps_get_free_size(MALLOC_CAP_INTERNAL) >= LIVE_RESERVE + bytes * (copies + 1) &&
+           heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= bytes + 8192;
+}
 
 // ---------- helpers ----------
 // Owns a JSON tree: freed also when memory runs out half-way (std::bad_alloc), or every failed answer would
@@ -306,7 +320,7 @@ void stream_task(void *) {
                 if (b.ready)
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":3,\"r\":%.2f,\"p\":%.2f}", b.roll_now, b.pitch_now);
             }
-            if (len > 0 && len < int(sizeof js)) push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js, js + len));
+            if (len > 0 && len < int(sizeof js) && room_for(size_t(len))) push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js, js + len));
             continue;
         }
         // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
@@ -317,8 +331,7 @@ void stream_task(void *) {
             if (acq::session(mch) != session || mch != ch) { session = acq::session(mch); ch = mch; wave_next = head; }
             if (head > wave_next + MAX_WAVE) wave_next = head - MAX_WAVE;   // slow link: skip ahead
             int n = int(head - wave_next);
-            if (n > 0 && !board::HAS_PSRAM &&
-                heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 12 + size_t(n) * 12 + 8192) {
+            if (n > 0 && !room_for(12 + size_t(n) * 12)) {
                 wave_next = head;   // little memory left: drop this piece of the signal
                 n = 0;
             }
@@ -339,7 +352,7 @@ void stream_task(void *) {
         if (analysis::seq() != seq && s_pending < max_pending) {
             {
                 seq = analysis::seq();
-                if (!board::HAS_PSRAM && heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < 12288) continue;
+                if (!room_for(3072)) continue;
                 analysis::Result r = analysis::latest(false);   // metrics only: the spectrum goes below without a copy
                 if (!r.seq) continue;
                 Json o(cJSON_CreateObject());
@@ -350,6 +363,7 @@ void stream_task(void *) {
                 push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js.begin(), js.end()));
             }
             if (!wants_spectrum()) continue;   // every page computes it from the signal
+            if (!room_for(16 + size_t(analysis::latest(false).n / 2 + 1) * 3 * 4)) continue;
             std::vector<uint8_t> b = analysis::spectrum_packet();
             if (b.empty()) continue;
             push(HTTPD_WS_TYPE_BINARY, std::move(b));
@@ -365,6 +379,7 @@ esp_err_t send_gz(httpd_req_t *r, const char *type, const uint8_t *a, const uint
     httpd_resp_set_type(r, type);
     httpd_resp_set_hdr(r, "Content-Encoding", "gzip");
     httpd_resp_set_hdr(r, "Cache-Control", cache);
+    struct Busy { Busy() { ++s_big_sends; } ~Busy() { --s_big_sends; } } busy;   // the live pictures wait meanwhile
     return httpd_resp_send(r, reinterpret_cast<const char *>(a), b - a);
 }
 // The page and its texts are compressed at build time (main/CMakeLists.txt): 4 times less to send.
@@ -391,11 +406,19 @@ esp_err_t h_manifest(httpd_req_t *r) {
     return httpd_resp_send(r, js, sizeof js - 1);
 }
 
-void ws_add(int fd) {
+// Live pages at once: the Cardputer feeds two, a third waits (the page reconnects on its own
+// and gets in when another one closes); the stick feeds eight.
+constexpr size_t MAX_LIVE = board::HAS_PSRAM ? 8 : 2;
+bool ws_add(int fd) {
     std::lock_guard<std::mutex> l(s_ws_mu);
-    if (std::find(s_ws.begin(), s_ws.end(), fd) != s_ws.end()) return;
+    if (std::find(s_ws.begin(), s_ws.end(), fd) != s_ws.end()) return true;
+    if (s_ws.size() >= MAX_LIVE) {
+        ESP_LOGW(TAG, "WebSocket %d refused: %u live pages already", fd, unsigned(s_ws.size()));
+        return false;
+    }
     s_ws.push_back(fd);
     ESP_LOGI(TAG, "WebSocket %d open (%u clients)", fd, unsigned(s_ws.size()));
+    return true;
 }
 
 // ESP-IDF 5.5 does not call the handler on the handshake (0.1 counted on that
@@ -407,10 +430,7 @@ esp_err_t ws_post_handshake(httpd_req_t *r) {
 }
 
 esp_err_t h_ws(httpd_req_t *r) {
-    if (r->method == HTTP_GET) {
-        ws_add(httpd_req_to_sockfd(r));
-        return ESP_OK;
-    }
+    if (r->method == HTTP_GET) return ws_add(httpd_req_to_sockfd(r)) ? ESP_OK : ESP_FAIL;   // FAIL closes it
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
     if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border
@@ -426,7 +446,7 @@ esp_err_t h_ws(httpd_req_t *r) {
             if (local) s_ws_local.push_back(fd);
         }
     }
-    if (f.type != HTTPD_WS_TYPE_CLOSE) ws_add(httpd_req_to_sockfd(r));
+    if (f.type != HTTPD_WS_TYPE_CLOSE && !ws_add(httpd_req_to_sockfd(r))) return ESP_FAIL;
     return ESP_OK;
 }
 
@@ -458,6 +478,8 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(o, "heap_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
+    cJSON_AddNumberToObject(o, "heap_big", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    cJSON_AddNumberToObject(o, "live", clients());
     cJSON_AddNumberToObject(o, "psram", heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     cJSON_AddStringToObject(o, "reset", safe_boot::last_reset().c_str());
     cJSON_AddStringToObject(o, "crash", safe_boot::crash_info().c_str());

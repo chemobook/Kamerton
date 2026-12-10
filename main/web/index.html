@@ -1030,15 +1030,20 @@ $('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHtt
 const UPD='https://chemobook.github.io/Kamerton/firmware/';
 let upInfo=null;
 const verNum=v=>String(v||'0').split('.').map(x=>parseInt(x)||0).reduce((a,x)=>a*1000+x,0);
-async function upCheck(quiet){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
-    const j=await (await fetch(UPD+'ota.json?'+Date.now(),{cache:'no-store',signal:ctl.signal})).json();clearTimeout(tm);
-    const me=state||await api('/api/state'),fl=j.files&&j.files[me.model];
+async function upCheck(quiet){const say=t=>{if(!quiet)$('upMsg').textContent=t};let j=null;
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000),r=await fetch(UPD+'ota.json?'+Date.now(),{cache:'no-store',signal:ctl.signal});
+    // The answer decides: no version file on the site = nothing newer. Only a failed request means no internet.
+    if(r.ok)j=await r.json().catch(()=>null);else if(r.status!==404){clearTimeout(tm);return say(T('Ошибка')+': '+T('сайт ответил {0}',r.status))}clearTimeout(tm)}
+  catch(e){return say(T('Нет связи с сайтом Камертона: проверьте интернет на этом телефоне или компьютере.'))}
+  try{const me=state||await api('/api/state');
+    if(!j)return say(T('Установлена последняя версия: {0}.',me.version));
+    const fl=j.files&&j.files[me.model];
     if(!fl)throw new Error(T('нет прошивки для {0}',me.model));
     const newer=verNum(j.version)>verNum(me.version);upInfo=newer?{...fl,version:j.version}:null;
     $('upGo').classList.toggle('hide',!newer);document.querySelector('#ftabs [data-f="4"]').classList.toggle('upd',newer);
     if(newer)$('upMsg').textContent=T('Доступна версия {0} (у вас {1}). Нажмите «Обновить»: телефон скачает её и загрузит в прибор, около минуты.',j.version,me.version);
-    else if(!quiet)$('upMsg').textContent=T('У вас последняя версия: {0}.',me.version)}
-  catch(e){if(!quiet)$('upMsg').textContent=T('Сайт недоступен: на телефоне нет интернета. Включите мобильные данные (прибор остаётся в своей сети) или подключите прибор к Wi-Fi с интернетом.')}}
+    else say(T('Установлена последняя версия: {0}.',me.version))}
+  catch(e){say(T('Ошибка')+': '+e.message)}}
 $('upChk').onclick=()=>{$('upMsg').textContent=T('Проверяю…');upCheck(false)};
 $('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обновить прибор до версии {0}?',u.version)))return;
   $('upGo').disabled=$('upChk').disabled=true;const msg=t=>$('upMsg').textContent=t;

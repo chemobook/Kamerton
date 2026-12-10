@@ -1065,9 +1065,8 @@ void page_hull(const analysis::Result &r) {
     }
     float me_hz = s_hull.me_rpm / 60.f * r.mo.me_scale, sh_hz = s_hull.shaft_rpm / 60.f * r.mo.me_scale;
     struct Row { const char *ru, *en; float hz; };
-    Row rows[4] = {{"ГД 1×", "ME 1×", me_hz},
+    Row rows[3] = {{"ГД 1×", "ME 1×", me_hz},
                    {"Зажигание ГД", "ME firing", s_hull.cyl > 0 ? me_hz * s_hull.cyl / (s_hull.stroke == 4 ? 2.f : 1.f) : 0},
-                   {"Вал 1×", "Shaft 1×", sh_hz != me_hz ? sh_hz : 0},
                    {"Лопастная", "Blade rate", s_hull.blades > 0 ? sh_hz * s_hull.blades : 0}};
     int y = 44;
     for (auto &w : rows) {

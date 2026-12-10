@@ -50,17 +50,17 @@ void typing_show() {
                   (en ? "for " : "для ") + s_typing.ssid + (en ? ". Enter: connect, Esc (Fn+`): cancel" : ". Enter: подключиться, Esc (Fn+`): отмена"));
 }
 
-// Long press of the front button (Enter on the Cardputer): pause; again: a new reading from scratch.
+// Long press of the front button (Enter on the Cardputer): the figures stand still; again: they go on, averaged from scratch.
 void pause_toggle() {
     bool en = settings::en();
     if (!analysis::frozen()) {
         analysis::freeze(true);
-        ui::toast(en ? "Paused" : "Пауза");
+        ui::toast(en ? "Readings frozen" : "Показания заморожены");
     } else {
         analysis::freeze(false);
         analysis::restart();
         tacho::reset();
-        ui::toast(en ? "New reading" : "Новый замер");
+        ui::toast(en ? "Readings live" : "Показания идут");
     }
 }
 
@@ -188,12 +188,6 @@ void on_key(int k) {
         break;
     case 'a': case 'A':
         if (ui::func() == 0) shaft_step();
-        break;
-    case 'r': case 'R':
-        if (!board::HAS_VIBRO) break;
-        analysis::freeze(false);
-        analysis::restart();
-        ui::toast(en ? "Averaging reset" : "Усреднение сброшено");
         break;
     case 'w': case 'W':
         s_typing = Typing();

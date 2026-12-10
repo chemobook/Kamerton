@@ -780,7 +780,7 @@ esp_err_t h_control(httpd_req_t *r) {
     if ((act == "bridge_zero" || act == "bridge_cal_level" || act == "bridge_cal_turn") && bridge::state().seconds < 12)
         return bad(r, "too early: less than 12 s of data");
     if (act == "freeze") analysis::freeze(true);
-    else if (act == "run") analysis::freeze(false);
+    else if (act == "run") analysis::freeze(false), analysis::restart();
     else if (act == "restart") analysis::restart();
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();

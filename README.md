@@ -110,7 +110,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
   or press “Change shaft” on the page. Set the pump’s shaft (horizontal or vertical) on the “Pump” tab.
   The ISO zone is judged by the highest radial axis (V or H).
 * Place it on the end shield or the motor housing next to the bearing, on flat metal: not on the fan cover or thin fins.
-  Always measure at the same point (mark it) and pick its number 1–4 when saving, so the trend and the comparison are fair.
+  Always measure at the same point (mark it), so the trend and the comparison are fair.
 * On the “Pump” tab enter at least kW and mains, or turn on “All automatic”. Peaks get labels: 1×, 2×, blade pass, BPFO…
 * On the “Ship” tab enter the machinery running nearby: its lines turn grey.
 * For the bearing watch the kurtosis (≈3 is normal, above 4–5 means impacts) and a rising HF energy.
@@ -119,7 +119,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 * At power-on: a splash with the firmware version, then a key hint (any button to start).
 * **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Settings.
-* **Big button**: click for the next screen of the mode (vibration: Overview · Axes · Signal · Test); hold to pause, hold again for a new reading. On the sound meter a long press records the background.
+* **Big button**: click for the next screen of the mode (vibration: Overview · Axes · Signal · Test); hold to freeze the readings, hold again to release them. On the sound meter a long press records the background.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
 ### External LIS3DSH
@@ -176,6 +176,7 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 
 ## Version history
 
+* **0.3.7** **Step-by-step measurement** on the stick and on its page: what to measure (a pump or a unit), where to put the stick, a 10/30/60 s countdown, a verdict and a “Save” button; the machine's passport in a few taps. “Sensor overload” and “sensor does not respond” warnings instead of a falsely good zone. Data analysis: one list of measurements, delete one or all; sending for analysis always says what happened. “Freeze the readings” instead of Pause. Cardputer, Network: device inventory (new and gone), maker by MAC, a day's watch over the link, ports.
 * **0.3.6** Cardputer ADV: a new Network mode (Wi-Fi around, devices and subnets, a link watch, all to the microSD card); the vibration meter is off, as the device is hard to fix to a pump, so there is memory to spare. The shaft line is gone from Hull vibration: too imprecise at low speed.
 * **0.3.5** Security: the own network no longer has a common password. Each new firmware makes a random one of 8 characters at its first start and shows it on the screen; it stays until the next firmware, and one of your own can be set in the settings. Through another Wi-Fi, settings, commands and firmware updates need that password. A failed answer of the web server no longer loses memory. Axes are named by direction: V / H / A from gravity, with the Axes screen and a shaft button; saved measurements keep the measuring point 1–4.
 * **0.3.4** Cardputer: no more restarts when an open web page takes the memory; updating over Wi-Fi no longer stalls or hangs the device, and the page says if the new version did not start. The web page loads about four times less data. The site installs both devices from the browser.

@@ -15,6 +15,7 @@
 #include "dsp.h"
 #include "machine.h"
 #include "norm.h"
+#include "sigcheck.h"
 
 static int fails = 0, passed = 0, limits = 0, known_n = 0;
 static bool md = false;
@@ -275,6 +276,18 @@ int main(int argc, char **argv) {
         rel("100 Гц, 3,9 g пик, диапазон ±4 g", 3.9 * G / (2 * PI * hz) / std::sqrt(2.0), vel(hard(3.9)), 2);
         limit("100 Гц, 6 g пик, диапазон ±4 g: датчик упирается в предел", 6 * G / (2 * PI * hz) / std::sqrt(2.0), vel(hard(6)));
         limit("100 Гц, 4 g пик на вертикальной оси (тяжесть 1 g съедает запас)", 4 * G / (2 * PI * hz) / std::sqrt(2.0), vel([&](double t) { return 1 + 4 * std::sin(2 * PI * hz * t); }));
+        {
+            auto seen = [&](const Gen &g) {
+                std::vector<float> b;
+                for (int i = 0; i < 4096; ++i) for (int k = 0; k < 3; ++k) b.push_back(digit(k ? 0.0 : g(i / 1600.0)));
+                return sigcheck::overloaded(b.data(), 4096, sigcheck::clip_level(4, 0.1221f)) ? "предупреждает" : "молчит";
+            };
+            is("…о перегрузке при 6 g", "предупреждает", seen(hard(6)));
+            is("…при 4 g на вертикальной оси", "предупреждает", seen([&](double t) { return 1 + 4 * std::sin(2 * PI * hz * t); }));
+            is("…при 3,9 g, в пределах диапазона", "молчит", seen(hard(3.9)));
+            std::vector<float> zero(4096 * 3, 0.0f);
+            is("датчик шлёт одно и то же число", "не замер", sigcheck::constant(zero.data(), 4096) ? "не замер" : "замер");
+        }
         Run g8;
         rel("100 Гц, 6 g пик, диапазон ±8 g", 6 * G / (2 * PI * hz) / std::sqrt(2.0), g8.feed(hard(6), 8, 8).v_rms_mms, 2);
         Run l;

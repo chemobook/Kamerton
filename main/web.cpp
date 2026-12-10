@@ -149,6 +149,7 @@ void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
     cJSON_AddNumberToObject(o, "seq", r.seq);
     num(o, "v", r.v_rms);
     cJSON_AddStringToObject(o, "zone", analysis::zone_name(r.zone));
+    if (r.overload) cJSON_AddTrueToObject(o, "over");
     cJSON *iso = cJSON_AddObjectToObject(o, "iso");
     num(iso, "ab", r.iso_ab, 2);
     num(iso, "bc", r.iso_bc, 2);
@@ -554,6 +555,7 @@ esp_err_t h_state(httpd_req_t *r) {
             if (!g.pts[i].done) continue;
             num(p, "v", g.pts[i].v, 3);
             cJSON_AddNumberToObject(p, "z", g.pts[i].zone);
+            if (g.pts[i].over) cJSON_AddTrueToObject(p, "o");
             if (g.pts[i].dir[2] >= 0) {
                 num(p, "a", g.pts[i].dir[0], 3), num(p, "b", g.pts[i].dir[1], 3), num(p, "c", g.pts[i].dir[2], 3);
             }

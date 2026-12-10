@@ -17,6 +17,7 @@
 #include "config.h"
 #include "safe_boot.h"
 #include "settings.h"
+#include "sigcheck.h"
 
 namespace acq {
 namespace {
@@ -35,7 +36,8 @@ struct Chan {
     bool timed = false;
     // task-local
     std::unique_ptr<sensor::Driver> drv;
-    int64_t t0 = 0, retry_at = 0, next_poll = 0, last_data = 0;
+    int64_t t0 = 0, retry_at = 0, next_poll = 0;
+    sigcheck::Watch watch;
     uint64_t f0 = 0;
 };
 
@@ -110,8 +112,11 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         ++c.session;
         {
             std::lock_guard<std::mutex> l(s_mu);
+            // "Running" comes with the first live data (below): a sensor that hangs is restarted again and
+            // again, and must not look well in between.
+            std::string err0 = c.st.error;
             c.st = Status();
-            c.st.running = true;
+            c.st.error = err0;
             c.st.info = inf;
             c.st.rate = inf.rate_hz;
             c.st.session = c.session;
@@ -119,7 +124,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         }
         c.t0 = 0;
         c.next_poll = now;
-        c.last_data = now;
+        c.watch.start(now);
         return;
     }
     if (now < c.next_poll) return;
@@ -130,16 +135,16 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
     int64_t t_read = esp_timer_get_time();
     if (n < 0) {
         ESP_LOGW(TAG, "sensor %d read failed, restarting it", idx);
-        stop(c, "датчик перестал отвечать");
+        stop(c, "датчик не отвечает");
         c.retry_at = now + 1000000;
         return;
     }
-    // An unplugged sensor may keep answering "no new data": the readings would just stand still.
-    if (n > 0) {
-        c.last_data = now;
-    } else if (now - c.last_data > 2000000) {
-        ESP_LOGW(TAG, "sensor %d gives no data, restarting it", idx);
-        stop(c, "датчик перестал отвечать");
+    // An unplugged or hung sensor may keep answering "no new data", or the same numbers for ever: at 0 mm/s
+    // the machine would look perfect.
+    c.watch.feed(buf, n, now);
+    if (c.watch.stuck(now)) {
+        ESP_LOGW(TAG, "sensor %d gives no live data, restarting it", idx);
+        stop(c, "датчик не отвечает");
         c.retry_at = now + 1000000;
         return;
     }
@@ -165,6 +170,10 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         if (now - c.t0 > 120000000LL) { c.t0 = now; c.f0 = h + n; }   // follow slow drift
     }
     std::lock_guard<std::mutex> l(s_mu);
+    if (!c.st.running && c.watch.alive()) {
+        c.st.running = true;
+        c.st.error.clear();
+    }
     c.st.frames += n;
     c.st.rate = c.rate;
     // Time map: the newest frame was sampled just before the read. The

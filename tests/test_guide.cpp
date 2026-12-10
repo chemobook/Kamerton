@@ -153,3 +153,29 @@ TEST("Guide: a pump without a passport is judged by the pump norm, limits set by
     CHECK(state().pts[0].zone == analysis::ZONE_D);
     cancel(), reset();
 }
+TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overloaded point leads the summary") {
+    to_pump_point();
+    analysis::Result r = lying();
+    r.overload = true;
+    hold(s_now);
+    run(11, r);
+    r.seq = 2;
+    run(7, r);
+    State s = state();
+    CHECK(s.step == RESULT && s.pts[0].over && s.pts[0].zone == analysis::ZONE_NONE);   // 3.5 mm/s would be B
+    hold(s_now);
+    hold(s_now);
+    r.overload = false, r.axis[2].v_rms_mms = 6;
+    run(11, r);
+    r.seq = 3;
+    run(7, r);
+    CHECK(state().pts[1].zone == analysis::ZONE_C && worst(state()) == 0);
+    hold(s_now);
+    hold(s_now);
+    r.overload = true, r.axis[2].v_rms_mms = 9;
+    run(11, r);
+    r.seq = 4;
+    run(7, r);
+    CHECK(state().pts[2].zone == analysis::ZONE_D && worst(state()) == 2);
+    cancel(), reset();
+}

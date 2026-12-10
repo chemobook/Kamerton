@@ -129,9 +129,35 @@ def state():
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
                 progress=1 - max(0, bg['rec_until'] - time.time()) / max(1, bg['secs']) if rec else 0, sub=bg['sub'],
                 match=True, seconds=bg['secs'], bins=BINS if bg['data'] else 0, df=DF),
-                frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
+                **({} if ARGS.cardputer else dict(guide=guide())), frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
 
 
+
+GD = dict(step=0, kind=0, vert=False, pt=0, left=0, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
+def guide():
+    """The step-by-step measurement of main/guide.cpp, roughly: a short countdown, made-up figures."""
+    g = GD
+    if g['step'] == 3:
+        g['left'] = max(0, 10 - int(3 * (time.time() - g['t'])))
+        if not g['left']: g.update(step=4, t=time.time())
+    elif g['step'] == 4:
+        g['pr'] = min(1, (time.time() - g['t']) / 3)
+        if g['pr'] >= 1:
+            v = [3.1, 2.4, 5.8, 2.9][g['pt']]
+            g['pts'][g['pt']] = dict(v=v, z=0 if g['kind'] else 2 if v < 5.1 else 3, **({} if g['kind'] == 2 else dict(a=v, b=v * .7, c=v * .4)))
+            g['step'] = 5
+    return dict({k: v for k, v in g.items() if k != 't'}, ab=3.2, bc=5.1, cd=8.5, n=[4, 2, 1][g['kind']])
+def guide_take(n):
+    g = GD
+    def nxt():
+        if g['pt'] + 1 < [4, 2, 1][g['kind']]: g.update(pt=g['pt'] + 1, step=2)
+        else: g.update(step=6, walk=g['walk'] + 1)
+    if n < 3: g.update(kind=n, pt=0, vert=False, pts=[{} for _ in range([4, 2, 1][n])], step=3 if n == 2 else 1, t=time.time())
+    elif n < 5: g.update(vert=n == 4, step=2)
+    elif n in (5, 11): g['step'] = 0
+    elif n in (6, 10): g.update(step=3, t=time.time(), left=10)
+    elif n in (7, 9): nxt()
+    elif n == 8: g.update(step=6, walk=g['walk'] + 1)
 
 NET = dict(wifi=False, hosts=False, subnets=False, ports=False, link=False, mon=False)
 def net_state():
@@ -254,6 +280,8 @@ class H(BaseHTTPRequestHandler):
                     time.sleep(min(4, bg['secs']))
                     bg['data'] = [[x * 0.5 for x in s] for s in spectra()[:3]]
                 threading.Thread(target=done, daemon=True).start()
+            elif a == 'guide_take': guide_take(int(o['seconds']))
+            elif a == 'guide_cancel': GD['step'] = 0 if GD['kind'] == 2 else 2
             elif a == 'bg_clear': bg['data'] = None
             elif a == 'bg_sub': bg['sub'] = bool(o.get('on'))
             return self.js(dict(ok=True))

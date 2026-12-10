@@ -4,7 +4,7 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.3.6"
+#define VIBRO_VERSION     "0.3.7"
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1

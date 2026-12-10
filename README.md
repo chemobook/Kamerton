@@ -33,14 +33,25 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
-The built-in sensor sees vibration up to ~740 Hz. That is enough for unbalance, misalignment, looseness and developed
-bearing defects; early bearing damage (2–20 kHz) is out of its reach. It is a tool for assessment and trending,
-not a certified measuring instrument.
+### Sensors and their limits
+
+Both devices work with the **built-in** sensor, with an **external** one, or with **both** at once (Settings → Sensor).
+
+| Sensor | Band | What it is for |
+|---|---|---|
+| built-in **BMI270** | up to ~740 Hz | works at once, nothing to connect: unbalance, misalignment, looseness, developed bearing defects |
+| external **LIS3DSH** | up to ~400 Hz (its anti-alias filter) | a small sensor on a wire, for the bearing or a place where the device does not fit |
+| **both** | up to ~400 Hz | external on the bearing, built-in on the foundation: the vibration they share is removed |
+
+The 740 Hz limit belongs to the BMI270 chip, not to Kamerton: the sensors have one common interface (`main/sensor.h`), and
+a sensor with a wider band can be added as one more driver. Early bearing damage (2–20 kHz) is out of reach of both sensors
+above. On the Cardputer the two-sensor mode may lack memory; it then measures with one. Kamerton is a tool for assessment
+and trending, not a certified measuring instrument.
 
 ## What you need
 
 * **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM) or **Cardputer ADV** (keyboard, BMI270 sensor; less memory: spectra up to 1024 points, long recordings on a microSD card).
-* Optional: a **LIS3DSH** accelerometer on SPI at the Hat2 header (see below).
+* Optional: an external **LIS3DSH** accelerometer on SPI: Hat2 header of the stick, EXT header of the Cardputer ADV (see below).
 * A phone or laptop with a browser.
 
 ## Installing
@@ -88,7 +99,8 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 ### External LIS3DSH
 
-Hat2: **3V3** pin 13, **GND** pin 1, **SCK** G6, **MOSI/SDA** G7, **MISO/SDO** G8, **CS** G5
+Stick, Hat2: **3V3** pin 13, **GND** pin 1, **SCK** G6, **MOSI/SDA** G7, **MISO/SDO** G8, **CS** G5.
+Cardputer ADV, EXT: 3V3, GND, **SCK** G40, **MOSI** G14, **MISO** G39, **CS** G5
 (pins can be changed in the settings). 4-wire SPI. In the settings choose “external LIS3DSH” or “both”.
 If the sensor does not answer, Kamerton keeps working on the built-in one and says so.
 
@@ -99,13 +111,23 @@ ESP-IDF **v5.5.6** (no Arduino, no LVGL).
 ```bash
 tools/setup_idf55.command     # once: installs ESP-IDF 5.5.6 into ~/esp/esp-idf-5.5
 tools/build.command           # build; the result goes to release/
-tools/test_dsp.command        # checks the maths on a Mac/Linux (only a C++ compiler needed)
+tests/run.sh                  # all tests on a Mac/Linux, no device needed
 python3 tools/sim_stick.py    # stick simulator: the web page without hardware, http://localhost:8080
 ```
 
 Page translations live in `tools/i18n_src.py` (the source text is Russian). After editing run `python3 tools/i18n_src.py`.
 The install page (`docs/index.html`, `docs/en/index.html`) is built from `site/index.src.html`: run `python3 site/build.py`.
 Code comments are in English, user-facing texts in Russian.
+
+### Tests
+
+* `tests/run.sh` runs the firmware's own sources on a computer against fakes of the hardware, with memory checks on:
+  the sensor drivers (settings, ranges, FIFO, overflow, bus errors, wrong wiring), the web server (every kind of bad request,
+  out of memory, settings) and the firmware update (lost link, silent phone, foreign or damaged firmware, flash errors),
+  then the maths (FFT, velocity, speed, coherence). Both devices.
+* `python3 tests/device_test.py 192.168.4.1 --load 60` tests a real device over Wi-Fi: answers, bad requests, then an hour of
+  page loads and live streams; no restart is allowed.
+* GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
 ### Layout
 
@@ -148,4 +170,7 @@ the stick comes back by itself within seconds.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Charts: uPlot (MIT). Font: Golos Text (SIL OFL 1.1).
+MIT, see [LICENSE](LICENSE): free to use, change and distribute, also commercially, with no warranty. Third-party parts and their
+licenses (ESP-IDF, M5Unified, uPlot, Golos Text and others): [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+
+This is an independent project, not affiliated with M5Stack, Espressif or ISO; the names belong to their owners.

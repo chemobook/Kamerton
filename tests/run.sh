@@ -1,0 +1,19 @@
+#!/bin/bash
+# Tests on a computer: the maths, the sensors, the web server and the firmware update, for both devices.
+# Needs a C++ compiler and ESP-IDF (only for its cJSON): IDF_PATH, or ~/esp/esp-idf-5.5 as tools/setup_idf55.command puts it.
+set -e
+cd "$(dirname "$0")/.."
+CJ="${IDF_PATH:-$HOME/esp/esp-idf-5.5}/components/json/cJSON"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+F="-g -O1 -Wall -Wno-unused-function -Wno-unused-const-variable -fsanitize=address,undefined -fno-sanitize-recover=undefined"
+${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
+for board in "" "-DBOARD_CARDPUTER=1"; do
+    echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
+    ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \
+        tests/*.cpp main/web.cpp main/settings.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
+    "$T/tests"
+done
+echo "== maths"
+${CXX:-c++} -O2 -std=c++17 -I main tools/test_dsp.cpp main/dsp.cpp main/machine.cpp -o "$T/dsp"
+"$T/dsp" > "$T/dsp.log" || { cat "$T/dsp.log"; exit 1; }
+tail -1 "$T/dsp.log"

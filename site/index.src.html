@@ -912,14 +912,14 @@ footer a{color:var(--brass)}
     <div class="two" style="margin-top:20px">
       <ol class="lsteps ru">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
+        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (последний выпуск на GitHub).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
         <li>После установки выберите Камертон в Launcher. Сеть KAMERTON, пароль 12345678 — как у стика.</li>
       </ol>
       <ol class="lsteps en">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (the latest GitHub release).</li>
+        <li><b>Download</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (the latest GitHub release).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
         <li>After that start Kamerton from the Launcher. Network KAMERTON, password 12345678, as on the stick.</li>
@@ -938,7 +938,7 @@ footer a{color:var(--brass)}
           <li><code>Enter</code> or <code>Space</code> pauses (on the sound meter, records the background), <code>R</code> resets averaging, <code>S</code> records the signal to the microSD card.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
-        <p class="small"><span class="ru">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</span><span class="en">Without the Launcher, the full image <code>vibroscope-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</span></p>
+        <p class="small"><span class="ru">Без Launcher полный образ <code>kamerton-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</span><span class="en">Without the Launcher, the full image <code>kamerton-cardputer-full.bin</code> is written at 0x0 with esptool or web.esphome.io.</span></p>
       </div>
     </div>
   </div></details>
@@ -947,12 +947,12 @@ footer a{color:var(--brass)}
     <div>
       <h3><span class="ru">По Wi-Fi, без кабеля</span><span class="en">Over Wi-Fi, no cable</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.3.1): в сети KAMERTON интернета нет.</li>
+        <li>Заранее скачайте <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> (версия 0.3.1): в сети KAMERTON интернета нет.</li>
         <li>Подключитесь к KAMERTON и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
       <ol class="list en">
-        <li>Download <a href="{{ROOT}}firmware/vibroscope.bin" download>vibroscope.bin</a> (version 0.3.1) in advance: KAMERTON has no internet.</li>
+        <li>Download <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> (version 0.3.1) in advance: KAMERTON has no internet.</li>
         <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. If the new version fails to run for a minute, the stick rolls back to the previous one.</li>
       </ol>
@@ -969,7 +969,7 @@ footer a{color:var(--brass)}
     <p class="small"><span class="ru">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Kamerton/releases">выпусках на GitHub</a>.</span><span class="en">For esptool users. The files are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>.</span></p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
-  0xd000 ota_data_initial.bin 0x20000 vibroscope.bin</pre>
+  0xd000 ota_data_initial.bin 0x20000 kamerton.bin</pre>
   </div></details>
 </div></section>
 

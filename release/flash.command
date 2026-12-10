@@ -27,7 +27,7 @@ fi
 echo "== Прошивка Виброскопа =="
 python3 -m esptool --chip esp32s3 -p "$PORT" -b 1500000 --before default-reset --after watchdog-reset write-flash \
   --flash-mode keep --flash-freq keep --flash-size 8MB \
-  0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 vibroscope.bin \
+  0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 kamerton.bin \
   || { echo "Ошибка прошивки"; read -n1; exit 1; }
 
 echo

@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0f14">
 <title>Камертон</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Камертон">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0f14">
 <link rel="stylesheet" href="/uplot.css">
 <style>
 :root{--bg:#0d0f14;--card:#161a22;--card2:#1e2330;--line:#2a3040;--text:#e8ecf3;--muted:#8a93a6;--accent:#2ee6b0;
@@ -59,6 +66,10 @@ input[type=checkbox],input[type=radio]{width:auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .chart{width:100%;min-height:260px}
+.ftabs button.upd:after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffb300;margin-left:5px;vertical-align:middle}
+.wake{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:0 8px;height:26px;font-size:15px;margin-right:8px}
+.wake.on{color:#ffb300;border-color:#ffb300}
+.live{display:block;width:100%;height:150px;margin-top:12px}
 .hint{font-size:12px;color:var(--muted);margin:6px 0}
 .sw{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:10px;margin:8px 0}
 .sw b{font-weight:600}
@@ -105,7 +116,8 @@ details.more{margin:8px 0 0}
   <h1>Камертон</h1>
   <span class="chip"><span class="dot" id="dot"></span><span id="conn">нет связи</span></span>
   <span id="sens" hidden></span>
-  <span class="bat" id="batt" style="margin-left:auto"><i id="battF"></i><b id="battN">—</b></span>
+  <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
+  <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
 <nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="wrap">
@@ -310,6 +322,7 @@ details.more{margin:8px 0 0}
     <div><span class="rpm" id="tAvg">—</span><div class="unit">среднее за минуту</div></div>
     <div><span class="rpm" id="tSpread">—</span><div class="unit">разброс, об/мин</div></div>
   </div>
+  <canvas class="live" id="lTacho"></canvas>
   <div class="row"><span class="chip" id="tEcho">отражение: —</span><span class="chip" id="tRevs">оборотов: —</span></div>
   <div class="hint">Наклейте на вал светлую отражающую метку и держите прибор ИК-окном к валу на 2–10 см. Один проход метки — один оборот. Пока открыт этот режим, прибор меряет обороты, а не вибрацию.</div>
   <div class="hint" id="tTest"></div>
@@ -326,6 +339,7 @@ details.more{margin:8px 0 0}
     <div class="srow"><span>Подшипники</span><div class="lvl"><i id="sBearB" style="width:0"></i></div><b id="sBear">—</b></div>
     <div class="srow"><span>Удары</span><div class="lvl"><i id="sImpB" style="width:0"></i></div><b id="sImp">—</b></div>
   </div>
+  <canvas class="live" id="lSound"></canvas>
   <div class="hint hide" id="sQuiet">Тихо: полосы загораются, когда шум громче 42 дБ(A).</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="sSave">Сохранить запись</button><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
   <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум машинного отделения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
@@ -342,6 +356,7 @@ details.more{margin:8px 0 0}
     </div>
     <svg class="scheme" id="bScheme" viewBox="0 0 150 200"></svg>
   </div>
+  <canvas class="live" id="lBridge"></canvas>
   <div class="alarm hide" id="bRes"></div>
   <div class="grid" style="margin-top:10px">
     <div class="m"><div class="l">Бортовая качка</div><div class="v" id="bRoll">—</div><div class="s" id="bRollS">период, амплитуда</div></div>
@@ -440,7 +455,7 @@ details.more{margin:8px 0 0}
 
 <div class="card" id="p-ai">
   <h3 style="margin-top:0">ИИ-анализ <span class="tag">платная функция</span></h3>
-  <div class="hint">Сейчас ИИ разбирает замеры виброметра. Разбор записей оборотометра и звукометра появится со следующим обновлением сервера.</div>
+  <div class="hint">ИИ разбирает замеры виброметра и записи оборотометра и звукометра. Можно отправить и одни записи, без вибрации.</div>
   <div class="hint">Сервер Камертона разберёт отмеченные замеры с помощью ИИ, а Telegram-бот пришлёт отчёт PDF в ваш чат. ИИ даёт подсказку, а не приговор: решение за механиком.</div>
   <fieldset><legend>1. Telegram</legend>
     <div class="hint">Один раз привяжите стик к своему чату: откройте бота кнопкой ниже и нажмите «Старт». Можно и камерой телефона: на стике кнопкой B откройте экран «Telegram» с QR-кодом.</div>
@@ -453,6 +468,8 @@ details.more{margin:8px 0 0}
       <div class="row"><select id="aiPump" style="flex:1"></select></div>
       <div class="hint">Отметьте замеры одного агрегата (до 20). Лучше несколько замеров в разных точках или по разным осям; со спектром ИИ видит больше.</div>
       <div style="overflow-x:auto;max-height:260px"><table id="aiMeas"></table></div>
+      <div class="l unit" style="margin-top:8px">Записи оборотометра и звукометра</div>
+      <div style="overflow-x:auto;max-height:200px"><table id="aiRecs"></table></div>
     </fieldset>
     <fieldset><legend>3. Что измеряли</legend>
       <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
@@ -507,7 +524,7 @@ details.more{margin:8px 0 0}
   <div class="two">
     <div><label class="f">Яркость</label><select id="cBright"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
     <div><label class="f">Экран</label><select id="cFlip"><option value="0">обычно</option><option value="1">повёрнут на 180°</option></select></div>
-    <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="vibro"></div>
+    <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="kamerton"></div>
     <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = 12345678, от 8 символов"></div>
   </div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
@@ -521,8 +538,12 @@ details.more{margin:8px 0 0}
   <div class="two"><div><label class="f">Сеть</label><input id="wSsid" list="wScan"><datalist id="wScan"></datalist></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
   <div class="row"><button class="btn" id="wAdd">Добавить</button><button class="btn" id="wScanB">Найти сети</button></div>
 
+  <h3 style="margin:18px 0 4px">Ярлык на экран «Домой»</h3>
+  <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в Wi-Fi судна, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
   <h3 style="margin:18px 0 4px">Прошивка</h3>
-  <div class="hint">Файл прошивки .bin: новая версия Камертона (<b>vibroscope.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
+  <div class="row"><button class="btn pri" id="upChk">Проверить обновление</button><button class="btn pri hide" id="upGo">Обновить</button></div>
+  <div class="hint" id="upMsg">Телефон берёт новую прошивку с сайта Камертона и сам загружает её в прибор. Нужен интернет на телефоне (мобильные данные), прибор при этом остаётся в своей сети.</div>
+  <div class="hint">Файл прошивки .bin: новая версия Камертона (<b>kamerton.bin</b>) или другая прошивка для M5StickS3. Если новая прошивка не проработает минуту, стик сам вернётся к прежней.</div>
   <div class="row"><input type="file" id="fw" accept=".bin" style="flex:1"><button class="btn" id="fwB">Загрузить</button></div>
   <div class="hint" id="fwMsg"></div>
   <div class="row"><a class="btn" href="/api/log" target="_blank">Журнал</a><button class="btn dng" id="bReboot">Перезапуск</button></div>
@@ -600,7 +621,7 @@ seg('sScale',b=>{st.scale=b.dataset.v;buildSpec();drawSpec()});
 seg('sX',b=>{st.x=b.dataset.v;buildSpec();drawSpec()});
 seg('sView',b=>{st.view=b.dataset.v;buildSpec();drawSpec()});
 seg('sAxes',b=>{st.axes[+b.dataset.v]=b.classList.contains('on')?1:0;drawSpec()},true);
-seg('wLen',b=>{st.wlen=+b.dataset.v;drawWave()});
+seg('wLen',b=>{st.wlen=+b.dataset.v;waveDirty=true});
 $('sMarks').onchange=e=>{st.marks=e.target.checked;uSpec&&uSpec.redraw()};
 $('sOther').onchange=e=>{st.other=e.target.checked;uSpec&&uSpec.redraw()};
 $('sBgShow').onchange=e=>{st.bgShow=e.target.checked;drawSpec()};
@@ -689,13 +710,17 @@ function buildWave(){if(uWave)uWave.destroy();
     series:[{label:T('с'),value:(u,v)=>v==null?'—':v.toFixed(4)},...AX.map((a,i)=>({label:a,stroke:AXC[i],width:1,points:{show:false},value:(u,v)=>v==null?'—':v.toFixed(4)}))]},
     [[],[],[],[]],$('cWave'))}
 let waveDirty=false;
-function drawWave(){if(!wBuf||!uWave||!$('p-wave').classList.contains('on'))return;
-  const n=Math.min(wFill,Math.floor(st.wlen*wRate));if(n<2)return;
-  const step=Math.max(1,Math.floor(n/1600)),x=[],ys=[[],[],[]],mean=[0,0,0];
-  for(let a=0;a<3;a++){let s=0;for(let i=0;i<n;i++)s+=wBuf[a][(wPos-n+i+wLen)%wLen];mean[a]=s/n}
-  for(let i=0;i<n;i+=step){x.push((i-n)/wRate);for(let a=0;a<3;a++)ys[a].push(wBuf[a][(wPos-n+i+wLen)%wLen]-mean[a])}
+// Drawn with the screen, about 0.3 s behind the newest sample: the packets come in steps of 0.1 s,
+// the picture moves smoothly between them.
+let wArr=0,wLate=0;
+function drawWave(){if(!wBuf||!uWave||!$('p-wave').classList.contains('on')||fCur!==0)return;
+  const late=Math.min(wFill,Math.max(0,Math.round((0.3-(performance.now()-wArr)/1000)*wRate)));   // samples held back
+  const n=Math.min(wFill-late,Math.floor(st.wlen*wRate));if(n<2)return;
+  const end=(wPos-late+wLen)%wLen,step=Math.max(1,Math.floor(n/1200)),x=[],ys=[[],[],[]],mean=[0,0,0];
+  for(let a=0;a<3;a++){let s=0;for(let i=0;i<n;i++)s+=wBuf[a][(end-n+i+wLen)%wLen];mean[a]=s/n}
+  for(let i=0;i<n;i+=step){x.push((i-n)/wRate);for(let a=0;a<3;a++)ys[a].push(wBuf[a][(end-n+i+wLen)%wLen]-mean[a])}
   uWave.setData([x,...ys])}
-setInterval(()=>{if(waveDirty){waveDirty=false;drawWave()}},120);
+let wFrame=0;(function wLoop(t){requestAnimationFrame(wLoop);if(t-wFrame<30||!waveDirty)return;wFrame=t;drawWave()})(0);
 
 // trend
 const tr={t:[],v:[],vp:[],hf:[]};
@@ -774,18 +799,19 @@ function showMetrics(m){
 let ws=null,wsTimer=null;
 function connect(){
   ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{ws.send('hi');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
-  ws.onclose=()=>{clearTimeout(wsTimer);if(fCur!==0)return;$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
+  ws.onopen=()=>{ws.send('hi');ws.send(specLocal?'spec0':'spec1');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
+  ws.onclose=()=>{clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
   ws.onerror=()=>ws.close();
   ws.onmessage=e=>{
-    if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.t==='m')showMetrics(m);return}
+    if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.t==='m'){showMetrics(m);specMode()}else if(m.t==='l')liveIn(m);return}
     const dv=new DataView(e.data),t=String.fromCharCode(dv.getUint8(0));
     if(t==='W'){const n=dv.getUint16(2,true),rate=dv.getFloat32(4,true);
       if(!wBuf||Math.abs(rate-wRate)>5)waveInit(rate);wRate=rate;
       const d=new Float32Array(e.data,12,n*3);
       for(let i=0;i<n;i++){for(let a=0;a<3;a++)wBuf[a][wPos]=d[i*3+a];wPos=(wPos+1)%wLen}
-      wFill=Math.min(wLen,wFill+n);waveDirty=true}
-    else if(t==='S'){const cnt=dv.getUint8(1),bins=dv.getUint16(2,true),df=dv.getFloat32(4,true);
+      wFill=Math.min(wLen,wFill+n);wArr=performance.now();waveDirty=true;
+      fftIn(d,n,rate,dv.getUint32(8,true))}
+    else if(t==='S'&&!specLocal){const cnt=dv.getUint8(1),bins=dv.getUint16(2,true),df=dv.getFloat32(4,true);
       const arr=i=>new Float32Array(e.data,16+i*bins*4,bins);
       spec={df,bins,data:[0,1,2].map(arr),clean:cnt>=9?[3,4,5].map(arr):null,coh:cnt>=9?[6,7,8].map(arr):null};drawSpec()}}}
 
@@ -803,7 +829,7 @@ async function poll(){try{const s=await api('/api/state');state=s;if(fCur!==0){$
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 $('bFreeze').onclick=()=>api('/api/control',{action:frozen?'run':'freeze'}).then(()=>{frozen=!frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза')});
-$('bReset').onclick=()=>api('/api/control',{action:'restart'}).then(()=>toast(T('Усреднение сброшено')));
+$('bReset').onclick=()=>api('/api/control',{action:'restart'}).then(()=>{fftReset();toast(T('Усреднение сброшено'))});
 
 // ---------- background: on the stick (RAM) and in this browser ----------
 function b64(buf){let s='';const b=new Uint8Array(buf);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
@@ -1000,6 +1026,36 @@ $('fwB').onclick=()=>{const fl=$('fw').files[0];if(!fl)return;const x=new XMLHtt
   x.upload.onprogress=e=>$('fwMsg').textContent=T('Загрузка')+' '+Math.round(e.loaded/e.total*100)+'%';
   x.onload=()=>$('fwMsg').textContent=x.status===200?T('Готово, стик перезапускается.'):T('Ошибка')+': '+x.responseText;
   x.onerror=()=>$('fwMsg').textContent=T('Связь прервалась');x.send(fl)};
+// ---------- update from the site: the phone downloads, the device takes it over Wi-Fi ----------
+const UPD='https://chemobook.github.io/Kamerton/firmware/';
+let upInfo=null;
+const verNum=v=>String(v||'0').split('.').map(x=>parseInt(x)||0).reduce((a,x)=>a*1000+x,0);
+async function upCheck(quiet){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+    const j=await (await fetch(UPD+'ota.json?'+Date.now(),{cache:'no-store',signal:ctl.signal})).json();clearTimeout(tm);
+    const me=state||await api('/api/state'),fl=j.files&&j.files[me.model];
+    if(!fl)throw new Error(T('нет прошивки для {0}',me.model));
+    const newer=verNum(j.version)>verNum(me.version);upInfo=newer?{...fl,version:j.version}:null;
+    $('upGo').classList.toggle('hide',!newer);document.querySelector('#ftabs [data-f="4"]').classList.toggle('upd',newer);
+    if(newer)$('upMsg').textContent=T('Доступна версия {0} (у вас {1}). Нажмите «Обновить»: телефон скачает её и загрузит в прибор, около минуты.',j.version,me.version);
+    else if(!quiet)$('upMsg').textContent=T('У вас последняя версия: {0}.',me.version)}
+  catch(e){if(!quiet)$('upMsg').textContent=T('Сайт недоступен: на телефоне нет интернета. Включите мобильные данные (прибор остаётся в своей сети) или подключите прибор к Wi-Fi с интернетом.')}}
+$('upChk').onclick=()=>{$('upMsg').textContent=T('Проверяю…');upCheck(false)};
+$('upGo').onclick=async()=>{const u=upInfo;if(!u)return;if(!confirm(T('Обновить прибор до версии {0}?',u.version)))return;
+  $('upGo').disabled=$('upChk').disabled=true;const msg=t=>$('upMsg').textContent=t;
+  try{msg(T('Скачиваю {0}…',u.file));const r=await fetch(UPD+u.file+'?v='+u.version,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
+    const total=u.size||+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(total)msg(T('Скачиваю')+' '+Math.round(got/total*100)+'%')}
+    const bin=new Blob(parts);if(u.size&&bin.size!==u.size)throw new Error(T('файл скачался не целиком'));
+    if(new Uint8Array(await bin.slice(0,1).arrayBuffer())[0]!==0xE9)throw new Error(T('это не прошивка'));
+    await new Promise((ok,bad)=>{const x=new XMLHttpRequest();x.open('POST','/api/ota');
+      x.upload.onprogress=e=>msg(T('Загружаю в прибор')+' '+Math.round(e.loaded/e.total*100)+'%');
+      x.onload=()=>x.status===200?ok():bad(new Error(x.responseText));x.onerror=()=>bad(new Error(T('Связь прервалась')));x.send(bin)});
+    msg(T('Готово, прибор перезапускается. Страница обновится сама.'));
+    const t0=Date.now();const wait=async()=>{try{const s=await api('/api/state');if(s.version===u.version){location.reload();return}}catch(e){}
+      if(Date.now()-t0<120000)setTimeout(wait,3000);else msg(T('Прибор не ответил за 2 минуты. Обновите страницу.'))};setTimeout(wait,8000)}
+  catch(e){msg(T('Ошибка')+': '+e.message);$('upGo').disabled=$('upChk').disabled=false}};
+setTimeout(()=>upCheck(true),6000);   // quietly once: a mark on the Settings tab when there is a new version
+
 $('bReboot').onclick=()=>{if(confirm(T('Перезапустить стик?')))api('/api/reboot',{}).then(()=>toast(T('Перезапуск…')))};
 
 // ---------- AI analysis: the phone sends to the Kamerton server, the Telegram bot brings the PDF ----------
@@ -1047,12 +1103,14 @@ $('aiSrvB').onclick=()=>{const v=$('aiSrv').value.trim().replace(/\/+$/,'');v?lo
 $('aiLang').onchange=e=>localStorage.setItem('vibro_rlang',e.target.value);
 
 // measurements to send: one pump at a time, the latest ones ticked
-function aiPumps(){const all=hist(),pumps=[...new Set(all.map(h=>h.pump||''))],sel=$('aiPump'),cur=sel.value;
+function aiPumps(){const all=hist(),pumps=[...new Set([...all,...recs()].map(h=>h.pump||''))],sel=$('aiPump'),cur=sel.value;
   sel.innerHTML=pumps.map(p=>`<option value="${esc(p)}">${esc(p||T('без названия'))}</option>`).join('')||`<option value="">${T('Нет сохранённых замеров: нажмите «Сохранить замер»')}</option>`;
   sel.value=pumps.includes(cur)?cur:(activeProf&&pumps.includes(activeProf.name)?activeProf.name:(all.length?all[all.length-1].pump||'':''));aiMeas()}
 function aiMeas(){const k=$('aiPump').value,h=hist().filter(x=>(x.pump||'')===k).slice(-40).reverse();
   $('aiMeas').innerHTML=h.length?`<tr><th></th><th>${T('Когда')}</th><th>${T('мм/с')}</th><th>${T('Зона')}</th><th>${T('Ось')}</th><th>${T('об/мин')}</th><th>${T('Спектр')}</th></tr>`+
     h.map((x,i)=>`<tr><td><input type="checkbox" value="${x.t}" ${i<6?'checked':''}></td><td>${dt(x.t)}</td><td>${vf(x.v)}</td><td style="color:${ZC[x.zone]}">${x.zone}</td><td>${x.axis||''}</td><td>${x.rpm?Math.round(x.rpm):''}</td><td>${x.sp?'✓':''}</td></tr>`).join(''):'';
+  const r=recs().filter(x=>!x.pump||x.pump===k).slice(-20).reverse();
+  $('aiRecs').innerHTML=r.length?r.map(x=>`<tr><td><input type="checkbox" value="${x.t}"></td><td>${dt(x.t)}</td><td>${x.kind==='tacho'?T('Оборотометр'):T('Звукометр')}</td><td>${x.kind==='tacho'?Math.round(x.rpm||0)+' '+T('об/мин'):Math.round(x.dba||0)+' '+T('дБ(A)')}</td></tr>`).join(''):`<tr><td class="hint">${T('Записей пока нет.')}</td></tr>`;
   aiPrefill(h[0])}
 $('aiPump').onchange=aiMeas;
 const AP={aiKw:['motor','kw'],aiRpm:['motor','rpm'],aiHz:['motor','hz'],aiVolt:['motor','volt'],aiAmp:['motor','amp'],
@@ -1072,13 +1130,14 @@ async function aiShrink(file){const img=await createImageBitmap(file),k=Math.min
 
 // the report the server reads; the same JSON goes into the file that can be forwarded to the bot
 async function aiReport(){const ts=[...$('aiMeas').querySelectorAll('input:checked')].map(x=>+x.value),ms=hist().filter(x=>ts.includes(x.t));
-  if(!ms.length)throw new Error(aiE('no_measurements'));
+  const rt=[...$('aiRecs').querySelectorAll('input:checked')].map(x=>+x.value),rr=recs().filter(x=>rt.includes(x.t));
+  if(!ms.length&&!rr.length)throw new Error(aiE('no_measurements'));
   if(ms.length>20)throw new Error(aiE('too_many_measurements'));
   const d=aiDev();if(!d.id||!d.key)throw new Error(aiE('bad_device'));
   const asset=aiAsset();localStorage.setItem('vibro_asset_'+$('aiPump').value,JSON.stringify(asset));
   asset.photos=[];for(const f of[...$('aiPhoto').files].slice(0,3))asset.photos.push(await aiShrink(f));
   return{format:'vibroscope-report/1',fw:state&&state.version,lang:$('aiLang').value,device:{id:d.id,key:d.key,model:state&&state.model||'M5StickS3'},created:new Date().toISOString(),
-    vessel,iso:(Z=>({zone_ab:Z.ab,zone_bc:Z.bc,zone_cd:Z.cd,norm:Z.n}))(isoZ()),note:$('aiNote').value.trim(),asset,measurements:ms}}
+    vessel,iso:(Z=>({zone_ab:Z.ab,zone_bc:Z.bc,zone_cd:Z.cd,norm:Z.n}))(isoZ()),note:$('aiNote').value.trim(),asset,measurements:ms,records:rr}}
 $('aiFile').onclick=async()=>{$('aiErr').textContent='';
   try{const rep=await aiReport(),a=document.createElement('a'),d=new Date(),p=n=>String(n).padStart(2,'0');
     const name=(rep.asset.unit||$('aiPump').value||'report').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,40)||'report';
@@ -1095,13 +1154,101 @@ $('aiSend').onclick=async()=>{$('aiErr').textContent='';$('aiStatus').textConten
   catch(e){$('aiStatus').textContent='';$('aiErr').textContent=e.message;if(e.j&&e.j.quota)aiQuota(e.j.quota);else $('aiSend').disabled=false}};
 
 
+// ---------- spectrum in the browser ----------
+// From the signal stream, as the device does it: Hann window, blocks of n with 50 % overlap,
+// power averaged exponentially over the device's number of averages, height = RMS of the line.
+// With two sensors (cleaned spectrum, coherence) the device still sends its own.
+let specLocal=false;
+const FF={n:0,rate:0,avg:0,next:-1,fill:0,buf:null,pow:null,blocks:0,win:null,ws:0,re:null,im:null,cs:null,sn:null,rev:null};
+function specMode(){const loc=!!(metrics&&!metrics.dual&&metrics.n>=64);if(loc===specLocal)return;specLocal=loc;
+  if(ws&&ws.readyState===1)ws.send(loc?'spec0':'spec1')}
+function fftReset(){FF.blocks=0;FF.pow=null}
+function fftSetup(n,rate){Object.assign(FF,{n,rate,next:-1,fill:0,blocks:0,pow:null,buf:[0,1,2].map(()=>new Float32Array(n)),
+  win:new Float64Array(n),re:new Float64Array(n),im:new Float64Array(n),cs:new Float64Array(n/2),sn:new Float64Array(n/2),rev:new Uint32Array(n)});
+  let ws=0;for(let i=0;i<n;i++){FF.win[i]=0.5-0.5*Math.cos(2*Math.PI*i/n);ws+=FF.win[i]}FF.ws=ws;
+  for(let i=0;i<n/2;i++){FF.cs[i]=Math.cos(-2*Math.PI*i/n);FF.sn[i]=Math.sin(-2*Math.PI*i/n)}
+  const bits=Math.log2(n);for(let i=0;i<n;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);FF.rev[i]=r}}
+function fftAxis(x){const n=FF.n,re=FF.re,im=FF.im;let m=0;for(let i=0;i<n;i++)m+=x[i];m/=n;
+  for(let i=0;i<n;i++){re[FF.rev[i]]=(x[i]-m)*FF.win[i];im[FF.rev[i]]=0}
+  for(let len=2,step=n/2;len<=n;len<<=1,step>>=1){const h=len/2;for(let i=0;i<n;i+=len)for(let j=0;j<h;j++){
+    const c=FF.cs[j*step],s=FF.sn[j*step],p=i+j,q=p+h,tr=re[q]*c-im[q]*s,ti=re[q]*s+im[q]*c;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti}}}
+function fftBlock(){const n=FF.n,nb=n/2;if(!FF.pow)FF.pow=[0,1,2].map(()=>new Float64Array(nb));
+  FF.blocks++;const al=1/Math.min(FF.blocks,FF.avg);
+  for(let a=0;a<3;a++){fftAxis(FF.buf[a]);const P=FF.pow[a];for(let k=0;k<nb;k++)P[k]+=al*(FF.re[k]*FF.re[k]+FF.im[k]*FF.im[k]-P[k])}
+  if(!specLocal||frozen)return;
+  const kk=Math.SQRT2/FF.ws,data=FF.pow.map(P=>{const o=new Float32Array(nb);for(let k=1;k<nb;k++)o[k]=Math.sqrt(P[k])*kk;return o});
+  spec={df:FF.rate/n,bins:nb,data,clean:null,coh:null};drawSpec()}
+function fftIn(d,cnt,rate,first){const m=metrics;if(!specLocal||!m||!(m.n>=64))return;
+  if(m.n!==FF.n||Math.abs(rate-FF.rate)>0.5)fftSetup(m.n,rate);FF.avg=Math.max(1,m.avg||8);
+  if(first!==FF.next)FF.fill=0;   // a gap in the stream: start a new block
+  FF.next=(first+cnt)>>>0;
+  for(let i=0;i<cnt;i++){for(let a=0;a<3;a++)FF.buf[a][FF.fill]=d[i*3+a];
+    if(++FF.fill===FF.n){fftBlock();const h=FF.n/2;for(let a=0;a<3;a++)FF.buf[a].copyWithin(0,h);FF.fill=h}}}
+
+// ---------- live charts of the other functions (ten values a second from the device) ----------
+// Each chart scrolls with the screen; the newest point is drawn 0.2 s late so the line moves evenly.
+function Live(id,span,ser,opt={}){this.c=$(id);this.span=span;this.ser=ser;this.o=opt;this.t=[];this.v=ser.map(()=>[])}
+Live.prototype.push=function(t,vals){this.t.push(t);vals.forEach((x,i)=>this.v[i].push(x));
+  while(this.t.length&&this.t[0]<t-this.span-2){this.t.shift();this.v.forEach(a=>a.shift())}};
+Live.prototype.clear=function(){this.t=[];this.v=this.ser.map(()=>[])};
+Live.prototype.draw=function(now){const c=this.c;if(!c||!c.offsetParent)return;const dpr=devicePixelRatio||1,W=c.clientWidth*dpr,H=c.clientHeight*dpr;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H}const g=c.getContext('2d');g.clearRect(0,0,W,H);
+  const L=44*dpr,R=W-6*dpr,Tp=8*dpr,B=H-18*dpr,t1=now-0.2,t0=t1-this.span;
+  let lo=Infinity,hi=-Infinity;this.v.forEach(a=>a.forEach((x,i)=>{if(x!=null&&this.t[i]>=t0-1){lo=Math.min(lo,x);hi=Math.max(hi,x)}}));
+  if(this.o.min!=null)lo=Math.min(lo,this.o.min);if(this.o.max!=null)hi=Math.max(hi,this.o.max);
+  if(this.o.sym){const m=Math.max(Math.abs(lo),Math.abs(hi),this.o.symMin||1);lo=-m;hi=m}
+  if(!isFinite(lo)){lo=0;hi=1}if(hi-lo<(this.o.minSpan||1e-9)){const m=(hi+lo)/2,h=(this.o.minSpan||1)/2;lo=m-h;hi=m+h}
+  const pad=(hi-lo)*0.08;lo-=this.o.sym||this.o.min!=null?0:pad;hi+=pad;
+  const X=t=>L+(t-t0)/(t1-t0)*(R-L),Y=v=>B-(v-lo)/(hi-lo)*(B-Tp);
+  g.font=`${11*dpr}px system-ui`;g.fillStyle='#8a93a6';g.strokeStyle='#232a36';g.lineWidth=dpr;g.textAlign='right';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();g.fillText(+v.toPrecision(3)+'',L-4*dpr,y+4*dpr)}
+  g.textAlign='left';g.fillText(`−${this.span} ${T('с')}`,L,H-4*dpr);g.textAlign='right';g.fillText(this.o.unit||'',R,H-4*dpr);
+  g.save();g.beginPath();g.rect(L,Tp-2,R-L,B-Tp+4);g.clip();
+  this.ser.forEach((s,k)=>{g.strokeStyle=s.color;g.lineWidth=2*dpr;g.lineJoin='round';g.beginPath();let pen=false;
+    for(let i=0;i<this.t.length;i++){const x=this.v[k][i];if(x==null){pen=false;continue}const px=X(this.t[i]),py=Y(x);pen?g.lineTo(px,py):g.moveTo(px,py);pen=true}g.stroke()});
+  g.restore();g.textAlign='left';this.ser.forEach((s,k)=>{g.fillStyle=s.color;g.fillText(s.name,L+6*dpr+k*80*dpr,Tp+10*dpr)})};
+const LV={1:new Live('lTacho',60,[{name:T('об/мин'),color:'#2ee6b0'}],{min:0,minSpan:10,unit:T('об/мин')}),
+  2:new Live('lSound',60,[{name:T('дБ(A)'),color:'#2ee6b0'}],{minSpan:10,unit:T('дБ(A)')}),
+  3:new Live('lBridge',120,[{name:T('Крен'),color:'#2ee6b0'},{name:T('Дифферент'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
+let liveAt=0;
+function liveReset(){for(const k in LV)LV[k].clear()}
+function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=LV[m.f];
+  if(m.f===1){lv.push(now,[m.rpm>0?m.rpm:null]);$('tRpm').textContent=m.rpm>0?f(m.rpm,m.rpm<100?1:0):'—';
+    $('tEcho').textContent=T('отражение')+': '+(m.echo?T('есть'):T('нет'));$('tEcho').style.color=m.echo?'var(--A)':'';$('tRevs').textContent=T('оборотов')+': '+m.revs}
+  else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
+    for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
+      $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
+  else if(m.f===3){lv.push(now,[m.r,m.p]);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=-Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
+function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
+requestAnimationFrame(liveLoop);   // starts after the whole script ran
+
+// ---------- the phone's screen stays on ----------
+// The page is plain http on the device, so the Wake Lock API (https only) is usually missing:
+// then a tiny silent looping video keeps the screen on, as long as it plays (iPhone and Android).
+// It starts on the first touch (browsers allow playing only after one) and again on return to the tab.
+const wake={on:localStorage.getItem('kam_wake')!=='0',lock:null,vid:null};
+async function wakeStart(){if(!wake.on)return;
+  try{if(navigator.wakeLock){wake.lock=await navigator.wakeLock.request('screen');$('wake').classList.add('on');return}}catch(e){}
+  if(!wake.vid){const v=document.createElement('video');v.setAttribute('playsinline','');v.setAttribute('muted','');v.muted=true;v.loop=true;
+    v.style.cssText='position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;left:0;bottom:0';
+    v.src='data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAMrbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAlV0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAAAAABAAAAAAHNbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABeG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAThzdGJsAAAAuHN0c2QAAAAAAAAAAQAAAKhhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2Mi4yOC4xMDEgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAALmF2Y0MBQsAK/+EAFmdCwArZHsBEAAADAAQAAAMACDxImSABAAVoy4PLIAAAABBwYXNwAAAAAQAAAAEAAAAUYnRydAAAAAAAAApAAAAAAAAAABhzdHRzAAAAAAAAAAEAAAACAABAAAAAABRzdHNzAAAAAAAAAAEAAAABAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAACAAAAAQAAABxzdHN6AAAAAAAAAAAAAAACAAAChgAAAAoAAAAUc3RjbwAAAAAAAAABAAADWwAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjIuMTIuMTAxAAAACGZyZWUAAAKYbWRhdAAAAnAGBf//bNxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjUgcjMyMjIgYjM1NjA1YSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjUgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0wIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDE6MHgxMTEgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTAgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0wIGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MCB3ZWlnaHRwPTAga2V5aW50PTI1MCBrZXlpbnRfbWluPTEgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAAAOZYiEBb///w9FAAFPf4AAAAAGQZo4CvqA';document.body.appendChild(v);wake.vid=v}
+  wake.vid.play().then(()=>$('wake').classList.add('on')).catch(()=>{})}
+function wakeStop(){if(wake.lock){wake.lock.release().catch(()=>{});wake.lock=null}if(wake.vid)wake.vid.pause();$('wake').classList.remove('on')}
+$('wake').onclick=e=>{e.stopPropagation();wake.on=!(wake.lock||wake.vid&&!wake.vid.paused);localStorage.setItem('kam_wake',wake.on?'1':'0');
+  if(wake.on){wakeStart();toast(T('Экран телефона не гаснет'))}else{wakeStop();toast(T('Экран гаснет как обычно'))}};
+document.addEventListener('click',()=>{if(wake.on&&!wake.lock&&(!wake.vid||wake.vid.paused))wakeStart()},true);
+document.addEventListener('touchend',()=>{if(wake.on&&!wake.lock&&(!wake.vid||wake.vid.paused))wakeStart()},true);
+// Back on the tab: the lock and the stream were dropped while it was hidden.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wakeStart();
+  if(!ws||ws.readyState>1){clearTimeout(wsTimer);connect()}poll()});
+
 // ---------- functions, as on the device: the tab switches the device too ----------
 // Device functions: 0 vibration, 1 tachometer, 2 sound meter, 3 bridge, 4 link.
 let fCur=0,fClick=0;
 function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
-  // The live stream (spectrum, signal) only for the vibration meter: the device has little memory to spare.
-  if(n===0){resize();if(!ws||ws.readyState>1)connect()}else if(ws&&ws.readyState<2){clearTimeout(wsTimer);ws.close()}
+  // One live stream for every function: the device sends what the open function measures.
+  if(n===0)resize();if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();recList();aiOpen()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
@@ -1133,7 +1280,7 @@ $('sSave').onclick=()=>{const o=state&&state.sound;if(!o)return toast(T('Нет 
 // ---------- tachometer ----------
 function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);document.querySelector('#ftabs [data-f="1"]').classList.toggle('hide',s.tacho_hw===false);const t=s.tacho;
   if(!t){$('tRpm').textContent='—';return}
-  $('tRpm').textContent=t.rpm>0?f(t.rpm,t.rpm<100?1:0):'—';$('tAvg').textContent=t.avg>0?f(t.avg,t.avg<100?1:0):'—';$('tSpread').textContent=t.avg>0?f(t.spread,1):'—';
+  if(Date.now()-liveAt>1500)$('tRpm').textContent=t.rpm>0?f(t.rpm,t.rpm<100?1:0):'—';$('tAvg').textContent=t.avg>0?f(t.avg,t.avg<100?1:0):'—';$('tSpread').textContent=t.avg>0?f(t.spread,1):'—';
   $('tEcho').textContent=T('отражение')+': '+(t.echo?T('есть'):T('нет'));$('tEcho').style.color=t.echo?'var(--A)':'';
   $('tRevs').textContent=T('оборотов')+': '+t.revs;
   const x=t.test;$('tTest').textContent=x?T('Тест диском бота: {0} оборотов, угол {1}°, {2} об/мин, разброс {3} %',x.revs,f(x.angle,1),f(x.rpm,0),f(x.spread,1))+(x.phase==='done'?' — '+(x.passed?T('пройден'):T('не пройден')):''):''}
@@ -1141,6 +1288,8 @@ function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);doc
 // ---------- sound meter ----------
 function soundShow(s){const o=s.sound;
   if(!o){$('sDba').textContent='—';return}
+  $('sBgInfo').textContent=o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан');
+  if(Date.now()-liveAt<1500)return;   // the live stream shows the figures
   $('sDba').textContent=f(o.dba,0);$('sQuiet').classList.toggle('hide',!(o.dba<42));
   for(const[k,id]of[['cavitation','sCav'],['bearings','sBear'],['impacts','sImp']]){const v=o[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
@@ -1165,8 +1314,9 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,key=m+L
      <path d="${hullPath(cx,top,bot,hw)}" fill="#141c33" stroke="#8a93a6" stroke-width="1.5" stroke-linejoin="round"/>
      <line x1="${cx}" y1="${top+6}" x2="${cx}" y2="${bot-4}" stroke="#2a3040" stroke-dasharray="3 4"/>
      <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="3" fill="#242455"/><rect x="${edge[0]}" y="${edge[1]}" width="${edge[2]}" height="${edge[3]}" fill="#2ee6b0"/>
-     <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .9s ease-out;opacity:0"/>`}
+     <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .12s linear;opacity:0"/>`}
   const c=$('bBub');if(!c)return;
+  if(b&&b.ready&&Date.now()-liveAt<1500)return;
   if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=-Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
   else c.style.opacity=0}
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;

@@ -34,7 +34,7 @@ struct Config {
     // Device
     uint8_t brightness = 3;       // 1..5
     bool flip = false;            // screen rotated 180 degrees
-    std::string hostname = "";    // empty = "vibro"
+    std::string hostname = "";    // empty = "kamerton"
     std::string ap_pass = "";     // own network password, empty = DEFAULT_AP_PASS
     // Own network KAMERTON is always on (ships have no Wi-Fi). Optionally
     // also join a known network (home, port office) for updates and the clock.

@@ -4,9 +4,9 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.3.1"
-#define DEVICE_NAME       "Vibroscope"
-#define DEFAULT_HOSTNAME  "vibro"            // http://vibro.local
+#define VIBRO_VERSION     "0.3.2"
+#define DEVICE_NAME       "Kamerton"
+#define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1
 #define DEFAULT_AP_PASS   "12345678"         // its password until the user sets another (WPA2: 8+ chars)
 #define DEFAULT_TZ        "<+04>-4"          // Tbilisi

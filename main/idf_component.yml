@@ -3,4 +3,4 @@ dependencies:
   idf: "~5.5.6"
   m5stack/m5unified: "0.3.0"     # display, buttons, power chip, internal I2C
   m5stack/m5gfx: "0.3.0"
-  espressif/mdns: "1.15.1"       # http://vibro.local
+  espressif/mdns: "1.15.1"       # http://kamerton.local

@@ -50,24 +50,24 @@
 
 Без браузера:
 
-1. Скачайте файлы из последнего [релиза](../../releases/latest): `vibroscope.bin`, `bootloader.bin`,
+1. Скачайте файлы из последнего [релиза](../../releases/latest): `kamerton.bin`, `bootloader.bin`,
    `partition-table.bin`, `ota_data_initial.bin`, `SHA256.txt`. Положите их в папку `release/` этого репозитория.
 2. Подключите стик кабелем и запустите `release/flash.command` (macOS; на Linux — `bash release/flash.command`).
    Скрипт поставит esptool, один раз сохранит полную копию флеша стика в `backup/` и запишет Камертон.
    Вручную то же самое:
    ```bash
-   python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 vibroscope.bin
+   python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 kamerton.bin
    ```
 3. Подключите телефон к Wi-Fi сети **KAMERTON** (пароль **12345678**) и откройте **http://192.168.4.1**. Адрес и пароль показаны на экране стика «Сеть».
 
-Следующие версии можно ставить без кабеля: Настройки → Прошивка → файл `vibroscope.bin`.
+Следующие версии можно ставить без кабеля: Настройки → Прошивка → файл `kamerton.bin`.
 Если новая прошивка не проработает минуту, стик сам вернётся к прежней.
 
 ### Cardputer ADV
 
 Cardputer ставится через M5Launcher: поставьте Launcher с https://bmorcelli.github.io/Launcher/, скопируйте
-[vibroscope-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin) в корень карты microSD (FAT32), в Launcher откройте SD и нажмите Install.
-Без Launcher полный образ `vibroscope-cardputer-full.bin` из выпуска пишется с адреса 0x0.
+[kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) в корень карты microSD (FAT32), в Launcher откройте SD и нажмите Install.
+Без Launcher полный образ `kamerton-cardputer-full.bin` из выпуска пишется с адреса 0x0.
 Клавиши: ← → или Tab — режимы, 1–4 — сразу на нужный, ↑ ↓ — экраны режима, Enter или пробел — пауза (на звукометре — запись фона), R — сброс усреднения, S — запись на microSD, W — добавить Wi-Fi.
 
 ## Как пользоваться

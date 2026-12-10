@@ -47,6 +47,8 @@ extern const uint8_t uplot_js_start[] asm("_binary_uplot_js_gz_start");
 extern const uint8_t uplot_js_end[] asm("_binary_uplot_js_gz_end");
 extern const uint8_t uplot_css_start[] asm("_binary_uplot_css_gz_start");
 extern const uint8_t uplot_css_end[] asm("_binary_uplot_css_gz_end");
+extern const uint8_t icon_png_start[] asm("_binary_icon_png_start");
+extern const uint8_t icon_png_end[] asm("_binary_icon_png_end");
 
 namespace web {
 namespace {
@@ -55,6 +57,7 @@ const char *TAG = "web";
 httpd_handle_t s_server = nullptr;
 std::mutex s_ws_mu;
 std::vector<int> s_ws;                      // WebSocket client sockets
+std::vector<int> s_ws_local;                // clients that compute the spectrum themselves ("spec0")
 std::atomic<int> s_pending{0};              // send jobs queued in the server task
 
 // ---------- helpers ----------
@@ -238,6 +241,15 @@ void push(httpd_ws_type_t type, std::vector<uint8_t> &&data) {
 template <typename T>
 void put(std::vector<uint8_t> &b, size_t at, T v) { memcpy(b.data() + at, &v, sizeof(T)); }
 
+// The device sends its spectrum only while a page asks for it: a dual-sensor setup (clean, coherence)
+// or a page that did not say "spec0". The others compute it from the signal.
+bool wants_spectrum() {
+    std::lock_guard<std::mutex> l(s_ws_mu);
+    for (int fd : s_ws)
+        if (std::find(s_ws_local.begin(), s_ws_local.end(), fd) == s_ws_local.end()) return true;
+    return false;
+}
+
 // Pushes the waveform every 100 ms and every new analysis result.
 void stream_task(void *) {
     uint64_t wave_next = 0;
@@ -247,9 +259,26 @@ void stream_task(void *) {
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(100));
         int mch = acq::main_ch();
-        // Only for the vibration meter: the other functions' pages poll /api/state.
-        if (clients() == 0 || ui::func() != 0) {
+        if (clients() == 0) { wave_next = acq::head(mch); continue; }
+        // The other functions: their fast figures ten times a second, the page draws them live.
+        if (int fn = ui::func(); fn != 0) {
             wave_next = acq::head(mch);
+            if (s_pending >= 2 || fn > 3) continue;
+            char js[200];
+            int len = 0;
+            if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
+                tacho::State t = tacho::state();
+                len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs);
+            } else if (fn == 2) {
+                soundmeter::State m = soundmeter::state();
+                if (m.running)
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f}", m.dba, m.cav, m.bear, m.imp);
+            } else if (fn == 3) {
+                bridge::State b = bridge::state();
+                if (b.ready)
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":3,\"r\":%.2f,\"p\":%.2f}", b.roll_now, b.pitch_now);
+            }
+            if (len > 0 && len < int(sizeof js)) push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js, js + len));
             continue;
         }
         // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
@@ -292,6 +321,7 @@ void stream_task(void *) {
                 std::string js = to_str(o);
                 push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js.begin(), js.end()));
             }
+            if (!wants_spectrum()) continue;   // every page computes it from the signal
             std::vector<uint8_t> b = analysis::spectrum_packet();
             if (b.empty()) continue;
             push(HTTPD_WS_TYPE_BINARY, std::move(b));
@@ -319,6 +349,19 @@ esp_err_t h_i18n_js(httpd_req_t *r) {
 }
 esp_err_t h_uplot_js(httpd_req_t *r) { return send_gz(r, "application/javascript", uplot_js_start, uplot_js_end); }
 esp_err_t h_uplot_css(httpd_req_t *r) { return send_gz(r, "text/css", uplot_css_start, uplot_css_end); }
+// Home-screen shortcut: icon and web app manifest (the name on the phone's screen: Камертон).
+esp_err_t h_icon(httpd_req_t *r) {
+    httpd_resp_set_type(r, "image/png");
+    httpd_resp_set_hdr(r, "Cache-Control", "max-age=86400");
+    return httpd_resp_send(r, reinterpret_cast<const char *>(icon_png_start), icon_png_end - icon_png_start);
+}
+esp_err_t h_manifest(httpd_req_t *r) {
+    static const char js[] = "{\"name\":\"Камертон\",\"short_name\":\"Камертон\",\"start_url\":\"/\",\"display\":\"standalone\","
+                             "\"background_color\":\"#0d0f14\",\"theme_color\":\"#0d0f14\","
+                             "\"icons\":[{\"src\":\"/icon.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}";
+    httpd_resp_set_type(r, "application/manifest+json");
+    return httpd_resp_send(r, js, sizeof js - 1);
+}
 
 void ws_add(int fd) {
     std::lock_guard<std::mutex> l(s_ws_mu);
@@ -346,6 +389,13 @@ esp_err_t h_ws(httpd_req_t *r) {
         uint8_t buf[256];
         f.payload = buf;
         httpd_ws_recv_frame(r, &f, f.len);
+        int fd = httpd_req_to_sockfd(r);
+        bool local = f.len == 5 && !memcmp(buf, "spec0", 5), dev = f.len == 5 && !memcmp(buf, "spec1", 5);
+        if (local || dev) {
+            std::lock_guard<std::mutex> l(s_ws_mu);
+            s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());
+            if (local) s_ws_local.push_back(fd);
+        }
     }
     if (f.type != HTTPD_WS_TYPE_CLOSE) ws_add(httpd_req_to_sockfd(r));
     return ESP_OK;
@@ -952,7 +1002,7 @@ int clients() {
 void start() {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.stack_size = 8192;
-    c.max_uri_handlers = 32;
+    c.max_uri_handlers = 40;
     c.max_open_sockets = std::min(10, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 15;
@@ -968,6 +1018,9 @@ void start() {
         {"/uplot.js", HTTP_GET, h_uplot_js, false},
         {"/i18n.js", HTTP_GET, h_i18n_js, false},
         {"/uplot.css", HTTP_GET, h_uplot_css, false},
+        {"/icon.png", HTTP_GET, h_icon, false},
+        {"/apple-touch-icon.png", HTTP_GET, h_icon, false},
+        {"/manifest.json", HTTP_GET, h_manifest, false},
         {"/ws", HTTP_GET, h_ws, true},
         {"/api/state", HTTP_GET, h_state, false},
         {"/api/config", HTTP_GET, h_config_get, false},

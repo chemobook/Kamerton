@@ -2,7 +2,7 @@
 // Wi-Fi: the own network SETUP_AP_SSID with the panel at http://192.168.4.1 is
 // always on (password optional, see settings). Optionally it also joins the
 // strongest known network in range (up to 10) and moves to the next on loss. Time via SNTP,
-// name via mDNS (http://vibro.local).
+// name via mDNS (http://kamerton.local).
 #include <cstdint>
 #include <string>
 

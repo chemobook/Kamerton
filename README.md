@@ -50,24 +50,24 @@ by USB-C and press **Install**. The page also shows how to update and what the s
 
 Without the browser:
 
-1. Download from the latest [release](../../releases/latest): `vibroscope.bin`, `bootloader.bin`,
+1. Download from the latest [release](../../releases/latest): `kamerton.bin`, `bootloader.bin`,
    `partition-table.bin`, `ota_data_initial.bin`, `SHA256.txt`, and put them into the `release/` folder of this repository.
 2. Connect the stick by USB and run `release/flash.command` (macOS; on Linux `bash release/flash.command`).
    The script installs esptool, saves a full copy of the stick’s flash into `backup/` once, and writes Kamerton.
    The same by hand:
    ```bash
-   python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 vibroscope.bin
+   python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 kamerton.bin
    ```
 3. Join the Wi-Fi network **KAMERTON** (password **12345678**) with your phone and open **http://192.168.4.1**. The address and password are on the stick’s “Network” screen.
 
-Later versions can be installed without a cable: Settings → Firmware → `vibroscope.bin`.
+Later versions can be installed without a cable: Settings → Firmware → `kamerton.bin`.
 If the new firmware does not run for a minute, the stick returns to the previous one by itself.
 
 ### Cardputer ADV
 
 The Cardputer is installed with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
-[vibroscope-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
-Without the Launcher, write the full image `vibroscope-cardputer-full.bin` from the release at address 0x0.
+[kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
+Without the Launcher, write the full image `kamerton-cardputer-full.bin` from the release at address 0x0.
 Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space pauses (on the sound meter, records the background), R resets averaging, S records to microSD, W adds Wi-Fi.
 
 ## Using it

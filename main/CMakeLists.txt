@@ -22,7 +22,7 @@ idf_component_register(
         "web.cpp"
     INCLUDE_DIRS "."
     EMBED_TXTFILES "web/index.html" "web/i18n.js"
-    EMBED_FILES "web/uplot.js.gz" "web/uplot.css.gz"
+    EMBED_FILES "web/uplot.js.gz" "web/uplot.css.gz" "web/icon.png"
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server

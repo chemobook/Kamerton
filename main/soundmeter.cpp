@@ -47,6 +47,8 @@ bool get_bufs() {
     if (board::HAS_PSRAM) {
         static float *own = static_cast<float *>(heap_caps_malloc(BUF_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
         p = own;
+    } else if (!board::HAS_VIBRO) {   // no analysis to borrow from: own, while the screen is open
+        p = static_cast<float *>(heap_caps_malloc(BUF_FLOATS * sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
     } else {
         p = analysis::borrow(BUF_FLOATS);
     }
@@ -54,6 +56,11 @@ bool get_bufs() {
     s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
     s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
     return true;
+}
+void drop_bufs() {
+    if (board::HAS_PSRAM || board::HAS_VIBRO) return;
+    heap_caps_free(s_re);
+    s_re = s_im = s_spec = s_bg = nullptr, s_raw = nullptr;
 }
 int s_learn_n = 0;
 constexpr int64_t BG_WAIT_US = 2000000;
@@ -286,6 +293,7 @@ void task(void *) {
         if (!s_on) {
             if (running) {
                 mic(false);
+                drop_bufs();
                 running = false;
                 s_active = false;
                 s_wait_until = 0, s_learning = 0;   // left the screen: no recording when it comes back
@@ -308,6 +316,7 @@ void task(void *) {
             reset_bufs();
             if (!mic(true)) {
                 ESP_LOGE(TAG, "Microphone did not start");
+                drop_bufs();
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }

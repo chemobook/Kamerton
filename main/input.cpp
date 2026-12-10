@@ -109,7 +109,7 @@ void front_hold() {
         ui::toast(settings::en() ? "New reading" : "Новый замер");
         return;
     }
-    pause_toggle();
+    if (board::HAS_VIBRO) pause_toggle();
 }
 
 void on_key(int k) {
@@ -154,6 +154,7 @@ void on_key(int k) {
     case '.': case keyboard::DOWN: front_click(); break;
     case ' ': case keyboard::ENTER: front_hold(); break;
     case 's': case 'S':
+        if (!board::HAS_VIBRO) break;
         if (sdcard::recording()) {
             sdcard::rec_stop();
             ui::toast(settings::en() ? "Recording saved" : "Запись сохранена");
@@ -170,6 +171,7 @@ void on_key(int k) {
         if (ui::func() == 0) shaft_step();
         break;
     case 'r': case 'R':
+        if (!board::HAS_VIBRO) break;
         analysis::freeze(false);
         analysis::restart();
         ui::toast(en ? "Averaging reset" : "Усреднение сброшено");

@@ -123,7 +123,7 @@ def state():
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,

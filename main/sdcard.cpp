@@ -180,6 +180,7 @@ std::string status_text(bool en) {
 bool rec_start(std::string &err) {
 #if defined(BOARD_CARDPUTER)
     if (s_rec) return true;
+    if (!board::HAS_VIBRO) { err = settings::en() ? "no vibration meter on this device" : "на этом приборе нет виброметра"; return false; }
     if (!acq::status(acq::main_ch()).running) { err = settings::en() ? "sensor not running" : "датчик не запущен"; return false; }
     if (!use()) { err = status_text(settings::en()); return false; }
     time_t now = time(nullptr);

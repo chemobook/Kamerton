@@ -18,6 +18,7 @@
 
 #include "acq.h"
 #include "board.h"
+#include "config.h"
 #include "settings.h"
 
 namespace bridge {
@@ -237,7 +238,8 @@ void task(void *) {
             per_block = std::max(1, int(acq::rate(acq::CH_INT) / HZ + 0.5f));
         }
         uint64_t head = acq::head(acq::CH_INT);
-        if (head > next + 4000) next = head - 4000;   // fell behind: skip
+        constexpr int LAG = std::min(4000, cfg::RING_FRAMES / 2);
+        if (head > next + LAG) next = head - LAG;   // fell behind: skip
         while (next + CHUNK <= head) {
             if (!acq::copy(acq::CH_INT, next, CHUNK, buf, sess)) { next = head; break; }
             next += CHUNK;

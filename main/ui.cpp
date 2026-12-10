@@ -69,17 +69,17 @@ const Func FUNCS_ALL[] = {
     {"Виброметр", "Vibration", {0, PAGE_AXES, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
-    {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
+    {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
     {"Сеть", "Network", {PAGE_NET_WIFI, PAGE_NET_HOSTS, PAGE_NET_LINK}, 3},   // Cardputer only
 };
 constexpr int NFUNCS = 6;
-bool func_on(int f) { return f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : true; }
+bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : true; }
 int func_of(int page) {
     for (int f = 0; f < NFUNCS; ++f)
         for (int i = 0; i < FUNCS_ALL[f].n; ++i)
             if (FUNCS_ALL[f].pages[i] == page) return f;
-    return 0;
+    return board::HAS_VIBRO ? 0 : 4;   // the boot screens
 }
 int index_in(int f, int page) {
     for (int i = 0; i < FUNCS_ALL[f].n; ++i)
@@ -598,7 +598,7 @@ void page_net(const acq::Status &st) {
     if (board::KEYBOARD) {
         if (!settings::sta()) text(L("W: добавить Wi-Fi", "W: add Wi-Fi"), 236, ys, &F14, DIM, textdatum_t::top_right);
         sdcard::State sd = sdcard::state();
-        text(sdcard::status_text(settings::en()) + (sd == sdcard::OK ? L(" · S: запись", " · S: record") : ""), 4, 101, &F14,
+        text(sdcard::status_text(settings::en()) + (board::HAS_VIBRO && sd == sdcard::OK ? L(" · S: запись", " · S: record") : ""), 4, 101, &F14,
              sd == sdcard::OK ? MUTED : sd == sdcard::BAD ? WARN : DIM);
     }
 }
@@ -890,10 +890,10 @@ void page_keys() {
                                            "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
                                            "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
-    static const char *const CP_RU[] = {"← →  режим,  1–5  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
-                                        "S  запись на карту,  W  Wi-Fi", "R  сброс усреднения,  A  вал"};
-    static const char *const CP_EN[] = {"← →  mode,  1–5  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",
-                                        "S  record to the card,  W  Wi-Fi", "R  reset averaging,  A  shaft"};
+    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
+                                        "Enter  Сеть: поиск", "W  подключить Wi-Fi"};
+    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  Bridge: zero, Sound: bg",
+                                        "Enter  Network: search", "W  join a Wi-Fi"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
     text(board::CARDPUTER ? L("Любая клавиша — начать", "Any key to start") : L("Любая кнопка — начать", "Any button to start"), 4, 118,
@@ -1224,6 +1224,7 @@ void show_page(int page) {
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
+    if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_HULL)) return;
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     s_page = page, s_boot_link = false;
     ++s_rev;

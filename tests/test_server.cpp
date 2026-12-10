@@ -223,12 +223,25 @@ TEST("server: the raw signal as CSV; refused without a sensor") {
     CHECK(get("/api/capture.csv?s=1") == 400);
     s_acq.running = true;
     s_acq.info.name = "test";
+    if (!board::HAS_VIBRO) {                    // the Cardputer: no vibration meter
+        CHECK(get("/api/capture.csv?s=1") == 400);
+        return;
+    }
     CHECK(get("/api/capture.csv?s=1") == 200);
     size_t lines = 0;
     for (char c : http.out) lines += c == '\n';
     CHECK(lines == 1602);                       // two lines of header + 1600 samples
     CHECK(get("/api/capture.csv?s=1") == 200);  // and the next one is not "busy"
     CHECK(get("/api/spectrum.csv") == 400);     // nothing measured yet
+}
+TEST("server: the vibration meter is off on the Cardputer, and the page is told so") {
+    static_assert(board::HAS_VIBRO == !board::CARDPUTER);
+    CHECK(get("/api/state") == 200);
+    cJSON *j = cJSON_Parse(http.out.c_str());
+    CHECK(cJSON_IsTrue(cJSON_GetObjectItem(j, "vibro")) == board::HAS_VIBRO);
+    CHECK((cJSON_GetObjectItem(j, "bg") != nullptr) == board::HAS_VIBRO);
+    cJSON_Delete(j);
+    CHECK(get("/api/spectrum.csv") == 400);
 }
 TEST("server: the screen as a picture") {
     CHECK(get("/api/screen.bmp") == 200 && http.out.size() == 54 + 2 * 16 && http.out.substr(0, 2) == "BM");

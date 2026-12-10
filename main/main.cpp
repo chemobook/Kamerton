@@ -78,7 +78,7 @@ extern "C" void app_main(void) {
     sdcard::start();                       // Cardputer: optional microSD, before the sensor uses its bus
     net::start();
     if (board::HAS_PSRAM) acq::start();
-    if (!safe) analysis::start();
+    if (!safe && board::HAS_VIBRO) analysis::start();
    
     if (!safe) bridge::start();
       // after the analysis: on the Cardputer that takes the big blocks first

@@ -22,11 +22,13 @@ namespace board {
 constexpr bool CARDPUTER = true;
 constexpr bool HAS_PSRAM = false;   // StampS3A: 8 MB flash, no PSRAM, ~512 KB RAM in all
 constexpr bool HAS_PMIC = false;    // battery on an ADC divider, no power chip
+constexpr bool HAS_VIBRO = false;   // no vibration meter: hard to fix to a pump; back with a sensor on a wire (and its memory)
 constexpr bool KEYBOARD = true;     // TCA8418, 56 keys, on the internal I2C with the BMI270
 #else
 constexpr bool CARDPUTER = false;
 constexpr bool HAS_PSRAM = true;    // 8 MB octal PSRAM
 constexpr bool HAS_PMIC = true;     // M5PM1 power chip
+constexpr bool HAS_VIBRO = true;
 constexpr bool KEYBOARD = false;    // two buttons
 #endif
 

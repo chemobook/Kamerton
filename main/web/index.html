@@ -89,7 +89,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .ftabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 0;max-width:980px;margin:0 auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .ftabs button{flex:1 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
 .ftabs button.on{background:var(--accent);border-color:var(--accent);color:#06261d}
-.fsec{display:none}.fsec.on{display:block}
+.nov>*:not(#vNo){display:none!important}.fsec{display:none}.fsec.on{display:block}
 .bigrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
 .bigrow>div{min-width:130px}
 .lvl{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.srow{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;margin:12px 0}.srow b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.lvl i{display:block;height:100%;background:var(--accent)}
@@ -124,6 +124,10 @@ details.more{margin:8px 0 0}
 <div class="hint" id="fSync"></div>
 
 <section class="fsec on" id="f0">
+<div class="card hide" id="vNo">
+  <h3 style="margin-top:0">Датчик не подключён</h3>
+  <div class="hint">На этом приборе виброметр отключён: его трудно закрепить на насосе. Он вернётся с внешним датчиком на проводе.</div>
+</div>
 <div class="card">
   <div class="hero">
     <div class="zone" id="zone">–</div>
@@ -914,7 +918,7 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;
-  bgState(s.bg);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);fFollow(s);
+  bgState(s.bg);vibroShow(s);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);fFollow(s);
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 $('bFreeze').onclick=()=>api('/api/control',{action:frozen?'run':'freeze'}).then(()=>{frozen=!frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза')});
@@ -1378,6 +1382,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake
 // ---------- functions, as on the device: the tab switches the device too ----------
 // Device functions: 0 vibration, 1 tachometer, 2 sound meter, 3 bridge, 4 link.
 let fCur=0,fClick=0;
+// A device without a vibration meter (the Cardputer): its tab only says so, the device stays as it is.
+let noVibro=false,fStay=false;
+function vibroShow(s){noVibro=s.vibro===false;$('f0').classList.toggle('nov',noVibro);$('vNo').classList.toggle('hide',!noVibro);$('p-hist').classList.toggle('hide',noVibro)}
 function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // One live stream for every function: the device sends what the open function measures.
@@ -1387,9 +1394,10 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
+  fStay=noVibro&&n===0;if(fStay)return;
   if(n<=4||n===6)api('/api/control',{action:'func',seconds:n===6?5:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
-function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5)return;const n=s.func===5?6:s.func;if((n<=4||n===6)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func;if((n<=4||n===6)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
 
 // ---------- records of the tachometer and the sound meter (browser) ----------
 function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}

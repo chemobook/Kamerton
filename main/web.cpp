@@ -518,6 +518,7 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddStringToObject(o, "main", mch == acq::CH_EXT ? "ext" : "int");
     cJSON_AddBoolToObject(o, "dual", acq::dual());
     cJSON_AddStringToObject(o, "notice", acq::notice().c_str());
+    if (board::HAS_VIBRO) {
     analysis::BgInfo bi = analysis::bg_info();
     cJSON *bg = cJSON_AddObjectToObject(o, "bg");
     cJSON_AddBoolToObject(bg, "have", bi.have);
@@ -528,10 +529,12 @@ esp_err_t h_state(httpd_req_t *r) {
     num(bg, "seconds", bi.seconds, 1);
     cJSON_AddNumberToObject(bg, "bins", bi.bins);
     num(bg, "df", bi.df, 5);
+    }
     cJSON_AddBoolToObject(o, "frozen", analysis::frozen());
     cJSON_AddNumberToObject(o, "page", ui::page());
     cJSON_AddNumberToObject(o, "func", ui::func());
     if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
+    cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
     cJSON_AddBoolToObject(o, "net_hw", netscan::AVAILABLE);
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
@@ -857,6 +860,7 @@ void capture_task(void *arg) {
 }
 
 esp_err_t h_capture(httpd_req_t *r) {
+    if (!board::HAS_VIBRO) return bad(r, "not on this device");
     int secs = std::clamp(query_int(r, "s", 10), 1, cfg::MAX_CAPTURE_S);
     int ch = acq::main_ch();
     acq::Status st = acq::status(ch);

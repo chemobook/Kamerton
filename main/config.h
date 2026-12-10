@@ -22,10 +22,10 @@ constexpr int SCREEN_H = 135;
 // Ring buffer of raw samples (3 axes) per sensor. A "recording" is a copy of its
 // last N seconds, so it is instant.
 //   StickS3: floats in PSRAM, 32 s at 1600 Hz = 614 KB.
-//   Cardputer: no PSRAM, int16 in internal RAM, 3 s = 29 KB (taken at start, before Wi-Fi
-//   splits the heap); shorter recordings, smaller FFT.
+//   Cardputer: no PSRAM, int16 in internal RAM, 1 s = 10 KB, for the Bridge only (board::HAS_VIBRO;
+//   the vibration meter itself needs 3 s).
 #if defined(BOARD_CARDPUTER)
-constexpr int RING_SECONDS     = 3;
+constexpr int RING_SECONDS     = board::HAS_VIBRO ? 3 : 1;
 constexpr int MAX_CAPTURE_S    = 2;
 constexpr int MAX_FFT          = 1024;   // analysis buffers ~55 KB; 2048 did not fit next to Wi-Fi
 constexpr int DEFAULT_FFT      = 1024;

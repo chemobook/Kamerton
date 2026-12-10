@@ -30,7 +30,7 @@ const char *TAG = "input";
 
 // Keyboard (Cardputer ADV). Functions: , and / (left/right arrows) or Tab; 1-4 jump to one.
 // Pages inside a function: ; and . (up/down arrows). Enter/Space: pause; resuming starts a new reading.
-// R: reset averaging. W: add a Wi-Fi network (name, then password, Enter after each; Esc cancels).
+// Network mode: arrows up/down, Enter, Esc or Backspace = back. R: reset averaging. W: add a Wi-Fi network (name, then password, Enter after each; Esc cancels).
 struct Typing {
     int step = 0;              // 0 none, 1 network name, 2 password
     std::string ssid, pass;
@@ -43,8 +43,10 @@ void typing_show() {
         ui::entry(en ? "Wi-Fi: network name" : "Wi-Fi: имя сети", s_typing.ssid,
                   en ? "Enter: next, Esc (Fn+`): cancel" : "Enter: дальше, Esc (Fn+`): отмена");
     else
-        ui::entry(en ? "Wi-Fi: password" : "Wi-Fi: пароль", s_typing.pass,
-                  (en ? "for " : "для ") + s_typing.ssid + (en ? ". Enter: save and connect" : ". Enter: сохранить и подключиться"));
+        // Only the last letter shows: enough to see the key was right, not enough to read the password.
+        ui::entry(en ? "Wi-Fi: password" : "Wi-Fi: пароль",
+                  s_typing.pass.empty() ? "" : std::string(s_typing.pass.size() - 1, '*') + s_typing.pass.back(),
+                  (en ? "for " : "для ") + s_typing.ssid + (en ? ". Enter: connect, Esc (Fn+`): cancel" : ". Enter: подключиться, Esc (Fn+`): отмена"));
 }
 
 // Long press of the front button (Enter on the Cardputer): pause; again: a new reading from scratch.
@@ -75,6 +77,19 @@ void shaft_step() {
     static const char *const EN[] = {"Shaft along the device", "Shaft across the device", "Shaft through the screen"};
     ui::toast(s == r.ori.up ? (en ? "Shaft vertical" : "Вал вертикальный") : (en ? EN[s] : RU[s]));
 }
+// The Network screen's keys; false: not one of them.
+bool net_key(int k) {
+    std::string ssid;
+    ui::NetKey r = ui::net_key(k, ssid);
+    if (r == ui::NetKey::PASSWORD) {
+        s_typing = Typing();
+        s_typing.step = 2;
+        s_typing.ssid = ssid;
+        typing_show();
+    }
+    return r != ui::NetKey::NO;
+}
+
 // Short press of the front button (down arrow on the Cardputer): the next page of the function.
 void front_click() { ui::page_step(1); }
 
@@ -82,7 +97,7 @@ void front_click() { ui::page_step(1); }
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
     if (ui::func() == 5) {    // Network (Cardputer)
-        ui::net_enter();
+        net_key(keyboard::ENTER);
         return;
     }
     if (ui::page() == 16) {   // the Axes page
@@ -127,17 +142,14 @@ void on_key(int k) {
             if (s_typing.step == 1 && !s_typing.ssid.empty()) {
                 s_typing.step = 2;
             } else if (s_typing.step == 2) {
-                auto list = settings::wifi();
-                list.erase(std::remove_if(list.begin(), list.end(), [](const WifiNet &w) { return w.ssid == s_typing.ssid; }),
-                           list.end());
-                list.insert(list.begin(), {s_typing.ssid, s_typing.pass});
-                if (list.size() > 10) list.resize(10);
-                settings::set_wifi(list);
-                settings::update([](Config &c) { c.sta = true; });
-                net::reload();
+                if (!s_typing.pass.empty() && s_typing.pass.size() < 8) {
+                    ui::entry(en ? "8 characters at least" : "Не короче 8 знаков", std::string(s_typing.pass.size(), '*'),
+                              (en ? "for " : "для ") + s_typing.ssid);
+                    return;
+                }
+                ui::net_join(s_typing.ssid, s_typing.pass);
                 s_typing = Typing();
                 ui::entry_end();
-                ui::toast(en ? "Wi-Fi saved" : "Wi-Fi сохранён");
                 return;
             }
         } else if (k >= 32 && k < 127 && v.size() < 63) {
@@ -147,6 +159,7 @@ void on_key(int k) {
         return;
     }
     if (ui::intro_key()) return;   // boot title / key hint: any key moves on
+    if (ui::func() == 5 && net_key(k)) return;
     switch (k) {
     case ',': case keyboard::LEFT: ui::func_step(-1); break;
     case '/': case keyboard::RIGHT: case keyboard::TAB: ui::func_step(1); break;
@@ -163,9 +176,6 @@ void on_key(int k) {
             if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
             else ui::toast(err);
         }
-        break;
-    case 'n': case 'N':
-        if (ui::func() == 5) ui::net_next();
         break;
     case 'a': case 'A':
         if (ui::func() == 0) shaft_step();

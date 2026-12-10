@@ -133,7 +133,7 @@ def state():
 
 
 
-NET = dict(wifi=False, hosts=False, subnets=False, mon=False)
+NET = dict(wifi=False, hosts=False, subnets=False, ports=False, link=False, mon=False)
 def net_state():
     # The Network mode of the Cardputer, made up.
     d = dict(busy=False, what='', progress=0, joined=True, ssid='ShipOffice', ip='192.168.1.57', gw='192.168.1.1', prefix=24,
@@ -148,6 +148,8 @@ def net_state():
             dict(ip='192.168.1.88', mac='DA:A1:19:00:00:01', n='Pixel-7', svc='', src=1), dict(ip='192.168.4.2', mac='3E:22:11:00:00:09', n='', svc='', src=8)])
     if NET['subnets']:
         d['subnets'] = dict(t='2026-12-10 16:05:20', list=[dict(gw='192.168.2.1', rtt=3), dict(gw='10.0.0.1', rtt=7)])
+    d['ports'] = dict(t='2026-12-10 16:07:00', checked=5012, list=[['192.168.1.1', 80], ['192.168.1.1', 53], ['192.168.1.20', 445], ['192.168.1.20', 22]]) if NET['ports'] else None
+    d.update(fresh=1, inet=1 if NET['link'] else -1, dns='192.168.1.1' if NET['link'] else '')
     d['mon'] = dict(on=NET['mon'], sent=120 if NET['mon'] else 0, lost=4 if NET['mon'] else 0, rtt=5, avg=6,
                     hist=[5, 6, 4, 7, -1, -1, -1, 9, 5] * 10 if NET['mon'] else [], out=[dict(t='2026-12-10 16:06:30', s=7, now=False)] if NET['mon'] else [])
     return d
@@ -235,7 +237,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/net' and ARGS.cardputer:
             a = json.loads(b)
             if a.get('action') == 'monitor': NET['mon'] = bool(a.get('on'))
-            else: NET[a['action']] = True
+            elif a['action'] in NET: NET[a['action']] = True
             return self.js(dict(ok=True))
         if p == '/api/background':
             bins = struct.unpack('<H', b[2:4])[0]

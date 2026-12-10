@@ -695,7 +695,7 @@ esp_err_t h_net_get(httpd_req_t *r) {
     if (ok) httpd_resp_send_chunk(r, nullptr, 0);
     return ok ? ESP_OK : ESP_FAIL;
 }
-// {"action":"wifi"|"hosts"|"subnets"|"monitor","on":bool}: the page asks the user first for the active ones.
+// {"action":"wifi"|"hosts"|"subnets"|"ports"|"link"|"stop"|"monitor","on":bool}: the page asks the user first for the active ones.
 esp_err_t h_net_post(httpd_req_t *r) {
     if (!netscan::AVAILABLE) return bad(r, "not on this device");
     std::string body;
@@ -708,8 +708,12 @@ esp_err_t h_net_post(httpd_req_t *r) {
     if (act == "monitor") {
         netscan::monitor(cJSON_IsTrue(cJSON_GetObjectItem(o, "on")) && netscan::summary().joined);
         ok = true;
-    } else if (act == "wifi" || act == "hosts" || act == "subnets") {
-        ok = netscan::request(act == "wifi" ? netscan::WIFI : act == "hosts" ? netscan::HOSTS : netscan::SUBNETS);
+    } else if (act == "stop") {
+        netscan::stop();
+        ok = true;
+    } else if (act == "wifi" || act == "hosts" || act == "subnets" || act == "ports" || act == "link") {
+        ok = netscan::request(act == "wifi" ? netscan::WIFI : act == "hosts" ? netscan::HOSTS : act == "subnets" ? netscan::SUBNETS
+                              : act == "ports" ? netscan::PORTS : netscan::LINK);
     } else {
         return bad(r, "unknown action");
     }
@@ -1176,7 +1180,7 @@ void start() {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.stack_size = 8192;
     c.max_uri_handlers = 40;
-    c.max_open_sockets = std::min(10, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
+    c.max_open_sockets = std::min(board::HAS_PSRAM ? 10 : 8, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 15;
     c.send_wait_timeout = 10;

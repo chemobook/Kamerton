@@ -42,11 +42,26 @@ bool s_sntp = false, s_mdns = false;
 
 struct Seen { std::string ssid; int rssi; bool open; };
 std::vector<Seen> s_last_scan;
+WifiNet s_want;                   // guarded by s_mu
+bool s_want_set = false;
+std::string s_prefer;             // the network chosen last: tried first (manager task only)
+std::atomic<Join> s_join{Join::NONE};
+std::atomic<int> s_reason{0};     // why the last attempt ended
+
+Join why(int reason) {
+    switch (reason) {
+    case WIFI_REASON_AUTH_EXPIRE: case WIFI_REASON_MIC_FAILURE: case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+    case WIFI_REASON_AUTH_FAIL: case WIFI_REASON_HANDSHAKE_TIMEOUT: return Join::BAD_PASS;
+    case WIFI_REASON_NO_AP_FOUND: case WIFI_REASON_BEACON_TIMEOUT: return Join::NOT_FOUND;
+    default: return Join::FAILED;
+    }
+}
 
 void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
         auto *d = static_cast<wifi_event_sta_disconnected_t *>(data);
         ESP_LOGW(TAG, "Disconnected, reason %d", d->reason);
+        s_reason = d->reason;
         s_connected = false;
         s_rssi = 0;
         ++s_rev;
@@ -120,6 +135,7 @@ void set_mode(bool sta) {
     ap.ap.ssid_len = strlen(SETUP_AP_SSID);
     ap.ap.channel = 1;
     ap.ap.max_connection = 4;
+    ap.ap.csa_count = 8;   // joining a network moves the own one to its channel: tell the phones 8 beacons ahead
     std::string pass = settings::ap_pass();
     if (pass.size() >= 8 && pass.size() <= 63) {
         memcpy(ap.ap.password, pass.data(), pass.size());
@@ -208,20 +224,41 @@ void manager_task(void *) {
     int64_t offline_since = esp_timer_get_time();
     while (true) {
         bool sta = settings::sta();
-        set_mode(sta);
+        WifiNet want;
+        bool asked = false;
+        {
+            std::lock_guard<std::mutex> l(s_mu);
+            if (s_want_set) want = s_want, s_want_set = false, asked = true;
+        }
+        if (asked) xEventGroupClearBits(s_events, BIT_RELOAD);
+        set_mode(sta || asked);
         auto known = settings::wifi();
-        if (!sta || known.empty()) {
+        if (!asked && (!sta || known.empty())) {
             if (s_connected) { s_connected = false; s_rssi = 0; ++s_rev; }
             xEventGroupWaitBits(s_events, BIT_RELOAD, pdTRUE, pdFALSE, portMAX_DELAY);
             continue;
         }
         std::vector<Seen> seen;
-        {
+        bool ok = false;
+        if (asked) {
+            s_reason = 0;
+            for (int i = 0; i < 2 && !ok; ++i) ok = connect_to(want);
+            if (ok) {
+                s_prefer = want.ssid;
+                known.erase(std::remove_if(known.begin(), known.end(), [&](const WifiNet &w) { return w.ssid == want.ssid; }), known.end());
+                known.insert(known.begin(), want);
+                settings::set_wifi(known);
+                settings::update([](Config &c) { c.sta = true; });
+            }
+            s_join = ok ? Join::OK : why(s_reason);
+            ++s_rev;
+            if (!ok) continue;      // back to the known networks
+        } else {
             std::lock_guard<std::mutex> l(s_scan_mu);
             seen = do_scan();
             s_last_scan = seen;
         }
-        bool ok = false;
+        std::stable_partition(seen.begin(), seen.end(), [](const Seen &s) { return s.ssid == s_prefer; });
         for (auto &s : seen) {  // strongest first
             auto it = std::find_if(known.begin(), known.end(), [&](const WifiNet &w) { return w.ssid == s.ssid; });
             if (it == known.end()) continue;
@@ -282,6 +319,17 @@ void start() {
 }
 
 void reload() { xEventGroupSetBits(s_events, BIT_RELOAD); }
+void join(const std::string &ssid, const std::string &pass) {
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_want = {ssid, pass};
+        s_want_set = true;
+    }
+    s_join = Join::TRYING;
+    ++s_rev;
+    reload();
+}
+Join join_state() { return s_join; }
 bool connected() { return s_connected; }
 bool ap_active() { return s_ap_on; }
 int rssi() { return s_rssi; }

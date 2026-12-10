@@ -1,5 +1,7 @@
 #include "netscan.h"
 
+#include "config.h"
+
 #include <esp_log.h>
 #include <esp_mac.h>
 #include <esp_netif.h>
@@ -19,8 +21,10 @@
 
 #if defined(BOARD_CARDPUTER)
 #include <esp_netif_net_stack.h>
+#include <fcntl.h>
 #include <lwip/etharp.h>
 #include <lwip/inet.h>
+#include <lwip/netdb.h>
 #include <lwip/sockets.h>
 #include <lwip/tcpip.h>
 #include <mdns.h>
@@ -42,7 +46,7 @@ struct Ap {
     uint8_t auth;
     char phy[8];
 };
-enum Src : uint8_t { S_ARP = 1, S_MDNS = 2, S_NBNS = 4, S_AP = 8, S_GW = 16, S_SELF = 32 };
+enum Src : uint8_t { S_ARP = 1, S_MDNS = 2, S_NBNS = 4, S_AP = 8, S_GW = 16, S_SELF = 32, S_NEW = 64 };
 struct Host {
     uint32_t ip = 0;          // network order
     uint8_t mac[6] = {};
@@ -52,12 +56,17 @@ struct Host {
     uint8_t src = 0;
 };
 struct Subnet { uint32_t gw; int16_t rtt; };
+struct Open { uint32_t ip; uint16_t port; };
 struct Outage { time_t start; int64_t start_us; int seconds; };
 
 std::mutex s_mu;
 std::vector<Ap> s_aps;
 std::vector<Host> s_hosts;
 std::vector<Subnet> s_subnets;
+std::vector<Open> s_open;
+int s_fresh = -1, s_checked = -1, s_inet = -1;
+time_t s_open_t = 0;
+std::string s_dns;
 bool s_aps_done = false, s_hosts_done = false, s_sub_done = false;
 time_t s_aps_t = 0, s_hosts_t = 0, s_sub_t = 0;
 std::string s_range, s_file;
@@ -72,7 +81,7 @@ int s_run_lost = 0;
 std::vector<Outage> s_out;
 
 std::atomic<int> s_req{0};
-std::atomic<bool> s_busy{false}, s_mon{false};
+std::atomic<bool> s_busy{false}, s_mon{false}, s_stop{false};
 std::atomic<const char *> s_what{""};
 std::atomic<float> s_prog{0};
 
@@ -313,6 +322,7 @@ void mdns_names(std::vector<Host> &hosts) {
                                       "_googlecast", "_airplay", "_hap", "_rtsp", "_esphomelib"};
     int i = 0;
     for (const char *svc : SVC) {
+        if (s_stop) break;
         s_prog = 0.75f + 0.2f * float(i++) / (sizeof SVC / sizeof *SVC);
         mdns_result_t *res = nullptr;
         if (mdns_query_ptr(svc, "_tcp", 1200, 16, &res) != ESP_OK) continue;
@@ -330,6 +340,38 @@ void mdns_names(std::vector<Host> &hosts) {
             }
         mdns_query_results_free(res);
     }
+}
+
+// Devices not met in this network before: their addresses are kept on the card, a file per network.
+// Returns how many, -1 when there is nothing to compare with (the first search, or no card).
+int mark_new(std::vector<Host> &hosts) {
+    wifi_ap_record_t ap;
+    if (esp_wifi_sta_get_ap_info(&ap) != ESP_OK || !sdcard::use()) return -1;
+    uint32_t h = 2166136261u;
+    for (const uint8_t *p = ap.ssid; *p && p < ap.ssid + sizeof ap.ssid; ++p) h = (h ^ *p) * 16777619u;
+    mkdir("/sd/Vibroscope", 0775);
+    mkdir("/sd/Vibroscope/net", 0775);
+    char path[56], line[24];
+    snprintf(path, sizeof path, "/sd/Vibroscope/net/known-%08lx.txt", (unsigned long)h);
+    for (auto &x : hosts) if (x.has_mac && !(x.src & (S_SELF | S_AP))) x.src |= S_NEW;
+    bool first = true;
+    if (FILE *f = fopen(path, "r")) {
+        first = false;
+        while (fgets(line, sizeof line, f))
+            for (auto &x : hosts) if ((x.src & S_NEW) && !strncmp(line, mac_str(x.mac).c_str(), 17)) x.src &= ~S_NEW;
+        fclose(f);
+    }
+    int n = 0;
+    FILE *f = fopen(path, "a");
+    for (auto &x : hosts) {
+        if (!(x.src & S_NEW)) continue;
+        if (f) fprintf(f, "%s\n", mac_str(x.mac).c_str());
+        if (first) x.src &= ~S_NEW;
+        else ++n;
+    }
+    if (f) fclose(f);
+    sdcard::release();
+    return first ? -1 : n;
 }
 
 void do_hosts() {
@@ -366,7 +408,7 @@ void do_hosts() {
         ArpCtx c = {};
         c.nif = nif;
         c.done = xSemaphoreCreateBinary();
-        for (uint32_t a = base + 1; a < last && c.done && nif; a += 6) {
+        for (uint32_t a = base + 1; a < last && c.done && nif && !s_stop; a += 6) {
             s_prog = 0.7f * float(a - base) / float(last - base);
             c.n = 0;
             for (uint32_t b = a; b < a + 6 && b < last; ++b) c.ip[c.n++] = htonl(b);
@@ -391,6 +433,7 @@ void do_hosts() {
     nbns(hosts);
     mdns_names(hosts);
     std::sort(hosts.begin(), hosts.end(), [](const Host &x, const Host &y) { return ntohl(x.ip) < ntohl(y.ip); });
+    int fresh = joined(info) && !s_stop ? mark_new(hosts) : -1;
     std::string csv = "ip,mac,name,services,found_by\n";
     for (auto &h : hosts) {
         std::string by;
@@ -400,12 +443,14 @@ void do_hosts() {
         if (h.src & S_ARP) by += "arp ";
         if (h.src & S_MDNS) by += "mdns ";
         if (h.src & S_NBNS) by += "netbios ";
+        if (h.src & S_NEW) by += "new ";
         csv += ip_str(h.ip) + "," + (h.has_mac ? mac_str(h.mac) : "") + "," + csv_q(h.name) + "," + csv_q(h.svc) + "," + by + "\n";
     }
     {
         std::lock_guard<std::mutex> l(s_mu);
         s_hosts = std::move(hosts);
         s_hosts_done = true;
+        s_fresh = fresh;
         s_hosts_t = time(nullptr);
         s_range = range;
     }
@@ -472,6 +517,7 @@ void do_subnets() {
     std::vector<uint32_t> done;
     int i = 0;
     for (uint32_t g : cand) {
+        if (s_stop) break;
         s_prog = float(i++) / cand.size();
         if ((g & mask) == (ip & mask) || std::find(done.begin(), done.end(), g) != done.end()) continue;
         done.push_back(g);
@@ -487,6 +533,203 @@ void do_subnets() {
         s_sub_t = time(nullptr);
     }
     card_write("subnets", csv, false);
+}
+
+// ---------- open ports ----------
+// The common ones first: a silent device (a firewall) gets only these.
+constexpr uint16_t POPULAR[] = {
+    80, 443, 22, 23, 21, 445, 139, 3389, 8080, 53, 25, 110, 143, 993, 995, 587, 111, 135, 515, 631, 9100, 554, 8000, 8443,
+    8888, 5900, 1433, 3306, 5432, 1723, 502, 102, 20000, 44818, 2404, 47808, 1883, 8883, 5060, 5000, 5001, 7547, 8008, 8009,
+    8081, 8291, 8728, 9000, 9090, 10000, 10110, 2000, 2222, 2049, 3000, 548, 88, 389, 636, 62078, 32400, 37777, 34567, 5357};
+constexpr uint16_t MORE[] = {
+    1080, 1194, 1234, 1352, 1434, 1494, 1521, 1701, 1720, 1755, 1812, 1863, 1880, 1900, 1935, 1962, 2082, 2083, 2086, 2087,
+    2095, 2096, 2181, 2375, 2376, 2379, 2525, 2601, 3001, 3128, 3260, 3268, 3283, 3299, 3478, 3500, 3632, 3690, 3702, 4000,
+    4001, 4040, 4070, 4369, 4443, 4444, 4500, 4567, 4662, 4711, 4786, 4840, 4848, 4899, 4911, 5002, 5003, 5004, 5005, 5006,
+    5007, 5009, 5038, 5050, 5051, 5061, 5094, 5101, 5190, 5222, 5269, 5351, 5353, 5431, 5500, 5555, 5560, 5601, 5631, 5632,
+    5666, 5672, 5683, 5800, 5801, 5901, 5902, 5938, 5984, 5985, 5986, 6000, 6001, 6379, 6443, 6666, 6667, 6668, 6881, 7000,
+    7001, 7002, 7070, 7100, 7443, 7474, 7676, 7777, 7780, 8001, 8002, 8010, 8020, 8042, 8060, 8069, 8082, 8083, 8084, 8085,
+    8086, 8088, 8089, 8090, 8096, 8123, 8181, 8200, 8222, 8333, 8383, 8400, 8500, 8554, 8600, 8686, 8787, 8800, 8880, 8889,
+    8899, 9001, 9002, 9009, 9042, 9080, 9091, 9093, 9160, 9200, 9300, 9443, 9500, 9600, 9981, 9999, 10001, 10050, 10051,
+    10243, 10443, 11000, 11211, 11434, 12000, 12345, 13579, 15000, 15672, 16992, 16993, 17500, 18080, 19999, 22222, 25565,
+    27017, 28017, 30000, 32764, 32768, 37215, 49152, 49153, 49154, 49155, 50000, 50070, 51413, 52869, 60000, 61613, 64738};
+constexpr int NPOP = sizeof POPULAR / sizeof *POPULAR;
+constexpr size_t MAX_OPEN = 400;
+
+void set_open(uint32_t ip, uint16_t port) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (s_open.size() < MAX_OPEN) s_open.push_back({ip, port});
+}
+
+// Tries the ports of one device, `SLOTS` at a time; `at`..`at`+`span` is its share of the progress bar.
+void host_ports(uint32_t ip, const std::vector<uint16_t> &ports, float at, float span) {
+    constexpr int SLOTS = 4;
+    struct Slot { int fd = -1; uint16_t port; int64_t t0; } slot[SLOTS];
+    size_t next = 0, limit = ports.size();
+    int answers = 0, tried = 0, stuck = 0;
+    while (!s_stop) {
+        int active = 0, top = -1;
+        fd_set wr;
+        FD_ZERO(&wr);
+        for (auto &s : slot) {
+            if (s.fd < 0 && next < limit) {
+                int fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+                if (fd >= 0) {
+                    stuck = 0;
+                    linger lg = {1, 0};   // close at once, leave nothing waiting on either side
+                    setsockopt(fd, SOL_SOCKET, SO_LINGER, &lg, sizeof lg);
+                    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL, 0) | O_NONBLOCK);
+                    sockaddr_in to = {};
+                    to.sin_family = AF_INET;
+                    to.sin_port = htons(ports[next]);
+                    to.sin_addr.s_addr = ip;
+                    s.port = ports[next++];
+                    int rc = connect(fd, reinterpret_cast<sockaddr *>(&to), sizeof to);
+                    if (rc == 0 || errno != EINPROGRESS) {
+                        if (rc == 0) { set_open(ip, s.port); ++answers; }
+                        close(fd);
+                        ++tried;
+                        std::lock_guard<std::mutex> l(s_mu);
+                        ++s_checked;
+                    } else {
+                        s.fd = fd;
+                        s.t0 = esp_timer_get_time();
+                    }
+                }
+            }
+            if (s.fd >= 0) { FD_SET(s.fd, &wr); top = std::max(top, s.fd); ++active; }
+        }
+        if (!active) {
+            if (next >= limit) break;
+            if (++stuck > 100) break;           // the web pages hold every socket
+            vTaskDelay(pdMS_TO_TICKS(100));
+            continue;
+        }
+        timeval tv = {0, 100000};
+        int got = select(top + 1, nullptr, &wr, nullptr, &tv);
+        int64_t now = esp_timer_get_time();
+        for (auto &s : slot) {
+            if (s.fd < 0) continue;
+            if (got > 0 && FD_ISSET(s.fd, &wr)) {
+                int err = 0;
+                socklen_t el = sizeof err;
+                getsockopt(s.fd, SOL_SOCKET, SO_ERROR, &err, &el);
+                if (!err) set_open(ip, s.port);
+                ++answers;                     // open, or refused: the device is talking
+            } else if (now - s.t0 < 600000) {
+                continue;
+            }
+            close(s.fd);
+            s.fd = -1;
+            ++tried;
+            std::lock_guard<std::mutex> l(s_mu);
+            ++s_checked;
+        }
+        if (!answers && tried >= 32) limit = std::min<size_t>(limit, NPOP);
+        s_prog = at + span * float(next) / float(ports.size());
+        vTaskDelay(1);
+    }
+    for (auto &s : slot) if (s.fd >= 0) close(s.fd);
+}
+
+void do_ports() {
+    esp_netif_ip_info_t info;
+    if (!joined(info)) return;
+    uint32_t mask = info.netmask.addr, own = info.ip.addr;
+    bool have;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        have = s_hosts_done;
+    }
+    if (!have) { s_what = "hosts"; do_hosts(); s_what = "ports"; }
+    std::vector<uint32_t> ips;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        for (auto &h : s_hosts)
+            if (!(h.src & (S_SELF | S_AP)) && (h.ip & mask) == (own & mask)) ips.push_back(h.ip);
+        s_open.clear();
+        s_checked = 0;
+        s_open_t = time(nullptr);
+    }
+    std::vector<uint16_t> ports(POPULAR, POPULAR + NPOP);
+    ports.reserve(NPOP + 1024 + sizeof MORE / sizeof *MORE);
+    for (int p = 1; p <= 1024; ++p)
+        if (std::find(POPULAR, POPULAR + NPOP, p) == POPULAR + NPOP) ports.push_back(uint16_t(p));
+    ports.insert(ports.end(), MORE, MORE + sizeof MORE / sizeof *MORE);
+    esp_wifi_set_ps(WIFI_PS_NONE);       // answers at once, not at the next beacon
+    for (size_t i = 0; i < ips.size() && !s_stop && joined(info); ++i)
+        host_ports(ips[i], ports, float(i) / ips.size(), 1.0f / ips.size());
+    esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
+    std::string csv = "ip,open_tcp_port\n";
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        for (auto &o : s_open) csv += ip_str(o.ip) + "," + std::to_string(o.port) + "\n";
+    }
+    card_write("ports", csv, false);
+}
+
+// ---------- is there the Internet ----------
+// The page phones themselves ask for this: answers 204 with nothing in it; anything else is a login page.
+int internet() {
+    static const char HOST[] = "connectivitycheck.gstatic.com";
+    addrinfo hints = {}, *res = nullptr;
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(HOST, "80", &hints, &res) != 0 || !res) return 3;
+    int out = 0, s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s >= 0) {
+        fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK);
+        connect(s, res->ai_addr, res->ai_addrlen);
+        fd_set f;
+        FD_ZERO(&f);
+        FD_SET(s, &f);
+        timeval tv = {4, 0};
+        int err = 1;
+        socklen_t el = sizeof err;
+        if (select(s + 1, nullptr, &f, nullptr, &tv) > 0 && getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el) == 0 && !err) {
+            char b[96];
+            int n = snprintf(b, sizeof b, "GET /generate_204 HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", HOST);
+            send(s, b, n, 0);
+            FD_ZERO(&f);
+            FD_SET(s, &f);
+            tv = {4, 0};
+            if (select(s + 1, &f, nullptr, nullptr, &tv) > 0 && (n = recv(s, b, sizeof b - 1, 0)) > 12) {
+                b[n] = 0;
+                if (!strncmp(b, "HTTP/", 5)) out = !strncmp(b + 9, "204", 3) ? 1 : 2;
+            }
+        }
+        close(s);
+    }
+    freeaddrinfo(res);
+    return out;
+}
+
+void do_link() {
+    esp_netif_ip_info_t info;
+    if (!joined(info)) return;
+    esp_netif_dns_info_t d = {};
+    std::string dns;
+    if (esp_netif_get_dns_info(sta(), ESP_NETIF_DNS_MAIN, &d) == ESP_OK && d.ip.u_addr.ip4.addr) dns = ip_str(d.ip.u_addr.ip4.addr);
+    int r = -1;
+    for (int i = 0; i < 3 && r < 0; ++i) r = ping_ms(info.gw.addr, 1000);
+    s_prog = 0.4f;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_dns = dns;
+        if (!s_mon) s_rtt = r;
+    }
+    int in = internet();
+    std::lock_guard<std::mutex> l(s_mu);
+    s_inet = in;
+}
+
+// Another network: what was found in the previous one is not about it.
+void forget() {
+    std::lock_guard<std::mutex> l(s_mu);
+    s_hosts.clear(), s_subnets.clear(), s_open.clear();
+    s_hosts_done = s_sub_done = false;
+    s_fresh = s_checked = s_inet = -1;
+    s_dns.clear();
+    s_rtt = -1;
 }
 
 void watch_once() {
@@ -524,15 +767,26 @@ void watch_once() {
 
 void task(void *) {
     int64_t next_watch = 0;
+    char last[33] = "";
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(100));
+        wifi_ap_record_t ap;
+        esp_netif_ip_info_t info;
+        if (joined(info) && esp_wifi_sta_get_ap_info(&ap) == ESP_OK && strncmp(last, reinterpret_cast<char *>(ap.ssid), 32)) {
+            memcpy(last, ap.ssid, 32);
+            s_mon = false;
+            forget();
+        }
         int job = s_req.exchange(0);
         if (job) {
             s_busy = true;
+            s_stop = false;
             try {
                 if (job & WIFI) { s_what = "wifi"; s_prog = 0; do_wifi(); }
                 if (job & HOSTS) { s_what = "hosts"; s_prog = 0; do_hosts(); }
                 if (job & SUBNETS) { s_what = "subnets"; s_prog = 0; do_subnets(); }
+                if (job & PORTS) { s_what = "ports"; s_prog = 0; do_ports(); }
+                if (job & LINK) { s_what = "link"; s_prog = 0; do_link(); }
             } catch (const std::bad_alloc &) {
                 ESP_LOGW(TAG, "not enough memory for the scan");
             }
@@ -560,7 +814,7 @@ bool request(int job) {
 #if defined(BOARD_CARDPUTER)
     if (s_busy || s_req) return false;
     esp_netif_ip_info_t info;
-    if ((job & SUBNETS) && !joined(info)) return false;
+    if ((job & (SUBNETS | PORTS | LINK)) && !joined(info)) return false;
     s_req = job;
     return true;
 #else
@@ -568,6 +822,8 @@ bool request(int job) {
     return false;
 #endif
 }
+
+void stop() { s_stop = true; }
 
 void monitor(bool on) {
 #if defined(BOARD_CARDPUTER)
@@ -605,6 +861,11 @@ Summary summary() {
     if (s_aps_done) s.aps = int(s_aps.size());
     if (s_hosts_done) s.hosts = int(s_hosts.size());
     if (s_sub_done) s.subnets = int(s_subnets.size());
+    s.fresh = s_fresh;
+    s.checked = s_checked;
+    s.open = s_checked >= 0 ? int(s_open.size()) : -1;
+    s.inet = s_inet;
+    s.dns = s_dns;
     s.sent = s_sent;
     s.lost = s_lost;
     s.rtt = s_rtt;
@@ -617,23 +878,14 @@ Summary summary() {
     return s;
 }
 
-std::vector<std::pair<std::string, std::string>> wifi_lines() {
+std::vector<Choice> wifi_choices() {
     std::lock_guard<std::mutex> l(s_mu);
-    std::vector<std::pair<std::string, std::string>> v;
+    std::vector<Choice> v;
     for (auto &a : s_aps) {
-        char r[24];
-        snprintf(r, sizeof r, "%u  %d", a.ch, a.rssi);
-        v.push_back({a.ssid[0] ? std::string(a.ssid) : "(" + mac_str(a.bssid).substr(9) + ")", r});
-    }
-    return v;
-}
-
-std::vector<std::pair<std::string, std::string>> host_lines() {
-    std::lock_guard<std::mutex> l(s_mu);
-    std::vector<std::pair<std::string, std::string>> v;
-    for (auto &h : s_hosts) {
-        std::string n = h.name[0] ? h.name : (h.src & S_SELF) ? "Cardputer" : (h.src & S_GW) ? "gateway" : h.has_mac ? mac_str(h.mac) : "";
-        v.push_back({ip_str(h.ip), n});
+        // Another Kamerton has the same addresses as the own network: cannot join.
+        if (!a.ssid[0] || !strcmp(a.ssid, SETUP_AP_SSID)) continue;
+        if (std::any_of(v.begin(), v.end(), [&](const Choice &c) { return c.ssid == a.ssid; })) continue;
+        v.push_back({a.ssid, a.rssi, a.auth == WIFI_AUTH_OPEN, a.auth == WIFI_AUTH_WPA2_ENTERPRISE});
     }
     return v;
 }
@@ -683,6 +935,18 @@ void json(const std::function<bool(const char *, size_t)> &out) {
         }
         if (!put("]}")) return;
     }
+    // ports
+    t = ",\"ports\":" + (s_checked >= 0 ? "{\"t\":" + jstr(when(s_open_t).c_str()) + ",\"checked\":" + std::to_string(s_checked) + ",\"list\":[" : std::string("null"));
+    if (!put(t)) return;
+    if (s_checked >= 0) {
+        for (size_t i = 0; i < s_open.size(); ++i) {
+            snprintf(b, sizeof b, "%s[\"%s\",%u]", i ? "," : "", ip_str(s_open[i].ip).c_str(), s_open[i].port);
+            if (!out(b, strlen(b))) return;
+        }
+        if (!put("]}")) return;
+    }
+    snprintf(b, sizeof b, ",\"fresh\":%d,\"inet\":%d,\"dns\":\"%s\"", s_fresh, s_inet, s_dns.c_str());
+    if (!out(b, strlen(b))) return;
     // link watch
     snprintf(b, sizeof b, ",\"mon\":{\"on\":%s,\"sent\":%d,\"lost\":%d,\"rtt\":%d,\"avg\":%d,\"hist\":[", sm.mon ? "true" : "false",
              s_sent, s_lost, s_rtt, sm.rtt_avg);

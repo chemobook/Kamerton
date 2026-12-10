@@ -538,13 +538,17 @@ details.more{margin:8px 0 0}
     <button class="btn" id="nWifi">Сети Wi-Fi вокруг</button>
     <button class="btn" id="nHosts">Устройства в сети…</button>
     <button class="btn" id="nSub">Другие подсети…</button>
+    <button class="btn" id="nPorts">Порты…</button>
+    <button class="btn" id="nLink">Проверить связь</button>
     <button class="btn" id="nMon">Следить за связью…</button>
+    <button class="btn hide" id="nStop">Остановить</button>
   </div>
-  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств и подсетей и слежение за связью отправляют запросы в сеть: не запускайте их в сети мостика, ECDIS и управления машиной без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
+  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: не запускайте их в сети мостика, ECDIS и управления машиной без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
 </div>
 <div class="card hide" id="nMonC"><h3>Связь со шлюзом</h3><div id="nMonT" class="unit"></div><svg id="nSpark" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div id="nOut" class="hint"></div></div>
 <div class="card hide" id="nWifiC"><h3>Сети Wi-Fi</h3><div id="nCh" class="hint"></div><div style="overflow-x:auto"><table id="nWifiT"></table></div></div>
 <div class="card hide" id="nHostsC"><h3>Устройства</h3><div id="nRange" class="hint"></div><div style="overflow-x:auto"><table id="nHostsT"></table></div></div>
+<div class="card hide" id="nPortsC"><h3>Открытые порты</h3><div id="nPortsH" class="hint"></div><div style="overflow-x:auto"><table id="nPortsT"></table></div></div>
 <div class="card hide" id="nSubC"><h3>Подсети, которые отвечают через шлюз</h3><div id="nSubT"></div></div>
 </section>
 
@@ -1424,13 +1428,14 @@ $('sSave').onclick=()=>{const o=state&&state.sound;if(!o)return toast(T('Нет 
 let netT=null,netData=null;
 async function netPoll(){clearTimeout(netT);if(fCur!==6)return;try{netData=await api('/api/net');netDraw()}catch(e){$('nHead').textContent=e.message}
   netT=setTimeout(netPoll,netData&&(netData.busy||(netData.mon&&netData.mon.on))?1500:5000)}
-const NSRC=[[32,'этот прибор'],[16,'шлюз'],[8,'на KAMERTON'],[1,'ARP'],[2,'mDNS'],[4,'NetBIOS']];
+const NSRC=[[32,'этот прибор'],[16,'шлюз'],[8,'на KAMERTON'],[1,'ARP'],[2,'mDNS'],[4,'NetBIOS'],[64,'новое']];
 function netDraw(){const d=netData;if(!d)return;
   $('nHead').innerHTML=d.joined?esc(T('Сеть {0}: адрес {1}/{2}, шлюз {3}',d.ssid,d.ip,d.prefix,d.gw)):esc(T('Прибор не подключён к другой сети: найдутся только телефоны на KAMERTON. Подключить: «Настройки» → Wi-Fi.'));
-  if(d.busy)$('nHead').innerHTML+=' · <b>'+esc(T({wifi:'слушаю эфир…',hosts:'ищу устройства…',subnets:'ищу подсети…'}[d.what]||'занят…'))+'</b>';
+  if(d.busy)$('nHead').innerHTML+=' · <b>'+esc(T({wifi:'слушаю эфир…',hosts:'ищу устройства…',subnets:'ищу подсети…',ports:'проверяю порты…',link:'проверяю связь…'}[d.what]||'занят…'))+'</b>';
   if(d.file)$('nHead').innerHTML+='<br>'+esc(T('На карте: {0}',d.file));
   $('nProg').classList.toggle('hide',!d.busy);$('nBar').style.width=Math.round((d.progress||0)*100)+'%';
-  for(const id of['nWifi','nHosts','nSub'])$(id).disabled=!!d.busy;$('nSub').disabled=d.busy||!d.joined;
+  for(const id of['nWifi','nHosts'])$(id).disabled=!!d.busy;for(const id of['nSub','nPorts','nLink'])$(id).disabled=d.busy||!d.joined;$('nStop').classList.toggle('hide',!d.busy);
+  if(d.joined&&d.inet>=0)$('nHead').innerHTML+='<br>'+esc([T('Интернета нет'),T('Интернет есть'),T('Для интернета нужен вход на сайте сети'),T('Интернета нет: DNS не отвечает')][d.inet])+(d.dns?' · DNS '+esc(d.dns):'');
   const m=d.mon||{};$('nMon').textContent=m.on?T('Остановить слежение'):T('Следить за связью…');$('nMon').disabled=!m.on&&!d.joined;
   // Wi-Fi
   const w=d.wifi;$('nWifiC').classList.toggle('hide',!w);
@@ -1445,6 +1450,11 @@ function netDraw(){const d=netData;if(!d)return;
   if(h){$('nRange').textContent=T('Найдено устройств: {0}. Просмотрено: {1}. {2}',h.list.length,h.range||T('только своя сеть KAMERTON'),h.t||'');
     $('nHostsT').innerHTML=`<tr><th>IP</th><th>${T('Имя')}</th><th>MAC</th><th>${T('Службы')}</th><th>${T('Как найдено')}</th></tr>`+
       h.list.map(x=>{const rnd=x.mac&&(parseInt(x.mac.slice(0,2),16)&2);return`<tr><td>${esc(x.ip)}</td><td>${esc(x.n)}</td><td>${esc(x.mac)}${rnd?' <span class="hint">'+T('случайный')+'</span>':''}</td><td>${esc(x.svc)}</td><td>${NSRC.filter(([b])=>x.src&b).map(([,t])=>T(t)).join(', ')}</td></tr>`}).join('')}
+  // ports
+  const pt=d.ports;$('nPortsC').classList.toggle('hide',!pt);
+  if(pt){const by={};for(const[ip,p]of pt.list)(by[ip]=by[ip]||[]).push(p);const nm=ip=>{const x=h&&h.list.find(x=>x.ip===ip);return x?x.n:''};
+    $('nPortsH').textContent=T('Проверено портов: {0}, открыто: {1}. {2}',pt.checked,pt.list.length,pt.t||'');
+    $('nPortsT').innerHTML=Object.keys(by).length?`<tr><th>IP</th><th>${T('Имя')}</th><th>${T('Открыто')}</th></tr>`+Object.entries(by).map(([ip,l])=>`<tr><td>${esc(ip)}</td><td>${esc(nm(ip))}</td><td>${l.sort((a,b)=>a-b).map(p=>p+(NPORT[p]?' '+NPORT[p]:'')).join(', ')}</td></tr>`).join(''):''}
   // subnets
   const sb=d.subnets;$('nSubC').classList.toggle('hide',!sb);
   if(sb)$('nSubT').innerHTML=sb.list.length?sb.list.map(x=>`<div>${esc(T('Подсеть со шлюзом {0}: ответ за {1} мс',x.gw,x.rtt))}</div>`).join(''):`<div class="hint">${T('Другие подсети не ответили (часто ping в них просто закрыт).')}</div>`;
@@ -1457,7 +1467,11 @@ function netDraw(){const d=netData;if(!d)return;
     $('nOut').textContent=(m.out||[]).length?T('Обрывы')+': '+m.out.map(o=>(o.t||'')+' — '+(o.now?T('идёт {0} с',o.s):T('{0} с',o.s))).join('; '):T('Обрывов нет.')}}
 async function netDo(action,on){try{const j=await api('/api/net',{action,on});if(j&&j.busy)toast(T('Прибор занят, подождите'));setTimeout(netPoll,400)}catch(e){toast(T('Ошибка')+': '+e.message)}}
 const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в сети мостика, ECDIS и управления машиной без разрешения. Продолжить?';
+const NPORT={21:'FTP',22:'SSH',23:'Telnet',25:'SMTP',53:'DNS',80:'HTTP',102:'S7',139:'NetBIOS',143:'IMAP',443:'HTTPS',445:'SMB',502:'Modbus',515:'LPD',548:'AFP',554:'RTSP',631:'IPP',1433:'MSSQL',1883:'MQTT',2404:'IEC 104',3306:'MySQL',3389:'RDP',5000:'UPnP',5060:'SIP',5432:'PostgreSQL',5900:'VNC',8080:'HTTP',8291:'MikroTik',8443:'HTTPS',9100:'JetDirect',10110:'NMEA',20000:'DNP3',44818:'EtherNet/IP'};
 $('nWifi').onclick=()=>netDo('wifi');
+$('nLink').onclick=()=>netDo('link');
+$('nStop').onclick=()=>netDo('stop');
+$('nPorts').onclick=()=>{if(confirm(T('Активный скан, только в своей сети. Прибор попробует подключиться к портам всех найденных устройств. В сети мостика, ECDIS и управления машиной этого делать нельзя. Продолжить?')))netDo('ports')};
 $('nHosts').onclick=()=>{if(confirm(T(NWARN,netData&&netData.joined?netData.ssid:'KAMERTON')))netDo('hosts')};
 $('nSub').onclick=()=>{if(confirm(T('Прибор пропингует адреса .1 соседних и типовых частных подсетей через шлюз. Продолжить?')))netDo('subnets')};
 $('nMon').onclick=()=>{const on=!(netData&&netData.mon&&netData.mon.on);if(!on||confirm(T('Прибор будет пинговать шлюз каждые 2 с и записывать обрывы на карту. Продолжить?')))netDo('monitor',on)};

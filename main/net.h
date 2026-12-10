@@ -17,4 +17,9 @@ int rssi();                  // dBm, 0 when offline
 int bars();                  // 0..3 for the status bar
 std::string scan_json();     // [{"ssid":..,"rssi":..,"open":..}] for the web panel
 uint32_t revision();
+// Join this network now (chosen on the Cardputer's screen). The own network stays on. The password
+// is saved only when it has worked; otherwise the device goes back to the networks it knows.
+enum class Join { NONE, TRYING, OK, BAD_PASS, NOT_FOUND, FAILED };
+void join(const std::string &ssid, const std::string &pass);
+Join join_state();
 }

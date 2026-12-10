@@ -39,7 +39,7 @@
 <meta property="og:image:alt" content="Логотип Камертона и экран стика с виброскоростью">
 
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.2","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 
 <link rel="preload" href="fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
@@ -447,7 +447,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Новости в Telegram</a>
     </div>
     <ul class="facts">
-      <li><b>0.3.1</b>версия</li>
+      <li><b>0.3.2</b>версия</li>
       <li><b>M5StickS3 · Cardputer ADV</b>два устройства</li>
       <li><b>MIT</b>открытый код</li>
     </ul>
@@ -594,20 +594,20 @@ footer a{color:var(--brass)}
 <section id="bridge" class="alt"><div class="wrap">
   <p class="mode-k">Режим 4</p>
   <h2>Мостик: крен, дифферент и качка судна</h2>
-  <p class="sub">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема «нос, корма, борта», чтобы прибор легко было правильно положить. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</p>
+  <p class="sub">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема судна, чтобы прибор легко было правильно положить: стик кладут USB к корме. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</p>
   <div class="sound">
     <div class="frame"><img src="img/stick-ru-12.png" alt="Экран «Мостик»: крен, дифферент и схема судна" loading="lazy"></div>
     <div>
       <h3>Что считает</h3>
       <ul class="list">
-        <li>Крен и дифферент: в покое обновляются за 2 секунды, при качке показывается среднее за минуту, без размахов.</li>
+        <li>Крен и дифферент: крупно положение в эту секунду, рядом среднее без качки. Любое положение можно принять за 0 одной кнопкой.</li>
         <li>Бортовая и килевая качка: период и размах за последние 2 минуты; вертикальные ускорения и удары о волну за час.</li>
         <li>Оценка метацентрической высоты GM по периоду качки и ширине судна. Это грубая оценка (ошибка 20–30 % и больше): она показывает тенденцию, но не заменяет расчёт остойчивости.</li>
         <li>Предупреждение о параметрическом резонансе, когда период качки примерно вдвое больше периода встречи с волной, и об обычном резонансе.</li>
         <li>Вибрация корпуса от главного двигателя, вала и винта (лопастная частота) по заданным оборотам и числу лопастей.</li>
       </ul>
 
-      <p class="small">Обнулять прибор на борту не нужно. Собственный наклон датчика убирается один раз на берегу: по уровню или разворотом на 180°. Чтобы крен и дифферент считались относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой. Без этого экран честно пишет «Крен (к месту)».</p>
+      <p class="small">Ровный стол не нужен. Положите прибор и нажмите Enter (на стике подержите большую кнопку): текущее положение станет нулём, а на качке прибор за минуту сам уточнит его по середине размаха. Если нужен крен относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой.</p>
     </div>
   </div>
 </div></section>
@@ -747,7 +747,7 @@ footer a{color:var(--brass)}
 
 <section id="screens" class="alt"><div class="wrap">
   <h2>Экраны</h2>
-  <p class="sub">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки и подсказку по кнопкам. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Мостик, Настройки), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</p>
+  <p class="sub">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки, подсказку по кнопкам и экран «Настройки» с сетью и адресом для телефона. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Мостик, Настройки), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</p>
   <div class="screens">
     <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Виброметр: виброскорость насоса и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-2.png" alt="Виброметр: сигнал вибрации" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
@@ -780,7 +780,7 @@ footer a{color:var(--brass)}
   <p class="sub">M5StickS3 прошивается с этой страницы: кабель USB-C с передачей данных и компьютер с Chrome или Edge (Windows, macOS, Linux). Safari и Firefox с USB-портом не работают. Cardputer ADV устанавливается через M5Launcher. Подробности — в разделах ниже.</p>
   <div class="panel">
     <esp-web-install-button manifest="firmware/manifest.json">
-      <button slot="activate" class="btn">Установить Камертон 0.3.1</button>
+      <button slot="activate" class="btn">Установить Камертон 0.3.2</button>
       <span slot="unsupported">Этот браузер не умеет прошивать устройства. Откройте страницу в Chrome или Edge на компьютере.</span>
       <span slot="not-allowed">Прошивка работает только со страницы по https.</span>
     </esp-web-install-button>
@@ -837,7 +837,7 @@ footer a{color:var(--brass)}
     <div class="two" style="margin-top:20px">
       <ol class="lsteps">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/vibroscope-cardputer.bin">vibroscope-cardputer.bin</a> (последний выпуск на GitHub).</li>
+        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (последний выпуск на GitHub).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
         <li>После установки выберите Камертон в Launcher. Сеть KAMERTON, пароль 12345678 — как у стика.</li>
@@ -852,16 +852,19 @@ footer a{color:var(--brass)}
           <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
         </ul>
 
-        <p class="small">Без Launcher полный образ <code>vibroscope-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</p>
+        <p class="small">Без Launcher полный образ <code>kamerton-cardputer-full.bin</code> записывается с адреса 0x0 через esptool или web.esphome.io.</p>
       </div>
     </div>
   </div></details>
   <details class="sp" id="update"><summary><span>Обновление прошивки<span class="small">по Wi-Fi или кабелем</span></span></summary><div class="db">
   <div class="two">
     <div>
-      <h3>По Wi-Fi, без кабеля</h3>
+      <h3>С телефона, одной кнопкой (с версии 0.3.2)</h3>
+      <p>Прибор и телефон в одном Wi-Fi с интернетом: откройте страницу прибора, «Настройки» → «Прошивка» → «Проверить обновление». Телефон скачает новую версию и загрузит её в прибор.</p>
+
+      <h3>По Wi-Fi, файлом</h3>
       <ol class="list">
-        <li>Заранее скачайте <a href="firmware/vibroscope.bin" download>vibroscope.bin</a> (версия 0.3.1): в сети KAMERTON интернета нет.</li>
+        <li>Заранее скачайте <a href="firmware/kamerton.bin" download>kamerton.bin</a> (версия 0.3.2): в сети KAMERTON интернета нет.</li>
         <li>Подключитесь к KAMERTON и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
         <li>Выберите файл и нажмите «Загрузить». Если новая версия не продержится минуту, стик сам вернётся к прежней.</li>
       </ol>
@@ -879,7 +882,7 @@ footer a{color:var(--brass)}
     <p class="small">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Kamerton/releases">выпусках на GitHub</a>.</p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
-  0xd000 ota_data_initial.bin 0x20000 vibroscope.bin</pre>
+  0xd000 ota_data_initial.bin 0x20000 kamerton.bin</pre>
   </div></details>
 </div></section>
 

@@ -4,15 +4,32 @@
 
 **English** · [Русский](README.ru.md)
 
-Free firmware for the M5StickS3 and the Cardputer ADV. On the stick: a vibration meter for ship pumps and an IR tachometer. On the Cardputer: a sound meter, heel and ship motion, a look at the Wi-Fi network. The stick is fixed to the bearing housing,
+Free firmware for the M5StickS3 and the Cardputer ADV. These are two different devices: the stick checks pumps and machinery (vibration, speed), the Cardputer watches the ship’s Wi-Fi network. Both have the sound meter and the Bridge. The stick is fixed to the bearing housing,
 measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
 
 Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
 
 **Install from the browser:** https://chemobook.github.io/Kamerton/ (Chrome or Edge, USB cable, no software).
-One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
+Short FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
 <img src="docs/img/stick-en-0.png" width="48%" alt="Vibration meter screen"> <img src="docs/img/stick-en-12.png" width="48%" alt="Bridge screen: heel and trim">
+
+## What works on which
+
+| | M5StickS3 | Cardputer ADV |
+|---|:---:|:---:|
+| Vibration meter: ISO 10816, spectrum, three axes | ✓ | — |
+| Tachometer with an IR mark | ✓ | — |
+| AI report on the vibration readings | ✓ | — |
+| Sound meter | ✓ | ✓ |
+| Bridge: heel, trim, ship motion | ✓ | ✓ |
+| Bridge: hull vibration | ✓ | — |
+| Network: Wi-Fi around, devices, subnets | — | ✓ |
+| Link watch, log on microSD | — | ✓ |
+| KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
+| Controls | two buttons | keyboard |
+
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It will come back later with an external sensor on a wire.
 
 ## Features
 
@@ -25,7 +42,7 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | **Ship** | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Network (Cardputer), Data analysis, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
 | **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. Stick and Cardputer. |
@@ -36,7 +53,7 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
 ### Sensors and their limits
 
-Both devices work with the **built-in** sensor, with an **external** one, or with **both** at once (Settings → Sensor).
+The stick works with the **built-in** sensor, with an **external** one, or with **both** at once (Settings → Sensor).
 
 | Sensor | Band | What it is for |
 |---|---|---|
@@ -46,7 +63,7 @@ Both devices work with the **built-in** sensor, with an **external** one, or wit
 
 The 740 Hz limit belongs to the BMI270 chip, not to Kamerton: the sensors have one common interface (`main/sensor.h`), and
 a sensor with a wider band can be added as one more driver. Early bearing damage (2–20 kHz) is out of reach of both sensors
-above. The vibration meter runs on the stick; on the Cardputer it is off since 0.3.6. Kamerton is a tool for assessment
+above. Kamerton is a tool for assessment
 and trending, not a certified measuring instrument.
 
 ## What you need
@@ -70,17 +87,17 @@ Without the browser:
    ```bash
    python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 kamerton.bin
    ```
-3. Join the Wi-Fi network **KAMERTON** (the password is on the device’s “Network” screen, where it starts) with your phone and open **http://192.168.4.1**.
+3. Join the Wi-Fi network **KAMERTON** (the password is on the device’s “Settings” screen, where it starts) with your phone and open **http://192.168.4.1**.
 
 Later versions can be installed without a cable: Settings → Firmware → `kamerton.bin`.
 If the new firmware does not run for 15 seconds, the stick returns to the previous one by itself.
 
 ### Cardputer ADV
 
-The Cardputer is installed with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
+The Cardputer is installed [from the browser](https://chemobook.github.io/Kamerton/en/), like the stick, or with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
 [kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
 Without the Launcher, write the full image `kamerton-cardputer-full.bin` from the release at address 0x0.
-Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space pauses (on the sound meter, records the background), R resets averaging, A changes the shaft axis, S records to microSD, W adds Wi-Fi.
+Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space: zero on the Bridge, background on the Sound meter, search in Network; W adds Wi-Fi.
 
 ## Using it
 
@@ -106,8 +123,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 ### External LIS3DSH
 
-Stick, Hat2: **3V3** pin 13, **GND** pin 1, **SCK** G6, **MOSI/SDA** G7, **MISO/SDO** G8, **CS** G5.
-Cardputer ADV, EXT: 3V3, GND, **SCK** G40, **MOSI** G14, **MISO** G39, **CS** G5
+Stick, Hat2: **3V3** pin 13, **GND** pin 1, **SCK** G6, **MOSI/SDA** G7, **MISO/SDO** G8, **CS** G5
 (pins can be changed in the settings). 4-wire SPI. In the settings choose “external LIS3DSH” or “both”.
 If the sensor does not answer, Kamerton keeps working on the built-in one and says so.
 
@@ -153,7 +169,7 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
-* `GET /api/screen.bmp?page=0..15` the stick screen as a picture.
+* `GET /api/screen.bmp?page=0..16` the stick screen as a picture.
 * The Bridge state is in `/api/state`, field `bridge`.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
@@ -164,7 +180,7 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 * **0.3.4** Cardputer: no more restarts when an open web page takes the memory; updating over Wi-Fi no longer stalls or hangs the device, and the page says if the new version did not start. The web page loads about four times less data. The site installs both devices from the browser.
 * **0.3.3** Fixes after a full check of 0.3.2. Bridge: no more false parametric resonance alarm, correct 180° calibration, saving the ship data keeps the zero. The sound meter no longer hangs after a pause of the vibration meter; a disconnected external sensor is reported; an update refuses the other device’s firmware; the web page is steadier on a weak link.
 * **0.3.2** Update from the phone with one button. Live charts in every mode, the phone computes the spectrum; the phone screen stays on. Bridge: the sides on the stick are fixed (bow: the IR end, stern: USB), one button makes the position now 0, the large figures show this moment. After power-on the device shows the network and the address for the phone; the next screen is a Wi-Fi QR code. Sound meter: the background recording starts 2 s after the button, so its click no longer gets in. Short address http://kamerton.local on your Wi-Fi. Firmware files: kamerton*.bin.
-* **0.3.1** New name: **Kamerton** (formerly Vibroscope), device network **KAMERTON**. Web page: the mode follows the phone and the device both ways, Bridge included; layout fits phone screens; new "Data analysis" tab (measurements, tachometer and sound meter records, AI analysis as a paid feature); the Vibration tab is lighter. Bridge: heel and trim follow within 2 s at rest, the voyage log is gone, a new ship outline. Device: a battery icon with the charge, the spectrum screen is gone from the device, the Sound meter screen is fixed. Cardputer ADV: no tachometer in its firmware, keys 1–4.
+* **0.3.1** New name: **Kamerton** (formerly Vibroscope), device network **KAMERTON**. Web page: the mode follows the phone and the device both ways, Bridge included; layout fits phone screens; new "Data analysis" tab (measurements, tachometer and sound meter records, AI analysis: 2 reports a month free, then paid); the Vibration tab is lighter. Bridge: heel and trim follow within 2 s at rest, the voyage log is gone, a new ship outline. Device: a battery icon with the charge, the spectrum screen is gone from the device, the Sound meter screen is fixed. Cardputer ADV: no tachometer in its firmware, keys 1–4.
 * **0.3.0** **Bridge**: heel, trim, ship motion, slamming, a rough GM estimate, a parametric resonance warning, hull vibration from the main engine and propeller, a voyage log; sensor calibration and a tie to the ship with no zeroing on board. A "Kamerton" splash with the version and a key hint at power-on. The web page now follows the device menu. The stick draws its screen 7× faster (frame in fast memory). Cardputer ADV: less memory used, stable with the page open.
 * **0.2.9** **Sound meter** on the stick and the Cardputer: dB(A), cavitation, bearings, impacts, background recording and subtraction. New menu: the side button steps through modes, the big one through screens, a long press pauses. Each mode ends with a “Test” screen for the bot’s files (new: the sound meter test and a two-mark disk for the tachometer). Sensors run only on their own mode’s screens; background test recognition is gone. On the Cardputer ADV the microphone works around an ESP-IDF 5.5 bug (data line GPIO46).
 * **0.2.8** first firmware for the **Cardputer ADV** (via M5Launcher, keyboard, signal recordings on microSD). On the stick, a “Tachometer” screen: speed from an IR mark on the shaft, a graph with the average and ±1 %, slip and a load hint. Sound test: the bot @vibrometer_bot sends a file with tones of 50–400 Hz; on a speaker the device recognises the test and shows “Passed” with set and measured frequencies (checked on the stick and the Cardputer: 6 of 6, error up to 0.1 Hz). The status line no longer runs into the charge level.

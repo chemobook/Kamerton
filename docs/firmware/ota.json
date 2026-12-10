@@ -1,13 +1,13 @@
 {
- "version": "0.3.5",
+ "version": "0.3.6",
  "files": {
   "M5StickS3": {
    "file": "kamerton.bin",
-   "size": 1965488
+   "size": 1987936
   },
   "M5CardputerADV": {
    "file": "kamerton-cardputer.bin",
-   "size": 1980416
+   "size": 1955392
   }
  }
 }

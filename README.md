@@ -4,7 +4,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Free firmware for the M5StickS3 and the Cardputer ADV that turns them into a vibration meter for ship pumps (plus an IR tachometer on the stick). The stick is fixed to the bearing housing,
+Free firmware for the M5StickS3 and the Cardputer ADV. On the stick: a vibration meter for ship pumps and an IR tachometer. On the Cardputer: a sound meter, heel and ship motion, a look at the Wi-Fi network. The stick is fixed to the bearing housing,
 measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
 
 Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
@@ -29,7 +29,8 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
 | **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. Stick and Cardputer. |
-| **Bridge** | the device lies flat on the bridge: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine, shaft and propeller. The screen shows only the essentials and a bow, stern and sides scheme; the ship data and details are in the "Bridge" tab in the browser. One button sets the zero (Enter, a long press on the stick); the tie to the ship comes from the clinometer and the draughts. |
+| **Bridge** | the device lies flat on the bridge: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine and propeller (on the stick). The screen shows only the essentials and a bow, stern and sides scheme; the ship data and details are in the "Bridge" tab in the browser. One button sets the zero (Enter, a long press on the stick); the tie to the ship comes from the clinometer and the draughts. |
+| **Network** (Cardputer) | the Wi-Fi networks around with the channel load, the devices and subnets of your own network, a watch over the link to the router; what is found goes to the microSD card. The device search sends requests into the network and starts only by hand: ask before doing it in someone else’s network. |
 | **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
@@ -45,13 +46,13 @@ Both devices work with the **built-in** sensor, with an **external** one, or wit
 
 The 740 Hz limit belongs to the BMI270 chip, not to Kamerton: the sensors have one common interface (`main/sensor.h`), and
 a sensor with a wider band can be added as one more driver. Early bearing damage (2–20 kHz) is out of reach of both sensors
-above. On the Cardputer the two-sensor mode may lack memory; it then measures with one. Kamerton is a tool for assessment
+above. The vibration meter runs on the stick; on the Cardputer it is off since 0.3.6. Kamerton is a tool for assessment
 and trending, not a certified measuring instrument.
 
 ## What you need
 
-* **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM) or **Cardputer ADV** (keyboard, BMI270 sensor; less memory: spectra up to 1024 points, long recordings on a microSD card).
-* Optional: an external **LIS3DSH** accelerometer on SPI: Hat2 header of the stick, EXT header of the Cardputer ADV (see below).
+* **M5StickS3** (ESP32-S3, 8 MB flash, 8 MB PSRAM) or **Cardputer ADV** (keyboard, microSD card; no vibration meter).
+* Optional: an external **LIS3DSH** accelerometer on SPI: Hat2 header of the stick (see below).
 * A phone or laptop with a browser.
 
 ## Installing
@@ -88,7 +89,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 * **Axes V, H, A.** The device finds the vertical by gravity and names its axes the way ISO 10816 does:
   V vertical, H horizontal across the shaft, A axial along the shaft (on a vertical pump A points up, H and H2 are horizontal).
   The shaft is taken along the long side of the device; if it runs another way, hold the big button on the **Axes** screen
-  (Cardputer: key A) or press “Change shaft” on the page. Set the pump’s shaft (horizontal or vertical) on the “Pump” tab.
+  or press “Change shaft” on the page. Set the pump’s shaft (horizontal or vertical) on the “Pump” tab.
   The ISO zone is judged by the highest radial axis (V or H).
 * Place it on the end shield or the motor housing next to the bearing, on flat metal: not on the fan cover or thin fins.
   Always measure at the same point (mark it) and pick its number 1–4 when saving, so the trend and the comparison are fair.
@@ -137,7 +138,7 @@ Code comments are in English, user-facing texts in Russian.
 
 **Reliability.** 0.3.5 was tested under load for more than an hour on both devices: two live graph streams and constant page loads.
 No restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %),
-and its spare memory almost runs out under this load: we are working on it. The sensor, update and web server tests run on GitHub on every change.
+and its spare memory almost ran out under this load. In 0.3.6 its vibration meter is off and about 120 KB are free after start; 0.3.6 itself had only a short test, a few minutes under load. The sensor, update and web server tests run on GitHub on every change.
 
 ### Layout
 
@@ -157,6 +158,7 @@ and its spare memory almost runs out under this load: we are working on it. The 
 
 ## Version history
 
+* **0.3.6** Cardputer ADV: a new Network mode (Wi-Fi around, devices and subnets, a link watch, all to the microSD card); the vibration meter is off, as the device is hard to fix to a pump, so there is memory to spare. The shaft line is gone from Hull vibration: too imprecise at low speed.
 * **0.3.5** Security: the own network no longer has a common password. Each new firmware makes a random one of 8 characters at its first start and shows it on the screen; it stays until the next firmware, and one of your own can be set in the settings. Through another Wi-Fi, settings, commands and firmware updates need that password. A failed answer of the web server no longer loses memory. Axes are named by direction: V / H / A from gravity, with the Axes screen and a shaft button; saved measurements keep the measuring point 1–4.
 * **0.3.4** Cardputer: no more restarts when an open web page takes the memory; updating over Wi-Fi no longer stalls or hangs the device, and the page says if the new version did not start. The web page loads about four times less data. The site installs both devices from the browser.
 * **0.3.3** Fixes after a full check of 0.3.2. Bridge: no more false parametric resonance alarm, correct 180° calibration, saving the ship data keeps the zero. The sound meter no longer hangs after a pause of the vibration meter; a disconnected external sensor is reported; an update refuses the other device’s firmware; the web page is steadier on a weak link.

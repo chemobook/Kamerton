@@ -12,7 +12,7 @@
 **Установка из браузера:** https://chemobook.github.io/Kamerton/ (Chrome или Edge, кабель USB, без программ).
 Краткий FAQ на одну страницу: [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
-![Экран стика](docs/img/stick-ru-0.png) ![Спектр](docs/img/stick-ru-1.png)
+<img src="docs/img/stick-ru-0.png" width="48%" alt="Экран «Виброметр»"> <img src="docs/img/stick-ru-12.png" width="48%" alt="Экран «Мостик»: крен и дифферент">
 
 ## Что умеет
 

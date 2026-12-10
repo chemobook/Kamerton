@@ -12,7 +12,7 @@ Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues
 **Install from the browser:** https://chemobook.github.io/Kamerton/ (Chrome or Edge, USB cable, no software).
 One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
-![Stick screens](docs/img/stick-en-0.png) ![Spectrum](docs/img/stick-en-1.png)
+<img src="docs/img/stick-en-0.png" width="48%" alt="Vibration meter screen"> <img src="docs/img/stick-en-12.png" width="48%" alt="Bridge screen: heel and trim">
 
 ## Features
 

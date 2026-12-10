@@ -1,5 +1,6 @@
 #!/bin/bash
 # Tests on a computer: the maths, the sensors, the web server and the firmware update, for both devices.
+# --doc: also writes the tables of docs/verification.md.
 # Needs a C++ compiler and ESP-IDF (only for its cJSON): IDF_PATH, or ~/esp/esp-idf-5.5 as tools/setup_idf55.command puts it.
 set -e
 cd "$(dirname "$0")/.."
@@ -17,3 +18,8 @@ echo "== maths"
 ${CXX:-c++} -O2 -std=c++17 -I main tools/test_dsp.cpp main/dsp.cpp main/machine.cpp -o "$T/dsp"
 "$T/dsp" > "$T/dsp.log" || { cat "$T/dsp.log"; exit 1; }
 tail -1 "$T/dsp.log"
+echo "== reference signals (docs/verification.md)"
+${CXX:-c++} -O2 -std=c++17 -I main tools/test_reference.cpp main/dsp.cpp main/machine.cpp -o "$T/ref"
+"$T/ref" > "$T/ref.log" || { cat "$T/ref.log"; exit 1; }
+tail -1 "$T/ref.log"
+if [ "$1" = --doc ]; then "$T/ref" --md > "$T/ref.md"; python3 tools/verification.py "$T/ref.md"; fi

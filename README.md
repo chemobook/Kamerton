@@ -134,6 +134,7 @@ Code comments are in English, user-facing texts in Russian.
   then the maths (FFT, velocity, speed, coherence). Both devices.
 * `python3 tests/device_test.py 192.168.4.1 --load 60` tests a real device over Wi-Fi: answers, bad requests, then an hour of
   page loads and live streams; no restart is allowed.
+* **The calculations checked against reference signals**, with tolerances and the discrepancies found: [docs/verification.md](docs/verification.md) (in Russian).
 * GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
 **Reliability.** 0.3.5 was tested under load for more than an hour on both devices: two live graph streams and constant page loads.

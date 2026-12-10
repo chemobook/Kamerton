@@ -1,6 +1,7 @@
 // The web server and the firmware update (main/web.cpp) with the settings (main/settings.cpp): the real
 // handlers, called as the server calls them.
 #include "test.h"
+#include "netscan.h"
 #include <cJSON.h>
 #include <tuple>
 #include "acq.h"
@@ -279,6 +280,24 @@ TEST("server: live pages: the Cardputer feeds two at a time, the stick more") {
             CHECK(e == (board::HAS_PSRAM || fd < 52 ? ESP_OK : ESP_FAIL));
         }
         CHECK(web::clients() == (board::HAS_PSRAM ? 4 : 2));
+    }
+}
+
+namespace netscan { extern int g_requests; extern bool g_mon; }
+TEST("server: the Network mode only on the Cardputer; the active search only on request") {
+    netscan::g_requests = 0;
+    if (netscan::AVAILABLE) {
+        CHECK(get("/api/net") == 200);
+        cJSON *j = cJSON_Parse(http.out.c_str());
+        CHECK(j && cJSON_IsObject(cJSON_GetObjectItem(j, "wifi")));
+        cJSON_Delete(j);
+        CHECK(netscan::g_requests == 0);       // looking at the results starts nothing
+        CHECK(post("/api/net", "{\"action\":\"hosts\"}") == 200 && netscan::g_requests == 1);
+        CHECK(post("/api/net", "{\"action\":\"nope\"}") == 400 && netscan::g_requests == 1);
+        CHECK(post("/api/net", "{\"action\":\"monitor\",\"on\":true}") == 200 && !netscan::g_mon);   // not joined
+    } else {
+        CHECK(get("/api/net") == 400);
+        CHECK(post("/api/net", "{\"action\":\"wifi\"}") == 400 && netscan::g_requests == 0);
     }
 }
 

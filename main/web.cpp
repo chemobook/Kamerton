@@ -34,6 +34,7 @@
 #include "tacho.h"
 #include "bridge.h"
 #include "net.h"
+#include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
@@ -532,6 +533,7 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddNumberToObject(o, "func", ui::func());
     if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
+    cJSON_AddBoolToObject(o, "net_hw", netscan::AVAILABLE);
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
         tacho::State t = tacho::state();
         cJSON *to = cJSON_AddObjectToObject(o, "tacho");
@@ -670,6 +672,46 @@ esp_err_t h_wifi_post(httpd_req_t *r) {
 }
 
 esp_err_t h_scan(httpd_req_t *r) { return send_json(r, net::scan_json()); }
+
+// Network mode (Cardputer): the results in pieces, they may run to some kilobytes.
+esp_err_t h_net_get(httpd_req_t *r) {
+    if (!netscan::AVAILABLE) return bad(r, "not on this device");
+    httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    std::string chunk;
+    bool ok = true;
+    netscan::json([&](const char *p, size_t n) {
+        chunk.append(p, n);
+        if (chunk.size() >= 1024) {
+            ok = httpd_resp_send_chunk(r, chunk.data(), chunk.size()) == ESP_OK;
+            chunk.clear();
+        }
+        return ok;
+    });
+    if (ok && !chunk.empty()) ok = httpd_resp_send_chunk(r, chunk.data(), chunk.size()) == ESP_OK;
+    if (ok) httpd_resp_send_chunk(r, nullptr, 0);
+    return ok ? ESP_OK : ESP_FAIL;
+}
+// {"action":"wifi"|"hosts"|"subnets"|"monitor","on":bool}: the page asks the user first for the active ones.
+esp_err_t h_net_post(httpd_req_t *r) {
+    if (!netscan::AVAILABLE) return bad(r, "not on this device");
+    std::string body;
+    if (!read_body(r, body, 256)) return bad(r, "too big");
+    Json o(cJSON_Parse(body.c_str()));
+    cJSON *a = cJSON_GetObjectItem(o, "action");
+    if (!cJSON_IsString(a)) return bad(r, "no action");
+    std::string act = a->valuestring;
+    bool ok;
+    if (act == "monitor") {
+        netscan::monitor(cJSON_IsTrue(cJSON_GetObjectItem(o, "on")) && netscan::summary().joined);
+        ok = true;
+    } else if (act == "wifi" || act == "hosts" || act == "subnets") {
+        ok = netscan::request(act == "wifi" ? netscan::WIFI : act == "hosts" ? netscan::HOSTS : netscan::SUBNETS);
+    } else {
+        return bad(r, "unknown action");
+    }
+    return send_json(r, ok ? "{\"ok\":true}" : "{\"ok\":false,\"busy\":true}");
+}
 
 esp_err_t h_profiles_get(httpd_req_t *r) { return send_json(r, settings::profiles()); }
 
@@ -1158,6 +1200,8 @@ void start() {
         {"/api/wifi", HTTP_GET, h_wifi_get, false, true},
         {"/api/wifi", HTTP_POST, h_wifi_post, false, true},
         {"/api/scan", HTTP_GET, h_scan, false, true},
+        {"/api/net", HTTP_GET, h_net_get, false, true},
+        {"/api/net", HTTP_POST, h_net_post, false, true},
         {"/api/profiles", HTTP_GET, h_profiles_get, false, false},
         {"/api/profiles", HTTP_POST, h_profiles_post, false, true},
         {"/api/control", HTTP_POST, h_control, false, true},

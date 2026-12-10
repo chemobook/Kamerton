@@ -28,6 +28,7 @@
 #include "fonts/font_26.h"
 #include "fonts/font_44.h"
 #include "net.h"
+#include "netscan.h"
 #include "orient.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -51,8 +52,9 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
-constexpr int PAGES = 17;
-constexpr int PAGE_AXES = 16;
+// 17, 18, 19: Network (Cardputer): Wi-Fi around, devices in the network, the link watch.
+constexpr int PAGES = 20;
+constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17, PAGE_NET_HOSTS = 18, PAGE_NET_LINK = 19;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
 
@@ -69,9 +71,10 @@ const Func FUNCS_ALL[] = {
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
+    {"Сеть", "Network", {PAGE_NET_WIFI, PAGE_NET_HOSTS, PAGE_NET_LINK}, 3},   // Cardputer only
 };
-constexpr int NFUNCS = 5;
-bool func_on(int f) { return f != 1 || tacho::AVAILABLE; }
+constexpr int NFUNCS = 6;
+bool func_on(int f) { return f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : true; }
 int func_of(int page) {
     for (int f = 0; f < NFUNCS; ++f)
         for (int i = 0; i < FUNCS_ALL[f].n; ++i)
@@ -477,6 +480,106 @@ void page_axes(const acq::Status &st, const analysis::Result &r) {
          236, 118, &F14, MUTED, textdatum_t::top_right);
 }
 
+// ---------- Network (Cardputer) ----------
+// Enter starts; the devices search and the link watch send packets into the network, so they want a
+// second Enter within 10 s after a warning. N shows the next lines of a list.
+int64_t s_net_confirm = 0;   // a second Enter before this starts the active search
+int s_net_page_confirm = -1;
+int s_net_off = 0;
+
+void net_footer(const netscan::Summary &sm) {
+    if (sm.busy) {
+        int w = int(232 * std::clamp(sm.progress, 0.0f, 1.0f));
+        s_c.fillRect(4, 131, 232, 3, DIM);
+        s_c.fillRect(4, 131, std::max(2, w), 3, ACCENT);
+    }
+    std::string f = sm.file.empty() ? "" : std::string("SD ") + sm.file.substr(sm.file.rfind('/') + 1);
+    text(f, 236, 116, &F14, DIM, textdatum_t::top_right);
+}
+
+void net_list(const std::vector<std::pair<std::string, std::string>> &v, int y0) {
+    const int rows = 5;
+    if (s_net_off >= int(v.size())) s_net_off = 0;
+    for (int i = 0; i < rows && s_net_off + i < int(v.size()); ++i) {
+        const auto &l = v[s_net_off + i];
+        std::string a = l.first;
+        int rw = s_c.textWidth(l.second.c_str(), &F14);
+        while (!a.empty() && s_c.textWidth(a.c_str(), &F14) > 228 - rw - 8) a.pop_back();
+        text(a, 4, y0 + i * 17, &F14, TEXT);
+        text(l.second, 236, y0 + i * 17, &F14, MUTED, textdatum_t::top_right);
+    }
+    if (int(v.size()) > rows)
+        text(fmt("%.0f", double(s_net_off / rows + 1)) + "/" + fmt("%.0f", double((v.size() + rows - 1) / rows)) + L("  N — дальше", "  N — more"), 4, 116, &F14, DIM);
+}
+
+void page_net_wifi() {
+    status_bar(L("Сеть", "Network"));
+    netscan::Summary sm = netscan::summary();
+    if (sm.busy && !strcmp(sm.what, "wifi")) {
+        wrap(L("Слушаю эфир на всех каналах…", "Listening on all channels…"), 4, 30, 232, &F18, MUTED, 22);
+    } else if (sm.aps < 0) {
+        wrap(L("Enter: найти сети Wi-Fi вокруг. Прибор только слушает эфир и ничего не отправляет.",
+               "Enter: find the Wi-Fi networks around. The device only listens and sends nothing."), 4, 28, 232, &F18, MUTED, 22);
+    } else {
+        text(std::string(L("Сетей: ", "Networks: ")) + std::to_string(sm.aps) + L("   канал  дБм", "   ch  dBm"), 4, 20, &F14, ACCENT);
+        net_list(netscan::wifi_lines(), 38);
+    }
+    net_footer(sm);
+}
+
+void page_net_hosts() {
+    status_bar(L("Сеть", "Network"));
+    netscan::Summary sm = netscan::summary();
+    bool confirm = s_net_page_confirm == PAGE_NET_HOSTS && esp_timer_get_time() < s_net_confirm;
+    if (sm.busy && strcmp(sm.what, "wifi")) {
+        wrap(!strcmp(sm.what, "subnets") ? L("Ищу другие подсети…", "Looking for other subnets…")
+                                          : L("Ищу устройства: адреса, имена…", "Looking for devices: addresses, names…"), 4, 30, 232, &F18, MUTED, 22);
+    } else if (confirm) {
+        wrap(std::string(L("Поиск отправит запросы всем адресам сети ", "The search sends requests to every address of ")) +
+                 (sm.joined ? sm.ssid : std::string("KAMERTON")) +
+                 L(". Не делайте этого в сети мостика, ECDIS и управления машиной. Enter ещё раз — начать.",
+                   ". Do not do it in a bridge, ECDIS or engine control network. Enter again to start."), 4, 22, 232, &F14, WARN, 17);
+    } else if (sm.hosts < 0) {
+        wrap(sm.joined ? std::string(L("Сеть ", "Network ")) + sm.ssid + ", " + sm.ip + "/" + std::to_string(sm.prefix) +
+                             L(". Enter: найти устройства и подсети.", ". Enter: find devices and subnets.")
+                       : std::string(L("Прибор не подключён к сети: найдутся только телефоны на KAMERTON. Подключить: W.",
+                                       "Not joined to a network: only the phones on KAMERTON will show. Join one: W.")),
+             4, 28, 232, &F18, MUTED, 22);
+    } else {
+        std::string head = std::string(L("Устройств: ", "Devices: ")) + std::to_string(sm.hosts);
+        if (sm.subnets > 0) head += std::string(L(", подсетей: ", ", subnets: ")) + std::to_string(sm.subnets);
+        text(head, 4, 20, &F14, ACCENT);
+        net_list(netscan::host_lines(), 38);
+    }
+    net_footer(sm);
+}
+
+void page_net_link() {
+    status_bar(L("Сеть", "Network"));
+    netscan::Summary sm = netscan::summary();
+    bool confirm = s_net_page_confirm == PAGE_NET_LINK && esp_timer_get_time() < s_net_confirm;
+    if (confirm) {
+        wrap(std::string(L("Прибор будет пинговать шлюз ", "The device will ping the gateway ")) + sm.gw +
+                 L(" каждые 2 с и записывать обрывы на карту. Enter ещё раз — начать.", " every 2 s and log the outages to the card. Enter again to start."),
+             4, 24, 232, &F18, WARN, 20);
+    } else if (!sm.mon) {
+        wrap(sm.joined ? L("Связь со шлюзом: задержка, потери и каждый обрыв с длительностью. Enter: начать.",
+                           "Link to the gateway: delay, losses and every outage with its length. Enter: start.")
+                       : L("Сначала подключите прибор к сети (W).", "Join a network first (W)."), 4, 28, 232, &F18, MUTED, 22);
+    } else {
+        text(sm.rtt >= 0 ? std::to_string(sm.rtt) : std::string("—"), 4, 20, &F44, sm.rtt >= 0 ? TEXT : BAD);
+        text(L("мс до шлюза", "ms to gateway"), 236, 26, &F14, MUTED, textdatum_t::top_right);
+        text(sm.gw, 236, 44, &F14, DIM, textdatum_t::top_right);
+        float loss = sm.sent ? 100.0f * sm.lost / sm.sent : 0;
+        text(std::string(L("среднее ", "average ")) + (sm.rtt_avg >= 0 ? std::to_string(sm.rtt_avg) : std::string("—")) + L(" мс", " ms"), 4, 72, &F14, MUTED);
+        text(std::string(L("потери ", "loss ")) + fmt("%.1f", loss) + " %  (" + std::to_string(sm.lost) + "/" + std::to_string(sm.sent) + ")", 4, 89, &F14,
+             loss > 2 ? WARN : MUTED);
+        text(std::string(L("обрывов: ", "outages: ")) + std::to_string(sm.outages), 4, 106, &F14, sm.outages ? WARN : MUTED);
+        text(L("Enter: стоп", "Enter: stop"), 236, 72, &F14, DIM, textdatum_t::top_right);
+    }
+    net_footer(sm);
+}
+
 void page_net(const acq::Status &st) {
     status_bar(L("Сеть", "Network"));
     // Own network first: on a ship it is the only way in. Name, password, then the address big.
@@ -787,9 +890,9 @@ void page_keys() {
                                            "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
                                            "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
-    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
+    static const char *const CP_RU[] = {"← →  режим,  1–5  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
                                         "S  запись на карту,  W  Wi-Fi", "R  сброс усреднения,  A  вал"};
-    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",
+    static const char *const CP_EN[] = {"← →  mode,  1–5  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",
                                         "S  record to the card,  W  Wi-Fi", "R  reset averaging,  A  shaft"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
@@ -1006,6 +1109,9 @@ void render(const analysis::Result &r) {
     case 1: page_spectrum(r); break;
     case 2: page_wave(st, r); break;
     case PAGE_AXES: page_axes(st, r); break;
+    case PAGE_NET_WIFI: page_net_wifi(); break;
+    case PAGE_NET_HOSTS: page_net_hosts(); break;
+    case PAGE_NET_LINK: page_net_link(); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
@@ -1155,6 +1261,29 @@ void entry_end() {
 }
 
 int page() { return s_page; }
+
+void net_enter() {
+    bool en = settings::en();
+    int64_t now = esp_timer_get_time();
+    bool second = s_net_page_confirm == s_page && now < s_net_confirm;
+    s_net_confirm = 0;
+    s_net_page_confirm = -1;
+    s_net_off = 0;
+    if (s_page == PAGE_NET_WIFI) {
+        if (!netscan::request(netscan::WIFI)) toast(en ? "Busy, wait" : "Занят, подождите");
+    } else if (s_page == PAGE_NET_HOSTS) {
+        if (!second) { s_net_confirm = now + 10000000; s_net_page_confirm = s_page; }
+        else if (!netscan::request(netscan::summary().joined ? netscan::HOSTS | netscan::SUBNETS : netscan::HOSTS))
+            toast(en ? "Busy, wait" : "Занят, подождите");
+    } else if (s_page == PAGE_NET_LINK) {
+        if (netscan::monitoring()) netscan::monitor(false);
+        else if (!netscan::summary().joined) toast(en ? "Join a network first: W" : "Сначала сеть: W");
+        else if (!second) { s_net_confirm = now + 10000000; s_net_page_confirm = s_page; }
+        else netscan::monitor(true);
+    }
+    ++s_rev;
+}
+void net_next() { s_net_off += 5; ++s_rev; }
 
 void toast(const std::string &t) {
     {

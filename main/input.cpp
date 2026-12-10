@@ -81,6 +81,10 @@ void front_click() { ui::page_step(1); }
 // Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (ui::func() == 5) {    // Network (Cardputer)
+        ui::net_enter();
+        return;
+    }
     if (ui::page() == 16) {   // the Axes page
         shaft_step();
         return;
@@ -158,6 +162,9 @@ void on_key(int k) {
             if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
             else ui::toast(err);
         }
+        break;
+    case 'n': case 'N':
+        if (ui::func() == 5) ui::net_next();
         break;
     case 'a': case 'A':
         if (ui::func() == 0) shaft_step();

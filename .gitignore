@@ -21,3 +21,4 @@ samples/
 server/
 release/cardputer/
 preview/
+__pycache__/

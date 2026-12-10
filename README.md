@@ -119,13 +119,13 @@ Code comments are in English, user-facing texts in Russian.
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
-* `GET /api/screen.bmp?page=0..14` the stick screen as a picture.
+* `GET /api/screen.bmp?page=0..15` the stick screen as a picture.
 * The Bridge state is in `/api/state`, field `bridge`.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
 ## Version history
 
-* **0.3.2** Update from the phone with one button. Live charts in every mode, the phone computes the spectrum; the phone screen stays on. Bridge: the sides on the stick are fixed (bow: the IR end, stern: USB), one button makes the position now 0, the large figures show this moment. After power-on the device shows the network and the address for the phone. Short address http://kamerton.local on your Wi-Fi. Firmware files: kamerton*.bin.
+* **0.3.2** Update from the phone with one button. Live charts in every mode, the phone computes the spectrum; the phone screen stays on. Bridge: the sides on the stick are fixed (bow: the IR end, stern: USB), one button makes the position now 0, the large figures show this moment. After power-on the device shows the network and the address for the phone; the next screen is a Wi-Fi QR code. Sound meter: the background recording starts 2 s after the button, so its click no longer gets in. Short address http://kamerton.local on your Wi-Fi. Firmware files: kamerton*.bin.
 * **0.3.1** New name: **Kamerton** (formerly Vibroscope), device network **KAMERTON**. Web page: the mode follows the phone and the device both ways, Bridge included; layout fits phone screens; new "Data analysis" tab (measurements, tachometer and sound meter records, AI analysis as a paid feature); the Vibration tab is lighter. Bridge: heel and trim follow within 2 s at rest, the voyage log is gone, a new ship outline. Device: a battery icon with the charge, the spectrum screen is gone from the device, the Sound meter screen is fixed. Cardputer ADV: no tachometer in its firmware, keys 1–4.
 * **0.3.0** **Bridge**: heel, trim, ship motion, slamming, a rough GM estimate, a parametric resonance warning, hull vibration from the main engine and propeller, a voyage log; sensor calibration and a tie to the ship with no zeroing on board. A "Kamerton" splash with the version and a key hint at power-on. The web page now follows the device menu. The stick draws its screen 7× faster (frame in fast memory). Cardputer ADV: less memory used, stable with the page open.
 * **0.2.9** **Sound meter** on the stick and the Cardputer: dB(A), cavitation, bearings, impacts, background recording and subtraction. New menu: the side button steps through modes, the big one through screens, a long press pauses. Each mode ends with a “Test” screen for the bot’s files (new: the sound meter test and a two-mark disk for the tachometer). Sensors run only on their own mode’s screens; background test recognition is gone. On the Cardputer ADV the microphone works around an ESP-IDF 5.5 bug (data line GPIO46).

@@ -26,7 +26,7 @@ One-page FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
 | **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Bridge, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
-| **Network** | the stick’s own Wi-Fi network **KAMERTON** (password 12345678, can be changed in the settings) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional. |
+| **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
 | **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. Stick and Cardputer. |
 | **Bridge** | the device lies flat on the bridge: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine, shaft and propeller. The screen shows only the essentials and a bow, stern and sides scheme; the ship data and details are in the "Bridge" tab in the browser. One button sets the zero (Enter, a long press on the stick); the tie to the ship comes from the clinometer and the draughts. |
@@ -69,7 +69,7 @@ Without the browser:
    ```bash
    python3 -m esptool --chip esp32s3 -b 1500000 write-flash 0x0 bootloader.bin 0x8000 partition-table.bin 0xd000 ota_data_initial.bin 0x20000 kamerton.bin
    ```
-3. Join the Wi-Fi network **KAMERTON** (password **12345678**) with your phone and open **http://192.168.4.1**. The address and password are on the stick’s “Settings” screen.
+3. Join the Wi-Fi network **KAMERTON** (the password is on the device’s “Network” screen, where it starts) with your phone and open **http://192.168.4.1**.
 
 Later versions can be installed without a cable: Settings → Firmware → `kamerton.bin`.
 If the new firmware does not run for 15 seconds, the stick returns to the previous one by itself.
@@ -147,6 +147,7 @@ Code comments are in English, user-facing texts in Russian.
 
 ## Version history
 
+* **0.3.5** Security: the own network no longer has a common password. Each new firmware makes a random one of 8 characters at its first start and shows it on the screen; it stays until the next firmware, and one of your own can be set in the settings. Through another Wi-Fi, settings, commands and firmware updates need that password. A failed answer of the web server no longer loses memory.
 * **0.3.4** Cardputer: no more restarts when an open web page takes the memory; updating over Wi-Fi no longer stalls or hangs the device, and the page says if the new version did not start. The web page loads about four times less data. The site installs both devices from the browser.
 * **0.3.3** Fixes after a full check of 0.3.2. Bridge: no more false parametric resonance alarm, correct 180° calibration, saving the ship data keeps the zero. The sound meter no longer hangs after a pause of the vibration meter; a disconnected external sensor is reported; an update refuses the other device’s firmware; the web page is steadier on a weak link.
 * **0.3.2** Update from the phone with one button. Live charts in every mode, the phone computes the spectrum; the phone screen stays on. Bridge: the sides on the stick are fixed (bow: the IR end, stern: USB), one button makes the position now 0, the large figures show this moment. After power-on the device shows the network and the address for the phone; the next screen is a Wi-Fi QR code. Sound meter: the background recording starts 2 s after the button, so its click no longer gets in. Short address http://kamerton.local on your Wi-Fi. Firmware files: kamerton*.bin.

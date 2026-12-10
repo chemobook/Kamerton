@@ -6,15 +6,16 @@
 
 The load must end with no restart, no crash report and no lost answers once it stops. Only the standard library is used.
 """
-import argparse, base64, json, os, socket, struct, sys, threading, time, urllib.error, urllib.request
+import argparse, base64, hmac, json, os, socket, struct, sys, threading, time, urllib.error, urllib.request
 
 ap = argparse.ArgumentParser()
 ap.add_argument('host')
 ap.add_argument('--load', type=float, default=0, metavar='MIN')
 ap.add_argument('--pages', type=int, default=1, help='page downloads at a time')
 ap.add_argument('--streams', type=int, default=2, help='open live streams')
+ap.add_argument('--password', default='', help='of the KAMERTON network; needed through another Wi-Fi')
 A = ap.parse_args()
-URL, fails = 'http://' + A.host, 0
+URL, fails, cookie = 'http://' + A.host, 0, ''
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -26,12 +27,31 @@ opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect
 
 
 def req(path, data=None, timeout=20):
-    r = urllib.request.Request(URL + path, data=data, headers={'Content-Type': 'application/json', 'X-Kamerton': '1'})
+    r = urllib.request.Request(URL + path, data=data, headers={'Content-Type': 'application/json', 'X-Kamerton': '1', 'Cookie': cookie})
     try:
         with opener.open(r, timeout=timeout) as a:
             return a.status, a.read(), a.headers
     except urllib.error.HTTPError as e:
         return e.code, e.read(), e.headers
+
+
+def protected():
+    print('== without the password only the measurements')
+    if req('/api/auth')[0] != 200 or json.loads(req('/api/auth')[1])['ok']:
+        return print('skip: an old firmware, or in the own network')
+    for p, d in (('/api/wifi', None), ('/api/log', None), ('/api/screen.bmp', None), ('/api/config', b'{}'), ('/api/control', b'{}'),
+                 ('/api/wifi', b'[]'), ('/api/reboot', b'{}'), ('/api/ota', b'\xe9' * 1000)):
+        check(('POST ' if d else 'GET ') + p, req(p, d)[0] == 401)
+    c = req('/api/state')[1].decode() + req('/api/config')[1].decode()
+    check('no secrets in the open answers', 'device_key' not in c and 'ap_pass' not in c)
+    if not A.password:
+        sys.exit('the rest needs --password (it is on the device screen)')
+    mac = hmac.new(A.password.encode(), ('kamerton:' + json.loads(req('/api/auth')[1])['nonce']).encode(), 'sha256').hexdigest()
+    c, b, h = req('/api/login', json.dumps({'mac': mac}).encode())
+    check('login', c == 200, b)
+    global cookie
+    cookie = (h['Set-Cookie'] or '').split(';')[0]
+    check('logged in', json.loads(req('/api/auth')[1])['ok'])
 
 
 def state():
@@ -165,8 +185,9 @@ def load(minutes):
 
 
 first = state()
-print(first['model'], first['version'], 'uptime', first['uptime'], 's')
+print(first['model'], first['version'], 'uptime', first['uptime'], 's', flush=True)
 t0 = time.time()
+protected()
 answers()
 if A.load:
     load(A.load)

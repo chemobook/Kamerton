@@ -139,6 +139,15 @@ void add_metrics(cJSON *o, const analysis::Result &r, bool full) {
     num(iso, "cd", r.iso_cd, 2);
     cJSON_AddStringToObject(iso, "n", r.iso_name);
     cJSON_AddNumberToObject(o, "worst", r.worst);
+    if (r.ori.known) {   // directions: role per sensor axis (0 V, 1 H, 2 A, 3 H2), the axis up, the shaft
+        cJSON *ori = cJSON_AddObjectToObject(o, "ori");
+        cJSON *ro = cJSON_AddArrayToObject(ori, "r");
+        for (int a = 0; a < 3; ++a) add(ro, cJSON_CreateNumber(r.ori.role[a]));
+        cJSON_AddNumberToObject(ori, "up", r.ori.up);
+        cJSON_AddNumberToObject(ori, "sh", r.ori.shaft);
+        cJSON_AddBoolToObject(ori, "vert", r.ori.vertical);
+        num(ori, "tilt", r.ori.tilt, 0);
+    }
     num(o, "rate", r.rate, 3);
     num(o, "df", r.df, 5);
     cJSON_AddNumberToObject(o, "n", r.n);

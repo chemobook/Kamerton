@@ -28,6 +28,7 @@
 #include "fonts/font_26.h"
 #include "fonts/font_44.h"
 #include "net.h"
+#include "orient.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
@@ -49,7 +50,9 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 5 IR tachometer (stick only), 6 sound meter.
 // 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
-constexpr int PAGES = 16;
+// 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
+constexpr int PAGES = 17;
+constexpr int PAGE_AXES = 16;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
 
@@ -61,7 +64,7 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, 2, PAGE_VTEST}, 3},
+    {"Виброметр", "Vibration", {0, PAGE_AXES, 2, PAGE_VTEST}, 4},
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
@@ -116,6 +119,12 @@ std::string fmt(const char *f, double v) {
 
 // Velocity with sensible digits: 0.42 / 4.52 / 12.3
 std::string vfmt(float v) { return fmt(v < 10 ? "%.2f" : v < 100 ? "%.1f" : "%.0f", v); }
+
+// A sensor axis by its direction on the machine (В Г О / V H A) once gravity is seen, else X Y Z.
+std::string ax_name(const analysis::Result &r, int a) {
+    if (a < 0 || a > 2) return "";
+    return r.ori.known ? orient::letter(r.ori.role[a], settings::en()) : AXIS_NAME[a];
+}
 
 // Sensor tag: ВСТР internal, ВНЕШ external, 2Д both (external on the
 // bearing + internal as the foundation reference). "!" = the external sensor
@@ -302,7 +311,7 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
     // Headline velocity
     text(vfmt(d.shown), 56, 20, &F44, rest ? MUTED : TEXT);
     text(L("мм/с RMS", "mm/s RMS"), 236, 26, &F14, MUTED, textdatum_t::top_right);
-    if (!rest) text(std::string(L("ось ", "axis ")) + AXIS_NAME[d.axis], 236, 44, &F14, AXIS_COL[d.axis], textdatum_t::top_right);
+    if (!rest) text(std::string(L("ось ", "axis ")) + ax_name(r, d.axis), 236, 44, &F14, AXIS_COL[d.axis], textdatum_t::top_right);
     for (int a = 0; a < 3; ++a) {
         float frac = std::min(1.0f, r.axis[a].v_rms_mms / std::max(0.1f, (r.iso_cd > 0 ? r.iso_cd : settings::get().zone_cd) * 1.5f));
         s_c.fillRect(4 + a * 15, 75, 13, 3, DIM);
@@ -386,10 +395,10 @@ void page_spectrum(const analysis::Result &r) {
         text(fmt(L("%.1f Гц", "%.1f Hz"), r.mo.peak_hz) + "  " + vfmt(r.mo.peak_v) + L(" мм/с", " mm/s"), 236, 22, &F14, TEXT, textdatum_t::top_right);
     text("0", x0, 118, &F14, MUTED);
     text(fmt(L("%.0f Гц", "%.0f Hz"), fmax), 236, 118, &F14, MUTED, textdatum_t::top_right);
-    text(std::string(L("ось ", "axis ")) + AXIS_NAME[r.worst], 120, 118, &F14, AXIS_COL[r.worst], textdatum_t::top_center);
+    text(std::string(L("ось ", "axis ")) + ax_name(r, r.worst), 120, 118, &F14, AXIS_COL[r.worst], textdatum_t::top_center);
 }
 
-void page_wave(const acq::Status &st) {
+void page_wave(const acq::Status &st, const analysis::Result &r) {
     status_bar(L("Сигнал", "Signal"));
     if (!st.running) {
         text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 56, &F18, WARN, textdatum_t::top_center);
@@ -416,9 +425,56 @@ void page_wave(const acq::Status &st) {
             if (i) s_c.drawLine(4 + i - 1, prev, 4 + i, y, AXIS_COL[a]);
             prev = y;
         }
-        text(AXIS_NAME[a], 4, cy - lane / 2 + 1, &F14, AXIS_COL[a]);
+        text(ax_name(r, a), 4, cy - lane / 2 + 1, &F14, AXIS_COL[a]);
     }
     text(fmt("±%.3f g", span), 236, 2 + 18, &F14, MUTED, textdatum_t::top_right);
+}
+
+// Directions: the device seen from the front with its axes, each named by its direction on the
+// machine (В Г О); the one taken as the shaft is bright. A long press (Enter) turns the shaft to the next axis.
+void page_axes(const acq::Status &st, const analysis::Result &r) {
+    status_bar(L("Оси", "Axes"));
+    if (!st.running || !r.seq || !r.ori.known) {
+        wrap(L("Поставьте прибор на насос и не трогайте: оси определятся по гравитации.",
+               "Put the device on the pump and let go: the axes come from gravity."), 4, 30, 232, &F18, MUTED, 22);
+        return;
+    }
+    const orient::Axes &o = r.ori;
+    // The device (screen to you): X across the screen, Y up the screen, Z out of it.
+    const int cx = 58, cy = 76;
+    s_c.drawRoundRect(cx - 34, cy - 21, 68, 42, 6, DIM);
+    auto col = [&](int a) { return a == o.shaft ? ACCENT : a == o.up ? TEXT : MUTED; };
+    auto arrow = [&](int x0, int y0, int x1, int y1, uint32_t c, float w) {
+        s_c.drawWideLine(x0, y0, x1, y1, w, c);
+        float dx = float(x1 - x0), dy = float(y1 - y0), len = std::sqrt(dx * dx + dy * dy);
+        dx /= len, dy /= len;
+        for (int e = 0; e < 2; ++e) {   // heads at both ends: the sign does not matter for RMS
+            float ex = e ? x1 : x0, ey = e ? y1 : y0, sx = e ? dx : -dx, sy = e ? dy : -dy;
+            s_c.fillTriangle(int(ex + 2 * sx), int(ey + 2 * sy), int(ex - 6 * sx - 4 * sy), int(ey - 6 * sy + 4 * sx),
+                             int(ex - 6 * sx + 4 * sy), int(ey - 6 * sy - 4 * sx), c);
+        }
+    };
+    const bool en = settings::en();
+    arrow(cx - 50, cy, cx + 50, cy, col(0), o.shaft == 0 ? 1.6f : 0.8f);
+    arrow(cx, cy - 46, cx, cy + 46, col(1), o.shaft == 1 ? 1.6f : 0.8f);
+    text(orient::letter(o.role[0], en), cx + 56, cy - 9, &F18, col(0));
+    text(orient::letter(o.role[1], en), cx + 7, cy - 52, &F18, col(1));
+    const int zx = cx - 22, zy = cy - 11;   // Z: out of the screen
+    s_c.drawCircle(zx, zy, 6, col(2));
+    if (o.shaft == 2) s_c.drawCircle(zx, zy, 7, col(2));
+    s_c.fillCircle(zx, zy, 2, col(2));
+    text(orient::letter(o.role[2], en), zx - 9, zy - 9, &F18, col(2), textdatum_t::top_right);
+    // What it means, on the right.
+    const int x = 124, w = 112;
+    const char *along = o.shaft == 0 ? L("вдоль прибора", "along the device")
+                      : o.shaft == 1 ? L("поперёк прибора", "across the device") : L("сквозь экран", "through the screen");
+    int y = wrap(std::string(L("Вал: ", "Shaft: ")) + along, x, 24, w, &F14, ACCENT, 16);
+    y = wrap(o.vertical ? L("насос вертикальный", "vertical pump") : L("насос горизонтальный", "horizontal pump"), x, y + 2, w, &F14, TEXT, 16);
+    if (acq::main_ch() == acq::CH_EXT) y = wrap(L("оси внешнего датчика", "external sensor axes"), x, y + 2, w, &F14, MUTED, 16);
+    if (o.tilt > 30) y = wrap(std::string(L("наклон ", "tilt ")) + fmt("%.0f°", o.tilt) + L(": оси приблизительно", ": axes approximate"), x, y + 2, w, &F14, WARN, 16);
+    else y = wrap(std::string(L("наклон ", "tilt ")) + fmt("%.0f°", o.tilt), x, y + 2, w, &F14, MUTED, 16);
+    text(board::KEYBOARD ? L("Enter: сменить вал", "Enter: change shaft") : L("Держите кнопку: вал", "Hold button: shaft"),
+         236, 118, &F14, MUTED, textdatum_t::top_right);
 }
 
 void page_net(const acq::Status &st) {
@@ -732,9 +788,9 @@ void page_keys() {
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold the big button: pause",
                                            "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
     static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  пауза (Мостик: ноль)",
-                                        "S  запись на карту,  W  Wi-Fi", "R  сбросить усреднение"};
+                                        "S  запись на карту,  W  Wi-Fi", "R  сброс усреднения,  A  вал"};
     static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  pause (Bridge: zero)",
-                                        "S  record to the card,  W  Wi-Fi", "R  reset averaging"};
+                                        "S  record to the card,  W  Wi-Fi", "R  reset averaging,  A  shaft"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
     text(board::CARDPUTER ? L("Любая клавиша — начать", "Any key to start") : L("Любая кнопка — начать", "Any button to start"), 4, 118,
@@ -948,7 +1004,8 @@ void render(const analysis::Result &r) {
     switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
-    case 2: page_wave(st); break;
+    case 2: page_wave(st, r); break;
+    case PAGE_AXES: page_axes(st, r); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;

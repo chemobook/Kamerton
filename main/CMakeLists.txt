@@ -17,6 +17,7 @@ idf_component_register(
         "main.cpp"
         "log_ring.cpp"
         "settings.cpp"
+        "orient.cpp"
         "safe_boot.cpp"
         "power.cpp"
         "net.cpp"

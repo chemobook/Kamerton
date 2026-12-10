@@ -15,6 +15,7 @@
 #include "config.h"
 #include "keyboard.h"
 #include "net.h"
+#include "orient.h"
 #include "power.h"
 #include "settings.h"
 #include "sdcard.h"
@@ -60,12 +61,30 @@ void pause_toggle() {
     }
 }
 
+// The shaft to the next sensor axis (the Axes page of the vibration meter, key A on the Cardputer).
+void shaft_step() {
+    bool en = settings::en();
+    analysis::Result r = analysis::latest(false);
+    if (!r.ori.known) {
+        ui::toast(en ? "Axes unknown: hold the device still" : "Оси не определены: прибор неподвижно");
+        return;
+    }
+    int s = orient::next_shaft(r.ori.shaft);
+    settings::update([s](Config &c) { c.shaft = uint8_t(s); });
+    static const char *const RU[] = {"Вал вдоль прибора", "Вал поперёк прибора", "Вал сквозь экран"};
+    static const char *const EN[] = {"Shaft along the device", "Shaft across the device", "Shaft through the screen"};
+    ui::toast(s == r.ori.up ? (en ? "Shaft vertical" : "Вал вертикальный") : (en ? EN[s] : RU[s]));
+}
 // Short press of the front button (down arrow on the Cardputer): the next page of the function.
 void front_click() { ui::page_step(1); }
 
 // Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (ui::page() == 16) {   // the Axes page
+        shaft_step();
+        return;
+    }
     if (ui::page() == 12 || ui::page() == 13) {
         bridge::zero_here();
         ui::toast(settings::en() ? "This position is 0" : "Принято за 0");
@@ -139,6 +158,9 @@ void on_key(int k) {
             if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
             else ui::toast(err);
         }
+        break;
+    case 'a': case 'A':
+        if (ui::func() == 0) shaft_step();
         break;
     case 'r': case 'R':
         analysis::freeze(false);

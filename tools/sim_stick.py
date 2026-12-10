@@ -26,7 +26,7 @@ RATE, N = 1600.0, 4096
 DF = RATE / N
 BINS = N // 2 + 1
 FR = 24.6
-cfg = dict(sensor=2 if ARGS.dual else 0, range_g=4, fft_n=N, averages=4, axis=3, f_lo=10, f_hi=1000, hf_lo=300,
+cfg = dict(sensor=2 if ARGS.dual else 0, range_g=4, fft_n=N, averages=4, axis=3, shaft=3, f_lo=10, f_hi=1000, hf_lo=300,
            zone_ab=1.4, zone_bc=2.8, zone_cd=4.5, pin_sck=6, pin_mosi=7, pin_miso=8, pin_cs=5, brightness=3,
            flip=False, hostname='', ap_pass='', tz='', hostname_effective='vibro')
 profiles = [dict(name='Насос охлаждения №1', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
@@ -37,6 +37,18 @@ seq = 0
 
 ME_LINES = [(10.0, 'ГД 1×'), (5.0, 'ГД 0.5×'), (20.0, 'ГД 2×')] + [(30.0 * h, 'ГД всп' + ('' if h == 1 else '×%d' % h)) for h in range(1, 25)]
 
+
+
+def ori():
+    # Directions as the device gives them (main/orient.cpp): gravity on Z, the shaft from the settings.
+    up, sh = 2, cfg.get('shaft', 3)
+    sh = 0 if sh == 3 else sh
+    r = [-1, -1, -1]
+    if sh == up:
+        r[up] = 2; others = [a for a in range(3) if a != up]; r[others[0]] = 1; r[others[1]] = 3
+    else:
+        r[up] = 0; r[sh] = 2; r[3 - up - sh] = 1
+    return dict(r=r, up=up, sh=sh, vert=sh == up, tilt=4)
 
 def line_amp(f):
     """Synthetic line spectrum (RMS g per bin)."""
@@ -85,7 +97,9 @@ def metrics():
     lines += [[fq, 1, lab] for fq, lab in ME_LINES if fq < 740]
     corr = [['BPFO', round(2.98 * FR, 2), round(4.1 * FR, 2), 0.0021], ['BPFI', round(4.9 * FR, 2), round(6.1 * FR, 2), 0.0018],
             ['BSF', round(1.9 * FR, 2), round(2.7 * FR, 2), 0.0012], ['FTF', round(0.37 * FR, 2), round(0.41 * FR, 2), 0.0003]]
-    m = dict(t='m', seq=seq, v=round(2.9 + random.random() * 0.1, 3), zone='A', iso=dict(ab=3.2, bc=5.1, cd=8.5, n='10816-7 II'), worst=0, rate=1597.2, df=DF, n=N, avg=4,
+    o = ori()   # lying screen up (Z vertical); the headline is the highest radial axis
+    worst = max((i for i in range(3) if o['r'][i] != 2), key=lambda i: (2.95, 2.1, 1.2)[i])
+    m = dict(t='m', seq=seq, v=round(2.9 + random.random() * 0.1, 3), zone='A', iso=dict(ab=3.2, bc=5.1, cd=8.5, n='10816-7 II'), worst=worst, rate=1597.2, df=DF, n=N, avg=4,
              f_lo=10, f_hi=740, hf_lo=300, ch='ext' if ARGS.dual else 'int', dual=ARGS.dual,
              axes=[dict(v=2.95, a=0.04, pk=0.15, cr=3.6, ku=3.1, hf=0.004, fp=24.6, fv=2.0, ve=2.3 if ARGS.dual else 2.95, vp=2.19),
                    dict(v=2.1, a=0.03, pk=0.1, cr=3.4, ku=3.0, hf=0.003, fp=24.6, fv=1.4, ve=1.8, vp=1.5),
@@ -93,7 +107,7 @@ def metrics():
              rpm=dict(hz=FR, src='auto' if auto else 'man', conf=0.82, approx=auto), mains=dict(hz=50.0, src='set'),
              peak=dict(hz=FR, v=2.0), o1=2.0, o2=0.8, bl=0, me_scale=1.0,
              bg=dict(have=bg['data'] is not None, sub=bg['sub'] and bg['data'] is not None, match=True),
-             coh1x=0.62 if ARGS.dual else 0, cohN=20 if ARGS.dual else 0, corr=corr,
+             ori=ori(), coh1x=0.62 if ARGS.dual else 0, cohN=20 if ARGS.dual else 0, corr=corr,
              note='≈ 6209 / 6309, вал ≈ 45 мм или меньше', lines=sorted(lines), frozen=False)
     if ARGS.gear:
         m['gear'] = dict(hz=10 * FR, a=0.1, sb=0.4, h2=0.3, above=False)

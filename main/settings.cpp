@@ -126,6 +126,7 @@ cJSON *cfg_to_json(const Config &c) {
     cJSON_AddNumberToObject(o, "fft_n", c.fft_n);
     cJSON_AddNumberToObject(o, "averages", c.averages);
     cJSON_AddNumberToObject(o, "axis", c.axis);
+    cJSON_AddNumberToObject(o, "shaft", c.shaft);
     cJSON_AddNumberToObject(o, "f_lo", c.f_lo);
     cJSON_AddNumberToObject(o, "f_hi", c.f_hi);
     cJSON_AddNumberToObject(o, "hf_lo", c.hf_lo);
@@ -175,6 +176,7 @@ void apply(Config &c, cJSON *o) {
     if (pow2(n)) c.fft_n = n;
     num("averages", c.averages, 1, 32);
     num("axis", c.axis, 0, 3);
+    num("shaft", c.shaft, 0, 3);
     num("f_lo", c.f_lo, 1, 200);
     num("f_hi", c.f_hi, 50, 10000);
     num("hf_lo", c.hf_lo, 50, 10000);

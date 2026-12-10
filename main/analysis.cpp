@@ -87,11 +87,13 @@ machine::Engine engine_of(cJSON *o) {
 }
 
 Norm s_norm = {"", 0, 0, 0};     // task-local: the active pump's norm
+bool s_vert = false;              // task-local: the active pump has a vertical shaft
 
 void load_machine(machine::Pump &p, machine::Vessel &v) {
     p = machine::Pump();
     v = machine::Vessel();
     s_norm = {"", 0, 0, 0};       // no pump profile: the limits from the settings
+    s_vert = false;
     std::string ps = settings::profiles(), vs = settings::vessel();
     cJSON *arr = cJSON_Parse(ps.c_str());
     cJSON *act = nullptr, *it;
@@ -101,6 +103,8 @@ void load_machine(machine::Pump &p, machine::Vessel &v) {
         }
     }
     if (act) {
+        cJSON *vs = cJSON_GetObjectItem(act, "vshaft");
+        s_vert = cJSON_IsTrue(vs) || (cJSON_IsNumber(vs) && vs->valuedouble == 1);
         cJSON *au = cJSON_GetObjectItem(act, "auto");
         p.all_auto = au ? cJSON_IsTrue(au) : false;
         p.type = uint8_t(std::clamp(jnum(act, "type"), 0.0, 3.0));
@@ -164,6 +168,8 @@ void task(void *) {
     acq::Status st;
     bool configured = false;
     std::vector<float> e_raw[3], e_eff[3], gam[3];
+    float grav[3] = {};            // gravity: block means, smoothed over a few blocks
+    bool have_grav = false;
 
     while (true) try {
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -192,6 +198,7 @@ void task(void *) {
             if (configured) {
                 an.configure(c.fft_n, acq::rate(mch), c.f_lo, c.f_hi, c.hf_lo, st.info.bandwidth_hz, c.averages);
                 an.reset();
+                have_grav = false;
                 next = acq::head(mch);
                 std::lock_guard<std::mutex> l(s_bg_mu);
                 s_enbw = an.enbw();
@@ -242,6 +249,15 @@ void task(void *) {
             continue;
         }
         next += n / 2;                         // 50 % overlap
+        {
+            // Gravity for the directions: the block mean, smoothed (the ship's rolling averages out).
+            double sum[3] = {0, 0, 0};
+            for (int i = 0; i < n; ++i)
+                for (int a = 0; a < 3; ++a) sum[a] += block[3 * i + a];
+            const float k = have_grav ? 0.3f : 1.0f;
+            for (int a = 0; a < 3; ++a) grav[a] += k * (float(sum[a] / n) - grav[a]);
+            have_grav = true;
+        }
         // Follow the measured sample rate (it settles during the first seconds).
         float r = acq::rate(mch);
         if (std::fabs(r - an.df() * n) > 0.5f)
@@ -313,12 +329,18 @@ void task(void *) {
         res.dual = dual;
         res.coh_blocks = an.ref_blocks();
         for (int a = 0; a < 3; ++a) res.axis[a] = an.axis(a);
+        for (int a = 0; a < 3; ++a) res.grav[a] = grav[a];
+        if (have_grav) res.ori = orient::solve(grav, c.shaft, s_vert);
         if (c.axis < 3) {
             res.worst = c.axis;
         } else {
-            res.worst = 0;
-            for (int a = 1; a < 3; ++a)
-                if (res.axis[a].v_rms_mms > res.axis[res.worst].v_rms_mms) res.worst = a;
+            // ISO 10816 judges the zone by the radial directions; axial only when gravity is not seen.
+            res.worst = -1;
+            for (int a = 0; a < 3; ++a) {
+                if (res.ori.known && !orient::radial(res.ori.role[a])) continue;
+                if (res.worst < 0 || res.axis[a].v_rms_mms > res.axis[res.worst].v_rms_mms) res.worst = a;
+            }
+            if (res.worst < 0) res.worst = 0;
         }
         res.v_rms = res.axis[res.worst].v_rms_mms;
         if (s_norm.ab > 0) {
@@ -442,6 +464,8 @@ Result latest(bool with_spectrum) {
         r.v_eff[a] = s_res.v_eff[a];
     }
     r.worst = s_res.worst;
+    r.ori = s_res.ori;
+    for (int a = 0; a < 3; ++a) r.grav[a] = s_res.grav[a];
     r.v_rms = s_res.v_rms;
     r.zone = s_res.zone;
     r.iso_ab = s_res.iso_ab;

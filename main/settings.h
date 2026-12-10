@@ -23,7 +23,8 @@ struct Config {
     // Analysis
     uint16_t fft_n = cfg::DEFAULT_FFT;   // 512..MAX_FFT, power of two
     uint8_t averages = 4;         // spectra averaged per result (1..32)
-    uint8_t axis = 3;             // 0 X, 1 Y, 2 Z, 3 all (worst axis)
+    uint8_t axis = 3;             // 0 X, 1 Y, 2 Z, 3 auto: the worst radial (V/H) when gravity is seen, else the worst of three
+    uint8_t shaft = 3;            // sensor axis along the shaft: 0 X, 1 Y, 2 Z, 3 auto (see orient.h)
     float f_lo = 10.0f;           // velocity band, Hz (ISO 10816: 10..1000)
     float f_hi = 1000.0f;         // clipped to what the sensor can see
     float hf_lo = 300.0f;         // "HF energy" band start (bearing indicator)

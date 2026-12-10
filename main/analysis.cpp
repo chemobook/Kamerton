@@ -18,6 +18,7 @@
 #include "acq.h"
 #include "config.h"
 #include "settings.h"
+#include "sigcheck.h"
 
 namespace analysis {
 namespace {
@@ -169,6 +170,7 @@ void task(void *) {
     Config c = settings::get();
     acq::Status st;
     bool configured = false;
+    int over_hold = 0;             // blocks left until an overload has gone from the averages
     std::vector<float> e_raw[3], e_eff[3], gam[3];
     float grav[3] = {};            // gravity: block means, smoothed over a few blocks
     bool have_grav = false;
@@ -201,6 +203,7 @@ void task(void *) {
                 an.configure(c.fft_n, acq::rate(mch), c.f_lo, c.f_hi, c.hf_lo, st.info.bandwidth_hz, c.averages);
                 an.reset();
                 have_grav = false;
+                over_hold = 0;
                 next = acq::head(mch);
                 std::lock_guard<std::mutex> l(s_bg_mu);
                 s_enbw = an.enbw();
@@ -208,12 +211,20 @@ void task(void *) {
         }
         if (!configured) {
             st = acq::status(mch);
-            if (st.running) rev = 0;          // sensor came up: configure next round
+            if (st.running) {
+                rev = 0;                      // sensor came up: configure next round
+            } else if (!s_frozen) {           // no sensor: the last figures must not pass for a measurement
+                std::lock_guard<std::mutex> l(s_mu);
+                if (s_res.seq) s_res = Result(), ++s_seq;
+            }
             continue;
         }
         const int n = an.n();
         uint64_t head = acq::head(mch);
-        if (head < next + n) continue;
+        if (head < next + n) {
+            if (!acq::status(mch).running) configured = false;
+            continue;
+        }
         if (head - next > uint64_t(cfg::RING_FRAMES / 2)) next = head - n;   // far behind: jump
         // Reference sensor on the same time grid (cubic interpolation).
         const float *ref = nullptr;
@@ -251,6 +262,9 @@ void task(void *) {
             continue;
         }
         next += n / 2;                         // 50 % overlap
+        if (sigcheck::constant(block, n)) continue;   // the sensor hangs: acq.cpp restarts it
+        if (sigcheck::overloaded(block, n, sigcheck::clip_level(st.info.range_g, st.info.lsb_mg))) over_hold = 2 * c.averages;
+        else if (over_hold > 0) --over_hold;
         {
             // Gravity for the directions: the block mean, smoothed (the ship's rolling averages out).
             double sum[3] = {0, 0, 0};
@@ -351,6 +365,8 @@ void task(void *) {
             res.iso_ab = c.zone_ab; res.iso_bc = c.zone_bc; res.iso_cd = c.zone_cd; res.iso_name = "set";
         }
         res.zone = zone_of(res.v_rms, res.iso_ab, res.iso_bc, res.iso_cd);
+        res.overload = over_hold > 0;
+        if (res.overload && res.zone != ZONE_D) res.zone = ZONE_NONE;
         res.bg_have = bg_have;
         res.bg_sub = bg_sub;
         res.bg_match = bg_match;
@@ -470,6 +486,7 @@ Result latest(bool with_spectrum) {
     for (int a = 0; a < 3; ++a) r.grav[a] = s_res.grav[a];
     r.v_rms = s_res.v_rms;
     r.zone = s_res.zone;
+    r.overload = s_res.overload;
     r.iso_ab = s_res.iso_ab;
     r.iso_bc = s_res.iso_bc;
     r.iso_cd = s_res.iso_cd;

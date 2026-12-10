@@ -24,7 +24,8 @@ struct Point {
     bool done = false;
     float v = 0;                       // the headline: the largest radial velocity (all three on a unit), mm/s RMS
     float dir[3] = {-1, -1, -1};       // vertical (or the second horizontal one), across the shaft, along it; -1 = unknown
-    uint8_t zone = 0;                  // analysis::Zone; 0 on a unit of unknown power
+    uint8_t zone = 0;                  // analysis::Zone; 0 on a unit of unknown power, or if overloaded (unless D)
+    bool over = false;                 // the sensor hit its range: the velocity is too low
 };
 
 struct State {

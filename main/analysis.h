@@ -32,7 +32,8 @@ struct Result {
     orient::Axes ori;              // V / H / A of each sensor axis, from gravity and the shaft choice
     float grav[3] = {};            // mean acceleration per axis, g (gravity)
     float v_rms = 0;               // headline velocity, raw (ISO), mm/s
-    Zone zone = ZONE_NONE;
+    Zone zone = ZONE_NONE;         // none while overloaded, unless it is D even so
+    bool overload = false;         // the sensor hit its range lately: the figures are too low
     // Zone limits in use (mm/s RMS): from the active pump's passport, else the settings.
     float iso_ab = 0, iso_bc = 0, iso_cd = 0;
     const char *iso_name = "";     // short code, see iso_norm() in analysis.cpp

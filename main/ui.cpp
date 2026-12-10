@@ -151,7 +151,7 @@ std::string msg(const std::string &ru) {
         {"BMI270 не отвечает", "BMI270 not answering"},
         {"BMI270: ошибка настройки", "BMI270: setup error"},
         {"BMI270 (встроенный)", "BMI270 (built-in)"},
-        {"датчик перестал отвечать", "sensor stopped"},
+        {"датчик не отвечает", "sensor is silent"},
         {"перезапуск датчика", "restarting sensor"},
         {"безопасный режим", "safe mode"},
         {"нет памяти", "no memory"},
@@ -352,6 +352,10 @@ void page_overview(const acq::Status &st, const analysis::Result &r) {
     uint8_t mode = settings::get().sensor;
     if (mode != SENSOR_BMI270 && r.main_ch != acq::CH_EXT) {
         text(L("внешний датчик не найден", "external sensor not found"), 4, 114, &F14, WARN);
+        return;
+    }
+    if (r.overload) {
+        text(L("Перегрузка датчика: занижено", "Sensor overload: reads low"), 4, 114, &F14, WARN);
         return;
     }
     std::vector<std::string> parts;
@@ -562,7 +566,9 @@ const char *guide_opt(guide::Opt o) {
 }
 
 // In words: can it run on.
-const char *guide_verdict(int zone) {
+const char *guide_verdict(const guide::Point &p) {
+    if (p.over && p.zone != 4) return L("Перегрузка: занижено", "Overload: too low");
+    int zone = p.zone;
     switch (zone) {
     case 1: case 2: return L("Можно работать", "Fit to run");
     case 3: return L("Следить, готовить ремонт", "Watch, plan a repair");
@@ -618,8 +624,8 @@ void page_guide_tall(const guide::State &g) {
             y += 42;
         }
         mid((vfmt(p.v) + L(" мм/с", " mm/s")).c_str(), y, &F18, TEXT);
-        mid(p.zone == 0 ? L("задайте кВт", "set the kW") : p.zone < 3 ? L("Можно работать", "Fit to run") : p.zone == 3 ? L("Следить", "Watch it") : L("Нужен ремонт", "Needs repair"), y + 28, &F14, c);
-        mid(p.zone == 0 ? L("на телефоне", "on the phone") : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
+        mid(p.zone == 0 && p.over ? L("Перегрузка", "Overload") : p.zone == 0 ? L("задайте кВт", "set the kW") : p.zone < 3 ? L("Можно работать", "Fit to run") : p.zone == 3 ? L("Следить", "Watch it") : L("Нужен ремонт", "Needs repair"), y + 28, &F14, c);
+        mid(p.zone == 0 && p.over ? L("занижено", "too low") : p.zone == 0 ? L("на телефоне", "on the phone") : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
         if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, DIM);
         else {
             guide_opts(g, 14, 158, W - 28, &F14);
@@ -708,7 +714,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
                 text(vfmt(std::max(0.f, p.dir[i])), 136, 76 + i * 14, &F14, TEXT, textdatum_t::top_right);
             }
         } else wrap(p.zone ? L("по мощности, ориентир", "by power, a rough guide") : L("наибольшая из трёх осей", "the largest of three axes"), 4, 76, 136, &F14, MUTED, 14);
-        wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p.zone), 146, n == 3 ? 33 : 38, 92, &F14, c, 14);
+        wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p), 146, n == 3 ? 33 : 38, 92, &F14, c, 14);
         guide_opts(g, 146, n == 3 ? 62 : 74, 92, &F14, 19);
         guide_foot();
         break;
@@ -725,7 +731,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
                 text(analysis::zone_name(analysis::Zone(p.zone)), 222, y + 9, &F14, BG, textdatum_t::middle_center);
             }
         }
-        if (w >= 0) text(guide_verdict(g.pts[w].zone), 4, 98, &F18, g.pts[w].zone ? ZONE_COL[g.pts[w].zone] : TEXT);
+        if (w >= 0) text(guide_verdict(g.pts[w]), 4, 98, &F18, g.pts[w].over && !g.pts[w].zone ? WARN : g.pts[w].zone ? ZONE_COL[g.pts[w].zone] : TEXT);
         text(L("держать: новый замер", "hold: a new one"), 120, 119, &F14, DIM, textdatum_t::top_center);
         break;
     }

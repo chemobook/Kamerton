@@ -910,6 +910,7 @@ function showMetrics(m){
   // notes
   const notes=[];
   if(state&&state.notice)notes.push(['',FW(state.notice)]);
+  if(m.over)notes.push(['',T('Перегрузка датчика: значение занижено')+'. '+T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')]);
   if(g&&g.above)notes.push(['',T('Зубцовая частота выше полосы датчика — оценка по боковым и эксцессу.')]);
   if(m.dual&&m.coh1x>0.5)notes.push(['',T('На 1× насоса когерентность с фундаментом высокая (γ² = {0}): эта вибрация во многом приходит с судна, очищенный спектр её занижает.',f(m.coh1x,2))]);
   if(m.dual&&m.cohN<16)notes.push(['info',T('Подавление по второму датчику набирает статистику: {0} из 16 блоков.',m.cohN)]);
@@ -945,11 +946,15 @@ function connect(){
       const arr=i=>new Float32Array(e.data,16+i*bins*4,bins);
       spec={df,bins,data:[0,1,2].map(arr),clean:cnt>=9?[3,4,5].map(arr):null,coh:cnt>=9?[6,7,8].map(arr):null};drawSpec()}}}
 
+// No sensor: the last figures must not pass for a measurement.
+function sensDown(why){metrics=null;spec=null;$('zone').textContent='–';$('zone').style.background='#444';$('vbig').textContent='—';$('vsub').textContent=why;$('rpmBig').textContent='—';$('axes').innerHTML='';
+  $('notes').innerHTML=`<li>${esc(why[0].toUpperCase()+why.slice(1))}</li>`}
 let pollP=null;
 function poll(){if(updating)return Promise.resolve();return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
 async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
+  if(s.vibro!==false&&!sn.running&&!frozen)sensDown(FW(sn.error)||T('датчик не запущен'));
   $('sens').style.color=s.notice?'var(--C)':'';
   {const b=$('batt'),p=s.battery>=0?Math.max(0,Math.min(100,s.battery)):null;$('battN').textContent=p==null?'—':p;$('battF').style.width=p==null?'0':`calc(${p}% - 4px)`;
    b.classList.toggle('chg',!!s.charging);b.classList.toggle('low',!!s.battery_low);b.title=s.battery_low?T('Батарея почти разряжена: подключите USB. При 3,3 В стик сохранит настройки и выключится.'):(s.usb?T('Питание от USB'):T('От батареи'));
@@ -985,7 +990,7 @@ function gBtn(n,pri){return`<button class="btn${pri?' pri':''}" data-g="${n}">${
 function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(!g)return;
   const name=gPt(g.kind,g.pt),cap=name[0].toUpperCase()+name.slice(1),done=g.pts.some(p=>p.v!=null),dirs=g.vert?['поперёк вала 1','поперёк вала 2','вдоль вала']:['вертикально','поперёк вала','вдоль вала'];let p=gPic(g.kind,g.vert,g.pt),b='';
   const chips=g.kind===0?`<div class="gch">${g.pts.map((q,i)=>`<button class="btn${i===g.pt?' on':''}" data-pt="${i}">${esc(gPt(0,i))}${q.v!=null?' ✓':''}</button>`).join('')}</div>`:'';
-  const bad=w=>w.z?ZC[G_ZONE[w.z]]:'inherit',say=q=>q.z?T(G_VERD[q.z])+(g.kind===1?` <span class="hint">(${T('ориентир по мощности')})</span>`:''):g.kind===1?T('Укажите мощность ниже, и появится оценка'):'';
+  const bad=w=>w.z?ZC[G_ZONE[w.z]]:'inherit',say=q=>q.o&&q.z!==4?`<span class="warn">${T('Перегрузка датчика: значение занижено')}</span><div class="hint">${T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')}</div>`:q.z?T(G_VERD[q.z])+(g.kind===1?` <span class="hint">(${T('ориентир по мощности')})</span>`:''):g.kind===1?T('Укажите мощность ниже, и появится оценка'):'';
   if(g.step===0){p='';b=`<h3>${T('Замер по шагам')}</h3><div class="hint" style="margin-bottom:8px">${T('Что меряем?')}</div><div class="gt3">${[0,1,2].map(i=>`<button class="btn" data-g="${i}">${gPic(i===2?1:0,i===1,0)}<span>${T(G_OPT[i])}</span></button>`).join('')}</div>`}
   else if(g.step===1)b=chips+`<h3>${esc(cap)}</h3><div class="hint" style="margin-bottom:8px">${g.kind===1?T('Закрепите стик на юните стоймя: USB вниз, экраном к себе.'):T('Поставьте стик на красную точку, вдоль вала.')}</div>`+gBtn(4,1)+(g.kind===0?gBtn(5):'')+(done?gBtn(6):gBtn(3))+
     `<div class="gtm">${T('Отсчёт перед замером')}: ${[10,30,60].map(n=>`<button class="btn${g.cnt===n?' on':''}" data-tm="${n}">${n} ${T('с')}</button>`).join('')}</div>`+(g.cnt>10?`<div class="hint">${T('Успеете отойти и включить механизм, который работает недолго.')}</div>`:'');
@@ -999,7 +1004,7 @@ function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(
   $('gSet').classList.toggle('hide',g.kind!==0||g.step!==1);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0;
   $('gHelp').classList.toggle('hide',g.step!==1);const hk=g.kind+'/'+g.vert;if(hk!==gHelpK){gHelpK=hk;$('gHelpB').innerHTML=gHelp(g.kind,g.vert)}
   passShow(g)}
-function gWorst(g){let w=-1;g.pts.forEach((q,i)=>{if(q.v!=null&&(w<0||q.v>g.pts[w].v))w=i});return w}
+function gWorst(g){const d=g.pts.some(q=>q.z===4),k=q=>q.v+(q.o&&!d?1e5:0);let w=-1;g.pts.forEach((q,i)=>{if(q.v!=null&&(w<0||k(q)>k(g.pts[w])))w=i});return w}
 // The spectrum and the rest of the figures of a point, taken while its result is on the screen: the AI sees more by them.
 let gCap={},gCapK='';
 function gCapture(s){const g=s.guide,q=g.pts[g.pt],k=[g.walk,g.kind,g.pt,q&&q.v].join('/');if(!q||q.v==null||k===gCapK||!metrics||frozen)return;
@@ -1106,7 +1111,7 @@ function hist(){try{return JSON.parse(localStorage.getItem('vibro_hist')||'[]')}
 function histPut(h){for(let keep=60;keep>=0;keep-=20){let n=0;for(let i=h.length-1;i>=0;i--){if(h[i].sp&&++n>keep)delete h[i].sp;if(h[i].walk)for(const w of h[i].walk)if(w.x&&w.x.sp&&++n>keep)delete w.x.sp}
   try{localStorage.setItem('vibro_hist',JSON.stringify(h.slice(-2000)));return true}catch(e){}}toast(T('Память браузера заполнена'));return false}
 function measRec(){const m=metrics,a=m.axes[m.worst],corr={};for(const[n,lo,hi,ag]of(m.corr||[]))corr[n]=ag;
-  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:axN(m.worst),pt:+$('sPt').value||null,vert:m.ori?!!m.ori.vert:null,...byDir(m),fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
+  const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:axN(m.worst),...(m.over?{over:1}:{}),pt:+$('sPt').value||null,vert:m.ori?!!m.ori.vert:null,...byDir(m),fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
     a:a.a,ku:a.ku,cr:a.cr,hf:a.hf,vx:m.axes[0].v,vy:m.axes[1].v,vz:m.axes[2].v,rpm:rpmOf(m)*60||null,rpm_src:m.rpm?m.rpm.src:'',
     o1:m.o1,o2:m.o2,bl:m.bl,gmf:m.gear&&!m.gear.above?m.gear.a:null,sb:m.gear?m.gear.sb:null,corr,
     sensor:m.ch==='ext'?(m.dual?'2 датчика':'внешний'):'встроенный',bg:!!(m.bg&&m.bg.sub)};

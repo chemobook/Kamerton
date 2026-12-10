@@ -100,12 +100,15 @@ void limits(const analysis::Result &r) {
     if (s.kind == PUMP && (unit || plain)) s.ab = 3.2f, s.bc = 5.1f, s.cd = 8.5f;     // ISO 10816-7, category II
     for (auto &p : s.pts)
         p.zone = !p.done || s.ab <= 0 ? analysis::ZONE_NONE : p.v < s.ab ? analysis::ZONE_A : p.v < s.bc ? analysis::ZONE_B : p.v < s.cd ? analysis::ZONE_C : analysis::ZONE_D;
+    for (auto &p : s.pts)
+        if (p.over && p.zone != analysis::ZONE_D) p.zone = analysis::ZONE_NONE;
 }
 
 // The velocities of the point by direction, and its headline.
 void store(const analysis::Result &r, int shaft) {
     Point p;
     p.done = true;
+    p.over = r.overload;
     orient::Axes o = orient::solve(r.grav, shaft, s.vertical);
     bool dirs = s.kind != UNIT && o.known;
     for (int a = 0; a < 3; ++a) {
@@ -132,9 +135,13 @@ int points(Kind k) { return k == PUMP ? 4 : 1; }
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
 int worst(const State &st) {
+    // An overloaded point is worse than its figure says: first, unless another one is in D already.
+    bool d = false;
+    for (int i = 0; i < points(st.kind); ++i) d |= st.pts[i].done && st.pts[i].zone == analysis::ZONE_D;
+    auto bad = [&](int i) { return st.pts[i].v + (st.pts[i].over && !d ? 1e5f : 0); };
     int w = -1;
     for (int i = 0; i < points(st.kind); ++i)
-        if (st.pts[i].done && (w < 0 || st.pts[i].v > st.pts[w].v)) w = i;
+        if (st.pts[i].done && (w < 0 || bad(i) > bad(w))) w = i;
     return w;
 }
 

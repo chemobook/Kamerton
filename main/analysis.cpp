@@ -51,6 +51,7 @@ Zone zone_of(float v, float ab, float bc, float cd) {
 //   g1r g1f g2r g2f   ISO 10816-3 (= 20816-3), group 1 (> 300 kW) / 2 (15-300 kW),
 //             rigid / flexible support (for gear and screw pumps: 10816-7 does not cover them);
 //   auto      centrifugal and other: p2; gear and screw: g1r/g2r by kW;
+//   u         a unit (not a pump): ISO 10816-1 by power, classes I / II / III; a rough guide;
 //   set       the limits typed in the settings.
 struct Norm { const char *name; float ab, bc, cd; };
 Norm iso_norm(const std::string &code, uint8_t type, float kw) {
@@ -59,6 +60,7 @@ Norm iso_norm(const std::string &code, uint8_t type, float kw) {
         bool displacement = type == machine::PUMP_GEAR || type == machine::PUMP_SCREW;
         c = displacement ? (kw > 300 ? "g1r" : "g2r") : "p2";
     }
+    if (c == "u" && kw > 0) return kw <= 15 ? Norm{"10816-1 I", 0.71f, 1.8f, 4.5f} : kw <= 75 ? Norm{"10816-1 II", 1.12f, 2.8f, 7.1f} : Norm{"10816-1 III", 1.8f, 4.5f, 11.2f};
     const bool big = kw > 200;
     if (c == "p1") return big ? Norm{"10816-7 I >200kW", 3.5f, 5.0f, 7.6f} : Norm{"10816-7 I", 2.5f, 4.0f, 6.6f};
     if (c == "p2") return big ? Norm{"10816-7 II >200kW", 4.2f, 6.1f, 9.5f} : Norm{"10816-7 II", 3.2f, 5.1f, 8.5f};

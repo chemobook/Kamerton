@@ -93,7 +93,10 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .gd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gd svg{width:230px;max-width:100%;height:auto;flex:none;background:#000;border-radius:10px}.gd>div{flex:1;min-width:190px}
 .gd .btn{margin:0 6px 8px 0;padding:11px 16px;font-size:16px}.gd h3{margin:0 0 6px;font-size:18px}.gdn{font-size:64px;line-height:1;font-weight:700;color:var(--accent)}
 .gdh{background:var(--D);color:#fff;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-weight:600}.gdz{display:inline-block;min-width:34px;text-align:center;border-radius:8px;padding:3px 8px;color:#111;font-weight:700}
-.gd table{width:100%;border-collapse:collapse}.gd td{padding:4px 6px}.gd tr.w td{background:var(--card2);font-weight:600}.fsec{display:none}.fsec.on{display:block}
+.gd table{width:100%;border-collapse:collapse}.gd td{padding:4px 6px}.gd tr.w td{background:var(--card2);font-weight:600}.gch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.gch .btn,.gtm .btn{margin:0;padding:7px 11px;font-size:14px}.gch .on,.gtm .on,#psTypes .on{outline:2px solid var(--accent)}.gtm{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gbl{font-size:26px;font-weight:700;text-align:center;border-radius:10px;padding:14px;animation:gbl 1s steps(1) infinite}@keyframes gbl{0%{background:var(--accent);color:#06231a}50%{background:transparent;color:var(--accent)}}
+.gt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:640px}.gd .gt3 .btn{margin:0;padding:6px 2px;font-size:12px;letter-spacing:-.3px;vertical-align:top;line-height:1.2;white-space:normal;overflow-wrap:anywhere}.gd .gt3 svg{display:block;width:100%;height:92px;margin-bottom:6px}
+#psTypes{display:flex;gap:6px;margin:8px 0}#psTypes .btn{flex:1;min-width:0;padding:6px;font-size:12px;line-height:1.25;white-space:normal}#psTypes svg{width:70px;max-width:100%;display:block;margin:0 auto 4px}.fsec{display:none}.fsec.on{display:block}
 .bigrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
 .bigrow>div{min-width:130px}
 .lvl{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.srow{display:grid;grid-template-columns:104px 1fr 40px;gap:10px;align-items:center;margin:12px 0}.srow b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.lvl i{display:block;height:100%;background:var(--accent)}
@@ -133,6 +136,27 @@ details.more{margin:8px 0 0}
   <div class="hint">На этом приборе виброметр отключён: его трудно закрепить на насосе. Он вернётся с внешним датчиком на проводе.</div>
 </div>
 <div class="card" id="gCard"><div id="gBody"></div>
+  <div id="gPass" class="hide" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+    <h3 id="psTitle" style="margin:0 0 6px"></h3><div id="psList" class="gch"></div><div class="hint" id="psInfo"></div>
+    <div id="psForm" class="hide">
+      <div class="two">
+        <div><label class="f">Система</label><select id="psSys"></select><input id="psSysM" class="hide" maxlength="24"></div>
+        <div><label class="f">Номер</label><select id="psNo"></select><input id="psNoM" class="hide" maxlength="24"></div>
+        <div><label class="f">Мощность, кВт</label><select id="psKw"></select><input id="psKwM" class="hide" inputmode="decimal" maxlength="7"></div>
+        <div class="psP"><label class="f">Обороты по табличке</label><select id="psRpm"></select><input id="psRpmM" class="hide" inputmode="decimal" maxlength="6"></div>
+      </div>
+      <div class="hint">Мощность на табличке мотора. Нет таблички, выберите близкую: для оценки этого хватит.</div>
+      <div class="psP"><label class="f">Тип насоса</label><select id="psType"><option value="3">не знаю</option><option value="0">центробежный</option><option value="2">винтовой</option><option value="1">шестерённый</option></select>
+        <div id="psTypes">
+          <button type="button" class="btn" data-t="0"><svg viewBox="0 0 70 50"><circle cx="34" cy="28" r="18" fill="#9292aa"/><rect x="38" y="4" width="14" height="22" fill="#9292aa"/><circle cx="34" cy="28" r="8" fill="#494955"/></svg><span>Круглая «улитка», труба входит в центр</span></button>
+          <button type="button" class="btn" data-t="2"><svg viewBox="0 0 70 50"><rect x="4" y="18" width="62" height="20" rx="4" fill="#9292aa"/><rect x="10" y="8" width="12" height="11" fill="#9292aa"/><rect x="48" y="37" width="12" height="9" fill="#9292aa"/><path d="M8 34l8-12M20 34l8-12M32 34l8-12M44 34l8-12M56 34l8-12" stroke="#494955" stroke-width="3"/></svg><span>Длинный цилиндр, вход и выход на концах</span></button>
+          <button type="button" class="btn" data-t="1"><svg viewBox="0 0 70 50"><rect x="18" y="8" width="34" height="36" rx="4" fill="#9292aa"/><circle cx="35" cy="18" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><circle cx="35" cy="34" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><rect x="6" y="22" width="12" height="8" fill="#9292aa"/><rect x="52" y="22" width="12" height="8" fill="#9292aa"/></svg><span>Короткий блок, трубы по бокам</span></button>
+        </div>
+        <div class="hint">Не уверены, оставьте «не знаю»: замер всё равно будет верным.</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="psSave">Сохранить</button><button class="btn" id="psCancel">Отмена</button></div>
+    </div>
+  </div>
+  <details id="gHelp" style="margin-top:8px"><summary class="hint">Куда ставить стик?</summary><ul id="gHelpB" style="margin:8px 0 0;padding-left:18px;line-height:1.5"></ul></details>
   <details id="gSet" style="margin-top:6px"><summary class="hint">Стик стоит не вдоль вала?</summary>
     <select id="gShaft" style="margin-top:8px"><option value="0">длинной стороной вдоль вала</option><option value="1">поперёк вала</option><option value="2">экраном к торцу вала</option></select></details>
 </div>
@@ -937,42 +961,113 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 // ---------- step-by-step measurement: the steps are the device's own (main/guide.cpp), the page shows them larger ----------
-const G_OPT=['Насос','Двигатель','Юнит','Горизонтально','Вертикально','Назад','Мерить','Пропустить','Итог','Дальше','Ещё раз','Новый замер'];
-const G_VERD=['Сравните с прошлым замером','Можно работать','Можно работать','Следить, готовить ремонт','Нужен ремонт'],G_ZONE=['-','A','B','C','D'];
-function gPt(k,i){return k===0?[T('двигатель B'),T('двигатель A'),T('насос A'),T('насос B')][i]:k===1?[T('двигатель B'),T('двигатель A')][i]:T('корпус')}
-function gPic(k,vert,pt){const M='#9292aa',D='#494955',B='#242455';let s='',x,y;
-  const st=(x,y)=>`<rect x="${x-12}" y="${y-10}" width="24" height="10" rx="3" fill="#2ee6b0"/><circle cx="${x}" cy="${y-5}" r="4" fill="#ff3b30"/>`,r=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-  if(k===2)return`<svg viewBox="0 0 120 92">${r(6,78,108,6,B)}<rect x="14" y="18" width="92" height="60" rx="6" fill="${M}"/>${[0,1,2,3,4].map(i=>r(24,44+i*6,34,2,D)).join('')}<circle cx="84" cy="54" r="14" fill="${D}"/>${st(60,18)}</svg>`;
-  if(k===0){s=r(2,-15,8,30,D)+r(10,-19,42,38,M)+[0,1,2,3].map(i=>r(13,-14+i*8,36,2,D)).join('')+r(10,-20,4,40,'#fff')+r(48,-20,4,40,'#fff')+r(52,-3,18,6,'#fff')+r(56,-8,8,16,D)+r(68,-11,12,22,M)+r(98,-30,12,16,M)+`<circle cx="93" cy="2" r="19" fill="${M}"/><circle cx="93" cy="2" r="11" fill="${D}"/>`+r(109,-9,9,18,M);
-    [x,y]=[[14,-20],[50,-20],[74,-11],[113,-9]][pt]||[50,-20]}
-  else{s=r(8,-8,88,32,M)+[0,1,2,3].map(i=>r(12+i*21,-22,16,14,i%2?M:'#fff')).join('')+r(96,-22,9,46,'#fff')+r(105,0,13,7,M);[x,y]=pt===0?[20,8]:[84,8]}
-  s+=st(x,y);
-  return vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${s}</g>${r(-40,120,80,6,B)}</svg>`:`<svg viewBox="0 -36 120 76">${r(4,24,112,7,B)}${s}</svg>`}
-let gHtml='';
-function gTake(n){api('/api/control',{action:'guide_take',seconds:n}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message))}
-function gAct(a){api('/api/control',{action:a}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message))}
+const G_OPT=['Насос горизонтальный','Насос вертикальный','Юнит','Назад','Мерить','Пропустить','Итог','Дальше','Ещё раз','Новый замер'];
+const G_VERD=['','Можно работать','Можно работать','Следить, готовить ремонт','Нужен ремонт'],G_ZONE=['-','A','B','C','D'];
+const G_HINT=['','Прибор сдвинули, отсчёт начат заново','Поставьте стик вдоль вала, как на картинке','Датчик не отвечает','Поставьте стик стоймя: USB вниз, экраном к себе'];
+function gPt(k,i){return k===0?[T('мотор A'),T('мотор B'),T('насос A'),T('насос B')][i]:T('юнит')}
+const gR=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const G_XY=[[50,-20],[14,-20],[74,-11],[113,-9]];
+function gMach(){const M='#9292aa',D='#494955';return gR(2,-15,8,30,D)+gR(10,-19,42,38,M)+[0,1,2,3].map(i=>gR(13,-14+i*8,36,2,D)).join('')+gR(10,-20,4,40,'#fff')+gR(48,-20,4,40,'#fff')+gR(52,-3,18,6,'#fff')+gR(56,-8,8,16,D)+gR(68,-11,12,22,M)+gR(98,-30,12,16,M)+`<circle cx="93" cy="2" r="19" fill="${M}"/><circle cx="93" cy="2" r="11" fill="${D}"/>`+gR(109,-9,9,18,M)}
+function gPic(k,vert,pt){const M='#9292aa',D='#494955',B='#242455';
+  if(k===1)return`<svg viewBox="0 0 120 92">${gR(6,78,108,6,B)}<rect x="14" y="18" width="92" height="60" rx="6" fill="${M}"/>${[0,1,2,3,4].map(i=>gR(24,44+i*6,34,2,D)).join('')}<circle cx="84" cy="54" r="14" fill="${D}"/><rect x="50" y="24" width="22" height="44" rx="3" fill="#2ee6b0"/><rect x="53" y="27" width="16" height="27" rx="2" fill="#000"/>${gR(57,67,8,5,'#ff3b30')}<text x="76" y="74" font-size="7" fill="#fff">USB</text></svg>`;
+  const[x,y]=G_XY[pt]||G_XY[0],s=gMach()+`<rect x="${x-12}" y="${y-10}" width="24" height="10" rx="3" fill="#2ee6b0"/><circle cx="${x}" cy="${y-5}" r="4" fill="#ff3b30"/>`;
+  return vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${s}</g>${gR(-40,120,80,6,B)}</svg>`:`<svg viewBox="0 -36 120 76">${gR(4,24,112,7,B)}${s}</svg>`}
+// What A and B mean, for someone new on board: the machine with all four points named.
+function gHelp(k,vert){if(k===1)return`<li>${T('Юнит меряют только так: стик стоймя, разъём USB к земле, экраном к вам. Прижмите или привяжите его к корпусу, чтобы не болтался.')}</li><li>${T('Мощность в кВт нужна для оценки. Не знаете точно, выберите близкую: ошибка на 5 кВт обычно ничего не меняет.')}</li>`;
+  const dot=(i,l)=>{const[x,y]=G_XY[i];return vert?`<circle cx="${-y+2}" cy="${x}" r="5" fill="#ff3b30"/><text x="${-y+10}" y="${x+3}" font-size="8" fill="#fff">${l}</text>`:`<circle cx="${x}" cy="${y}" r="5" fill="#ff3b30"/><text x="${x}" y="${i===1||i===0?-28:i===2?-20:-17}" font-size="8" text-anchor="middle" fill="#fff">${l}</text>`};
+  const L=[T('мотор A'),T('мотор B'),T('насос A'),T('насос B')];
+  return`<div class="gd" style="margin-bottom:8px">${vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${gMach()}</g>${gR(-40,120,80,6,'#242455')}${L.map((l,i)=>dot(i,l)).join('')}</svg>`:`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${dot(0,'A')}${dot(1,'B')}${dot(2,'A')}${dot(3,'B')}<text x="31" y="38" font-size="7" text-anchor="middle" fill="#fff">${T('мотор')}</text><text x="93" y="38" font-size="7" text-anchor="middle" fill="#fff">${T('насос')}</text></svg>`}</div>`+
+    `<li>${T('<b>A</b> — подшипник у муфты, там, где мотор соединён с насосом.')}</li><li>${T('<b>B</b> — подшипник с дальнего конца: у мотора со стороны вентилятора, у насоса с другой стороны.')}</li>`+
+    `<li>${T('Лучше пройти все 4 точки: видно, что болит, мотор или насос. Нет доступа, хватит двух: A и B.')}</li><li>${T('Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист.')}</li>`}
+let gHtml='',gHelpK='';
+function gAct(a,n){api('/api/control',{action:a,seconds:n||0}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message))}
 function gBtn(n,pri){return`<button class="btn${pri?' pri':''}" data-g="${n}">${T(G_OPT[n])}</button>`}
 function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(!g)return;
   const name=gPt(g.kind,g.pt),cap=name[0].toUpperCase()+name.slice(1),done=g.pts.some(p=>p.v!=null),dirs=g.vert?['поперёк вала 1','поперёк вала 2','вдоль вала']:['вертикально','поперёк вала','вдоль вала'];let p=gPic(g.kind,g.vert,g.pt),b='';
-  if(g.step===0){p=gPic(0,false,1);b=`<h3>${T('Замер по шагам')}</h3><div class="hint" style="margin-bottom:8px">${T('Что меряем?')}</div>`+gBtn(0)+gBtn(1)+gBtn(2)}
-  else if(g.step===1){p='';b=`<h3>${T('Как стоит?')}</h3><div class="gd">${[0,1].map(v=>`<div style="min-width:150px">${gPic(g.kind,!!v,1)}<br>${gBtn(3+v)}</div>`).join('')}</div>`+gBtn(5)}
-  else if(g.step===2)b=`<h3>${esc(cap)}</h3><div class="hint" style="margin-bottom:8px">${T('Точка {0} из {1}. Поставьте стик на красную точку.',g.pt+1,g.n)}</div>`+gBtn(6,1)+gBtn(7)+gBtn(done?8:5);
-  else if(g.step===3)b=(g.hint?`<div class="gdh">${[,T('Прибор сдвинули, отсчёт начат заново'),T('Поставьте стик вдоль вала, как на картинке'),T('Датчик не отвечает')][g.hint]}</div>`:'')+`<h3>${esc(cap)}</h3><div class="gdn">${g.left}</div><div style="margin:6px 0 10px">${T('Уберите руку')}</div><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
-  else if(g.step===4)b=`<h3>${esc(cap)}</h3><div style="margin:6px 0">${T('Меряю, не трогайте прибор')}</div><progress max="1" value="${g.pr}" style="width:100%;margin-bottom:10px"></progress><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
-  else if(g.step===5){const q=g.pts[g.pt]||{},z=G_ZONE[q.z||0];b=`<h3>${esc(cap)}</h3><div style="margin-bottom:6px">${q.z?`<span class="gdz" style="background:${ZC[z]}">${z}</span> `:''}<span class="big">${vf(q.v)}</span> <span class="unit">${T('мм/с')}</span></div><div style="margin-bottom:8px;font-weight:600;color:${q.z?ZC[z]:'inherit'}">${T(G_VERD[q.z||0])}</div>`+
-    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">'+(g.kind===2?gBtn(8,1):gBtn(9,1))+gBtn(10)+(g.kind!==2&&g.pt+1<g.n?gBtn(8):'')+'</div>'}
+  const chips=g.kind===0?`<div class="gch">${g.pts.map((q,i)=>`<button class="btn${i===g.pt?' on':''}" data-pt="${i}">${esc(gPt(0,i))}${q.v!=null?' ✓':''}</button>`).join('')}</div>`:'';
+  const bad=w=>w.z?ZC[G_ZONE[w.z]]:'inherit',say=q=>q.z?T(G_VERD[q.z])+(g.kind===1?` <span class="hint">(${T('ориентир по мощности')})</span>`:''):g.kind===1?T('Укажите мощность ниже, и появится оценка'):'';
+  if(g.step===0){p='';b=`<h3>${T('Замер по шагам')}</h3><div class="hint" style="margin-bottom:8px">${T('Что меряем?')}</div><div class="gt3">${[0,1,2].map(i=>`<button class="btn" data-g="${i}">${gPic(i===2?1:0,i===1,0)}<span>${T(G_OPT[i])}</span></button>`).join('')}</div>`}
+  else if(g.step===1)b=chips+`<h3>${esc(cap)}</h3><div class="hint" style="margin-bottom:8px">${g.kind===1?T('Закрепите стик на юните стоймя: USB вниз, экраном к себе.'):T('Поставьте стик на красную точку, вдоль вала.')}</div>`+gBtn(4,1)+(g.kind===0?gBtn(5):'')+(done?gBtn(6):gBtn(3))+
+    `<div class="gtm">${T('Отсчёт перед замером')}: ${[10,30,60].map(n=>`<button class="btn${g.cnt===n?' on':''}" data-tm="${n}">${n} ${T('с')}</button>`).join('')}</div>`+(g.cnt>10?`<div class="hint">${T('Успеете отойти и включить механизм, который работает недолго.')}</div>`:'');
+  else if(g.step===2)b=(g.hint?`<div class="gdh">${T(G_HINT[g.hint])}</div>`:'')+`<h3>${esc(cap)}</h3><div class="gdn">${g.left}</div><div style="margin:6px 0 10px">${T('Уберите руку')}</div><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
+  else if(g.step===3)b=`<h3>${esc(cap)}</h3><div class="gbl">${T('Идёт замер')}</div><div style="margin:6px 0">${T('Не трогайте прибор')}</div><progress max="1" value="${g.pr}" style="width:100%;margin-bottom:10px"></progress><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
+  else if(g.step===4){const q=g.pts[g.pt]||{},z=G_ZONE[q.z||0];b=chips+`<div class="good" style="font-weight:600">${T('Замер завершён')}</div><h3>${esc(cap)}</h3><div style="margin-bottom:6px">${q.z?`<span class="gdz" style="background:${ZC[z]}">${z}</span> `:''}<span class="big">${vf(q.v)}</span> <span class="unit">${T('мм/с')}</span></div><div style="margin-bottom:8px;font-weight:600;color:${bad(q)}">${say(q)}</div>`+
+    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">'+(g.kind===1?gBtn(6,1):gBtn(7,1))+gBtn(8)+(g.kind===0&&g.pt+1<g.n?gBtn(6):'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`;gCapture(s)}
   else{const w=gWorst(g);p='';b=`<h3>${T('Итог замера')}</h3><table>${g.pts.map((q,i)=>`<tr class="${i===w?'w':''}"><td>${esc(gPt(g.kind,i))}</td><td style="text-align:right">${q.v!=null?vf(q.v)+' '+T('мм/с'):'—'}</td><td>${q.z?`<span class="gdz" style="background:${ZC[G_ZONE[q.z]]}">${G_ZONE[q.z]}</span>`:''}</td></tr>`).join('')}</table>`+
-    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${g.pts[w].z?ZC[G_ZONE[g.pts[w].z]]:'inherit'}">${T(G_VERD[g.pts[w].z||0])}</div>`:'')+gBtn(11,1);gSave(s,w)}
+    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать судно и IMO.')}</div>`+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на ИИ')}</button>`;gSave(s,w)}
   const html=`<div class="gd">${p}<div>${b}</div></div>`;if(html!==gHtml){gHtml=html;$('gBody').innerHTML=html}
-  $('gSet').classList.toggle('hide',g.step!==2&&g.step!==0);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0}
+  $('gSet').classList.toggle('hide',g.kind!==0||g.step!==1);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0;
+  $('gHelp').classList.toggle('hide',g.step!==1);const hk=g.kind+'/'+g.vert;if(hk!==gHelpK){gHelpK=hk;$('gHelpB').innerHTML=gHelp(g.kind,g.vert)}
+  passShow(g)}
 function gWorst(g){let w=-1;g.pts.forEach((q,i)=>{if(q.v!=null&&(w<0||q.v>g.pts[w].v))w=i});return w}
-// A finished walk goes into the saved measurements of this browser, once.
-function gSave(s,w){const g=s.guide,key=JSON.stringify([s.device_id,g.walk,g.kind,g.pts]);let last='';try{last=localStorage.getItem('vibro_walk')}catch(e){}
-  if(w<0||last===key)return;try{localStorage.setItem('vibro_walk',key)}catch(e){}
-  const q=g.pts[w],rec={t:Date.now(),pump:g.kind===0&&activeProf?activeProf.name:g.kind===0?'':T(G_OPT[g.kind]),kind:g.kind,walk:g.pts,v:q.v,zone:G_ZONE[q.z||0],iso:g.kind===0?{ab:g.ab,bc:g.bc,cd:g.cd}:null,pt:w+1,vert:!!g.vert};
-  if(q.c!=null)Object.assign(rec,g.vert?{vh2:q.a,vh:q.b,va:q.c}:{vv:q.a,vh:q.b,va:q.c});
-  const h=hist();h.push(rec);if(histPut(h))toast(T('Замер сохранён'))}
-$('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ga)gAct(b.dataset.ga);else gTake(+b.dataset.g)};
+// The spectrum and the rest of the figures of a point, taken while its result is on the screen: the AI sees more by them.
+let gCap={},gCapK='';
+function gCapture(s){const g=s.guide,q=g.pts[g.pt],k=[g.walk,g.kind,g.pt,q&&q.v].join('/');if(!q||q.v==null||k===gCapK||!metrics||frozen)return;
+  if(!done1(g))gCap={};gCapK=k;const x=measRec();delete x.prof;delete x.pump;x.t=Date.now();gCap[g.pt]=x}
+function done1(g){return g.pts.filter(q=>q.v!=null).length>1}
+// A finished walk goes into the saved measurements of this browser, once; a passport chosen later is put on it.
+function gSave(s,w){const g=s.guide,key=JSON.stringify([s.device_id,g.walk,g.kind,g.pts.map(q=>q.v??null)]);let last=null;try{last=JSON.parse(localStorage.getItem('vibro_walk')||'null')}catch(e){}
+  if(w<0)return;const q=g.pts[w],pr=passCur(g),h=hist(),zs=g.pts.map(x=>x.z||0).join(),sig=[pr?pr.name:'',pr&&pr.kw||'',pr&&pr.nom||'',pr&&pr.type||0,zs].join('|');
+  if(last&&last.key===key&&last.sig===sig)return;
+  const old=last&&last.key===key?h.find(x=>x.t===last.t):null;if(last&&last.key===key&&!old)return;   // deleted by hand
+  const base={pump:pr?pr.name:T(g.kind===1?'Юнит':'Насос без паспорта'),prof:pr?{...pr}:null,zone:G_ZONE[q.z||0],iso:g.ab>0?{ab:g.ab,bc:g.bc,cd:g.cd}:null};
+  let rec=old;if(old){Object.assign(old,base);old.walk.forEach((p,i)=>{if(g.pts[i])p.z=g.pts[i].z})}
+  else{rec={t:Date.now(),...base,kind:g.kind,g2:1,walk:g.pts.map((p,i)=>p.v!=null&&gCap[i]?{...p,x:gCap[i]}:p),v:q.v,pt:w+1,vert:!!g.vert};
+    const x=gCap[w];if(x&&x.rpm)rec.rpm=x.rpm;
+    if(q.c!=null)Object.assign(rec,gDirs(q,g.vert));h.push(rec);gCap={}}
+  if(histPut(h)){try{localStorage.setItem('vibro_walk',JSON.stringify({key,sig,t:rec.t}))}catch(e){}if(!old)toast(T('Замер сохранён'))}}
+function gDirs(q,vert){return vert?{vh2:q.a,vh:q.b,va:q.c}:{vv:q.a,vh:q.b,va:q.c}}
+// A walk as separate measurements, the way the report to the AI wants them.
+function walkRecs(r){return r.walk.map((q,i)=>q.v==null?null:{...(q.x||{}),t:q.x&&q.x.t||r.t+i,pump:r.pump,prof:r.prof||null,v:q.v,zone:G_ZONE[q.z||0],iso:r.iso,pt:i+1,place:r.kind===1?'unit casing':['motor, drive end (A)','motor, non-drive end (B)','pump, drive end (A)','pump, non-drive end (B)'][i],vert:!!r.vert,...(q.c!=null?gDirs(q,r.vert):{})}).filter(x=>x)}
+$('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.ai){fShow(5);$('aiPump').value=(hist().slice(-1)[0]||{}).pump||'';aiMeas()}else gAct('guide_take',+d.g)};
+
+// ---------- the passport of the machine in the guide: an ordinary pump profile, filled in with a few taps ----------
+const PS_SYS=['HT','LT','SW','Fuel','Oil','Ballast','Sewage','Hydraulic','Cooling','Other'],PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Fuel:2,Oil:2,Hydraulic:1};
+const PS_KW=[5,10,15,20,25,30,35,40,45,50,60,75,100,150,200,300,500];
+let psEdit=-1,psOpen=false,psKey='',psKind=0,psTyped=false;   // psEdit: the profile in the form, -1 = a new one
+function passOf(p,kind){return p&&!!p.unit===(kind===1)}
+function passCur(g){const p=profiles.find(x=>x.active);return passOf(p,g.kind)?p:null}
+function passShow(g){const on=g.step===1||g.step>=4;$('gPass').classList.toggle('hide',!on);if(!on)return;
+  const cur=passCur(g),key=JSON.stringify([g.kind,g.step>=4,psOpen,psEdit,profiles.map(p=>[p.name,!!p.active])]);if(key===psKey)return;psKey=key;
+  if(psKind!==g.kind){psKind=g.kind;psOpen=false}
+  $('psTitle').textContent=g.step>=4?T('Чей это замер?'):g.kind===1?T('Какой юнит?'):T('Какой насос?');
+  const list=profiles.map((p,i)=>[p,i]).filter(([p])=>passOf(p,g.kind));
+  $('psList').innerHTML=list.map(([p,i])=>`<button class="btn${p.active?' on':''}" data-p="${i}">${esc(p.name)}</button>`).join('')+`<button class="btn" data-p="new">+ ${T('Новый')}</button>`+(cur?`<button class="btn" data-p="edit">${T('Изменить')}</button><button class="btn" data-p="none">${T('Без паспорта')}</button>`:'');
+  $('psInfo').textContent=cur?[cur.kw?cur.kw+' '+T('кВт'):'',cur.nom?cur.nom+' '+T('об/мин'):'',!cur.unit&&cur.sys?T(['центробежный','шестерённый','винтовой','тип неизвестен'][cur.type||0]):''].filter(x=>x).join(' · '):T('Можно пропустить и мерить сразу. С паспортом оценка и отчёт точнее.');
+  $('psForm').classList.toggle('hide',!psOpen);document.querySelectorAll('.psP').forEach(x=>x.classList.toggle('hide',g.kind===1))}
+function psOpts(id,list,none){const s=$(id);s.innerHTML=`<option value="">${none}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('')+`<option value="*">${T('Ввести вручную')}</option>`}
+function psSet(id,v){const s=$(id),m=$(id+'M');v=v==null?'':String(v);if(v===''||[...s.options].some(o=>o.value===v&&v!=='*')){s.value=v;m.value=''}else{s.value='*';m.value=v}m.classList.toggle('hide',s.value!=='*')}
+function psGet(id){return($(id).value==='*'?$(id+'M').value:$(id).value).trim()}
+function psNum(id){const v=parseFloat(psGet(id).replace(',','.'));return v>0&&isFinite(v)?v:null}
+function psFill(p,kind){p=p||{};psTyped=p.type!=null;
+  psOpts('psSys',PS_SYS,T('не выбрана'));psOpts('psNo',[1,2,3,4,5,6].map(i=>(kind===1?'Unit ':'Pump ')+i),T('не выбран'));
+  psOpts('psKw',PS_KW,T('не знаю'));const hz=(vessel&&vessel.mains)||(metrics&&metrics.mains&&Math.round(metrics.mains.hz/10)*10)||0;
+  psOpts('psRpm',hz===60?[3550,1750,1180,880]:hz===50?[2950,1450,980,730]:[2950,1450,980,730,3550,1750,1180,880],T('не знаю'));
+  psSet('psSys',p.sys);psSet('psNo',p.no||(p.name&&!p.sys?p.name:''));psSet('psKw',p.kw);psSet('psRpm',p.nom);$('psType').value=p.type==null?3:p.type;psPic()}
+function psPic(){document.querySelectorAll('#psTypes button').forEach(b=>b.classList.toggle('on',b.dataset.t===$('psType').value))}
+for(const id of['psSys','psNo','psKw','psRpm'])$(id).onchange=()=>{const man=$(id).value==='*';$(id+'M').classList.toggle('hide',!man);if(man)$(id+'M').focus();
+  if(id==='psSys'&&!psTyped){$('psType').value=PS_TYPE[$('psSys').value]??3;psPic()}};
+$('psType').onchange=()=>{psTyped=true;psPic()};
+$('psTypes').onclick=e=>{const b=e.target.closest('button');if(b){$('psType').value=b.dataset.t;psTyped=true;psPic()}};
+function psRedraw(){psKey='';if(state&&state.guide)guideShow(state)}
+async function psStore(){await saveProfiles(true);profList();psRedraw()}
+$('psList').onclick=e=>{const b=e.target.closest('button');if(!b||!state||!state.guide)return;const k=state.guide.kind,v=b.dataset.p;
+  if(v==='new'){psEdit=-1;psOpen=true;psFill(null,k)}
+  else if(v==='edit'){psEdit=profiles.findIndex(p=>p.active);psOpen=true;psFill(profiles[psEdit],k)}
+  else{psOpen=false;profiles.forEach((p,i)=>p.active=v!=='none'&&i===+v);psStore();return}
+  psRedraw()};
+$('psCancel').onclick=()=>{psOpen=false;psRedraw()};
+$('psSave').onclick=()=>{const g=state&&state.guide;if(!g)return;const unit=g.kind===1,sys=psGet('psSys'),no=psGet('psNo'),kw=psNum('psKw'),nom=unit?null:psNum('psRpm');
+  if(!sys&&!no)return toast(T('Выберите систему или номер'));
+  let name=[sys,no].filter(x=>x).join(' — ');const was=psEdit>=0?profiles[psEdit]:null;
+  for(let i=2,n=name;profiles.some(p=>p!==was&&p.name===name);i++)name=n+' ('+i+')';
+  const p={...(was||{vshaft:!!g.vert,iso:'auto',brg:'auto'}),name,sys,no};p.auto=was&&was.auto===false?false:!nom;
+  if(kw)p.kw=kw;else delete p.kw;if(nom)p.nom=nom;else delete p.nom;
+  if(unit){p.unit=1;p.iso='u'}else p.type=+$('psType').value;
+  const old=JSON.stringify(profiles);profiles.forEach(x=>x.active=false);p.active=true;if(was)profiles[psEdit]=p;else profiles.push(p);
+  if(new TextEncoder().encode(JSON.stringify(profiles)).length>3900){profiles=JSON.parse(old);return toast(T('Слишком много профилей: удалите лишние'))}
+  psOpen=false;psStore().then(()=>toast(T('Сохранено')))};
 $('gShaft').onchange=e=>{const n=+e.target.value;api('/api/config',{shaft:n===0?3:n}).then(()=>{cfg.shaft=n===0?3:n;$('cShaft').value=cfg.shaft;toast(T('Сохранено'))}).catch(x=>toast(T('Ошибка')+': '+x.message))};
 
 $('bFreeze').onclick=()=>api('/api/control',{action:frozen?'run':'freeze'}).then(()=>{frozen=!frozen;$('bFreeze').textContent=frozen?T('Продолжить'):T('Пауза')});
@@ -1008,10 +1103,9 @@ $('bgDel').onclick=()=>{if(!confirm(T('Удалить фон на стике и 
 
 // ---------- saved measurements (browser) ----------
 function hist(){try{return JSON.parse(localStorage.getItem('vibro_hist')||'[]')}catch(e){return[]}}
-function histPut(h){for(let keep=60;keep>=0;keep-=20){let n=0;for(let i=h.length-1;i>=0;i--)if(h[i].sp&&++n>keep)delete h[i].sp;
+function histPut(h){for(let keep=60;keep>=0;keep-=20){let n=0;for(let i=h.length-1;i>=0;i--){if(h[i].sp&&++n>keep)delete h[i].sp;if(h[i].walk)for(const w of h[i].walk)if(w.x&&w.x.sp&&++n>keep)delete w.x.sp}
   try{localStorage.setItem('vibro_hist',JSON.stringify(h.slice(-2000)));return true}catch(e){}}toast(T('Память браузера заполнена'));return false}
-$('bSave').onclick=()=>{if(!metrics)return toast(T('Нет данных'));
-  const m=metrics,a=m.axes[m.worst],h=hist(),corr={};for(const[n,lo,hi,ag]of(m.corr||[]))corr[n]=ag;
+function measRec(){const m=metrics,a=m.axes[m.worst],corr={};for(const[n,lo,hi,ag]of(m.corr||[]))corr[n]=ag;
   const rec={t:Date.now(),pump:activeProf?activeProf.name:'',prof:activeProf?{...activeProf}:null,v:m.v,vp:a.vp,ve:a.ve,zone:m.zone,iso:m.iso||null,axis:axN(m.worst),pt:+$('sPt').value||null,vert:m.ori?!!m.ori.vert:null,...byDir(m),fp:m.peak?m.peak.hz:a.fp,fv:m.peak?m.peak.v:a.fv,
     a:a.a,ku:a.ku,cr:a.cr,hf:a.hf,vx:m.axes[0].v,vy:m.axes[1].v,vz:m.axes[2].v,rpm:rpmOf(m)*60||null,rpm_src:m.rpm?m.rpm.src:'',
     o1:m.o1,o2:m.o2,bl:m.bl,gmf:m.gear&&!m.gear.above?m.gear.a:null,sb:m.gear?m.gear.sb:null,corr,
@@ -1020,10 +1114,11 @@ $('bSave').onclick=()=>{if(!metrics)return toast(T('Нет данных'));
     const n=Math.min(spec.bins,Math.ceil(m.f_hi/spec.df)+1),s=new Float32Array(n),src=m.dual&&spec.clean?spec.clean:spec.data,sub=m.bg&&m.bg.sub&&bgUsable();
     for(let k=0;k<n;k++){let v=src[m.worst][k];if(sub){const b=bgData.data[m.worst][k];v=Math.sqrt(Math.max(0,v*v-b*b))}s[k]=v}
     rec.sp=b64(s.buffer);rec.df=spec.df}
-  h.push(rec);if(histPut(h))toast(T('Замер сохранён'));drawHist()};
+  return rec}
+$('bSave').onclick=()=>{if(!metrics)return toast(T('Нет данных'));const h=hist();h.push(measRec());if(histPut(h))toast(T('Замер сохранён'));drawHist()};
 let cmpA=null,cmpB=null;
 // point and the direction of the headline: "2 Г"
-function ptTxt(x){if(x.walk)return esc(T('обход, худшая: {0}',gPt(x.kind,x.pt-1)));return esc([x.pt||'',x.axis||''].join(' ').trim())}
+function ptTxt(x){if(x.walk)return esc(x.g2?T('обход, худшая: {0}',gPt(x.kind,x.pt-1)):T('обход, худшая: {0}',x.pt));return esc([x.pt||'',x.axis||''].join(' ').trim())}
 function drawHist(){const all=hist(),sel=$('hFilter'),pumps=[...new Set(all.map(h=>h.pump||''))];
   const cur=sel.value;sel.innerHTML=`<option value="*">${T('все насосы')}</option>`+pumps.map(p=>`<option value="${esc(p)}">${esc(p||T('без названия'))}</option>`).join('');
   sel.value=pumps.includes(cur)||cur==='*'?cur:(activeProf&&pumps.includes(activeProf.name)?activeProf.name:'*');
@@ -1038,7 +1133,7 @@ function drawHist(){const all=hist(),sel=$('hFilter'),pumps=[...new Set(all.map(
 $('hTable').onchange=e=>{if(e.target.name==='cA')cmpA=+e.target.value;if(e.target.name==='cB')cmpB=+e.target.value;drawCmp()};
 $('hFilter').onchange=drawHist;
 $('hCsv').onclick=()=>{const h=hist(),cols=['t','pump','pt','rpm','rpm_src','sensor','axis','vert','vv','vh','va','vh2','v','vp','ve','zone','vx','vy','vz','fp','fv','o1','o2','bl','gmf','sb','a','ku','cr','hf','bg','kind','walk'];
-  const csv=cols.join(',')+',corr\n'+h.map(x=>cols.map(c=>c==='t'?new Date(x.t).toISOString():csvQ(c==='walk'&&x[c]?JSON.stringify(x[c]):x[c])).join(',')+','+csvQ(JSON.stringify(x.corr||{}))).join('\n');
+  const csv=cols.join(',')+',corr\n'+h.map(x=>cols.map(c=>c==='t'?new Date(x.t).toISOString():csvQ(c==='walk'&&x[c]?JSON.stringify(x[c].map(({x,...q})=>q)):x[c])).join(',')+','+csvQ(JSON.stringify(x.corr||{}))).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='vibro-zamery.csv';a.click()};
 $('hClear').onclick=()=>{if(confirm(T('Удалить все сохранённые замеры в этом браузере?'))){localStorage.removeItem('vibro_hist');cmpA=cmpB=null;drawHist()}};
 
@@ -1087,7 +1182,7 @@ function migrate(p){if(p.auto===undefined){p.auto=!(p.rpm>0);if(p.rpm>0&&!p.nom)
 function profForm(p){p=p||{auto:true};$('pName').value=p.name||'';$('pAuto').checked=p.auto!==false;$('pType').value=p.type||0;$('pVs').value=p.vshaft?1:0;setNum('pKw',p.kw);
   $('pMains').value=p.mains||0;$('pPoles').value=p.poles||0;$('pDrive').value=p.drive||0;setNum('pNom',p.nom);setNum('pMan',p.man);setNum('pBlades',p.blades);setNum('pZ1',p.z1);setNum('pZ2',p.z2);
   $('pBrg').value=p.brg||'auto';$('pIso').value=p.iso||'auto';for(const k of['BPFO','BPFI','BSF','FTF'])setNum('p'+k,p[k.toLowerCase()]);profVis();freqTable()}
-function profRead(){const p={name:$('pName').value.trim()||T('Насос'),auto:$('pAuto').checked,vshaft:$('pVs').value==='1',type:+$('pType').value,kw:num('pKw'),mains:+$('pMains').value,poles:+$('pPoles').value,drive:+$('pDrive').value,
+function profRead(){const w=profiles[+$('pSel').value]||{},p={...(w.sys||w.no||w.unit?{sys:w.sys,no:w.no}:{}),name:$('pName').value.trim()||T('Насос'),auto:$('pAuto').checked,vshaft:$('pVs').value==='1',type:+$('pType').value,kw:num('pKw'),mains:+$('pMains').value,poles:+$('pPoles').value,drive:+$('pDrive').value,
   nom:num('pNom'),man:num('pMan'),blades:num('pBlades'),z1:num('pZ1'),z2:num('pZ2'),brg:$('pBrg').value,iso:$('pIso').value};
   for(const k of['BPFO','BPFI','BSF','FTF'])p[k.toLowerCase()]=num('p'+k);
   for(const k in p)if(p[k]===0&&k!=='type'&&k!=='mains'&&k!=='poles')delete p[k];return p}
@@ -1123,7 +1218,7 @@ $('gCalc').onclick=()=>{const n=+$('gN').value,d=+$('gD').value,P=+$('gP').value
   $('pBPFO').value=(n/2*(1-r)).toFixed(4);$('pBPFI').value=(n/2*(1+r)).toFixed(4);$('pBSF').value=(P/(2*d)*(1-r*r)).toFixed(4);$('pFTF').value=(0.5*(1-r)).toFixed(4);freqTable()};
 async function saveProfiles(quiet){const body=JSON.stringify(profiles);if(new TextEncoder().encode(body).length>3900){$('pMsg').textContent=T('Слишком много профилей: удалите лишние');return}
   try{await api('/api/profiles',body);if(!quiet)$('pMsg').textContent=T('Сохранено');}catch(e){$('pMsg').textContent=T('Ошибка')+': '+e.message}}
-$('pSave').onclick=()=>{const p=profRead();p.active=true;const i=+$('pSel').value;profiles.forEach(x=>x.active=false);
+$('pSave').onclick=()=>{const p=profRead();p.active=true;const i=+$('pSel').value;if(profiles[i]&&profiles[i].unit){p.unit=1;p.iso='u'}profiles.forEach(x=>x.active=false);
   const was=i>=0&&profiles[i]?!!profiles[i].vshaft:null;
   if(i>=0&&profiles[i])profiles[i]=p;else profiles.push(p);activeProf=p;saveProfiles();profList();if(was!==p.vshaft)shaftAuto()};
 
@@ -1286,9 +1381,9 @@ $('aiLang').onchange=e=>localStorage.setItem('vibro_rlang',e.target.value);
 function aiPumps(){const all=hist(),pumps=[...new Set([...all,...recs()].map(h=>h.pump||''))],sel=$('aiPump'),cur=sel.value;
   sel.innerHTML=pumps.map(p=>`<option value="${esc(p)}">${esc(p||T('без названия'))}</option>`).join('')||`<option value="">${T('Нет сохранённых замеров: нажмите «Сохранить замер»')}</option>`;
   sel.value=pumps.includes(cur)?cur:(activeProf&&pumps.includes(activeProf.name)?activeProf.name:(all.length?all[all.length-1].pump||'':''));aiMeas()}
-function aiMeas(){const k=$('aiPump').value,h=hist().filter(x=>!x.walk&&(x.pump||'')===k).slice(-40).reverse();
+function aiMeas(){const k=$('aiPump').value,h=hist().filter(x=>(!x.walk||x.g2)&&(x.pump||'')===k).slice(-40).reverse();
   $('aiMeas').innerHTML=h.length?`<tr><th></th><th>${T('Когда')}</th><th>${T('мм/с')}</th><th>${T('Зона')}</th><th>${T('Точка, ось')}</th><th>${T('об/мин')}</th><th>${T('Спектр')}</th></tr>`+
-    h.map((x,i)=>`<tr><td><input type="checkbox" value="${x.t}" ${i<6?'checked':''}></td><td>${dt(x.t)}</td><td>${vf(x.v)}</td><td style="color:${ZC[x.zone]}">${x.zone}</td><td>${ptTxt(x)}</td><td>${x.rpm?Math.round(x.rpm):''}</td><td>${x.sp?'✓':''}</td></tr>`).join(''):'';
+    h.map((x,i)=>`<tr><td><input type="checkbox" value="${x.t}" ${i<6?'checked':''}></td><td>${dt(x.t)}</td><td>${vf(x.v)}</td><td style="color:${ZC[x.zone]}">${x.zone}</td><td>${ptTxt(x)}</td><td>${x.rpm?Math.round(x.rpm):''}</td><td>${x.sp||x.walk&&x.walk.some(w=>w.x&&w.x.sp)?'✓':''}</td></tr>`).join(''):'';
   const r=recs().filter(x=>!x.pump||x.pump===k).slice(-20).reverse();
   $('aiRecs').innerHTML=r.length?r.map(x=>`<tr><td><input type="checkbox" value="${x.t}"></td><td>${dt(x.t)}</td><td>${x.kind==='tacho'?T('Оборотометр'):T('Звукометр')}</td><td>${x.kind==='tacho'?Math.round(x.rpm||0)+' '+T('об/мин'):Math.round(x.dba||0)+' '+T('дБ(A)')}</td></tr>`).join(''):`<tr><td class="hint">${T('Записей пока нет.')}</td></tr>`;
   aiPrefill(h[0])}
@@ -1297,7 +1392,7 @@ const AP={aiKw:['motor','kw'],aiRpm:['motor','rpm'],aiHz:['motor','hz'],aiVolt:[
   aiVanes:['vanes'],aiDe:['bearings','de'],aiNde:['bearings','nde'],aiShaft:['shaft_mm'],aiCoup:['coupling']};
 // the unit form remembers what was typed for this pump name; otherwise it starts from the pump profile
 function aiPrefill(x){const k=$('aiPump').value;let a=null;try{a=JSON.parse(localStorage.getItem('vibro_asset_'+k)||'null')}catch(e){}
-  if(!a){const p=(x&&x.prof)||{};a={vessel:'',imo:'',system:'',unit:k,no:'',motor:{kw:p.kw,rpm:p.nom||p.man,hz:p.mains||(vessel&&vessel.mains)||undefined},vanes:p.blades}}
+  if(!a){const p=(x&&x.prof)||{};const sh=JSON.parse(localStorage.getItem('vibro_ship')||'{}');a={vessel:sh.vessel||'',imo:sh.imo||'',system:p.sys||'',unit:k,no:p.no||'',motor:{kw:p.kw,rpm:p.nom||p.man,hz:p.mains||(vessel&&vessel.mains)||undefined},vanes:p.blades}}
   $('aiVessel').value=a.vessel||'';$('aiImo').value=a.imo||'';$('aiSystem').value=a.system||'';$('aiUnit').value=a.unit||'';$('aiNo').value=a.no||'';
   for(const[id,path]of Object.entries(AP)){let v=a;for(const p of path)v=v&&v[p];$(id).value=v==null?'':v}}
 function aiNum(id){const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:undefined}
@@ -1309,12 +1404,12 @@ async function aiShrink(file){const img=await createImageBitmap(file),k=Math.min
   for(const q of[.82,.7,.55,.4]){const u=c.toDataURL('image/jpeg',q);if(u.length*0.75<560*1024)return u}throw new Error(aiE('photo'))}
 
 // the report the server reads; the same JSON goes into the file that can be forwarded to the bot
-async function aiReport(){const ts=[...$('aiMeas').querySelectorAll('input:checked')].map(x=>+x.value),ms=hist().filter(x=>ts.includes(x.t));
+async function aiReport(){const ts=[...$('aiMeas').querySelectorAll('input:checked')].map(x=>+x.value),ms=hist().filter(x=>ts.includes(x.t)).flatMap(x=>x.walk?walkRecs(x):[x]);
   const rt=[...$('aiRecs').querySelectorAll('input:checked')].map(x=>+x.value),rr=recs().filter(x=>rt.includes(x.t));
   if(!ms.length&&!rr.length)throw new Error(aiE('no_measurements'));
   if(ms.length>20)throw new Error(aiE('too_many_measurements'));
   const d=aiDev();if(!d.id||!d.key)throw new Error(aiE('bad_device'));
-  const asset=aiAsset();localStorage.setItem('vibro_asset_'+$('aiPump').value,JSON.stringify(asset));
+  const asset=aiAsset();localStorage.setItem('vibro_asset_'+$('aiPump').value,JSON.stringify(asset));if(asset.vessel||asset.imo)localStorage.setItem('vibro_ship',JSON.stringify({vessel:asset.vessel,imo:asset.imo}));
   asset.photos=[];for(const f of[...$('aiPhoto').files].slice(0,3))asset.photos.push(await aiShrink(f));
   return{format:'vibroscope-report/1',fw:state&&state.version,lang:$('aiLang').value,device:{id:d.id,key:d.key,model:state&&state.model||'M5StickS3'},created:new Date().toISOString(),
     vessel,iso:(Z=>({zone_ab:Z.ab,zone_bc:Z.bc,zone_cd:Z.cd,norm:Z.n}))(isoZ()),note:$('aiNote').value.trim(),asset,measurements:ms,records:rr}}

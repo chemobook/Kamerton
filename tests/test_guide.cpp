@@ -23,17 +23,16 @@ static bool run(float secs, analysis::Result &r) {      // true if it asked for 
 static void to_pump_point() {
     cancel(), reset();
     s_now = 1000000;
-    CHECK(choose(O_PUMP, s_now) && choose(O_HORIZ, s_now) && state().step == POINT);
+    CHECK(choose(O_HORIZ, s_now) && state().step == POINT);
 }
 
 TEST("Guide: short presses go through the choices, past the last one they leave") {
     cancel(), reset();
     while (state().sel) click(0);
     CHECK(state().step == CHOOSE && click(0) && state().sel == 1 && click(0) && state().sel == 2 && !click(0) && state().sel == 0);
-    hold(0);
-    CHECK(state().step == POSE && state().kind == PUMP);
     CHECK(!choose(O_GO, 0));             // not offered here
     click(0), hold(0);
+    CHECK(state().kind == PUMP);
     CHECK(state().step == POINT && state().vertical);
 }
 TEST("Guide: a pump point: 10 s, a measurement, zone by the radial directions") {
@@ -85,18 +84,28 @@ TEST("Guide: moved during the measurement: again from the countdown") {
     run(0.5f, r);
     CHECK(state().step == COUNT && state().hint == H_MOVED);
 }
-TEST("Guide: a unit: no steps, any position, the largest axis, no zone") {
+TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by its power") {
     cancel(), reset();
     s_now = 1000000;
-    CHECK(choose(O_UNIT, s_now) && state().step == COUNT);
+    CHECK(choose(O_UNIT, s_now) && state().step == POINT);
+    hold(s_now);
     analysis::Result r = lying();
+    run(12, r);
+    CHECK(state().step == COUNT && state().hint == H_UPRIGHT);     // lying
     r.grav[0] = 1, r.grav[2] = 0;
-    run(11, r);
+    run(12, r);
+    CHECK(state().step == COUNT && state().hint == H_UPRIGHT);     // upside down
+    r.grav[0] = -1;
+    run(12, r);
+    CHECK(state().step == MEASURE);
     r.seq = 9;
     run(6, r);
     State s = state();
     CHECK(s.step == RESULT && s.pts[0].zone == 0 && s.pts[0].dir[0] < 0);
     NEAR(s.pts[0].v, 9, 0.001);
+    r.iso_name = "10816-1 III", r.iso_ab = 1.8f, r.iso_bc = 4.5f, r.iso_cd = 11.2f;   // the power came afterwards
+    run(0.5f, r);
+    CHECK(state().pts[0].zone == analysis::ZONE_C);
     hold(s_now);
     CHECK(state().step == SUMMARY);
 }
@@ -109,4 +118,38 @@ TEST("Guide: no sensor: it says so and does not measure; nothing measured means 
     click(s_now);
     for (int i = 0; i < 4; ++i) CHECK(choose(O_SKIP, s_now));
     CHECK(state().step == CHOOSE);
+}
+TEST("Guide: a longer countdown, a point out of order, two points are enough") {
+    to_pump_point();
+    timer(30);
+    CHECK(point(2) && state().point == 2 && !point(4));
+    analysis::Result r = lying();
+    hold(s_now);
+    CHECK(!run(25, r) && state().step == COUNT && state().left > 0);
+    CHECK(run(8, r));
+    timer(10);
+    r.seq = 5;
+    run(7, r);
+    CHECK(state().step == RESULT && state().pts[2].done && point(0));
+    hold(s_now);
+    run(11, r);
+    r.seq = 6;
+    run(7, r);
+    CHECK(state().step == RESULT && choose(O_FINISH, s_now) && state().step == SUMMARY);
+    CHECK(state().pts[0].done && state().pts[2].done && !state().pts[1].done && !point(1));
+    CHECK(choose(O_NEW, s_now));
+}
+TEST("Guide: a pump without a passport is judged by the pump norm, limits set by hand stay") {
+    to_pump_point();
+    analysis::Result r = lying();
+    r.iso_name = "set", r.iso_ab = 1.4f, r.iso_bc = 2.8f, r.iso_cd = 4.5f;
+    hold(s_now);
+    run(11, r);
+    r.seq = 2;
+    run(7, r);
+    CHECK(state().step == RESULT && state().pts[0].zone == analysis::ZONE_B);   // 3.5 mm/s
+    r.iso_cd = 3.0f;
+    run(0.5f, r);
+    CHECK(state().pts[0].zone == analysis::ZONE_D);
+    cancel(), reset();
 }

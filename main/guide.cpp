@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <mutex>
 
 namespace guide {
@@ -24,7 +25,7 @@ void go(Step st) {
 void count(int64_t now) {
     go(COUNT);
     s_t0 = now;
-    s.left = COUNT_S;
+    s.left = s.count_s;
     s_have_ref = false;
 }
 
@@ -50,14 +51,16 @@ void begin(Kind k) {
 
 void take(Opt o, int64_t now) {
     switch (o) {
-    case O_PUMP: begin(PUMP); go(POSE); break;
-    case O_ENGINE: begin(ENGINE); go(POSE); break;
-    case O_UNIT: begin(UNIT); count(now); break;
-    case O_HORIZ: s.vertical = false; go(POINT); break;
-    case O_VERT: s.vertical = true; go(POINT); break;
+    case O_HORIZ: begin(PUMP); go(POINT); break;
+    case O_VERT: begin(PUMP); s.vertical = true; go(POINT); break;
+    case O_UNIT: begin(UNIT); go(POINT); break;
     case O_BACK: go(CHOOSE); break;
     case O_GO: case O_AGAIN: count(now); break;
-    case O_SKIP: case O_NEXT: next_point(); break;
+    case O_NEXT:
+        while (s.point + 1 < points(s.kind) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
+        next_point();
+        break;
+    case O_SKIP: next_point(); break;
     case O_FINISH: finish(); break;
     case O_NEW: go(CHOOSE); break;
     default: break;
@@ -67,9 +70,9 @@ void take(Opt o, int64_t now) {
 int opts(const State &st, Opt o[3]) {
     auto set = [&](Opt a, Opt b, Opt c) { o[0] = a, o[1] = b, o[2] = c; return c != O_NONE ? 3 : b != O_NONE ? 2 : a != O_NONE ? 1 : 0; };
     switch (st.step) {
-    case CHOOSE: return set(O_PUMP, O_ENGINE, O_UNIT);
-    case POSE: return set(O_HORIZ, O_VERT, O_BACK);
+    case CHOOSE: return set(O_HORIZ, O_VERT, O_UNIT);
     case POINT: {
+        if (st.kind == UNIT) return set(O_GO, O_BACK, O_NONE);
         bool any = false;
         for (auto &p : st.pts) any |= p.done;
         return set(O_GO, O_SKIP, any ? O_FINISH : O_BACK);
@@ -84,7 +87,19 @@ int opts(const State &st, Opt o[3]) {
 
 void stop() {
     if (s.step != COUNT && s.step != MEASURE) return;
-    go(s.kind == UNIT ? CHOOSE : POINT);
+    go(POINT);
+}
+
+// The limits to judge by. A unit: by its power (ISO 10816-1, see analysis.cpp), unknown without it. A pump: its
+// passport; with none, or with that of a unit, the general pump norm, unless the limits in the settings were changed.
+void limits(const analysis::Result &r) {
+    const char *n = r.iso_name ? r.iso_name : "";
+    const bool unit = !strncmp(n, "10816-1 ", 8), plain = !strcmp(n, "set") && r.iso_ab == 1.4f && r.iso_bc == 2.8f && r.iso_cd == 4.5f;
+    s.ab = r.iso_ab, s.bc = r.iso_bc, s.cd = r.iso_cd;
+    if (s.kind == UNIT && !unit) s.ab = s.bc = s.cd = 0;
+    if (s.kind == PUMP && (unit || plain)) s.ab = 3.2f, s.bc = 5.1f, s.cd = 8.5f;     // ISO 10816-7, category II
+    for (auto &p : s.pts)
+        p.zone = !p.done || s.ab <= 0 ? analysis::ZONE_NONE : p.v < s.ab ? analysis::ZONE_A : p.v < s.bc ? analysis::ZONE_B : p.v < s.cd ? analysis::ZONE_C : analysis::ZONE_D;
 }
 
 // The velocities of the point by direction, and its headline.
@@ -102,10 +117,8 @@ void store(const analysis::Result &r, int shaft) {
         }
         p.v = std::max(p.v, v);
     }
-    s.ab = r.iso_ab, s.bc = r.iso_bc, s.cd = r.iso_cd;
-    if (s.kind == PUMP && s.ab > 0)
-        p.zone = p.v < s.ab ? analysis::ZONE_A : p.v < s.bc ? analysis::ZONE_B : p.v < s.cd ? analysis::ZONE_C : analysis::ZONE_D;
     s.pts[s.point] = p;
+    limits(r);
 }
 }  // namespace
 
@@ -114,7 +127,7 @@ State state() {
     return s;
 }
 
-int points(Kind k) { return k == PUMP ? 4 : k == ENGINE ? 2 : 1; }
+int points(Kind k) { return k == PUMP ? 4 : 1; }
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
@@ -151,6 +164,19 @@ bool choose(Opt want, int64_t now) {
     return false;
 }
 
+bool point(int i) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if ((s.step != POINT && s.step != RESULT) || i < 0 || i >= points(s.kind)) return false;
+    s.point = i;
+    go(POINT);
+    return true;
+}
+
+void timer(int seconds) {
+    std::lock_guard<std::mutex> l(s_mu);
+    s.count_s = std::clamp(seconds, 5, 120);
+}
+
 void cancel() {
     std::lock_guard<std::mutex> l(s_mu);
     stop();
@@ -163,6 +189,8 @@ void reset() {
 
 bool tick(int64_t now, const analysis::Result &r, bool sensor_ok, int need, int shaft) {
     std::lock_guard<std::mutex> l(s_mu);
+    // The passport may be chosen after the measurement: judge by it then.
+    if ((s.step == RESULT || s.step == SUMMARY) && r.seq && r.iso_ab > 0) limits(r);
     if (s.step != COUNT && s.step != MEASURE) return false;
     if (!sensor_ok) {
         count(now);
@@ -172,7 +200,8 @@ bool tick(int64_t now, const analysis::Result &r, bool sensor_ok, int need, int 
     float m = std::sqrt(r.grav[0] * r.grav[0] + r.grav[1] * r.grav[1] + r.grav[2] * r.grav[2]);
     // Right after a restart of the analysis the old result is still the latest one: nothing to compare yet.
     bool fresh = r.seq && m > 0.6f && m < 1.4f;
-    bool moved = false, misfit = false;
+    bool moved = false;
+    Hint misfit = H_NONE;
     if (fresh) {
         if (s_have_ref) {
             float rm = std::sqrt(s_ref[0] * s_ref[0] + s_ref[1] * s_ref[1] + s_ref[2] * s_ref[2]);
@@ -185,20 +214,20 @@ bool tick(int64_t now, const analysis::Result &r, bool sensor_ok, int need, int 
         if (s.kind != UNIT) {
             orient::Axes o = orient::solve(r.grav, orient::SHAFT_AUTO, false);
             int along = shaft >= 0 && shaft < 3 ? shaft : 0;   // the long side
-            misfit = o.known && (o.up == along) != s.vertical;
-        }
+            if (o.known && (o.up == along) != s.vertical) misfit = H_ALONG;
+        } else if (r.main_ch == 0 && r.grav[0] > -0.82f * m) misfit = H_UPRIGHT;   // +x of the built-in sensor looks to the USB
     }
-    if (moved || misfit) {
+    if (moved || misfit != H_NONE) {
         count(now);
         s_have_ref = fresh;
-        s.hint = misfit ? H_ALONG : H_MOVED;
+        s.hint = misfit != H_NONE ? misfit : H_MOVED;
         return false;
     }
     float t = float(now - s_t0) * 1e-6f;
     if (s.step == COUNT) {
-        s.left = std::clamp(COUNT_S - int(t), 0, COUNT_S);
+        s.left = std::clamp(s.count_s - int(t), 0, s.count_s);
         if (t > 4) s.hint = H_NONE;
-        if (t < COUNT_S || !fresh) return false;
+        if (t < s.count_s || !fresh) return false;
         go(MEASURE);
         s.progress = 0;
         s_t0 = now;

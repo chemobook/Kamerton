@@ -541,6 +541,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddBoolToObject(go, "vert", g.vertical);
         cJSON_AddNumberToObject(go, "pt", g.point);
         cJSON_AddNumberToObject(go, "left", g.left);
+        cJSON_AddNumberToObject(go, "cnt", g.count_s);
         num(go, "pr", g.progress, 2);
         cJSON_AddNumberToObject(go, "hint", g.hint);
         cJSON_AddNumberToObject(go, "walk", g.walk);
@@ -787,7 +788,9 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act.rfind("guide_", 0) == 0) {    // the step-by-step measurement (stick): "seconds" carries the choice
         if (!board::HAS_VIBRO) return bad(r, "not on this device");
         int64_t now = esp_timer_get_time();
+        if (act == "guide_timer") { guide::timer(int(seconds)); return send_ok(r); }
         if (act == "guide_reset") guide::reset();
+        else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
         else if (act == "guide_cancel") guide::cancel();
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);

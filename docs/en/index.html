@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Kamerton — pocket diagnostic tool for ship machinery (M5StickS3, Cardputer ADV)</title>
+<title>Kamerton — pocket vibration meter and tachometer for marine engineers</title>
 
-<meta name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser. Formerly Vibroscope.">
+<meta name="description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
 
-<meta name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, sound meter, noise level, cavitation, ESP32-S3">
+<meta name="keywords" content="vibration meter, ship vibration measurement, marine vibration analysis, pump vibration analysis, ship pump, auxiliary machinery, engine room, marine engineer, tachometer, shaft RPM, sound level meter, cavitation, ISO 10816, M5StickS3, Cardputer ADV">
 
 <link rel="canonical" href="https://chemobook.github.io/Kamerton/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/">
@@ -29,9 +29,9 @@
 
 <meta property="og:url" content="https://chemobook.github.io/Kamerton/en/">
 
-<meta property="og:title" content="Kamerton — pocket diagnostic tool for ship machinery">
+<meta property="og:title" content="Kamerton — pocket vibration meter and tachometer for marine engineers">
 
-<meta property="og:description" content="Free firmware for the M5StickS3 and Cardputer ADV: ISO 10816, spectrum and speed on a phone, no internet. Install from the browser.">
+<meta property="og:description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
 
 <meta property="og:image" content="https://chemobook.github.io/Kamerton/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -439,7 +439,7 @@ footer a{color:var(--brass)}
     <h1>Pocket diagnostic tool for ship machinery</h1>
     <p class="lead">
 
-      Free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the device on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.
+      Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the device on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
@@ -460,7 +460,7 @@ footer a{color:var(--brass)}
 
 <section id="vibro"><div class="wrap">
   <p class="mode-k">Mode 1</p>
-  <h2>Vibration meter</h2>
+  <h2>Vibration meter: pump vibration measurement and analysis</h2>
   <div class="abouthead">
   <div class="sub">
 
@@ -514,7 +514,7 @@ footer a{color:var(--brass)}
 
 <section id="tacho" class="alt"><div class="wrap">
   <p class="mode-k">Mode 2 · M5StickS3 only</p>
-  <h2>Tachometer</h2>
+  <h2>Tachometer: contactless shaft RPM measurement</h2>
   <p class="sub">Contactless speed measurement with an IR beam. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflections. The bot @vibrometer_bot sends a printable test disk under “Device check”.</p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
@@ -572,7 +572,7 @@ footer a{color:var(--brass)}
 
 <section id="sound"><div class="wrap">
   <p class="mode-k">Mode 3</p>
-  <h2>Sound meter</h2>
+  <h2>Sound meter: machinery noise and pump cavitation</h2>
   <p class="sub">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</p>
   <div class="sound">
     <div class="frame"><img src="../img/stick-en-6.png" alt="Sound meter screen: level in dB(A) and three bars" loading="lazy"></div>
@@ -593,7 +593,7 @@ footer a{color:var(--brass)}
 
 <section id="bridge" class="alt"><div class="wrap">
   <p class="mode-k">Mode 4</p>
-  <h2>Bridge</h2>
+  <h2>Bridge: heel, trim and ship motion</h2>
   <p class="sub">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and a bow, stern and sides scheme so the device is easy to place correctly. Details and the ship's data are on the browser page, tab "Bridge".</p>
   <div class="sound">
     <div class="frame"><img src="../img/stick-en-12.png" alt="Bridge screen: heel, trim and the ship scheme" loading="lazy"></div>
@@ -750,10 +750,10 @@ footer a{color:var(--brass)}
   <p class="sub">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version and a key hint. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</p>
 
   <div class="screens">
-    <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Vibration meter: pump velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-2.png" alt="Vibration meter: vibration signal" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-7.png" alt="Vibration meter test screen" loading="lazy"></div><figcaption>Vibration · test</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
+    <figure><div class="frame"><img src="../img/stick-en-5.png" alt="Tachometer: shaft RPM from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-9.png" alt="Tachometer test screen" loading="lazy"></div><figcaption>Tachometer · test</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-6.png" alt="Sound meter screen" loading="lazy"></div><figcaption>Sound meter</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-8.png" alt="Sound meter test screen" loading="lazy"></div><figcaption>Sound meter · test</figcaption></figure>
@@ -768,8 +768,8 @@ footer a{color:var(--brass)}
   <p class="small" style="margin-bottom:16px">Taken with the stick simulator: a pump running at 1476 rpm.</p>
 
   <div class="phones">
-    <figure><div class="frame"><img src="../img/phone-en-top.jpg" alt="Vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
-    <figure><div class="frame"><img src="../img/phone-en-spec.jpg" alt="Vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
+    <figure><div class="frame"><img src="../img/phone-en-top.jpg" alt="Ship pump vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
+    <figure><div class="frame"><img src="../img/phone-en-spec.jpg" alt="Ship pump vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
     <figure><div class="frame"><img src="../img/phone-en-wave.jpg" alt="Signal on a phone" loading="lazy"></div><figcaption>Signal</figcaption></figure>
     <figure><div class="frame"><img src="../img/phone-en-pump.jpg" alt="Pump settings" loading="lazy"></div><figcaption>Pump</figcaption></figure>
   </div>

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title class="ru">Камертон — карманный диагност судовых механизмов на M5StickS3 и Cardputer ADV</title>
-<title class="en">Kamerton — pocket diagnostic tool for ship machinery (M5StickS3, Cardputer ADV)</title>
-<meta class="ru" name="description" content="Бесплатная прошивка-виброметр для M5StickS3 и Cardputer ADV: виброскорость и зоны ISO 10816, спектр, обороты, подшипники. Вибродиагностика судовых насосов с телефона, без интернета. Установка из браузера. Прежнее название — Виброскоп.">
-<meta class="en" name="description" content="Free vibration meter firmware for the M5StickS3 and Cardputer ADV: velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies. Marine pump vibration analysis on a phone, no internet. Install from the browser. Formerly Vibroscope.">
-<meta class="ru" name="keywords" content="виброметр, вибродиагностика, судовой насос, судовые механики, ISO 10816, виброскорость, спектр вибрации, подшипник, M5Stick, M5StickS3, Cardputer, Cardputer ADV, оборотометр, звукометр, шумомер, кавитация, ESP32-S3">
-<meta class="en" name="keywords" content="vibration meter, marine vibration, vibration analysis, ship pump, marine engineers, ISO 10816, condition monitoring, bearing, M5Stick, M5StickS3, Cardputer, Cardputer ADV, tachometer, sound meter, noise level, cavitation, ESP32-S3">
+<title class="ru">Камертон — судовой диагност</title>
+<title class="en">Kamerton — pocket vibration meter and tachometer for marine engineers</title>
+<meta class="ru" name="description" content="Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.">
+<meta class="en" name="description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
+<meta class="ru" name="keywords" content="виброметр, замер вибрации, вибрация судна, вибродиагностика насосов, судовые насосы, СВМ, судовые вспомогательные механизмы, СЭУ, машинное отделение, судовой механик, оборотометр, тахометр, замер оборотов, шумомер, кавитация, ISO 10816, M5StickS3, Cardputer ADV">
+<meta class="en" name="keywords" content="vibration meter, ship vibration measurement, marine vibration analysis, pump vibration analysis, ship pump, auxiliary machinery, engine room, marine engineer, tachometer, shaft RPM, sound level meter, cavitation, ISO 10816, M5StickS3, Cardputer ADV">
 <link class="ru" rel="canonical" href="https://chemobook.github.io/Kamerton/">
 <link class="en" rel="canonical" href="https://chemobook.github.io/Kamerton/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/">
@@ -28,10 +28,10 @@
 <meta class="en" property="og:locale:alternate" content="ru_RU">
 <meta class="ru" property="og:url" content="https://chemobook.github.io/Kamerton/">
 <meta class="en" property="og:url" content="https://chemobook.github.io/Kamerton/en/">
-<meta class="ru" property="og:title" content="Камертон — карманный диагност судовых механизмов">
-<meta class="en" property="og:title" content="Kamerton — pocket diagnostic tool for ship machinery">
-<meta class="ru" property="og:description" content="Бесплатная прошивка для M5StickS3 и Cardputer ADV: ISO 10816, спектр и обороты на телефоне, без интернета. Установка из браузера.">
-<meta class="en" property="og:description" content="Free firmware for the M5StickS3 and Cardputer ADV: ISO 10816, spectrum and speed on a phone, no internet. Install from the browser.">
+<meta class="ru" property="og:title" content="Камертон — судовой диагност">
+<meta class="en" property="og:title" content="Kamerton — pocket vibration meter and tachometer for marine engineers">
+<meta class="ru" property="og:description" content="Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.">
+<meta class="en" property="og:description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
 <meta class="ru" property="og:image" content="https://chemobook.github.io/Kamerton/img/og-ru.png">
 <meta class="en" property="og:image" content="https://chemobook.github.io/Kamerton/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -39,8 +39,8 @@
 <meta class="ru" property="og:image:alt" content="Логотип Камертона и экран стика с виброскоростью">
 <meta class="en" property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
-<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Карманный диагност судовых механизмов: бесплатная прошивка для M5StickS3 и Cardputer ADV. Виброскорость и зоны ISO 10816, спектр, обороты, частоты подшипника.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
-<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Pocket diagnostic tool for ship machinery: free firmware for the M5StickS3 and Cardputer ADV. Velocity RMS with ISO 10816 zones, spectrum, running speed, bearing frequencies.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script class="ru" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script class="en" type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3 (ESP32-S3)","softwareVersion":"0.3.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="{{ROOT}}fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -449,8 +449,8 @@ footer a{color:var(--brass)}
     <p class="eyebrow"><span class="ru">Открытые инструменты для машинного отделения</span><span class="en">Open tools for the engine room</span></p>
     <h1><span class="ru">Карманный диагност судовых механизмов</span><span class="en">Pocket diagnostic tool for ship machinery</span></h1>
     <p class="lead">
-      <span class="ru">Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Прибор прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотометр, звукометр и режим «Мостик» для крена, дифферента и качки.</span>
-      <span class="en">Free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the device on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.</span>
+      <span class="ru">Камертон помогает быстро проверить насос или другой механизм машинного отделения: замерить вибрацию и обороты, увидеть спектр и вероятную причину неисправности. Это бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Прибор прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотометр, звукометр и режим «Мостик» для крена, дифферента и качки.</span>
+      <span class="en">Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the device on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.</span>
     </p>
     <div class="cta">
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
@@ -471,7 +471,7 @@ footer a{color:var(--brass)}
 
 <section id="vibro"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 1</span><span class="en">Mode 1</span></p>
-  <h2><span class="ru">Виброметр</span><span class="en">Vibration meter</span></h2>
+  <h2><span class="ru">Виброметр: замер вибрации и вибродиагностика насосов</span><span class="en">Vibration meter: pump vibration measurement and analysis</span></h2>
   <div class="abouthead">
   <div class="sub">
     <p class="ru">Прибор крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
@@ -525,7 +525,7 @@ footer a{color:var(--brass)}
 
 <section id="tacho" class="alt"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 2 · только M5StickS3</span><span class="en">Mode 2 · M5StickS3 only</span></p>
-  <h2><span class="ru">Оборотометр</span><span class="en">Tachometer</span></h2>
+  <h2><span class="ru">Оборотометр (тахометр): бесконтактный замер оборотов</span><span class="en">Tachometer: contactless shaft RPM measurement</span></h2>
   <p class="sub"><span class="ru">Бесконтактный замер оборотов ИК-лучом. На вал наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражениям. Проверочный диск для печати присылает бот @vibrometer_bot в разделе «Проверка устройства».</span><span class="en">Contactless speed measurement with an IR beam. A light reflective mark goes on the shaft; the stick, pointed at it from 5–15 cm, counts revolutions from the reflections. The bot @vibrometer_bot sends a printable test disk under “Device check”.</span></p>
   <div class="tacho">
     <figure><svg viewBox="0 0 720 340" role="img">
@@ -588,7 +588,7 @@ footer a{color:var(--brass)}
 
 <section id="sound"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 3</span><span class="en">Mode 3</span></p>
-  <h2><span class="ru">Звукометр</span><span class="en">Sound meter</span></h2>
+  <h2><span class="ru">Звукометр: шум механизмов и кавитация насоса</span><span class="en">Sound meter: machinery noise and pump cavitation</span></h2>
   <p class="sub"><span class="ru">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Микрофон включается только на экранах звукометра, на остальных он выключен.</span><span class="en">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</span></p>
   <div class="sound">
     <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-6.png" alt="Экран «Звукометр»: уровень в дБ(A) и три полосы" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-6.png" alt="Sound meter screen: level in dB(A) and three bars" loading="lazy"></div>
@@ -615,7 +615,7 @@ footer a{color:var(--brass)}
 
 <section id="bridge" class="alt"><div class="wrap">
   <p class="mode-k"><span class="ru">Режим 4</span><span class="en">Mode 4</span></p>
-  <h2><span class="ru">Мостик</span><span class="en">Bridge</span></h2>
+  <h2><span class="ru">Мостик: крен, дифферент и качка судна</span><span class="en">Bridge: heel, trim and ship motion</span></h2>
   <p class="sub"><span class="ru">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема «нос, корма, борта», чтобы прибор легко было правильно положить. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</span><span class="en">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and a bow, stern and sides scheme so the device is easy to place correctly. Details and the ship's data are on the browser page, tab "Bridge".</span></p>
   <div class="sound">
     <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-12.png" alt="Экран «Мостик»: крен, дифферент и схема судна" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-12.png" alt="Bridge screen: heel, trim and the ship scheme" loading="lazy"></div>
@@ -796,10 +796,10 @@ footer a{color:var(--brass)}
   <h2><span class="ru">Экраны</span><span class="en">Screens</span></h2>
   <p class="sub"><span class="ru">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки и подсказку по кнопкам. Боковая кнопка листает режимы (Виброметр, Оборотометр, Звукометр, Мостик, Настройки), большая — экраны внутри режима, долгое нажатие большой ставит измерение на паузу. Точки в строке состояния показывают, на каком экране вы находитесь.</span><span class="en">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version and a key hint. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one pauses the measurement. The dots in the status bar show which screen you are on.</span></p>
   <div class="screens ru">
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Экран «Обзор»: виброскорость и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-2.png" alt="Экран «Сигнал»" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-0.png" alt="Виброметр: виброскорость насоса и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-2.png" alt="Виброметр: сигнал вибрации" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-7.png" alt="Экран «Тест» виброметра" loading="lazy"></div><figcaption>Виброметр · тест</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-5.png" alt="Экран «Оборотометр»: обороты по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-5.png" alt="Оборотометр: замер оборотов вала по ИК-метке" loading="lazy"></div><figcaption>Оборотометр</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-9.png" alt="Экран «Тест» оборотометра" loading="lazy"></div><figcaption>Оборотометр · тест</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-6.png" alt="Экран «Звукометр»" loading="lazy"></div><figcaption>Звукометр</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-8.png" alt="Экран «Тест» звукометра" loading="lazy"></div><figcaption>Звукометр · тест</figcaption></figure>
@@ -811,10 +811,10 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="{{ROOT}}img/stick-ru-11.png" alt="Подсказка по кнопкам при включении" loading="lazy"></div><figcaption>Подсказка по кнопкам</figcaption></figure>
   </div>
   <div class="screens en">
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-0.png" alt="Overview screen: velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Signal screen" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-0.png" alt="Vibration meter: pump velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-2.png" alt="Vibration meter: vibration signal" loading="lazy"></div><figcaption>Vibration · signal</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-7.png" alt="Vibration meter test screen" loading="lazy"></div><figcaption>Vibration · test</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-5.png" alt="Tachometer screen: speed from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/stick-en-5.png" alt="Tachometer: shaft RPM from the IR mark" loading="lazy"></div><figcaption>Tachometer</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-9.png" alt="Tachometer test screen" loading="lazy"></div><figcaption>Tachometer · test</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-6.png" alt="Sound meter screen" loading="lazy"></div><figcaption>Sound meter</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/stick-en-8.png" alt="Sound meter test screen" loading="lazy"></div><figcaption>Sound meter · test</figcaption></figure>
@@ -828,14 +828,14 @@ footer a{color:var(--brass)}
   <h3><span class="ru">На телефоне</span><span class="en">On the phone</span></h3>
   <p class="small" style="margin-bottom:16px"><span class="ru">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</span><span class="en">Taken with the stick simulator: a pump running at 1476 rpm.</span></p>
   <div class="phones ru">
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-top.jpg" alt="Показатели вибрации на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-spec.jpg" alt="Спектр вибрации на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-top.jpg" alt="Показатели вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-spec.jpg" alt="Спектр вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
   </div>
   <div class="phones en">
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-top.jpg" alt="Vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-spec.jpg" alt="Vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-top.jpg" alt="Ship pump vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
+    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-spec.jpg" alt="Ship pump vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/phone-en-wave.jpg" alt="Signal on a phone" loading="lazy"></div><figcaption>Signal</figcaption></figure>
     <figure><div class="frame"><img src="{{ROOT}}img/phone-en-pump.jpg" alt="Pump settings" loading="lazy"></div><figcaption>Pump</figcaption></figure>
   </div>

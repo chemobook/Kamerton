@@ -1,6 +1,6 @@
 <img src="docs/img/logo.svg" width="72" align="right" alt="Kamerton logo">
 
-# Kamerton: pocket diagnostic tool for ship machinery
+# Kamerton — pocket vibration meter and tachometer for marine engineers
 
 **English** · [Русский](README.ru.md)
 

@@ -130,7 +130,8 @@ void enable(bool on) {
         rmt_transmit_config_t t = {};
         t.loop_count = -1;                           // repeat until switched off
         rmt_transmit(s_tx, s_enc, &sym, sizeof(sym), &t);
-        s_last_edge = s_last_start = 0;
+        s_last_start = 0;
+        s_last_edge = 0;
         gpio_intr_enable(PIN_RX);
         s_on = true;
         ESP_LOGI(TAG, "on");

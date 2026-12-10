@@ -30,7 +30,9 @@
 
 namespace netscan {
 namespace {
+#if defined(BOARD_CARDPUTER)
 const char *TAG = "netscan";
+#endif
 
 struct Ap {
     char ssid[33];
@@ -63,7 +65,10 @@ std::string s_range, s_file;
 constexpr int HIST = 90;
 int16_t s_hist[HIST];
 int s_hist_n = 0, s_hist_at = 0;
-int s_sent = 0, s_lost = 0, s_rtt = -1, s_run_lost = 0;
+int s_sent = 0, s_lost = 0, s_rtt = -1;
+#if defined(BOARD_CARDPUTER)
+int s_run_lost = 0;
+#endif
 std::vector<Outage> s_out;
 
 std::atomic<int> s_req{0};

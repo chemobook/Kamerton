@@ -24,7 +24,6 @@
 
 namespace sdcard {
 namespace {
-const char *TAG = "sd";
 std::atomic<uint8_t> s_state{NOT_BUILT};
 std::atomic<bool> s_rec{false}, s_stop{false};
 std::atomic<int64_t> s_rec_t0{0};
@@ -32,6 +31,7 @@ std::mutex s_mu;
 std::string s_file;
 std::atomic<uint32_t> s_free_mb{0};   // as of the last mount
 #if defined(BOARD_CARDPUTER)
+const char *TAG = "sd";
 constexpr const char *MOUNT = "/sd";
 constexpr const char *DIR = "/sd/Vibroscope";
 sdmmc_card_t *s_card = nullptr;

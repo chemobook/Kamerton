@@ -66,7 +66,7 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, PAGE_AXES, 2, PAGE_VTEST}, 4},
+    {"Виброметр", "Vibration", {0, PAGE_AXES, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
     {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, 3},
@@ -1107,7 +1107,7 @@ void render(const analysis::Result &r) {
     switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
-    case 2: page_wave(st, r); break;
+    case 2: if constexpr (!board::CARDPUTER) page_wave(st, r); break;
     case PAGE_AXES: page_axes(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
     case PAGE_NET_HOSTS: page_net_hosts(); break;
@@ -1115,7 +1115,7 @@ void render(const analysis::Result &r) {
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
-    case PAGE_VTEST: page_vtest(); break;
+    case PAGE_VTEST: if constexpr (!board::CARDPUTER) page_vtest(); break;
     case PAGE_STEST: page_stest(); break;
     case PAGE_TTEST: page_ttest(); break;
     case PAGE_WIFI_QR: page_wifi_qr(); break;
@@ -1221,6 +1221,7 @@ void show_page(int page) {
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
+    if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     s_page = page, s_boot_link = false;
     ++s_rev;
 }

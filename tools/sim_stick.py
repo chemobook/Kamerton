@@ -19,6 +19,7 @@ A = argparse.ArgumentParser()
 A.add_argument('--port', type=int, default=8080)
 A.add_argument('--dual', action='store_true')
 A.add_argument('--gear', action='store_true')
+A.add_argument('--cardputer', action='store_true', help='Cardputer ADV: режим «Сеть»')
 A.add_argument('--password', default='', help='как через чужую сеть Wi-Fi: изменения только после входа с этим паролем')
 ARGS = A.parse_args()
 
@@ -122,7 +123,7 @@ def state():
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5StickS3', uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
@@ -130,6 +131,26 @@ def state():
                 match=True, seconds=bg['secs'], bins=BINS if bg['data'] else 0, df=DF),
                 frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
 
+
+
+NET = dict(wifi=False, hosts=False, subnets=False, mon=False)
+def net_state():
+    # The Network mode of the Cardputer, made up.
+    d = dict(busy=False, what='', progress=0, joined=True, ssid='ShipOffice', ip='192.168.1.57', gw='192.168.1.1', prefix=24,
+             file='/Vibroscope/net/devices-20261210-160501.csv', wifi=None, hosts=None, subnets=None)
+    if NET['wifi']:
+        d['wifi'] = dict(t='2026-12-10 16:04:12', list=[dict(s='ShipOffice', b='A4:2B:B0:11:22:33', c=6, r=-48, a='WPA2', p='bgn'),
+            dict(s='CREW-WIFI', b='C8:3A:35:44:55:66', c=1, r=-61, a='WPA2/WPA3', p='bgnax'), dict(s='', b='02:11:22:33:44:55', c=11, r=-77, a='WPA2', p='bgn'),
+            dict(s='KAMERTON-X', b='24:0A:C4:00:00:01', c=6, r=-80, a='open', p='bgn')])
+    if NET['hosts']:
+        d['hosts'] = dict(t='2026-12-10 16:05:01', range='192.168.1.0/24', list=[dict(ip='192.168.1.1', mac='A4:2B:B0:11:22:33', n='router', svc='http', src=17),
+            dict(ip='192.168.1.20', mac='00:11:32:AA:BB:CC', n='NAS-ENGINE', svc='http,smb', src=7), dict(ip='192.168.1.57', mac='24:0A:C4:12:34:56', n='', svc='', src=32),
+            dict(ip='192.168.1.88', mac='DA:A1:19:00:00:01', n='Pixel-7', svc='', src=1), dict(ip='192.168.4.2', mac='3E:22:11:00:00:09', n='', svc='', src=8)])
+    if NET['subnets']:
+        d['subnets'] = dict(t='2026-12-10 16:05:20', list=[dict(gw='192.168.2.1', rtt=3), dict(gw='10.0.0.1', rtt=7)])
+    d['mon'] = dict(on=NET['mon'], sent=120 if NET['mon'] else 0, lost=4 if NET['mon'] else 0, rtt=5, avg=6,
+                    hist=[5, 6, 4, 7, -1, -1, -1, 9, 5] * 10 if NET['mon'] else [], out=[dict(t='2026-12-10 16:06:30', s=7, now=False)] if NET['mon'] else [])
+    return d
 
 def bg_packet():
     d = bg['data']
@@ -193,6 +214,7 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/vessel': return self.js(vessel)
         if p == '/api/wifi': return self.js([dict(ssid='sim', has_pass=True)])
         if p == '/api/scan': return self.js([dict(ssid='sim', rssi=-50, open=False)])
+        if p == '/api/net': return self.js(net_state()) if ARGS.cardputer else self.send(400, b'not on this device', 'text/plain')
         if p == '/api/log': return self.send(200, b'sim log', 'text/plain')
         if p == '/api/background':
             return self.send(200, bg_packet(), 'application/octet-stream') if bg['data'] else self.send(204)
@@ -210,6 +232,11 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/profiles': profiles = json.loads(b); return self.js(dict(ok=True))
         if p == '/api/vessel': vessel = json.loads(b); return self.js(dict(ok=True))
         if p == '/api/wifi': return self.js(dict(ok=True))
+        if p == '/api/net' and ARGS.cardputer:
+            a = json.loads(b)
+            if a.get('action') == 'monitor': NET['mon'] = bool(a.get('on'))
+            else: NET[a['action']] = True
+            return self.js(dict(ok=True))
         if p == '/api/background':
             bins = struct.unpack('<H', b[2:4])[0]
             bg['data'] = [list(struct.unpack('<%df' % bins, b[16 + a * bins * 4:16 + (a + 1) * bins * 4])) for a in range(3)]

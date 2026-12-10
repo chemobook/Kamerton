@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.3.6","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.3.7","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -103,11 +103,18 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 /* devices, tachometer */
 .devs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .devcard{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:22px;background:var(--bg)}
-.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;aspect-ratio:16/8}
+.devcard figure{margin:0 0 16px;background:radial-gradient(120% 90% at 85% 10%,#133A60,#0E2A47 60%);border-radius:8px;padding:18px;display:grid;place-items:center;min-height:232px}
 .devcard figure svg{width:100%;max-width:300px;height:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
 .tag{display:inline-block;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:4px;background:var(--acc-soft);color:var(--acc);margin-left:8px;vertical-align:3px}
 .tag.soon{background:var(--warn-bg);color:var(--ink);border:1px solid var(--warn-line)}
 .devcard .list{font-size:15px}
+.devrole{font-size:14px;font-weight:500;color:var(--mut);margin-left:6px}
+.cmph{margin:32px 0 10px}.cmpw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th,.cmp td{padding:9px 14px;border-bottom:1px solid var(--line);text-align:center}
+.cmp tr>:first-child{text-align:left;font-weight:500}.cmp thead th{background:var(--bg2);font-weight:700}
+.cmp tbody tr:last-child>*{border-bottom:0}.cmp .y{color:var(--acc);font-weight:700}.cmp .n{color:var(--mut)}
+@media (max-width:560px){.cmp{font-size:14px}.cmp th,.cmp td{padding:8px}}
 .tacho{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
 .tacho figure{margin:0;border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px rgba(201,162,75,.35)}
 .tacho figure svg{display:block;width:100%;height:auto}
@@ -293,8 +300,7 @@ footer a{color:var(--brass)}
 <rect x="43.5" y="52" width="5" height="8" rx="2.5" fill="#D8343A"/><path d="M41.5 57a4.5 4.5 0 0 0 9 0" fill="none" stroke="#111" stroke-width="1.2"/>
 <rect x="86" y="10" width="104" height="64" rx="3" fill="#0A0C0F"/>
 <rect x="90" y="13" width="96" height="56" fill="#000"/>
-<g font-family="Golos Text,Arial,sans-serif"><text x="93" y="21" font-size="6" fill="#9AA3AE">Overview</text><text x="93" y="42" font-size="18" font-weight="700" fill="#fff">3.44</text><text x="135" y="42" font-size="7" fill="#9AA3AE">mm/s</text><rect x="160" y="27" width="20" height="17" rx="3" fill="#E8A33A"/><text x="170" y="39.5" text-anchor="middle" font-size="10" font-weight="700" fill="#111">C</text></g>
-<polyline points="93,62 100,58 107,63 114,56 121,61 128,57 135,62 142,56 149,60 156,57 163,61 170,58 182,60" fill="none" stroke="#35D6B4" stroke-width="1.2"/>
+<g font-family="Golos Text,Arial,sans-serif"><text x="93" y="21" font-size="6" font-weight="400" fill="#fff">Network</text><text x="93" y="41" font-size="18" font-weight="700" fill="#fff">4</text><text x="108" y="41" font-size="6.5" font-weight="400" fill="#9AA3AE">ms to gateway</text><text x="93" y="53" font-size="6.5" font-weight="400" fill="#9AA3AE">loss 0.0 %</text><text x="93" y="63" font-size="6.5" font-weight="400" fill="#35D6B4">outages: 0</text></g>
 <text x="196" y="30" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="300" fill="none" stroke="#A9AEB4" stroke-width=".9">M5</text>
 <rect x="238" y="6" width="114" height="72" rx="6" fill="#1B1D21"/>
 <rect x="242" y="10" width="106" height="64" rx="3" fill="#E7EAEE"/>
@@ -448,7 +454,7 @@ footer a{color:var(--brass)}
     <h1>Pocket diagnostic tool for ship machinery</h1>
     <p class="lead">
 
-      Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the stick on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion.
+      Kamerton helps you quickly check a pump or other engine-room machinery: measure vibration and running speed, see the spectrum and the likely cause of a fault. It is free firmware for the M5StickS3 and Cardputer ADV pocket computers. It is installed by cable from this page. Place the stick on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a tachometer, a sound meter and a Bridge mode for heel, trim and ship motion. The Cardputer watches the ship’s Wi-Fi network.
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
@@ -456,7 +462,7 @@ footer a{color:var(--brass)}
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">News on Telegram</a>
     </div>
     <ul class="facts">
-      <li><b data-ver>0.3.6</b>version</li>
+      <li><b data-ver>0.3.7</b>version</li>
       <li><b>M5StickS3 · Cardputer ADV</b>two devices</li>
       <li><b>MIT</b>open source</li>
     </ul>
@@ -468,17 +474,18 @@ footer a{color:var(--brass)}
 </div></div>
 
 <section id="vibro"><div class="wrap">
-  <p class="mode-k">Mode 1</p>
+  <p class="mode-k">Mode 1 · M5StickS3 only</p>
   <h2>Vibration meter: pump vibration measurement and analysis</h2>
   <div class="abouthead">
   <div class="sub">
 
-    <p>The device is fixed to the bearing housing and within a minute shows velocity on three axes, the ISO 10816 zone, the spectrum and the running speed. The result and the likely causes appear on its screen and on the phone: the pump is fine, a repair should be planned, or it must be stopped. It is a pocket tool for a quick assessment, not a lab analyser. An external LIS3DSH sensor on the bearing separates the pump’s vibration from the foundation’s.</p>
+    <p>The stick is fixed to the bearing housing and within a minute shows velocity on three axes, the ISO 10816 zone, the spectrum and the running speed. The result and the likely causes appear on its screen and on the phone: the pump is fine, a repair should be planned, or it must be stopped. It is a pocket tool for a quick assessment, not a lab analyser. An external LIS3DSH sensor on the bearing separates the pump’s vibration from the foundation’s.</p>
     <div class="modes" style="margin:22px 0 0">
       <a href="#vibro"><b>1</b>Vibration meter</a>
       <a href="#tacho"><b>2</b>Tachometer</a>
       <a href="#sound"><b>3</b>Sound meter</a>
       <a href="#bridge"><b>4</b>Bridge</a>
+          <a href="#devices"><b>5</b>Network</a>
     </div>
   </div>
   <figure class="hand"><svg viewBox="0 0 560 340" role="img">
@@ -513,12 +520,12 @@ footer a{color:var(--brass)}
   </svg></figure>
   </div>
   <div class="cols">
-    <div><h3>ISO 10816 assessment</h3><p>Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</p></div>
+    <div><h3>ISO 10816 assessment</h3><p>A step-by-step measurement leads from the choice of the machine to the verdict. Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</p></div>
     <div><h3>Finding the cause</h3><p>Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</p></div>
     <div><h3>Ship background</h3><p>Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</p></div>
     <div><h3>Fully standalone</h3><p>The stick runs its own Wi-Fi network, KAMERTON. The phone interface speaks four languages; the stick screen is in Russian or English.</p></div>
   </div>
-  <p class="note">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. Both devices work with the built-in sensor (up to ~740 Hz), with an external LIS3DSH on a wire (up to ~400 Hz) or with both at once. That is enough for unbalance, misalignment, looseness and developed bearing defects; early bearing damage (2–20 kHz) is out of reach of these sensors.</p>
+  <p class="note">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. The stick works with the built-in sensor (up to ~740 Hz), with an external LIS3DSH on a wire (up to ~400 Hz) or with both at once. That is enough for unbalance, misalignment, looseness and developed bearing defects; early bearing damage (2–20 kHz) is out of reach of these sensors.</p>
 </div></section>
 
 <section id="tacho" class="alt"><div class="wrap">
@@ -582,7 +589,7 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="sound"><div class="wrap">
-  <p class="mode-k">Mode 3</p>
+  <p class="mode-k">Mode 3 · M5StickS3 and Cardputer ADV</p>
   <h2>Sound meter: machinery noise and pump cavitation</h2>
   <p class="sub">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</p>
   <div class="sound">
@@ -603,7 +610,7 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="bridge" class="alt"><div class="wrap">
-  <p class="mode-k">Mode 4</p>
+  <p class="mode-k">Mode 4 · M5StickS3 and Cardputer ADV</p>
   <h2>Bridge: heel, trim and ship motion</h2>
   <p class="sub">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and an outline of the ship so the device is easy to place correctly: the stick lies with its USB to the stern. Details and the ship's data are on the browser page, tab "Bridge".</p>
   <div class="sound">
@@ -616,7 +623,7 @@ footer a{color:var(--brass)}
         <li>Roll and pitch: period and amplitude over the last 2 minutes; vertical accelerations and slamming per hour.</li>
         <li>A GM estimate from the roll period and the beam. It is rough (20–30 % off or more): it shows the trend but does not replace a stability calculation.</li>
         <li>A warning of parametric resonance, when the roll period is about twice the wave encounter period, and of ordinary resonance.</li>
-        <li>Hull vibration from the main engine, shaft and propeller (blade rate) from the set speeds and blade count.</li>
+        <li>Hull vibration from the main engine and propeller (blade rate) from the set speeds and blade count. On the stick only.</li>
       </ul>
       <p class="small">No level table is needed. Lay the device down and press Enter (hold the big button on the stick): this position becomes 0, and on a rolling ship the device refines it for a minute to the middle of the swing. For heel relative to the ship, enter once in the browser the heel from the clinometer and the draughts forward and aft.</p>
     </div>
@@ -624,32 +631,46 @@ footer a{color:var(--brass)}
 </div></section>
 
 <section id="devices"><div class="wrap">
-  <h2>Two devices, one program</h2>
-  <p class="sub">Kamerton runs on two ready-made M5Stack pocket computers. The measurements, the ISO 10816 assessment and the phone page are the same; size, memory and the way to install differ.</p>
+  <h2>Two devices, different jobs</h2>
+  <p class="sub">The stick checks machinery: vibration and running speed. The Cardputer watches the ship’s Wi‑Fi network. Both have the sound meter and the Bridge.</p>
   <div class="devs">
     <div class="devcard">
-      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use href="#dev"/></svg></figure>
-      <h3>M5StickS3</h3>
+      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use width="480" height="240" href="#dev"/></svg></figure>
+      <h3>M5StickS3 <span class="devrole">for pumps and machinery</span></h3>
 
       <ul class="list">
-        <li>Size 48 × 24 × 15 mm, weight 20 g. Mounts directly on the bearing housing.</li>
-        <li>Built-in vibration sensor, screen and battery. Extra memory: signal recordings up to 30 s, spectra up to 8192 points.</li>
-        <li>The IR emitter and IR receiver serve as a contactless <a href="#tacho">tachometer</a>.</li>
-        <li>Installed from the browser: <a href="#install">flashing steps</a>.</li>
+        <li>Mounts right on the bearing housing: 48 × 24 × 15 mm, 20 g.</li>
+        <li>Measures vibration to ISO 10816 and shows the spectrum.</li>
+        <li>Counts shaft speed <a href="#tacho">with an IR beam</a>, without contact.</li>
+        <li>Installed <a href="#install">from the browser</a>.</li>
       </ul>
     </div>
     <div class="devcard">
-      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV</h3>
+      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use width="360" height="232" href="#cardputer"/></svg></figure>
+      <h3>Cardputer ADV <span class="devrole">for the ship’s network</span></h3>
 
       <ul class="list">
-        <li>A pocket computer with a keyboard. Screens are switched with keys; the Wi-Fi network is entered on the keyboard without a phone.</li>
-        <li>Sound meter, Bridge (heel, trim, ship motion) and a Network mode: Wi-Fi around, devices in your network, a watch over the link.</li>
-        <li>No vibration meter: the device is hard to fix to a pump. For vibration take the stick. What the Network mode finds goes to a microSD card.</li>
-        <li>Installed <a href="#install">from the browser</a> or <a href="#launcher">with M5Launcher</a> from a microSD card.</li>
+        <li>Shows the Wi-Fi networks around and the channel load.</li>
+        <li>Finds devices and subnets in your network. It sends requests only when you press the key: ask before doing it in someone else’s network.</li>
+        <li>Watches the link and logs outages to the microSD card.</li>
+        <li>Installed <a href="#install">from the browser</a> or <a href="#launcher">with M5Launcher</a>.</li>
       </ul>
     </div>
   </div>
+  <h3 class="cmph">What works on which</h3>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">What it does</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody>
+<tr><th scope="row">Vibration meter: ISO 10816, spectrum, three axes</th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row">Tachometer with an IR mark</th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row">AI report on the vibration readings</th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row">Sound meter</th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row">Bridge: heel, trim, ship motion</th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row">Bridge: hull vibration</th><td class="y">✓</td><td class="n">—</td></tr>
+<tr><th scope="row">Network: Wi-Fi around, devices, subnets</th><td class="n">—</td><td class="y">✓</td></tr>
+<tr><th scope="row">Link watch, log on microSD</th><td class="n">—</td><td class="y">✓</td></tr>
+<tr><th scope="row">KAMERTON Wi-Fi and the phone page</th><td class="y">✓</td><td class="y">✓</td></tr>
+<tr><th scope="row">Controls</th><td>two buttons</td><td>keyboard</td></tr>
+</tbody></table></div>
+  <p class="small" style="margin-top:12px">The Cardputer has no vibration meter: it is hard to fix to a pump. We plan to bring it back later with an external sensor on a wire.</p>
 </div></section>
 
 <section id="start" class="alt"><div class="wrap">
@@ -735,7 +756,7 @@ footer a{color:var(--brass)}
   <div class="botgrid">
     <div>
       <h3>PDF report</h3>
-      <p>Link the stick with the bot’s QR code, found in the device Settings. Saved pump readings are sent for AI analysis (a paid feature) from the “Data analysis” tab of the device page, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</p>
+      <p>Link the stick with the bot’s QR code, found in the device Settings. Saved pump readings are sent for AI analysis (2 reports a month free, then paid) from the “Data analysis” tab of the device page, and within 1–3 minutes a PDF report with the assessment and likely causes arrives in the chat.</p>
       <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener">Open the bot</a>
     </div>
     <div>
@@ -758,7 +779,7 @@ footer a{color:var(--brass)}
 
 <section id="screens" class="alt"><div class="wrap">
   <h2>Screens</h2>
-  <p class="sub">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version, a key hint and the Settings screen with the network and the address for your phone. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one pauses the measurement (on the Bridge it sets zero, on the Sound meter it records the background). The dots in the status bar show which screen you are on.</p>
+  <p class="sub">Screenshots are taken from the stick. At power-on the device shows a splash with the firmware version, a key hint and the Settings screen with the network and the address for your phone. The side button steps through the modes (Vibration, Tachometer, Sound meter, Bridge, Settings), the big one through the screens of a mode, and a long press of the big one freezes the readings (on the Bridge it sets zero, on the Sound meter it records the background). The dots in the status bar show which screen you are on.</p>
 
   <div class="screens">
     <figure><div class="frame"><img src="../img/stick-en-0.png" alt="Vibration meter: pump velocity RMS and ISO 10816 zone" loading="lazy"></div><figcaption>Vibration · overview</figcaption></figure>
@@ -796,7 +817,7 @@ footer a{color:var(--brass)}
   <p class="pickh">2. Connect it by cable and press Install</p>
   <div class="panel pick-stick">
     <esp-web-install-button manifest="../firmware/manifest.json">
-      <button slot="activate" class="btn">Install on the M5StickS3 · <span data-ver>0.3.6</span></button>
+      <button slot="activate" class="btn">Install on the M5StickS3 · <span data-ver>0.3.7</span></button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
@@ -804,7 +825,7 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel pick-cardputer">
     <esp-web-install-button manifest="../firmware/manifest-cardputer.json">
-      <button slot="activate" class="btn">Install on the Cardputer ADV · <span data-ver>0.3.6</span></button>
+      <button slot="activate" class="btn">Install on the Cardputer ADV · <span data-ver>0.3.7</span></button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
@@ -851,7 +872,7 @@ footer a{color:var(--brass)}
     <div>
 
       <ol class="list">
-        <li>The device starts its own Wi-Fi network, <b>KAMERTON</b>, right away, with a random password of 8 characters. The name, password and address are on its Network screen; you can set your own password in the settings.</li>
+        <li>The device starts its own Wi-Fi network, <b>KAMERTON</b>, right away, with a random password of 8 characters. The name, password and address are on its Settings screen; you can set your own password on the device page.</li>
         <li>Join it with your phone and open <b>http://192.168.4.1</b>. If the phone warns there is no internet, stay connected.</li>
         <li>Fix the stick rigidly to the bearing housing with a magnet, a clamp or 3M VHB tape. Held in the hand it gives only a rough estimate.</li>
       </ol>
@@ -874,7 +895,7 @@ footer a{color:var(--brass)}
         <ul class="list">
           <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
           <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
-          <li><code>Enter</code> or <code>Space</code> freezes the readings (on the sound meter it records the background, on the Bridge it sets zero), <code>S</code> records the signal to the microSD card.</li>
+          <li><code>Enter</code> or <code>Space</code> does the main action: zero on the Bridge, background on the Sound meter, search in Network.</li>
           <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
         </ul>
         <p class="small">Without the Launcher, flash the Cardputer by cable <a href="#install">from this page</a>.</p>
@@ -890,7 +911,7 @@ footer a{color:var(--brass)}
       <h3>Over Wi-Fi, from a file</h3>
 
       <ol class="list">
-        <li>Download the file for your device in advance: <a href="../firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="../firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>0.3.6</span>): KAMERTON has no internet.</li>
+        <li>Download the file for your device in advance: <a href="../firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="../firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>0.3.7</span>): KAMERTON has no internet.</li>
         <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. Keep the device on for a minute afterwards, or it goes back to the previous version.</li>
       </ol>

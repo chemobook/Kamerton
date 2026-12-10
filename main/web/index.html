@@ -1499,8 +1499,8 @@ function netDraw(){const d=netData;if(!d)return;
   const h=d.hosts;$('nHostsC').classList.toggle('hide',!h);
   if(h){const here=h.list.filter(x=>!(x.src&128)).length,nw=h.list.filter(x=>x.src&64).length;$('nAllR').classList.toggle('hide',!nw);
     $('nRange').textContent=(nw?T('Новых: {0}.',nw)+' ':'')+T('Найдено устройств: {0}. Просмотрено: {1}. {2}',here,h.range||T('только своя сеть KAMERTON'),h.t||'');
-    $('nHostsT').innerHTML=`<tr><th>IP</th><th>${T('Имя')}</th><th>MAC</th><th>${T('Службы')}</th><th>${T('Как найдено')}</th></tr>`+
-      h.list.map(x=>{const rnd=x.mac&&(parseInt(x.mac.slice(0,2),16)&2);return`<tr${x.src&128?' style="opacity:.55"':''}><td>${esc(x.ip)}</td><td>${esc(x.n)}${x.src&64?` <button class="btn" data-known="${esc(x.mac)}" style="padding:2px 8px">${T('известное')}</button>`:''}${x.src&128?` <button class="btn" data-forget="${esc(x.mac)}" style="padding:2px 8px">${T('забыть')}</button>`:''}</td><td>${esc(x.mac)}${rnd?' <span class="hint">'+T('случайный')+'</span>':''}</td><td>${esc(x.svc)}</td><td>${NSRC.filter(([b])=>x.src&b).map(([,t])=>T(t)).join(', ')}</td></tr>`}).join('')}
+    $('nHostsT').innerHTML=`<tr><th>IP</th><th>${T('Имя')}</th><th>MAC</th><th>${T('Производитель')}</th><th>${T('Службы')}</th><th>${T('Как найдено')}</th></tr>`+
+      h.list.map(x=>{const rnd=x.mac&&(parseInt(x.mac.slice(0,2),16)&2);return`<tr${x.src&128?' style="opacity:.55"':''}><td>${esc(x.ip)}</td><td>${esc(x.n)}${x.src&64?` <button class="btn" data-known="${esc(x.mac)}" style="padding:2px 8px">${T('известное')}</button>`:''}${x.src&128?` <button class="btn" data-forget="${esc(x.mac)}" style="padding:2px 8px">${T('забыть')}</button>`:''}</td><td>${esc(x.mac)}${rnd?' <span class="hint">'+T('случайный')+'</span>':''}</td><td>${esc(x.mk||'')}</td><td>${esc(x.svc)}</td><td>${NSRC.filter(([b])=>x.src&b).map(([,t])=>T(t)).join(', ')}</td></tr>`}).join('')}
   // ports
   const pt=d.ports;$('nPortsC').classList.toggle('hide',!pt);
   if(pt){const by={};for(const[ip,p]of pt.list)(by[ip]=by[ip]||[]).push(p);const nm=ip=>{const x=h&&h.list.find(x=>x.ip===ip);return x?x.n:''};

@@ -7,6 +7,7 @@ import json, os
 
 # key: (English, Deutsch, Filipino)
 TR = {
+'Производитель': ('Maker', 'Hersteller', 'Gumawa'),
 'Замер по шагам': ('Step-by-step measurement', 'Messung Schritt für Schritt', 'Sunud-sunod na pagsukat'),
 'Что меряем?': ('What do you measure?', 'Was wird gemessen?', 'Ano ang susukatin?'),
 'Как стоит?': ('Which way does it stand?', 'Wie steht die Maschine?', 'Paano ito nakatayo?'),

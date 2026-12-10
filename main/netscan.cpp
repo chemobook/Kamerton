@@ -1,5 +1,7 @@
 #include "netscan.h"
 
+#include "oui.h"
+
 #include "config.h"
 
 #include <esp_log.h>
@@ -118,6 +120,12 @@ std::string ip_str(uint32_t ip_n) {
     snprintf(t, sizeof t, "%u.%u.%u.%u", b[0], b[1], b[2], b[3]);
     return t;
 }
+#if defined(BOARD_CARDPUTER)
+extern "C" const uint8_t oui_start[] asm("_binary_oui_bin_start"), oui_end[] asm("_binary_oui_bin_end");
+std::string maker(const Host &h) { return h.has_mac ? oui::maker(oui_start, size_t(oui_end - oui_start), h.mac) : ""; }
+#else
+std::string maker(const Host &) { return ""; }
+#endif
 std::string mac_str(const uint8_t *m) {
     char t[18];
     snprintf(t, sizeof t, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
@@ -492,7 +500,7 @@ void do_hosts() {
     std::sort(hosts.begin(), hosts.end(), [](const Host &x, const Host &y) { return ntohl(x.ip) < ntohl(y.ip); });
     bool full = joined(info) && !s_stop;
     int first = full ? compare(hosts) : -1;
-    std::string csv = "ip,mac,name,services,found_by\n";
+    std::string csv = "ip,mac,maker,name,services,found_by\n";
     for (auto &h : hosts) {
         std::string by;
         if (h.src & S_SELF) by += "this device ";
@@ -503,7 +511,7 @@ void do_hosts() {
         if (h.src & S_NBNS) by += "netbios ";
         if (h.src & S_NEW) by += "new ";
         if (h.src & S_GONE) by += "no answer ";
-        csv += ip_str(h.ip) + "," + (h.has_mac ? mac_str(h.mac) : "") + "," + csv_q(h.name) + "," + csv_q(h.svc) + "," + by + "\n";
+        csv += ip_str(h.ip) + "," + (h.has_mac ? mac_str(h.mac) : "") + "," + csv_q(maker(h).c_str()) + "," + csv_q(h.name) + "," + csv_q(h.svc) + "," + by + "\n";
     }
     {
         std::lock_guard<std::mutex> l(s_mu);
@@ -1071,8 +1079,8 @@ void json(const std::function<bool(const char *, size_t)> &out) {
     if (s_hosts_done) {
         for (size_t i = 0; i < s_hosts.size(); ++i) {
             const Host &h = s_hosts[i];
-            snprintf(b, sizeof b, "%s{\"ip\":\"%s\",\"mac\":\"%s\",\"n\":%s,\"svc\":%s,\"src\":%u}", i ? "," : "", ip_str(h.ip).c_str(),
-                     h.has_mac ? mac_str(h.mac).c_str() : "", jstr(h.name).c_str(), jstr(h.svc).c_str(), h.src);
+            snprintf(b, sizeof b, "%s{\"ip\":\"%s\",\"mac\":\"%s\",\"mk\":%s,\"n\":%s,\"svc\":%s,\"src\":%u}", i ? "," : "", ip_str(h.ip).c_str(),
+                     h.has_mac ? mac_str(h.mac).c_str() : "", jstr(maker(h).c_str()).c_str(), jstr(h.name).c_str(), jstr(h.svc).c_str(), h.src);
             if (!out(b, strlen(b))) return;
         }
         if (!put("]}")) return;

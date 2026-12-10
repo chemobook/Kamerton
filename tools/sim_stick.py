@@ -170,7 +170,7 @@ def net_state():
             dict(s='KAMERTON-X', b='24:0A:C4:00:00:01', c=6, r=-80, a='open', p='bgn')])
     if NET['hosts']:
         d['hosts'] = dict(t='2026-12-10 16:05:01', range='192.168.1.0/24', list=[dict(ip='192.168.1.1', mac='A4:2B:B0:11:22:33', n='router', svc='http', src=17),
-            dict(ip='192.168.1.20', mac='00:11:32:AA:BB:CC', n='NAS-ENGINE', svc='http,smb', src=7), dict(ip='192.168.1.57', mac='24:0A:C4:12:34:56', n='', svc='', src=32),
+            dict(ip='192.168.1.20', mac='00:11:32:AA:BB:CC', mk='Synology', n='NAS-ENGINE', svc='http,smb', src=7), dict(ip='192.168.1.57', mac='24:0A:C4:12:34:56', n='', svc='', src=32),
             dict(ip='192.168.1.88', mac='DA:A1:19:00:00:01', n='Pixel-7', svc='', src=65), dict(ip='192.168.4.2', mac='3E:22:11:00:00:09', n='', svc='', src=8), dict(ip='192.168.1.99', mac='00:90:E8:01:02:03', n='NPORT', svc='', src=128)])
     if NET['subnets']:
         d['subnets'] = dict(t='2026-12-10 16:05:20', list=[dict(gw='192.168.2.1', rtt=3), dict(gw='10.0.0.1', rtt=7)])

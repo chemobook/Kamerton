@@ -12,6 +12,12 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     endforeach()
 endif()
 
+# The list of network device makers, for the Cardputer's Network mode.
+set(OUI)
+if(VIBRO_BOARD STREQUAL "cardputer")
+    set(OUI "oui.bin")
+endif()
+
 idf_component_register(
     SRCS
         "main.cpp"
@@ -19,7 +25,7 @@ idf_component_register(
         "settings.cpp"
         "orient.cpp"
         "guide.cpp"
-        "netscan.cpp"
+        "netscan.cpp" "oui.cpp"
         "safe_boot.cpp"
         "power.cpp"
         "net.cpp"
@@ -38,7 +44,7 @@ idf_component_register(
         "ui.cpp"
         "web.cpp" "webauth.cpp"
     INCLUDE_DIRS "."
-    EMBED_FILES ${WEB_GZ} "web/uplot.js.gz" "web/uplot.css.gz" "web/icon.png"
+    EMBED_FILES ${WEB_GZ} "web/uplot.js.gz" "web/uplot.css.gz" "web/icon.png" ${OUI}
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server

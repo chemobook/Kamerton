@@ -453,17 +453,21 @@ esp_err_t h_ws(httpd_req_t *r) {
     return ESP_OK;
 }
 
+// Version of the last image the bootloader rejected and went back from; "" if none.
+static std::string refused_version() {
+    const esp_partition_t *p = esp_ota_get_last_invalid_partition();
+    esp_app_desc_t d;
+    if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return std::string();
+    return std::string(d.version, strnlen(d.version, sizeof d.version));
+}
+
 esp_err_t h_state(httpd_req_t *r) {
     analysis::Result res = analysis::latest(false);
     Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
     // An update that did not live long enough to be confirmed: the bootloader went back to this one.
-    static const std::string refused = [] {
-        const esp_partition_t *p = esp_ota_get_last_invalid_partition();
-        esp_app_desc_t d;
-        if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return std::string();
-        return std::string(d.version, strnlen(d.version, sizeof d.version));
-    }();
+    // Not reported when it is the version running now (a later update of the same version succeeded).
+    const std::string refused = refused_version();
     if (!refused.empty() && refused != VIBRO_VERSION) cJSON_AddStringToObject(o, "upd_failed", refused.c_str());
     // factory MAC (survives reflashing) and the stick's own key for the analysis server and the bot
     cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());

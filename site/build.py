@@ -127,7 +127,7 @@ def install_block():
 
 
 def firmware(beta):
-    ver = re.search(r'PROJECT_VER "([^"]+)"', open(os.path.join(REPO, "CMakeLists.txt")).read()).group(1)
+    ver = re.search(r'define\s+VIBRO_VERSION\s+"([^"]+)"', open(os.path.join(REPO, "main", "config.h")).read()).group(1)
     assert beta == ("-beta." in ver), f"version {ver}: a beta is called x.y.z-beta.n, a stable one x.y.z"
     out = os.path.join(FW, "beta") if beta else FW
     os.makedirs(out, exist_ok=True)

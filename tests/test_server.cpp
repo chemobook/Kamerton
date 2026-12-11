@@ -371,6 +371,17 @@ TEST("update: flash errors and a damaged image leave the old firmware in charge"
     ota.end = ESP_ERR_OTA_VALIDATE_FAILED;
     CHECK(post("/api/ota", image(300000, OWN)) == 400 && !ota.boot_switched && !restart_asked);
 }
+TEST("update: an image the bootloader rejected is reported, but not once this version runs") {
+    fresh();
+    ota.refused = "0.3.7";
+    CHECK(get("/api/state") == 200);
+    cJSON *j = cJSON_Parse(http.out.c_str());
+    cJSON *u = cJSON_GetObjectItem(j, "upd_failed");
+    CHECK(cJSON_IsString(u) && !strcmp(u->valuestring, "0.3.7"));
+    cJSON_Delete(j);
+    ota.refused = VIBRO_VERSION;                     // e.g. a later update of this same version succeeded
+    CHECK(get("/api/state") == 200 && http.out.find("upd_failed") == std::string::npos);
+}
 TEST("update: during the first seconds of a new firmware it is confirmed first") {
     ota.pending = true;
     CHECK(post("/api/ota", image(300000, OWN)) == 200 && ota.marked_valid);

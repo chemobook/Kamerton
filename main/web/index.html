@@ -1302,12 +1302,15 @@ async function otaSend(bin,msg){if(!await login())throw new Error(errTxt('passwo
   x.onerror=x.onabort=()=>fail(new Error(T(why)));alive();x.send(bin)})}
 // A new firmware makes a new password, unless the user has set one.
 function passNote(){return cfg.ap_own?'':' '+T('У новой прошивки новый пароль сети KAMERTON: он на экране прибора.')}
+// The update failed only if the device runs the version it had before (the bootloader went back).
+// A stale upd_failed from an earlier rejected image does not count once a different version runs.
+function otaFailed(s,want,old){if(s.version!==old)return false;if(!want)return !!s.upd_failed;return want!==old||s.upd_failed===want}
 // Waits for the device to come back and says which version it runs now.
 async function otaWait(want,msg){msg(T('Готово, прибор перезапускается. Не выключайте его полминуты.')+passNote());const t0=Date.now(),old=state&&state.version;
   await new Promise(r=>setTimeout(r,8000));
   while(Date.now()-t0<120000){let s=null;try{s=await api('/api/state',undefined,5000)}catch(e){}
     if(s&&s.uptime<110){updating=false;
-      if(s.upd_failed&&(!want||s.upd_failed===want)||want&&s.version===old&&old!==want){connect();throw new Error(T('новая версия не запустилась, прибор вернулся к {0}. Повторите обновление.',s.version))}
+      if(otaFailed(s,want,old)){connect();throw new Error(T('новая версия не запустилась, прибор вернулся к {0}. Повторите обновление.',s.version))}
       location.reload();return}
     await new Promise(r=>setTimeout(r,3000))}
   updating=false;connect();throw new Error(T('Прибор не ответил за 2 минуты. Обновите страницу.')+passNote())}

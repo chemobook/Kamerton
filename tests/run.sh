@@ -1,13 +1,15 @@
 #!/bin/bash
 # Tests on a computer: the maths, the sensors, the web server and the firmware update, for both devices.
 # --doc: also writes the tables of docs/verification.md.
-# Needs a C++ compiler and ESP-IDF (only for its cJSON): IDF_PATH, or ~/esp/esp-idf-5.5 as tools/setup_idf55.command puts it.
+# Needs only a C++ compiler and node: cJSON is vendored in tests/vendor/cjson (MIT, same as ESP-IDF's copy).
 set -e
 cd "$(dirname "$0")/.."
-CJ="${IDF_PATH:-$HOME/esp/esp-idf-5.5}/components/json/cJSON"
+CJ="tests/vendor/cjson"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 F="-g -O1 -Wall -Wno-unused-function -Wno-unused-const-variable -fsanitize=address,undefined -fno-sanitize-recover=undefined"
 ${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
+echo "== page: firmware update check"
+node tests/ota_check.js
 for board in "" "-DBOARD_CARDPUTER=1"; do
     echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
     ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \

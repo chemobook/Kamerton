@@ -13,7 +13,8 @@
 4. Файлы в `docs/firmware/`; контрольные суммы SHA-256 в `SHA256.txt` (`shasum -a 256 *.bin`).
 5. Хеш коммита, из которого собрано, записывается в описание релиза.
 6. Таблица устройств и «Известные ограничения» — из [KNOWN-ISSUES.md](KNOWN-ISSUES.md) и [README](README.md#what-works-on-which).
-7. Релиз на GitHub: тег `vX.Y.Z`, файлы `kamerton*.bin`, `bootloader.bin`, `partition-table.bin`, `ota_data_initial.bin`, `SHA256.txt`.
+7. Релиз на GitHub: тег `vX.Y.Z` на коммите из `main` запускает `.github/workflows/release.yml`: он собирает оба прибора, считает SHA-256, берёт «Что нового» из `CHANGELOG.md` и создаёт релиз с файлами. Файлы для сайта (`docs/firmware/`) берутся из этого релиза, чтобы суммы совпадали.
+   *A tag `vX.Y.Z` on a `main` commit triggers the release workflow: it builds both devices, writes SHA-256 sums and publishes the release from CHANGELOG.md. Take the site files from that release.*
 
 ## Шаблон описания релиза / Release description template
 

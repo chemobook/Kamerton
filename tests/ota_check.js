@@ -17,9 +17,11 @@ check('new version runs, manual file, stale upd_failed', otaFailed({ version: '0
 check('reinstall of the same version succeeded', otaFailed({ version: '0.3.8' }, '0.3.8', '0.3.8'), false);
 check('image rejected, back on the old version', otaFailed({ version: '0.3.7', upd_failed: '0.3.8' }, '0.3.8', '0.3.7'), true);
 check('image rejected, manual file', otaFailed({ version: '0.3.7', upd_failed: '0.3.8' }, '', '0.3.7'), true);
+check('reinstall of the same version, rolled back', otaFailed({ version: '0.3.8', upd_failed: '0.3.8' }, '0.3.8', '0.3.8'), true);
+check('manual file of the same version, rolled back', otaFailed({ version: '0.3.8', upd_failed: '0.3.8' }, '', '0.3.8'), true);
 check('back on the old version, no reason given', otaFailed({ version: '0.3.7' }, '0.3.8', '0.3.7'), true);
 check('back on the old version, manual file, no reason', otaFailed({ version: '0.3.7' }, '', '0.3.7'), false);
 check('back on the old version, a stale upd_failed, wanted 0.3.8', otaFailed({ version: '0.3.7', upd_failed: '0.3.6' }, '0.3.8', '0.3.7'), true);
 check('back on the old version, reinstall of it', otaFailed({ version: '0.3.7' }, '0.3.7', '0.3.7'), false);
 if (bad) process.exit(1);
-console.log('ok: 10 update-check cases');
+console.log('ok: 12 update-check cases');

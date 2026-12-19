@@ -1,0 +1,20 @@
+name: Отчёт о замере / Measurement report
+description: Сверка с другим прибором или необычные показания / Comparison with another instrument or odd readings
+labels: [measurement]
+body:
+  - type: input
+    id: version
+    attributes: {label: "Версия прошивки / Firmware version"}
+    validations: {required: true}
+  - type: dropdown
+    id: device
+    attributes: {label: "Прибор / Device", options: [M5StickS3, Cardputer ADV]}
+    validations: {required: true}
+  - type: textarea
+    id: object
+    attributes: {label: "Объект / Machine", description: "Насос или двигатель, обороты, мощность, точка и направление замера, как закреплён прибор."}
+    validations: {required: true}
+  - type: textarea
+    id: readings
+    attributes: {label: "Показания / Readings", description: "Что показал Камертон (мм/с, зона) и что другой прибор, если сверяли (модель, дата поверки)."}
+    validations: {required: true}

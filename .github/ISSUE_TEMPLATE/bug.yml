@@ -1,0 +1,19 @@
+name: Ошибка / Bug
+description: Прибор или страница ведут себя неправильно / Something does not work
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes: {label: "Версия прошивки / Firmware version", description: "На экране заставки или в Настройки → Прошивка", placeholder: "0.4.0"}
+    validations: {required: true}
+  - type: dropdown
+    id: device
+    attributes: {label: "Прибор / Device", options: [M5StickS3, Cardputer ADV]}
+    validations: {required: true}
+  - type: input
+    id: how
+    attributes: {label: "Как обновляли / How installed", placeholder: "браузер, Launcher, M5Burner, по Wi-Fi"}
+  - type: textarea
+    id: what
+    attributes: {label: "Что произошло и что ожидали / What happened and what you expected", description: "Режим, шаги, повторяется ли. Если была перезагрузка — на экране «Состояние» причина и время работы."}
+    validations: {required: true}

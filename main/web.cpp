@@ -457,7 +457,7 @@ esp_err_t h_ws(httpd_req_t *r) {
 static std::string refused_version() {
     const esp_partition_t *p = esp_ota_get_last_invalid_partition();
     esp_app_desc_t d;
-    if (!p || esp_ota_get_partition_description(p, &d) != ESP_OK) return std::string();
+    if (!p || p == esp_ota_get_running_partition() || esp_ota_get_partition_description(p, &d) != ESP_OK) return std::string();
     return std::string(d.version, strnlen(d.version, sizeof d.version));
 }
 
@@ -466,9 +466,11 @@ esp_err_t h_state(httpd_req_t *r) {
     Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
     // An update that did not live long enough to be confirmed: the bootloader went back to this one.
-    // Not reported when it is the version running now (a later update of the same version succeeded).
+    // Reported even when it is the same version as the one running: a manual reinstall of the same version
+    // that the bootloader rejected must not look like a success. A later successful update rewrites that
+    // slot and clears the mark, and the running slot is never counted, so nothing stale is shown.
     const std::string refused = refused_version();
-    if (!refused.empty() && refused != VIBRO_VERSION) cJSON_AddStringToObject(o, "upd_failed", refused.c_str());
+    if (!refused.empty()) cJSON_AddStringToObject(o, "upd_failed", refused.c_str());
     // factory MAC (survives reflashing) and the stick's own key for the analysis server and the bot
     cJSON_AddStringToObject(o, "device_id", settings::device_id().c_str());
     bool trusted = webauth::trusted(r);

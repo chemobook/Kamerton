@@ -1,0 +1,71 @@
+# On a tag vX.Y.Z: builds both devices, writes SHA-256 sums and publishes a GitHub release from CHANGELOG.md.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build ${{ matrix.device }}
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    strategy:
+      matrix:
+        include:
+          - {device: M5StickS3, dir: build, flags: ""}
+          - {device: Cardputer, dir: build_cardputer, flags: "-DSDKCONFIG=build_cardputer/sdkconfig -DSDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.cardputer -DVIBRO_BOARD=cardputer"}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          git config --global --add safe.directory '*'
+          F=(); IFS=' ' read -ra F <<< '${{ matrix.flags }}'
+          idf.py -B ${{ matrix.dir }} "${F[@]}" set-target esp32s3
+          idf.py -B ${{ matrix.dir }} "${F[@]}" build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.device }}
+          path: |
+            ${{ matrix.dir }}/kamerton.bin
+            ${{ matrix.dir }}/bootloader/bootloader.bin
+            ${{ matrix.dir }}/partition_table/partition-table.bin
+            ${{ matrix.dir }}/ota_data_initial.bin
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: {path: art}
+      - name: Collect files, sums and notes
+        shell: bash
+        run: |
+          set -e
+          VER="${GITHUB_REF_NAME#v}"
+          grep -q "VIBRO_VERSION *\"$VER\"" main/config.h || { echo "tag $GITHUB_REF_NAME does not match main/config.h"; exit 1; }
+          mkdir out
+          cp art/M5StickS3/kamerton.bin out/kamerton.bin
+          cp art/Cardputer/kamerton.bin out/kamerton-cardputer.bin
+          cp art/M5StickS3/bootloader/bootloader.bin art/M5StickS3/partition_table/partition-table.bin art/M5StickS3/ota_data_initial.bin out/
+          cp art/Cardputer/bootloader/bootloader.bin out/cardputer-bootloader.bin
+          (cd out && sha256sum *.bin > SHA256.txt)
+          LOG=$(awk -v v="$VER" '$0=="## "v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          S=$(grep kamerton.bin out/SHA256.txt | head -1 | cut -d' ' -f1); C=$(grep kamerton-cardputer.bin out/SHA256.txt | cut -d' ' -f1)
+          {
+            echo "**Установка из браузера / Install from the browser:** https://chemobook.github.io/Kamerton/"
+            echo; echo "**Коммит / Commit:** \`$GITHUB_SHA\`   **Тег / Tag:** \`$GITHUB_REF_NAME\`"
+            echo; echo "### Что нового / What's new"; echo "$LOG"
+            echo; echo "### Совместимость / Compatibility"
+            echo "| Прибор / Device | Файл / File | SHA-256 |"; echo "|---|---|---|"
+            echo "| M5StickS3 | \`kamerton.bin\` | \`$S\` |"; echo "| Cardputer ADV | \`kamerton-cardputer.bin\` | \`$C\` |"
+            echo; echo "Таблица возможностей: [What works on which](README.md#what-works-on-which)."
+            echo; echo "### Известные ограничения / Known issues"; echo "См. [KNOWN-ISSUES.md](KNOWN-ISSUES.md)."
+            echo; echo "### Обновление / Update"
+            echo "Настройки → Прошивка в браузере. Стик: \`kamerton.bin\`, Cardputer: \`kamerton-cardputer.bin\`. Полный список: [CHANGELOG.md](CHANGELOG.md)."
+          } > notes.md
+      - name: Publish
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create "$GITHUB_REF_NAME" out/* --title "Камертон $GITHUB_REF_NAME" --notes-file notes.md --verify-tag

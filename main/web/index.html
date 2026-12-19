@@ -600,9 +600,11 @@ details.more{margin:8px 0 0}
     Подключение к Wi-Fi из списка — по желанию (дома, в порту): тогда стик доступен и по адресу из этой сети.</div>
   <label class="f">Режим</label>
   <select id="cSta"><option value="0">только своя сеть KAMERTON</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
+  <div class="hint" id="wNow"></div>
   <table id="wList"></table>
-  <div class="two"><div><label class="f">Сеть</label><input id="wSsid" list="wScan"><datalist id="wScan"></datalist></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
-  <div class="row"><button class="btn" id="wAdd">Добавить</button><button class="btn" id="wScanB">Найти сети</button></div>
+  <div class="two"><div><label class="f">Сеть</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
+  <div class="row"><button class="btn pri" id="wAdd">Сохранить и подключить</button><button class="btn" id="wScanB">Найти сети</button></div>
+  <table id="wFound"></table>
 
   <h3 style="margin:18px 0 4px">Ярлык на экран «Домой»</h3>
   <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в Wi-Fi судна, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
@@ -1280,13 +1282,23 @@ $('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encod
   if(c.sensor===0&&c.range_g===6)c.range_g=8;
   try{await api('/api/config',c);cfg=await api('/api/config');cfgForm();$('cMsg').textContent=T('Сохранено');toast(T('Настройки сохранены'))}catch(e){$('cMsg').textContent=T('Ошибка')+': '+e.message}};
 
-async function wifiLoad(){const l=await api('/api/wifi',undefined,0,true);$('wList').innerHTML=l.map((w,i)=>`<tr><td>${esc(w.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')||`<tr><td class="hint">${T('Нет сохранённых сетей')}</td></tr>`;
+async function wifiLoad(){const l=await api('/api/wifi',undefined,0,true);try{const st=await api('/api/state');$('wNow').innerHTML=st.ssid&&st.ip&&st.ip!=='192.168.4.1'?T('Сейчас подключён к «{0}», адрес {1}',esc(st.ssid),esc(st.ip)):''}catch(e){}
+  $('wList').innerHTML=l.map((w,i)=>`<tr><td>${esc(w.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')||`<tr><td class="hint">${T('Нет сохранённых сетей')}</td></tr>`;
   $('wList').onclick=async e=>{const i=e.target.dataset.i;if(i==null)return;l.splice(+i,1);await api('/api/wifi',l.map(w=>({ssid:w.ssid,pass:null})));wifiLoad()};
   $('wAdd').onclick=async()=>{const s=$('wSsid').value.trim();if(!s)return;const nl=l.filter(w=>w.ssid!==s).map(w=>({ssid:w.ssid,pass:null}));nl.unshift({ssid:s,pass:$('wPass').value});
-    await api('/api/wifi',nl);$('wPass').value='';toast(T('Сеть добавлена'));wifiLoad()}}
+    const now=$('wNow'),btn=$('wAdd');btn.disabled=true;now.textContent=T('Подключаюсь к «{0}»…',s);
+    try{await api('/api/wifi',nl);if(!cfg.sta){await api('/api/config',{sta:true});cfg.sta=true;$('cSta').value='1'}}catch(e){btn.disabled=false;now.textContent=T('Ошибка')+': '+e.message;return}
+    $('wPass').value='';let ok=null;
+    for(let i=0;i<13&&!ok;i++){await new Promise(r=>setTimeout(r,2000));try{const st=await api('/api/state');if(st.ssid===s&&st.ip&&st.ip!=='192.168.4.1')ok=st}catch(e){}}
+    btn.disabled=false;
+    if(ok){toast(T('Сеть сохранена'));now.innerHTML=T('Подключено: «{0}», адрес {1}',esc(s),esc(ok.ip));const w=await api('/api/wifi',undefined,0,true);l.length=0;w.forEach(x=>l.push(x));$('wList').innerHTML=l.map((x,i)=>`<tr><td>${esc(x.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')}
+    else now.textContent=T('Не удалось подключиться (проверьте пароль)')}}
 $('cSta').onchange=async e=>{const sta=e.target.value==='1';
   try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть KAMERTON'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
-$('wScanB').onclick=async()=>{if(!cfg.sta){toast(T('Сначала включите режим «своя сеть + Wi-Fi из списка»'));return}toast(T('Ищу сети…'));const l=await api('/api/scan');$('wScan').innerHTML=l.map(n=>`<option value="${esc(n.ssid)}">${n.rssi} ${T('дБм')}</option>`).join('');toast(T('Найдено')+': '+l.length)};
+$('wScanB').onclick=async()=>{toast(T('Ищу сети…'));$('wFound').innerHTML='';let l;try{l=await api('/api/scan')}catch(e){toast(T('Ошибка')+': '+e.message);return}
+  $('wFound').innerHTML=l.map((n,i)=>`<tr><td><button class="btn" data-n="${i}" style="width:100%;text-align:left">${n.open?'':'🔒 '}${esc(n.ssid)} <span class="hint">${n.rssi} ${T('дБм')}</span></button></td></tr>`).join('')||`<tr><td class="hint">${T('Сетей не найдено. Нажмите ещё раз через пару секунд.')}</td></tr>`;
+  $('wFound').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.n==null)return;const n=l[+b.dataset.n];$('wSsid').value=n.ssid;$('wPass').value='';n.open?$('wAdd').focus():$('wPass').focus();toast(T('Выбрана сеть')+': '+n.ssid)};
+  toast(T('Найдено')+': '+l.length)};
 
 {let p='auto';try{p=localStorage.getItem('vibro_lang')||'auto'}catch(e){}$('cLang').value=LANGS[p]?p:'auto'}
 $('cLang').onchange=e=>{try{e.target.value==='auto'?localStorage.removeItem('vibro_lang'):localStorage.setItem('vibro_lang',e.target.value)}catch(err){}location.reload()};

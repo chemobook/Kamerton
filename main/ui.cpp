@@ -905,12 +905,22 @@ void page_net(const acq::Status &st) {
     text(SETUP_AP_SSID, 4, 19, &F18, ACCENT);
     text(L("пароль ", "password ") + settings::ap_pass(), 4, 40, &F14, TEXT);
     text("192.168.4.1", 4, 57, &F26, TEXT);
-    const int ys = board::KEYBOARD ? 84 : 89, yv = board::KEYBOARD ? 118 : 114;   // Cardputer: one more line (SD)
-    if (net::connected())
-        text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
-             &F14, MUTED);
-    else if (settings::sta())
-        text(L("Wi-Fi: ищу знакомую сеть…", "Wi-Fi: looking for a known network…"), 4, ys, &F14, DIM);
+    const int ys = board::KEYBOARD ? 84 : 89, yv = board::KEYBOARD ? 118 : 118;   // Cardputer: one more line (SD)
+    if (net::connected()) {
+        // The address in the router's network is the one nobody can look up on a ship: show it big.
+        if (board::KEYBOARD)
+            text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
+                 &F14, MUTED);
+        else {
+            text(L("в сети Wi-Fi: ", "on Wi-Fi: ") + net::ip(), 4, 84, &F18, ACCENT);
+            text(fit({net::ssid(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : ""}, 232, &F14), 4, 103, &F14, MUTED);
+        }
+    } else if (settings::sta()) {
+        std::string w = net::ssid();
+        text(w.empty() ? L("Wi-Fi: нет знакомой сети рядом", "Wi-Fi: no known network in range")
+                       : L("Wi-Fi: подключаюсь к ", "Wi-Fi: connecting to ") + w,
+             4, ys, &F14, DIM);
+    }
     text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, yv, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
     text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, yv, &F14, MUTED, textdatum_t::top_right);

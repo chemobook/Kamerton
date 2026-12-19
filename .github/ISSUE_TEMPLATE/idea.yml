@@ -1,0 +1,8 @@
+name: Идея / Idea
+description: Предложить возможность / Suggest a feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: {label: "Что нужно и зачем / What and why", description: "Какую задачу в машинном отделении это решает."}
+    validations: {required: true}

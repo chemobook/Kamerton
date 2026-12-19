@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Установка и FAQ / Install and FAQ
+    url: https://chemobook.github.io/Kamerton/
+    about: Сначала загляните на страницу прошивки. / Please check the firmware page first.
+  - name: Уязвимость / Security
+    url: https://github.com/chemobook/Kamerton/security/advisories/new
+    about: Не публикуйте уязвимость в issue. / Do not post vulnerabilities in public issues.

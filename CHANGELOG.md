@@ -1,9 +1,13 @@
 # Changelog / История изменений
 
-Полный текст каждой версии — в [README](README.md#version-history) (раздел «Version history»). Здесь — короткий список.
-Full text of every version is in the [README](README.md#version-history). Short list below.
+Полный текст каждой версии — в [docs/history.ru.md](docs/history.ru.md). Здесь — короткий список.
+Full text of every version is in [docs/history.md](docs/history.md). Short list below.
 
 Каждый релиз публикуется с SHA-256 суммами, хешем коммита, таблицей устройств и известными ограничениями — см. [RELEASING.md](RELEASING.md).
+
+## 0.4.0
+- Обновление по Wi-Fi: ручная установка той же версии разрешена, а откат загрузчика на прежний образ той же версии больше не выглядит успехом, страница сообщает, что прибор вернулся к прежней прошивке. Добавлены тесты.
+- Репозиторий: релиз по тегу собирается автоматически (оба прибора, SHA-256, описание), шаблоны обращений, SECURITY.md, CONTRIBUTING.md; история версий вынесена из README в docs/history*.md; KNOWN-ISSUES приведён в соответствие с кодом.
 
 ## 0.3.9
 - Обновление по Wi-Fi: после успешной установки страница больше не показывает ложную ошибку обновления.

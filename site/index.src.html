@@ -175,6 +175,10 @@ p{margin:0 0 12px}
 .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
 .panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
 .pickh{font-weight:650;margin:0 0 12px}
+.dls{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:0 0 36px}
+.dl{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
+.dl h3{margin:0 0 12px}.dl .btn{margin:0 0 12px}.dl p{margin:0 0 8px}
+#download{scroll-margin-top:80px}
 .pick>input{position:absolute;opacity:0}
 .picks{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
 .picks label{display:flex;align-items:center;gap:14px;min-width:220px;padding:14px 18px;border:2px solid var(--line);border-radius:var(--r);cursor:pointer;font-weight:650;font-size:17px;background:var(--bg)}
@@ -469,6 +473,7 @@ footer a{color:var(--brass)}
     </p>
     <div class="cta">
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
+      <a class="btn ghost" href="#download"><span class="ru">Скачать прошивку</span><span class="en">Download the firmware</span></a>
       <a class="btn ghost" href="#start"><span class="ru">С чего начать</span><span class="en">Getting started</span></a>
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Новости в Telegram</span><span class="en">News on Telegram</span></a>
     </div>
@@ -875,32 +880,35 @@ footer a{color:var(--brass)}
 
 <section id="install"><div class="wrap">
   <h2><span class="ru">Установка и обновление</span><span class="en">Installing and updating</span></h2>
-  <p class="sub"><span class="ru">Нужны компьютер с Chrome или Edge (Windows, macOS, Linux) и кабель USB-C с передачей данных. Safari и Firefox с USB-портом не работают. Камертон уже стоит? <a href="#update">Обновите его по Wi-Fi</a>.</span><span class="en">You need a computer with Chrome or Edge (Windows, macOS, Linux) and a USB-C data cable. Safari and Firefox cannot use the USB port. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>.</span></p>
+  <p class="sub"><span class="ru">Проще всего так: компьютер или ноутбук с браузером Chrome или Edge (Windows, macOS, Linux), кабель USB-C для передачи данных и интернет. Выберите прибор, нажмите «Установить» и следуйте подсказкам: это две-три минуты. С телефона и в Safari или Firefox установить нельзя. Камертон уже стоит? <a href="#update">Обновите его по Wi-Fi</a>. Нет интернета на судне? <a href="#download">Скачайте файл заранее</a>.</span><span class="en">The easiest way: a computer or laptop with Chrome or Edge (Windows, macOS, Linux), a USB-C data cable and internet. Choose the device, press Install and follow the prompts: two or three minutes. It cannot be done from a phone or in Safari or Firefox. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>. No internet on board? <a href="#download">Download the file in advance</a>.</span></p>
   <p class="pickh"><span class="ru">1. Выберите свой прибор</span><span class="en">1. Choose your device</span></p>
 {{DEVICES}}
-  <details class="sp" id="steps"><summary><span><span class="ru">Пошаговая установка из браузера</span><span class="en">Step-by-step install from the browser</span><span class="small"><span class="ru">5 шагов, 1–2 минуты</span><span class="en">5 steps, 1–2 minutes</span></span></span></summary><div class="db">
+  <h3 id="download" style="margin-top:8px"><span class="ru">Скачать последнюю версию</span><span class="en">Download the latest version</span></h3>
+  <p class="small" style="max-width:46em;margin:0 0 16px"><span class="ru">Файлы лежат прямо на этом сайте, переходить на GitHub не нужно. Здесь всегда последняя версия.</span><span class="en">The files are on this site, no need to go to GitHub. This is always the latest version.</span></p>
+{{DOWNLOAD}}
+  <details class="sp" id="steps" open><summary><span><span class="ru">Пошаговая установка из браузера</span><span class="en">Step-by-step install from the browser</span><span class="small"><span class="ru">5 шагов, 2–3 минуты</span><span class="en">5 steps, 2–3 minutes</span></span></span></summary><div class="db">
   <div class="notice">
-    <span class="ru"><b>Установка заменяет программу на приборе.</b> Если она вам ещё нужна, сначала сохраните копию флеша скриптом <code>release/flash.command</code> из <a href="https://github.com/chemobook/Kamerton">репозитория</a>.</span>
-    <span class="en"><b>Installing replaces the firmware on the device.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Kamerton">repository</a>.</span>
+    <span class="ru"><b>Установка стирает всё, что было на приборе, и ставит Камертон.</b> Если там была другая программа (например, M5Launcher на Cardputer), она пропадёт. Свои замеры сначала сохраните в телефоне.</span>
+    <span class="en"><b>Installing erases everything that was on the device and puts Kamerton on it.</b> Another program there (for example M5Launcher on a Cardputer) will be gone. Save your measurements on the phone first.</span>
   </div>
   <ol class="steps">
     <li><figure><img src="{{ROOT}}img/flash-1.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Подключите прибор</span><span class="en">Connect the device</span></h3>
-      <p><span class="ru">Соедините прибор с компьютером кабелем, выберите его на этой странице и нажмите «Установить».</span><span class="en">Connect the device to the computer, choose it on this page and press Install.</span></p></li>
+      <p><span class="ru">Включите прибор и соедините его кабелем с компьютером. На этой странице выберите свой прибор и нажмите «Установить».</span><span class="en">Switch the device on and connect it to the computer with the cable. On this page choose your device and press Install.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-2.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Выберите порт</span><span class="en">Choose the port</span></h3>
-      <p><span class="ru">В списке выберите «USB JTAG/serial debug unit» (в Windows — COM-порт) и нажмите Connect.</span><span class="en">Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</span></p></li>
+      <p><span class="ru">Браузер покажет окно со списком. Выберите строку «USB JTAG/serial debug unit» (в Windows это может быть «COM» с номером) и нажмите Connect («Подключить»).</span><span class="en">The browser shows a list. Pick “USB JTAG/serial debug unit” (on Windows it may be “COM” and a number) and press Connect.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-3.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Подтвердите</span><span class="en">Confirm</span></h3>
-      <p><span class="ru">При первой установке оставьте отметку Erase device, затем нажмите Next и Install.</span><span class="en">For the first install keep Erase device ticked, then press Next and Install.</span></p></li>
+      <p><span class="ru">Оставьте галочку Erase device («Стереть устройство»), нажмите Next, затем Install. Галочку снимают только при обновлении, когда нужно сохранить настройки.</span><span class="en">Keep Erase device ticked, press Next, then Install. Untick it only when updating and you want to keep the settings.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-4.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Дождитесь окончания</span><span class="en">Wait for it to finish</span></h3>
-      <p><span class="ru">Запись идёт 1–2 минуты. Кабель в это время не отключайте.</span><span class="en">Writing takes 1–2 minutes. Keep the cable connected.</span></p></li>
+      <p><span class="ru">Идёт запись, полоса заполняется. Это 1–2 минуты. Кабель не вынимайте и не закрывайте вкладку.</span><span class="en">The bar fills up as it writes, 1–2 minutes. Do not unplug the cable or close the tab.</span></p></li>
     <li><figure><img src="{{ROOT}}img/flash-5.png" alt="" loading="lazy"></figure>
       <h3><span class="ru">Готово</span><span class="en">Done</span></h3>
-      <p><span class="ru">Прибор перезагрузится и откроет экран «Настройки» с адресом для телефона.</span><span class="en">The device restarts into the Settings screen with the address for your phone.</span></p></li>
+      <p><span class="ru">Нажмите Close. Прибор перезагрузится: заставка «Камертон», затем подсказка по кнопкам. Название сети и пароль для телефона — в режиме «Настройки» (листайте боковой кнопкой).</span><span class="en">Press Close. The device restarts: the Kamerton splash, then a hint about the buttons. The network name and password for your phone are in the Settings mode (step through with the side button).</span></p></li>
   </ol>
-  <p class="note"><span class="ru">Иллюстрации схематичные: в вашем браузере окна могут выглядеть немного иначе.</span><span class="en">Illustrations are schematic: the windows in your browser may look slightly different.</span></p>
+  <p class="note"><span class="ru">Картинки показывают, как выглядят окна в Chrome. В Edge и на другом языке они могут выглядеть иначе.</span><span class="en">The pictures show the windows in Chrome. In Edge, or in another language, they may look different.</span></p>
   <div style="margin-top:32px;max-width:46em">
 
       <h3><span class="ru">Прибора нет в списке портов</span><span class="en">The device is not in the port list</span></h3>
@@ -940,14 +948,14 @@ footer a{color:var(--brass)}
     <div class="two" style="margin-top:20px">
       <ol class="lsteps ru">
         <li><b>Поставьте M5Launcher</b>, если его ещё нет: откройте <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> в Chrome, выберите Cardputer ADV и нажмите Install.</li>
-        <li><b>Скачайте</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (последний выпуск на GitHub).</li>
+        <li><b>Скачайте</b> <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> (последняя версия, <span data-ver>{{VERSION}}</span>).</li>
         <li><b>Скопируйте файл</b> в корень карты microSD: FAT32, до 32 ГБ.</li>
         <li>Вставьте карту, включите Cardputer, в Launcher откройте <b>SD</b>, выберите файл и <b>Install</b>.</li>
         <li>После установки выберите Камертон в Launcher. Сеть KAMERTON, пароль на экране прибора — как у стика.</li>
       </ol>
       <ol class="lsteps en">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (the latest GitHub release).</li>
+        <li><b>Download</b> <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> (the latest version, <span data-ver>{{VERSION}}</span>).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
         <li>After that start Kamerton from the Launcher. Network KAMERTON, the password is on the screen, as on the stick.</li>
@@ -978,12 +986,12 @@ footer a{color:var(--brass)}
       <p class="en">With the device and the phone on the same Wi-Fi with internet, open the device page, Settings → Firmware → check for an update. The phone downloads the new version and loads it into the device.</p>
       <h3><span class="ru">По Wi-Fi, файлом</span><span class="en">Over Wi-Fi, from a file</span></h3>
       <ol class="list ru">
-        <li>Заранее скачайте файл для своего прибора: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> для стика или <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> для Cardputer (версия <span data-ver>{{VERSION}}</span>): в сети KAMERTON интернета нет.</li>
+        <li>Заранее скачайте файл для своего прибора: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> для стика или <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> для Cardputer (версия <span data-ver>{{VERSION}}</span>), или возьмите их выше, в разделе <a href="#download">«Скачать»</a>. В сети KAMERTON интернета нет, поэтому файл должен быть уже в телефоне.</li>
         <li>Подключитесь к KAMERTON и откройте http://192.168.4.1 → «Настройки» → «Прошивка».</li>
-        <li>Выберите файл и нажмите «Загрузить». После загрузки минуту не выключайте прибор: иначе он вернётся к прежней версии.</li>
+        <li>Нажмите «Выберите файл», найдите скачанный файл и нажмите «Загрузить». После загрузки минуту не выключайте прибор: иначе он вернётся к прежней версии.</li>
       </ol>
       <ol class="list en">
-        <li>Download the file for your device in advance: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>{{VERSION}}</span>): KAMERTON has no internet.</li>
+        <li>Download the file for your device in advance: <a href="{{ROOT}}firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="{{ROOT}}firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>{{VERSION}}</span>), or take them in the <a href="#download">Download</a> section above. The KAMERTON network has no internet, so the file must already be in the phone.</li>
         <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. Keep the device on for a minute afterwards, or it goes back to the previous version.</li>
       </ol>
@@ -998,7 +1006,10 @@ footer a{color:var(--brass)}
   </div></details>
 {{BETA}}
   <details class="sp" id="cli"><summary><span><span class="ru">Из командной строки</span><span class="en">From the command line</span></span></summary><div class="db">
-    <p class="small"><span class="ru">Для тех, кто работает с esptool. Файлы — в <a href="https://github.com/chemobook/Kamerton/releases">выпусках на GitHub</a>.</span><span class="en">For esptool users. The files are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>.</span></p>
+    <p class="small"><span class="ru">Для тех, кто работает с esptool и ставит прошивку без интернета: скачайте «Полный образ» в разделе <a href="#download">«Скачать»</a> и запишите одним файлом.</span><span class="en">For esptool users installing without internet: download the “Full image” in the <a href="#download">Download</a> section and write it as one file.</span></p>
+    <pre>python3 -m esptool --chip esp32s3 write-flash 0x0 kamerton-full.bin
+# Cardputer ADV: kamerton-cardputer-full.bin</pre>
+    <p class="small"><span class="ru">Либо четыре файла отдельно, как делает установщик на этой странице (файлы и суммы — <a href="https://github.com/chemobook/Kamerton/releases">в выпусках на GitHub</a>):</span><span class="en">Or the four files separately, as the installer on this page does (files and sums are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>):</span></p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
   0xd000 ota_data_initial.bin 0x20000 kamerton.bin</pre>

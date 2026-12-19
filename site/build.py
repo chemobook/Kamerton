@@ -21,6 +21,7 @@ To add a device, add an entry there (and its drawing <symbol> to index.src.html)
 The version on the pages is that of docs/firmware/ota.json. For a new release, after building the firmware:
 
     python3 site/build.py --firmware    # copies the images to docs/firmware and writes ota.json, manifests, SHA256.txt
+    python3 site/build.py --firmware --from release/v0.4.0   # the same, from a folder of ready files (CI artifacts) instead of the build folders
     python3 site/build.py --firmware --beta    # a beta (PROJECT_VER like "0.4.0-beta.1"): into docs/firmware/beta
 
 Stable is what everybody is offered. A beta goes into docs/firmware/beta and is offered only to those who ticked
@@ -126,18 +127,55 @@ def install_block():
             + '<span class="en">2. Connect it by cable and press Install</span></p>\n' + "\n".join(panels) + "\n  </div>")
 
 
-def firmware(beta):
+def merged(out, d):
+    """One file for the whole flash (written from address 0x0): for tools that cannot take four files."""
+    parts = [(0, d["bootloader"]), (0x8000, "partition-table.bin"), (0xd000, "ota_data_initial.bin"), (0x20000, d["app"])]
+    img = bytearray()
+    for off, name in parts:
+        img += b"\xff" * (off - len(img))
+        img += open(os.path.join(out, name), "rb").read()
+    open(os.path.join(out, d["full"]), "wb").write(img)
+
+
+def size_mb(name):
+    p = os.path.join(FW, name)
+    return ("%.1f" % (os.path.getsize(p) / 1048576)).replace(".", ",") if os.path.exists(p) else "2"
+
+
+def download_block():
+    """The files of the latest version, one card for each device. The links are on the same site, so they are always current."""
+    cards = []
+    for d in DEVICES:
+        launcher_ru = " Для M5Launcher: положите файл на карту microSD." if d["id"] == "cardputer" else ""
+        launcher_en = " For M5Launcher: put the file on the microSD card." if d["id"] == "cardputer" else ""
+        cards.append(f"""    <div class="dl">
+      <h3>{d["name"]}</h3>
+      <a class="btn" href="{{{{ROOT}}}}firmware/{d["app"]}" download><span class="ru">Скачать прошивку</span><span class="en">Download the firmware</span> · <span data-ver>{{{{VERSION}}}}</span></a>
+      <p class="small"><b>{d["app"]}</b>, {size_mb(d["app"])} <span class="ru">МБ. Для обновления с телефона: страница прибора, «Настройки» → «Прошивка».{launcher_ru}</span><span class="en">MB. To update from a phone: the device page, Settings → Firmware.{launcher_en}</span></p>
+      <p class="small"><a href="{{{{ROOT}}}}firmware/{d["full"]}" download><span class="ru">Полный образ</span><span class="en">Full image</span></a> <b>{d["full"]}</b>, {size_mb(d["full"])} <span class="ru">МБ. Для первой установки без интернета, одним файлом с адреса 0x0 (раздел «Из командной строки»).</span><span class="en">MB. For a first install without internet, one file from address 0x0 (section “From the command line”).</span></p>
+    </div>""")
+    return '  <div class="dls">\n' + "\n".join(cards) + "\n  </div>"
+
+
+def firmware(beta, src=None):
     ver = re.search(r'define\s+VIBRO_VERSION\s+"([^"]+)"', open(os.path.join(REPO, "main", "config.h")).read()).group(1)
     assert beta == ("-beta." in ver), f"version {ver}: a beta is called x.y.z-beta.n, a stable one x.y.z"
     out = os.path.join(FW, "beta") if beta else FW
     os.makedirs(out, exist_ok=True)
     ota = {"version": ver, "files": {}}
     for d in DEVICES:
-        b = os.path.join(REPO, d["build"])
-        for src, dst in (("kamerton.bin", d["app"]), ("bootloader/bootloader.bin", d["bootloader"]),
-                         ("partition_table/partition-table.bin", "partition-table.bin"),
-                         ("ota_data_initial.bin", "ota_data_initial.bin")):   # the last two are the same for all
-            shutil.copyfile(os.path.join(b, src), os.path.join(out, dst))
+        if src:   # a folder with ready files, named as in docs/firmware (the CI artifacts, release/vX.Y.Z)
+            pairs = ((d["app"], d["app"]), (d["bootloader"], d["bootloader"]), ("partition-table.bin", "partition-table.bin"),
+                     ("ota_data_initial.bin", "ota_data_initial.bin"))
+            b = os.path.join(REPO, src)
+        else:
+            pairs = (("kamerton.bin", d["app"]), ("bootloader/bootloader.bin", d["bootloader"]),
+                     ("partition_table/partition-table.bin", "partition-table.bin"),
+                     ("ota_data_initial.bin", "ota_data_initial.bin"))   # the last two are the same for all
+            b = os.path.join(REPO, d["build"])
+        for s, dst in pairs:
+            if os.path.abspath(os.path.join(b, s)) != os.path.abspath(os.path.join(out, dst)):
+                shutil.copyfile(os.path.join(b, s), os.path.join(out, dst))
         app = os.path.join(out, d["app"])
         data = open(app, "rb").read()
         assert ver.encode() in data, f"{d['app']} is not version {ver}: build it first"
@@ -148,6 +186,7 @@ def firmware(beta):
                 {"path": d["bootloader"], "offset": 0}, {"path": "partition-table.bin", "offset": 0x8000},
                 {"path": "ota_data_initial.bin", "offset": 0xd000}, {"path": d["app"], "offset": 0x20000}]}]}
         json.dump(man, open(os.path.join(out, d["manifest"]), "w"), indent=2)
+        merged(out, d)
     json.dump(ota, open(os.path.join(out, "ota.json"), "w"), indent=1)
     with open(os.path.join(out, "SHA256.txt"), "w") as f:
         for n in sorted(x for x in os.listdir(out) if x.endswith(".bin")):
@@ -161,9 +200,9 @@ def firmware(beta):
 
 def main():
     if "--firmware" in sys.argv:
-        firmware("--beta" in sys.argv)
+        firmware("--beta" in sys.argv, sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else None)
     src = open(os.path.join(HERE, "index.src.html"), encoding="utf-8").read()
-    src = src.replace("{{BETA}}", beta_block()).replace("{{DEVICES}}", install_block()).replace("{{VERSION}}", version())
+    src = src.replace("{{BETA}}", beta_block()).replace("{{DEVICES}}", install_block()).replace("{{DOWNLOAD}}", download_block()).replace("{{VERSION}}", version())
     acc = open(os.path.join(HERE, "accuracy.src.html"), encoding="utf-8").read()
     acc = acc.replace("{{STYLE}}", re.search(r"<style>.*?</style>", src, re.S).group(0))
     acc = acc.replace("{{LOGO}}", '<svg width="0" height="0" style="position:absolute" aria-hidden="true">'

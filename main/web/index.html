@@ -603,7 +603,7 @@ details.more{margin:8px 0 0}
   <div class="hint" id="wNow"></div>
   <table id="wList"></table>
   <div class="two"><div><label class="f">Сеть</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
-  <div class="row"><button class="btn" id="wAdd">Добавить</button><button class="btn" id="wScanB">Найти сети</button></div>
+  <div class="row"><button class="btn pri" id="wAdd">Сохранить и подключить</button><button class="btn" id="wScanB">Найти сети</button></div>
   <table id="wFound"></table>
 
   <h3 style="margin:18px 0 4px">Ярлык на экран «Домой»</h3>
@@ -1286,7 +1286,13 @@ async function wifiLoad(){const l=await api('/api/wifi',undefined,0,true);try{co
   $('wList').innerHTML=l.map((w,i)=>`<tr><td>${esc(w.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')||`<tr><td class="hint">${T('Нет сохранённых сетей')}</td></tr>`;
   $('wList').onclick=async e=>{const i=e.target.dataset.i;if(i==null)return;l.splice(+i,1);await api('/api/wifi',l.map(w=>({ssid:w.ssid,pass:null})));wifiLoad()};
   $('wAdd').onclick=async()=>{const s=$('wSsid').value.trim();if(!s)return;const nl=l.filter(w=>w.ssid!==s).map(w=>({ssid:w.ssid,pass:null}));nl.unshift({ssid:s,pass:$('wPass').value});
-    await api('/api/wifi',nl);$('wPass').value='';toast(T('Сеть добавлена'));wifiLoad()}}
+    const now=$('wNow'),btn=$('wAdd');btn.disabled=true;now.textContent=T('Подключаюсь к «{0}»…',s);
+    try{await api('/api/wifi',nl);if(!cfg.sta){await api('/api/config',{sta:true});cfg.sta=true;$('cSta').value='1'}}catch(e){btn.disabled=false;now.textContent=T('Ошибка')+': '+e.message;return}
+    $('wPass').value='';let ok=null;
+    for(let i=0;i<13&&!ok;i++){await new Promise(r=>setTimeout(r,2000));try{const st=await api('/api/state');if(st.ssid===s&&st.ip&&st.ip!=='192.168.4.1')ok=st}catch(e){}}
+    btn.disabled=false;
+    if(ok){toast(T('Сеть сохранена'));now.innerHTML=T('Подключено: «{0}», адрес {1}',esc(s),esc(ok.ip));const w=await api('/api/wifi',undefined,0,true);l.length=0;w.forEach(x=>l.push(x));$('wList').innerHTML=l.map((x,i)=>`<tr><td>${esc(x.ssid)}</td><td style="text-align:right"><button class="btn dng" data-i="${i}">${T('убрать')}</button></td></tr>`).join('')}
+    else now.textContent=T('Не удалось подключиться (проверьте пароль)')}}
 $('cSta').onchange=async e=>{const sta=e.target.value==='1';
   try{await api('/api/config',{sta});cfg.sta=sta;toast(sta?T('Подключаюсь к сетям из списка; своя сеть остаётся'):T('Только своя сеть KAMERTON'))}catch(err){toast(T('Ошибка')+': '+err.message)}};
 $('wScanB').onclick=async()=>{toast(T('Ищу сети…'));$('wFound').innerHTML='';let l;try{l=await api('/api/scan')}catch(e){toast(T('Ошибка')+': '+e.message);return}

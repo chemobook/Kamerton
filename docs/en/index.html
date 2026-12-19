@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.0","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.1","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -175,6 +175,10 @@ p{margin:0 0 12px}
 .notice{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--r);padding:14px 18px;font-size:15px;margin:0 0 28px}
 .panel{border:1px solid var(--line);border-left:4px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg);display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:0 0 36px}
 .pickh{font-weight:650;margin:0 0 12px}
+.dls{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:0 0 36px}
+.dl{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
+.dl h3{margin:0 0 12px}.dl .btn{margin:0 0 12px}.dl p{margin:0 0 8px}
+#download{scroll-margin-top:80px}
 .pick>input{position:absolute;opacity:0}
 .picks{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
 .picks label{display:flex;align-items:center;gap:14px;min-width:220px;padding:14px 18px;border:2px solid var(--line);border-radius:var(--r);cursor:pointer;font-weight:650;font-size:17px;background:var(--bg)}
@@ -458,11 +462,12 @@ footer a{color:var(--brass)}
     </p>
     <div class="cta">
       <a class="btn" href="#install">Install from the browser</a>
+      <a class="btn ghost" href="#download">Download the firmware</a>
       <a class="btn ghost" href="#start">Getting started</a>
       <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">News on Telegram</a>
     </div>
     <ul class="facts">
-      <li><b data-ver>0.4.0</b>version</li>
+      <li><b data-ver>0.4.1</b>version</li>
       <li><b>M5StickS3 · Cardputer ADV</b>two devices</li>
       <li><b>MIT</b>open source</li>
     </ul>
@@ -792,7 +797,6 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="../img/stick-en-12.png" alt="Bridge screen: heel and trim" loading="lazy"></div><figcaption>Bridge · heel and trim</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-13.png" alt="Bridge screen: motion and accelerations" loading="lazy"></div><figcaption>Bridge · motion</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-14.png" alt="Bridge screen: hull vibration" loading="lazy"></div><figcaption>Bridge · hull vibration</figcaption></figure>
-    <figure><div class="frame"><img src="../img/stick-en-3.png" alt="Settings screen" loading="lazy"></div><figcaption>Settings</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-10.png" alt="Splash with the firmware version" loading="lazy"></div><figcaption>Splash</figcaption></figure>
     <figure><div class="frame"><img src="../img/stick-en-11.png" alt="Key hint at power-on" loading="lazy"></div><figcaption>Key hint</figcaption></figure>
   </div>
@@ -809,7 +813,7 @@ footer a{color:var(--brass)}
 
 <section id="install"><div class="wrap">
   <h2>Installing and updating</h2>
-  <p class="sub">You need a computer with Chrome or Edge (Windows, macOS, Linux) and a USB-C data cable. Safari and Firefox cannot use the USB port. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>.</p>
+  <p class="sub">The easiest way: a computer or laptop with Chrome or Edge (Windows, macOS, Linux), a USB-C data cable and internet. Choose the device, press Install and follow the prompts: two or three minutes. It cannot be done from a phone or in Safari or Firefox. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>. No internet on board? <a href="#download">Download the file in advance</a>.</p>
   <p class="pickh">1. Choose your device</p>
   <style>#pick-stick:checked~.picks label[for=pick-stick]{border-color:var(--brass)}#pick-stick:focus-visible~.picks label[for=pick-stick]{outline:2px solid var(--acc);outline-offset:2px}#pick-stick:checked~.panel.pick-stick{display:flex}#pick-cardputer:checked~.picks label[for=pick-cardputer]{border-color:var(--brass)}#pick-cardputer:focus-visible~.picks label[for=pick-cardputer]{outline:2px solid var(--acc);outline-offset:2px}#pick-cardputer:checked~.panel.pick-cardputer{display:flex}</style>
   <div class="pick"><input type="radio" name="pick" id="pick-stick" checked><input type="radio" name="pick" id="pick-cardputer">
@@ -817,7 +821,7 @@ footer a{color:var(--brass)}
   <p class="pickh">2. Connect it by cable and press Install</p>
   <div class="panel pick-stick">
     <esp-web-install-button manifest="../firmware/manifest.json">
-      <button slot="activate" class="btn">Install on the M5StickS3 · <span data-ver>0.4.0</span></button>
+      <button slot="activate" class="btn">Install on the M5StickS3 · <span data-ver>0.4.1</span></button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
@@ -825,36 +829,52 @@ footer a{color:var(--brass)}
   </div>
   <div class="panel pick-cardputer">
     <esp-web-install-button manifest="../firmware/manifest-cardputer.json">
-      <button slot="activate" class="btn">Install on the Cardputer ADV · <span data-ver>0.4.0</span></button>
+      <button slot="activate" class="btn">Install on the Cardputer ADV · <span data-ver>0.4.1</span></button>
       <span slot="unsupported">This browser cannot flash devices. Open this page in Chrome or Edge on a computer.</span>
       <span slot="not-allowed">Flashing works only from an https page.</span>
     </esp-web-install-button>
     <span class="meta">The Cardputer with a keyboard. Installing replaces M5Launcher and other programs on the device. Using M5Launcher? <a href="#launcher">Install through it</a>.</span>
   </div>
   </div>
-  <details class="sp" id="steps"><summary><span>Step-by-step install from the browser<span class="small">5 steps, 1–2 minutes</span></span></summary><div class="db">
+  <h3 id="download" style="margin-top:8px">Download the latest version</h3>
+  <p class="small" style="max-width:46em;margin:0 0 16px">The files are on this site, no need to go to GitHub. This is always the latest version.</p>
+  <div class="dls">
+    <div class="dl">
+      <h3>M5StickS3</h3>
+      <a class="btn" href="../firmware/kamerton.bin" download>Download the firmware · <span data-ver>0.4.1</span></a>
+      <p class="small"><b>kamerton.bin</b>, 1,9 MB. To update from a phone: the device page, Settings → Firmware.</p>
+      <p class="small"><a href="../firmware/kamerton-full.bin" download>Full image</a> <b>kamerton-full.bin</b>, 2,1 MB. For a first install without internet, one file from address 0x0 (section “From the command line”).</p>
+    </div>
+    <div class="dl">
+      <h3>Cardputer ADV</h3>
+      <a class="btn" href="../firmware/kamerton-cardputer.bin" download>Download the firmware · <span data-ver>0.4.1</span></a>
+      <p class="small"><b>kamerton-cardputer.bin</b>, 2,2 MB. To update from a phone: the device page, Settings → Firmware. For M5Launcher: put the file on the microSD card.</p>
+      <p class="small"><a href="../firmware/kamerton-cardputer-full.bin" download>Full image</a> <b>kamerton-cardputer-full.bin</b>, 2,4 MB. For a first install without internet, one file from address 0x0 (section “From the command line”).</p>
+    </div>
+  </div>
+  <details class="sp" id="steps" open><summary><span>Step-by-step install from the browser<span class="small">5 steps, 2–3 minutes</span></span></summary><div class="db">
   <div class="notice">
 
-    <b>Installing replaces the firmware on the device.</b> If you still need it, back up the flash first with <code>release/flash.command</code> from the <a href="https://github.com/chemobook/Kamerton">repository</a>.
+    <b>Installing erases everything that was on the device and puts Kamerton on it.</b> Another program there (for example M5Launcher on a Cardputer) will be gone. Save your measurements on the phone first.
   </div>
   <ol class="steps">
     <li><figure><img src="../img/flash-1.png" alt="" loading="lazy"></figure>
       <h3>Connect the device</h3>
-      <p>Connect the device to the computer, choose it on this page and press Install.</p></li>
+      <p>Switch the device on and connect it to the computer with the cable. On this page choose your device and press Install.</p></li>
     <li><figure><img src="../img/flash-2.png" alt="" loading="lazy"></figure>
       <h3>Choose the port</h3>
-      <p>Pick “USB JTAG/serial debug unit” (a COM port on Windows) and press Connect.</p></li>
+      <p>The browser shows a list. Pick “USB JTAG/serial debug unit” (on Windows it may be “COM” and a number) and press Connect.</p></li>
     <li><figure><img src="../img/flash-3.png" alt="" loading="lazy"></figure>
       <h3>Confirm</h3>
-      <p>For the first install keep Erase device ticked, then press Next and Install.</p></li>
+      <p>Keep Erase device ticked, press Next, then Install. Untick it only when updating and you want to keep the settings.</p></li>
     <li><figure><img src="../img/flash-4.png" alt="" loading="lazy"></figure>
       <h3>Wait for it to finish</h3>
-      <p>Writing takes 1–2 minutes. Keep the cable connected.</p></li>
+      <p>The bar fills up as it writes, 1–2 minutes. Do not unplug the cable or close the tab.</p></li>
     <li><figure><img src="../img/flash-5.png" alt="" loading="lazy"></figure>
       <h3>Done</h3>
-      <p>The device restarts into the Settings screen with the address for your phone.</p></li>
+      <p>Press Close. The device restarts: the Kamerton splash, then a hint about the buttons. The network name and password for your phone are in the Settings mode (step through with the side button).</p></li>
   </ol>
-  <p class="note">Illustrations are schematic: the windows in your browser may look slightly different.</p>
+  <p class="note">The pictures show the windows in Chrome. In Edge, or in another language, they may look different.</p>
   <div style="margin-top:32px;max-width:46em">
 
       <h3>The device is not in the port list</h3>
@@ -884,7 +904,7 @@ footer a{color:var(--brass)}
 
       <ol class="lsteps">
         <li><b>Install M5Launcher</b> if you don’t have it: open <a href="https://bmorcelli.github.io/Launcher/">bmorcelli.github.io/Launcher</a> in Chrome, pick Cardputer ADV and press Install.</li>
-        <li><b>Download</b> <a href="https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin">kamerton-cardputer.bin</a> (the latest GitHub release).</li>
+        <li><b>Download</b> <a href="../firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> (the latest version, <span data-ver>0.4.1</span>).</li>
         <li><b>Copy the file</b> to the root of a microSD card: FAT32, up to 32 GB.</li>
         <li>Insert the card, switch the Cardputer on, open <b>SD</b> in the Launcher, pick the file and choose <b>Install</b>.</li>
         <li>After that start Kamerton from the Launcher. Network KAMERTON, the password is on the screen, as on the stick.</li>
@@ -911,7 +931,7 @@ footer a{color:var(--brass)}
       <h3>Over Wi-Fi, from a file</h3>
 
       <ol class="list">
-        <li>Download the file for your device in advance: <a href="../firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="../firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>0.4.0</span>): KAMERTON has no internet.</li>
+        <li>Download the file for your device in advance: <a href="../firmware/kamerton.bin" download>kamerton.bin</a> for the stick or <a href="../firmware/kamerton-cardputer.bin" download>kamerton-cardputer.bin</a> for the Cardputer (version <span data-ver>0.4.1</span>), or take them in the <a href="#download">Download</a> section above. The KAMERTON network has no internet, so the file must already be in the phone.</li>
         <li>Join KAMERTON and open http://192.168.4.1 → Settings → Firmware.</li>
         <li>Choose the file and press Upload. Keep the device on for a minute afterwards, or it goes back to the previous version.</li>
       </ol>
@@ -926,7 +946,10 @@ footer a{color:var(--brass)}
   </div></details>
 
   <details class="sp" id="cli"><summary><span>From the command line</span></summary><div class="db">
-    <p class="small">For esptool users. The files are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>.</p>
+    <p class="small">For esptool users installing without internet: download the “Full image” in the <a href="#download">Download</a> section and write it as one file.</p>
+    <pre>python3 -m esptool --chip esp32s3 write-flash 0x0 kamerton-full.bin
+# Cardputer ADV: kamerton-cardputer-full.bin</pre>
+    <p class="small">Or the four files separately, as the installer on this page does (files and sums are in the <a href="https://github.com/chemobook/Kamerton/releases">GitHub releases</a>):</p>
     <pre>python3 -m esptool --chip esp32s3 write-flash \
   0x0 bootloader.bin 0x8000 partition-table.bin \
   0xd000 ota_data_initial.bin 0x20000 kamerton.bin</pre>

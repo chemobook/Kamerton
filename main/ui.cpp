@@ -917,8 +917,8 @@ void page_net(const acq::Status &st) {
             text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
                  &F14, MUTED);
         else {
-            text(fit({L("Или в сети судна:", "Or on the ship's Wi-Fi:"), net::ssid()}, 232, &F14), 4, ys - 2, &F14, MUTED);
-            text(net::ip(), 4, 97, &F18, ACCENT);
+            text(fit({L("Или в сети судна:", "Or on the ship's Wi-Fi:"), net::ssid()}, 232, &F14), 4, ys - 5, &F14, MUTED);
+            text(net::ip(), 4, 98, &F18, ACCENT);
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();

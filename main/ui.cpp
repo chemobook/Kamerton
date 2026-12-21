@@ -904,21 +904,30 @@ void page_net(const acq::Status &st) {
     // Own network first: on a ship it is the only way in. Three steps for the phone: the network, the password,
     // the address to open; the address in the ship's network, when there is one, below.
     constexpr int VX = 90;   // the values start here, the labels (1. 2. 3.) end before it
+    // One font size on the whole page (F14), rows 18 px apart.
     text(L("1. Wi-Fi", "1. Wi-Fi"), 4, 21, &F14, MUTED);
-    text(SETUP_AP_SSID, VX, 17, &F18, ACCENT);
-    text(L("2. Пароль", "2. Password"), 4, 41, &F14, MUTED);
-    text(settings::ap_pass(), VX, 37, &F18, TEXT);
-    text(L("3. Браузер", "3. Browser"), 4, 61, &F14, MUTED);
-    text("192.168.4.1", VX, 61, &F14, TEXT);
+    text(SETUP_AP_SSID, VX, 21, &F14, ACCENT);
+    text(L("2. Пароль", "2. Password"), 4, 39, &F14, MUTED);
+    text(settings::ap_pass(), VX, 39, &F14, TEXT);
+    text(L("3. Браузер", "3. Browser"), 4, 57, &F14, MUTED);
+    text("192.168.4.1", VX, 57, &F14, TEXT);
     const int ys = 84, yv = 118;   // the Cardputer has one more line (SD) at 101
     if (net::connected()) {
-        // The address in the router's network is the one nobody can look up on a ship: show it big.
+        // The address in the router's network is the one nobody can look up on a ship: its own rows, name then address.
         if (board::KEYBOARD)
             text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
                  &F14, MUTED);
         else {
-            text(L("Сеть судна", "Ship Wi-Fi"), 4, 81, &F14, MUTED);   // a fourth row, the value beside it like the rows above
-            text(net::ip(), VX, 81, &F14, ACCENT);
+            text(L("Wi-Fi судна", "Ship Wi-Fi"), 4, 79, &F14, MUTED);
+            std::string nm = net::ssid();   // a long name is cut to the width, not dropped
+            while (nm.size() > 1 && s_c.textWidth(nm.c_str(), &F14) > 236 - VX) {
+                nm.pop_back();
+                while (nm.size() > 1 && (uint8_t(nm.back()) & 0xC0) == 0x80) nm.pop_back();   // not in the middle of a letter
+                if (nm.size() > 1 && uint8_t(nm.back()) >= 0xC0) nm.pop_back();
+            }
+            text(nm, VX, 79, &F14, ACCENT);
+            text(L("Адрес", "Address"), 4, 97, &F14, MUTED);
+            text(net::ip(), VX, 97, &F14, ACCENT);
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();

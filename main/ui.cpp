@@ -903,13 +903,13 @@ void page_net(const acq::Status &st) {
     status_bar(L("Сеть", "Network"));
     // Own network first: on a ship it is the only way in. Three steps for the phone: the network, the password,
     // the address to open; the address in the ship's network, when there is one, below.
-    constexpr int VX = 82;   // the values start here, the labels (1. 2. 3.) end before it
+    constexpr int VX = 90;   // the values start here, the labels (1. 2. 3.) end before it
     text(L("1. Wi-Fi", "1. Wi-Fi"), 4, 21, &F14, MUTED);
     text(SETUP_AP_SSID, VX, 17, &F18, ACCENT);
     text(L("2. Пароль", "2. Password"), 4, 41, &F14, MUTED);
     text(settings::ap_pass(), VX, 37, &F18, TEXT);
-    text(L("3. Браузер", "3. Browser"), 4, 63, &F14, MUTED);
-    text("192.168.4.1", VX, 54, &F26, TEXT);
+    text(L("3. Браузер", "3. Browser"), 4, 61, &F14, MUTED);
+    text("192.168.4.1", VX, 57, &F18, TEXT);
     const int ys = 84, yv = 118;   // the Cardputer has one more line (SD) at 101
     if (net::connected()) {
         // The address in the router's network is the one nobody can look up on a ship: show it big.
@@ -951,9 +951,13 @@ void page_wifi_qr() {
     std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
     s_c.fillRect(0, 18, 117, 117, TEXT);
     s_c.qrcode(url.c_str(), 4, 22, 109, 3);
-    static const char *const RU[] = {"Снимите", "QR-код: Wi-Fi", SETUP_AP_SSID, "", "Потом откройте", "192.168.4.1"};
-    static const char *const EN[] = {"Scan the QR:", "Wi-Fi", SETUP_AP_SSID, "", "Then open", "192.168.4.1"};
-    for (int i = 0; i < 6; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, i == 2 || i == 5 ? ACCENT : i < 3 ? TEXT : MUTED);
+    // Hand-split lines, each fits the 116 px beside the code. The network name and the address stand out.
+    static const char *const RU[] = {"Подключение", "к сети", SETUP_AP_SSID, "Потом откройте", "192.168.4.1"};
+    static const char *const EN[] = {"Connect to", SETUP_AP_SSID, "network", "Then open", "192.168.4.1"};
+    static const int Y[] = {22, 38, 54, 78, 94};
+    const bool en = settings::en();
+    for (int i = 0; i < 5; ++i)
+        text(en ? EN[i] : RU[i], 122, Y[i], &F14, i == (en ? 1 : 2) || i == 4 ? ACCENT : i < 3 ? TEXT : MUTED);
 }
 
 // Telegram: a QR code that opens the bot and links this stick to the chat.
@@ -963,9 +967,10 @@ void page_tg() {
     s_c.fillRect(0, 18, 117, 117, TEXT);
     s_c.qrcode(url.c_str(), 4, 22, 109, 4);
     // Hand-split lines, whole phrases each.
-    static const char *const RU[] = {"Снимите", "QR-код камерой", "телефона.", "", "Бот пришлёт", "PDF-отчёт", "в ваш чат."};
-    static const char *const EN[] = {"Scan the QR", "with your", "phone camera.", "", "The bot sends", "PDF reports", "to your chat."};
-    for (int i = 0; i < 7; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, i < 3 ? TEXT : MUTED);
+    static const char *const RU[] = {"Подключение", "к Telegram-боту", "для отправки", "отчётов"};
+    static const char *const EN[] = {"Connect to the", "Telegram bot", "to send reports"};
+    const int n = settings::en() ? 3 : 4;
+    for (int i = 0; i < n; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, TEXT);
 }
 
 
@@ -1221,15 +1226,15 @@ void page_title() {
 void page_keys() {
     text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
     static const char *const STICK_RU[] = {"Боковая — следующий режим", "Большая — следующий экран", "Большая, держать — стоп-кадр",
-                                           "Боковая, держать — назад", "Мостик, Звук: держать: ноль, фон"};
+                                           "Боковая, держать — назад"};
     static const char *const STICK_EN[] = {"Side button: next mode", "Big button: next screen", "Big, hold: freeze the figures",
-                                           "Side, hold: previous mode", "Bridge, Sound: hold = zero, bg"};
-    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
+                                           "Side, hold: previous mode"};
+    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима",
                                         "Сеть:  ↑ ↓, Enter, Esc — назад", "W  подключить Wi-Fi по имени"};
-    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  Bridge: zero, Sound: bg",
+    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode",
                                         "Network:  ↑ ↓, Enter, Esc: back", "W  join a Wi-Fi by name"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
-    for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
+    for (int i = 0; i < 4; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
     const bool again = s_page == PAGE_HELP;   // opened from Settings, not at power-on
     text(board::CARDPUTER ? (again ? L("↓  дальше", "↓  next") : L("Любая клавиша — начать", "Any key to start"))
                           : (again ? L("Большая — дальше", "Big button: next") : L("Любая кнопка — начать", "Any button to start")),

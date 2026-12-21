@@ -246,8 +246,6 @@ footer a{color:var(--brass)}
     <a href="#tacho">Оборотомер</a>
     <a href="#sound">Звукометр</a>
     <a href="#bridge">Мостик</a>
-    <a href="#devices">Устройства</a>
-    <a href="#bot">Бот</a>
     <a href="#install">Установка</a>
     <a href="https://github.com/chemobook/Kamerton">GitHub</a>
   </nav>
@@ -457,7 +455,7 @@ footer a{color:var(--brass)}
     <p class="eyebrow">Открытые инструменты для машинного отделения</p>
     <h1>Карманный диагност судовых механизмов</h1>
     <p class="lead">
-      Камертон помогает быстро проверить насос или другой механизм машинного отделения: замерить вибрацию и обороты, увидеть спектр и вероятную причину неисправности. Это бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Устанавливается по кабелю с этой страницы. Стик прикладывают к корпусу подшипника, и через минуту телефон показывает уровень вибрации по ISO 10816, спектр и обороты. Есть оборотомер, звукометр и режим «Мостик» для крена, дифферента и качки. Cardputer смотрит за судовой сетью Wi-Fi.
+      Камертон — бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Стик прикладывают к корпусу подшипника, и через минуту телефон показывает вибрацию по ISO 10816, спектр и обороты. Есть ещё звукометр и режим «Мостик» для крена и качки, а Cardputer следит за судовой сетью Wi-Fi.
 
     </p>
     <div class="cta">
@@ -483,7 +481,7 @@ footer a{color:var(--brass)}
   <h2>Виброметр: замер вибрации и вибродиагностика насосов</h2>
   <div class="abouthead">
   <div class="sub">
-    <p>Стик крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
+    <p>Стик крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Закрепляйте стик жёстко: магнитом, струбциной или скотчем 3M VHB; в руке получится лишь грубая оценка. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
 
     <div class="modes" style="margin:22px 0 0">
       <a href="#vibro"><b>1</b>Виброметр</a>
@@ -530,7 +528,16 @@ footer a{color:var(--brass)}
     <div><h3>Судовой фон</h3><p>Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</p></div>
     <div><h3>Полная автономность</h3><p>Стик поднимает свою сеть Wi-Fi KAMERTON. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</p></div>
   </div>
-  <p class="note">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Стик работает со встроенным датчиком (до ~740 Гц), с внешним LIS3DSH на проводе (до ~400 Гц) или с обоими сразу. Этого хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников; ранние дефекты (2–20 кГц) этим датчикам не видны.</p>
+  <h3>На телефоне</h3>
+  <p class="small" style="margin-bottom:16px">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</p>
+  <div class="phones">
+    <figure><div class="frame"><img src="img/phone-ru-top.jpg" alt="Показатели вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-spec.jpg" alt="Спектр вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
+    <figure><div class="frame"><img src="img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
+  </div>
+
+  <p class="note">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенного датчика (до ~740 Гц) хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников; ранние дефекты (2–20 кГц) он не видит. <a href="accuracy.html">Точность и ограничения</a>.</p>
 </div></section>
 
 <section id="tacho" class="alt"><div class="wrap">
@@ -588,7 +595,6 @@ footer a{color:var(--brass)}
         <li>Разброс оборотов в об/мин.</li>
       </ul>
 
-      <p class="small">Только на M5StickS3: у Cardputer ADV ИК-приёмника нет.</p>
     </div>
   </div>
 </div></section>
@@ -609,7 +615,7 @@ footer a{color:var(--brass)}
         <li>Фон машинного отделения: долгое нажатие большой кнопки (на Cardputer — <code>Enter</code>) через 2 секунды начинает его запись, она идёт 3 секунды; дальше он вычитается из замера. Повторное долгое нажатие сбрасывает фон.</li>
       </ul>
 
-      <p class="small">Работает на M5StickS3 и Cardputer ADV. Полосы загораются, только когда шум громче 42 дБ(A): в тихой комнате им нечего показывать.</p>
+      <p class="small">Полосы загораются, только когда шум громче 42 дБ(A): в тихой комнате им нечего показывать.</p>
     </div>
   </div>
 </div></section>
@@ -630,38 +636,14 @@ footer a{color:var(--brass)}
         <li>Вибрация корпуса от главного двигателя и винта (лопастная частота) по заданным оборотам и числу лопастей. Только на стике.</li>
       </ul>
 
-      <p class="small">Ровный стол не нужен. Положите прибор и нажмите Enter (на стике подержите большую кнопку): текущее положение станет нулём, а на качке прибор за минуту сам уточнит его по середине размаха. Если нужен крен относительно судна, в браузере один раз вводят крен по судовому креномеру и осадки носом и кормой.</p>
+      <p class="small">Ровный стол не нужен: положите прибор, нажмите Enter (на стике подержите большую кнопку), и это положение станет нулём. <a href="Kamerton-FAQ.pdf">Подробнее в FAQ</a>.</p>
     </div>
   </div>
 </div></section>
 
 <section id="devices"><div class="wrap">
   <h2>Два прибора — разные задачи</h2>
-  <p class="sub">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за судовой сетью Wi-Fi. Звукометр и Мостик есть на обоих.</p>
-  <div class="devs">
-    <div class="devcard">
-      <figure><svg viewBox="-10 -14 500 268" role="img"><title>M5StickS3</title><use width="480" height="240" href="#dev"/></svg></figure>
-      <h3>M5StickS3 <span class="devrole">для насосов и механизмов</span></h3>
-      <ul class="list">
-        <li>Крепится прямо на корпус подшипника: 48 × 24 × 15 мм, 20 г.</li>
-        <li>Меряет вибрацию по ISO 10816 и строит спектр.</li>
-        <li>Считает обороты вала <a href="#tacho">ИК-лучом</a>, без контакта.</li>
-        <li>Ставится <a href="#install">из браузера</a>.</li>
-      </ul>
-
-    </div>
-    <div class="devcard">
-      <figure><svg viewBox="-4 -4 368 240" role="img"><title>M5Stack Cardputer ADV</title><use width="360" height="232" href="#cardputer"/></svg></figure>
-      <h3>Cardputer ADV <span class="devrole">для судовой сети</span></h3>
-      <ul class="list">
-        <li>Показывает сети Wi-Fi вокруг и загрузку каналов.</li>
-        <li>Находит устройства и подсети в вашей сети. Запросы шлёт только по нажатию: в чужой сети спросите разрешения.</li>
-        <li>Следит за связью и пишет обрывы на карту microSD.</li>
-        <li>Ставится <a href="#install">из браузера</a> или <a href="#launcher">через M5Launcher</a>.</li>
-      </ul>
-
-    </div>
-  </div>
+  <p class="sub">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за судовой сетью Wi-Fi.</p>
   <h3 class="cmph">Что на чём работает</h3>
   <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">Что умеет</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody>
 <tr><th scope="row">Виброметр: ISO 10816, спектр, три оси</th><td class="y">✓</td><td class="n">—</td></tr>
@@ -675,63 +657,12 @@ footer a{color:var(--brass)}
 <tr><th scope="row">Wi-Fi KAMERTON и страница на телефоне</th><td class="y">✓</td><td class="y">✓</td></tr>
 <tr><th scope="row">Управление</th><td>две кнопки</td><td>клавиатура</td></tr>
 </tbody></table></div>
-  <p class="small" style="margin-top:12px">Виброметра на Cardputer нет: его трудно закрепить на насосе. Позже планируем вернуть его с внешним датчиком на проводе.</p>
+  <p class="small" style="margin-top:12px">Виброметра на Cardputer нет: его трудно закрепить на насосе. Позже планируем вернуть его с внешним датчиком на проводе. Сеть шлёт запросы только по нажатию: в чужой сети сначала спросите разрешения.</p>
 </div></section>
 
 <section id="start" class="alt"><div class="wrap">
   <h2>С чего начать</h2>
-  <p class="sub">Камертон — это программа, а не прибор. Её нужно один раз записать в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно.</p>
-  <ol class="start">
-    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
-<circle cx="140" cy="68" r="58" fill="#C9A24B" opacity=".10"/><circle cx="140" cy="68" r="40" fill="#C9A24B" opacity=".08"/>
-<ellipse cx="140" cy="104" rx="70" ry="7" fill="#000" opacity=".35"/>
-<g transform="translate(70 30)"><svg width="140" height="70" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
-<g font-family="Golos Text,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="10" font-weight="600" text-anchor="middle">
-<rect x="34" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="66" y="137.5" fill="#F3F6FA">M5Stack</text>
-<rect x="108" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="140" y="137.5" fill="#F3F6FA">AliExpress</text>
-<rect x="182" y="124" width="64" height="20" rx="10" fill="none" stroke="#C9A24B" stroke-width="1.3"/><text x="214" y="137.5" fill="#F3F6FA">Amazon</text>
-</g></svg></figure>
-      <h3>Купите M5StickS3</h3>
-      <p>Готовый мини-компьютер в корпусе: экран, аккумулятор и датчик вибрации уже внутри.</p></li>
-    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
-<rect x="26" y="26" width="150" height="96" rx="7" fill="#1A1D21" stroke="#5E6670" stroke-width="1.5"/>
-<rect x="32" y="32" width="138" height="84" rx="2" fill="#F3F6FA"/>
-<rect x="32" y="32" width="138" height="12" fill="#DCE3EA"/><circle cx="39" cy="38" r="2" fill="#E0583E"/><circle cx="46" cy="38" r="2" fill="#E9B53E"/><circle cx="53" cy="38" r="2" fill="#3FAE6A"/><rect x="62" y="35" width="100" height="6" rx="3" fill="#fff"/>
-<rect x="32" y="44" width="138" height="22" fill="#0E2A47"/><g transform="translate(40 49)"><svg width="12" height="12" viewBox="0 0 64 64"><use href="#logo"/></svg></g>
-<rect x="58" y="52" width="60" height="5" rx="2" fill="#F3F6FA" opacity=".85"/>
-<rect x="44" y="76" width="74" height="18" rx="4" fill="#C9A24B"/><text x="81" y="88.5" font-family="Golos Text,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="9" font-weight="700" fill="#0E2A47" text-anchor="middle"><tspan>Установить</tspan></text>
-<rect x="44" y="100" width="100" height="4" rx="2" fill="#C5CDD6"/><rect x="44" y="108" width="70" height="4" rx="2" fill="#C5CDD6"/>
-<path d="M14 122 H188 L180 132 H22Z" fill="#3A3F46"/><path d="M14 122 H188" stroke="#6A727C" stroke-width="1.5"/>
-<path d="M188 114 C214 114 206 76 228 76" fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"/>
-<g transform="translate(176 58)"><svg width="86" height="43" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
-</svg></figure>
-      <h3>Прошейте с этой страницы</h3>
-      <p>Подключите стик к компьютеру кабелем и нажмите «Установить». Две минуты, без программ.</p></li>
-    <li><figure><svg viewBox="0 0 280 160" aria-hidden="true"><rect width="280" height="160" fill="#0E2A47"/><rect width="280" height="160" fill="url(#stgrid)"/>
-<rect x="14" y="128" width="168" height="8" rx="2" fill="#0A2038" stroke="#5E7A99" stroke-width="1.2"/>
-<g stroke="#8FA8C4" stroke-width="1.3" stroke-linejoin="round">
-<rect x="20" y="70" width="70" height="52" rx="10" fill="#1F4A74"/>
-<rect x="14" y="80" width="8" height="32" rx="2" fill="#163F66"/>
-<rect x="90" y="84" width="14" height="24" fill="#163F66"/>
-<rect x="104" y="78" width="30" height="36" rx="4" fill="#24527F"/>
-<circle cx="154" cy="96" r="24" fill="#1F4A74"/>
-<rect x="148" y="58" width="14" height="16" fill="#163F66"/><rect x="143" y="54" width="24" height="6" rx="1.5" fill="#24527F"/>
-<rect x="176" y="90" width="12" height="12" fill="#163F66"/>
-<path d="M30 122v6M80 122v6M110 114v14M128 114v14M146 120v8M162 120v8"/>
-</g>
-<g stroke="#8FA8C4" stroke-width="1" opacity=".6"><path d="M30 76v40M40 76v40M50 76v40M60 76v40M70 76v40M80 76v40"/></g>
-<g transform="translate(98 62)"><svg width="42" height="21" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
-<g fill="none" stroke="#C9A24B" stroke-width="2.5" stroke-linecap="round"><path d="M146 52a12 12 0 0 1 12-12"/><path d="M140 52a20 20 0 0 1 22-20" opacity=".7"/><path d="M134 52a28 28 0 0 1 32-28" opacity=".45"/></g>
-<rect x="204" y="22" width="56" height="112" rx="10" fill="#1A1D21" stroke="#5E6670" stroke-width="1.5"/>
-<rect x="208" y="30" width="48" height="96" rx="4" fill="#0B1A2A"/>
-<rect x="212" y="35" width="15" height="11" rx="2" fill="#E9B53E"/><rect x="230" y="36" width="22" height="4" rx="1" fill="#F3F6FA"/><rect x="230" y="42" width="14" height="3" rx="1" fill="#6F86A0"/>
-<path d="M212 112 H252" stroke="#3B5470" stroke-width="1"/>
-<g fill="#C9A24B"><rect x="214" y="96" width="3" height="16"/><rect x="219" y="70" width="3" height="42"/><rect x="224" y="90" width="3" height="22"/><rect x="229" y="80" width="3" height="32"/><rect x="234" y="100" width="3" height="12"/><rect x="239" y="94" width="3" height="18"/><rect x="244" y="104" width="3" height="8"/><rect x="249" y="102" width="3" height="10"/></g>
-<rect x="214" y="58" width="38" height="2" fill="#35D6B4" opacity=".6"/>
-</svg></figure>
-      <h3>Приложите к насосу</h3>
-      <p>Закрепите стик на корпусе подшипника и откройте его страницу на телефоне по Wi-Fi.</p></li>
-  </ol>
+  <p class="sub">Камертон — это программа, а не прибор. Её один раз записывают в готовое устройство: M5StickS3 или Cardputer ADV. Паять и программировать ничего не нужно. Как это сделать — в разделе <a href="#install">«Установка»</a>.</p>
 
   <div class="need">
     <div class="stickfig" aria-hidden="true">
@@ -766,13 +697,7 @@ footer a{color:var(--brass)}
     </div>
     <div>
       <h3>Проверка устройства</h3>
-      <p>Кнопка «Проверка устройства» в боте. Результат показывает последний экран каждого режима — «Тест»: датчик работает только пока этот экран открыт.</p>
-      <ul class="list">
-        <li><b>Звуковой тест виброметра.</b> Тоны от 50 до 400 Гц. Откройте экран «Тест» виброметра, положите прибор на корпус колонки с большим динамиком и включите файл. Прибор узнаёт тест и показывает «Тест пройден» с заданными и измеренными частотами. Проверяется частота; уровень в мм/с колонкой не проверить.</li>
-        <li><b>Звуковой тест звукометра.</b> Метка, тишина, белый шум, шум 3–8 кГц, щелчки и ступень громкости. Включите файл громко в 20–50 см от прибора: проверяются микрофон, кавитация, подшипники, удары и шкала дБ.</li>
-        <li><b>Диск для оборотомера.</b> Распечатайте и вращайте, например, на вентиляторе: стик должен показать обороты диска. Диск с двумя метками под 120° проверяет и сам измеритель.</li>
-      </ul>
-
+      <p>Кнопка «Проверка устройства» в боте присылает файлы для проверки: звуковые тесты виброметра и звукометра и диск для печати для оборотомера. Результат показывает экран «Тест» нужного режима. Подробнее — <a href="Kamerton-FAQ.pdf">в FAQ</a>.</p>
     </div>
     <div>
       <h3>Новости</h3>
@@ -791,22 +716,11 @@ footer a{color:var(--brass)}
     <figure><div class="frame"><img src="img/stick-ru-7.png" alt="Экран «Тест» виброметра" loading="lazy"></div><figcaption>Виброметр · тест</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-5.png" alt="Оборотомер: замер оборотов вала по ИК-метке" loading="lazy"></div><figcaption>Оборотомер</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-9.png" alt="Экран «Тест» оборотомера" loading="lazy"></div><figcaption>Оборотомер · тест</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-6.png" alt="Экран «Звукометр»" loading="lazy"></div><figcaption>Звукометр</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-8.png" alt="Экран «Тест» звукометра" loading="lazy"></div><figcaption>Звукометр · тест</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-12.png" alt="Экран «Мостик»: крен и дифферент" loading="lazy"></div><figcaption>Мостик · крен и дифферент</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-13.png" alt="Экран «Мостик»: качка и ускорения" loading="lazy"></div><figcaption>Мостик · качка</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-14.png" alt="Экран «Мостик»: вибрация корпуса" loading="lazy"></div><figcaption>Мостик · вибрация корпуса</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-10.png" alt="Заставка с версией прошивки" loading="lazy"></div><figcaption>Заставка</figcaption></figure>
     <figure><div class="frame"><img src="img/stick-ru-11.png" alt="Подсказка по кнопкам при включении" loading="lazy"></div><figcaption>Подсказка по кнопкам</figcaption></figure>
-  </div>
-
-  <h3>На телефоне</h3>
-  <p class="small" style="margin-bottom:16px">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</p>
-  <div class="phones">
-    <figure><div class="frame"><img src="img/phone-ru-top.jpg" alt="Показатели вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-spec.jpg" alt="Спектр вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
   </div>
 
 </div></section>
@@ -872,7 +786,7 @@ footer a{color:var(--brass)}
       <p>Идёт запись, полоса заполняется. Это 1–2 минуты. Кабель не вынимайте и не закрывайте вкладку.</p></li>
     <li><figure><img src="img/flash-5.png" alt="" loading="lazy"></figure>
       <h3>Готово</h3>
-      <p>Нажмите Close. Прибор перезагрузится: заставка «Камертон», затем подсказка по кнопкам. Название сети и пароль для телефона — в режиме «Настройки» (листайте боковой кнопкой).</p></li>
+      <p>Нажмите Close. Прибор перезагрузится: заставка «Камертон», затем подсказка по кнопкам. Прибор сразу поднимает сеть Wi-Fi <b>KAMERTON</b> со случайным паролем из 8 знаков; название, пароль и адрес — в режиме «Настройки» (листайте боковой кнопкой). Подключите телефон и откройте <b>http://192.168.4.1</b>; если телефон предупредит, что в сети нет интернета, оставайтесь в ней. Свой пароль можно задать на странице прибора.</p></li>
   </ol>
   <p class="note">Картинки показывают, как выглядят окна в Chrome. В Edge и на другом языке они могут выглядеть иначе.</p>
   <div style="margin-top:32px;max-width:46em">
@@ -888,17 +802,7 @@ footer a{color:var(--brass)}
 
   </div>
   </div></details>
-  <details class="sp" id="first"><summary><span>Первое включение и сеть KAMERTON</span></summary><div class="db">
-    <div>
-
-      <ol class="list">
-        <li>Прибор сразу поднимает собственную сеть Wi-Fi <b>KAMERTON</b> со случайным паролем из 8 знаков. Название, пароль и адрес видны на экране «Настройки»; на странице прибора можно задать свой пароль.</li>
-        <li>Подключите к ней телефон и откройте <b>http://192.168.4.1</b>. Если телефон предупредит, что в сети нет интернета, оставайтесь в ней.</li>
-        <li>Закрепите стик на корпусе подшипника жёстко: магнитом, струбциной или скотчем 3M VHB. В руке получится лишь грубая оценка.</li>
-      </ol>
-
-    </div>
-  </div></details>
+  <h3 style="margin-top:28px">Другие способы</h3>
   <details class="sp" id="launcher"><summary><span>Cardputer ADV: установка через M5Launcher</span></summary><div class="db">
     <p class="small" style="max-width:46em">M5Launcher — бесплатная оболочка для Cardputer: держит несколько программ и ставит их с карты microSD. Камертон запускается из неё как обычное приложение, а Enter на заставке возвращает в Launcher.</p>
     <div class="two" style="margin-top:20px">

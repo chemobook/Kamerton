@@ -55,7 +55,7 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
-constexpr int PAGES = 19, PAGE_GUIDE = 18;
+constexpr int PAGES = 20, PAGE_GUIDE = 18, PAGE_HELP = 19;   // 19: the key hint again, the last page of Settings
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -69,10 +69,10 @@ struct Func {
 };
 const Func FUNCS_ALL[] = {
     {"Виброметр", "Vibration", {0, PAGE_GUIDE, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
-    {"Оборотометр", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
+    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
-    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
+    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
 };
 constexpr int NFUNCS = 6;
@@ -901,29 +901,34 @@ void page_net_wifi() {
 
 void page_net(const acq::Status &st) {
     status_bar(L("Сеть", "Network"));
-    // Own network first: on a ship it is the only way in. Name, password, then the address big.
-    text(SETUP_AP_SSID, 4, 19, &F18, ACCENT);
-    text(L("пароль ", "password ") + settings::ap_pass(), 4, 40, &F14, TEXT);
-    text("192.168.4.1", 4, 57, &F26, TEXT);
-    const int ys = board::KEYBOARD ? 84 : 89, yv = board::KEYBOARD ? 118 : 118;   // Cardputer: one more line (SD)
+    // Own network first: on a ship it is the only way in. Three steps for the phone: the network, the password,
+    // the address to open; the address in the ship's network, when there is one, below.
+    constexpr int VX = 82;   // the values start here, the labels (1. 2. 3.) end before it
+    text(L("1. Wi-Fi", "1. Wi-Fi"), 4, 21, &F14, MUTED);
+    text(SETUP_AP_SSID, VX, 17, &F18, ACCENT);
+    text(L("2. Пароль", "2. Password"), 4, 41, &F14, MUTED);
+    text(settings::ap_pass(), VX, 37, &F18, TEXT);
+    text(L("3. Браузер", "3. Browser"), 4, 63, &F14, MUTED);
+    text("192.168.4.1", VX, 54, &F26, TEXT);
+    const int ys = 84, yv = 118;   // the Cardputer has one more line (SD) at 101
     if (net::connected()) {
         // The address in the router's network is the one nobody can look up on a ship: show it big.
         if (board::KEYBOARD)
             text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
                  &F14, MUTED);
         else {
-            text(L("в сети Wi-Fi: ", "on Wi-Fi: ") + net::ip(), 4, 84, &F18, ACCENT);
-            text(fit({net::ssid(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : ""}, 232, &F14), 4, 103, &F14, MUTED);
+            text(fit({L("Или в сети судна:", "Or on the ship's Wi-Fi:"), net::ssid()}, 232, &F14), 4, ys - 2, &F14, MUTED);
+            text(net::ip(), 4, 97, &F18, ACCENT);
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();
-        text(w.empty() ? L("Wi-Fi: нет знакомой сети рядом", "Wi-Fi: no known network in range")
-                       : L("Wi-Fi: подключаюсь к ", "Wi-Fi: connecting to ") + w,
+        text(w.empty() ? L("Wi-Fi судна: нет знакомой сети рядом", "Ship's Wi-Fi: no known network in range")
+                       : L("Подключаюсь к сети судна ", "Joining the ship's Wi-Fi ") + w,
              4, ys, &F14, DIM);
     }
     text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, yv, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
-    text(L("телефонов ", "phones ") + std::to_string(web::clients()), 236, yv, &F14, MUTED, textdatum_t::top_right);
+    text(L("подключено: ", "connected: ") + std::to_string(web::clients()), 236, yv, &F14, MUTED, textdatum_t::top_right);
     if (board::KEYBOARD) {
         if (!settings::sta()) text(L("W: добавить Wi-Fi", "W: add Wi-Fi"), 236, ys, &F14, DIM, textdatum_t::top_right);
         sdcard::State sd = sdcard::state();
@@ -1144,7 +1149,7 @@ void page_ttest() {
 }
 
 void page_tacho(const analysis::Result &r) {
-    status_bar(L("Оборотометр", "Tachometer"));
+    status_bar(L("Оборотомер", "Tachometer"));
     tacho::State t = tacho::state();
     float vib = r.mo.rpm_hz * 60.f;
     if (t.rpm <= 0 && t.avg <= 0) {
@@ -1210,23 +1215,25 @@ void page_title() {
     text(name, 120, 26, &F44, TEXT, textdatum_t::top_center);
     s_c.fillRect(60, 80, 120, 2, ACCENT);
     text(std::string(L("версия ", "version ")) + VIBRO_VERSION, 120, 92, &F18, MUTED, textdatum_t::top_center);
-    text(BOARD_NAME, 120, 116, &F14, DIM, textdatum_t::top_center);
+    text(BOARD_NAME, 120, 116, &F14, MUTED, textdatum_t::top_center);
 }
 
 void page_keys() {
     text(L("Как пользоваться", "How to use it"), 4, 4, &F18, ACCENT);
-    static const char *const STICK_RU[] = {"Боковая кнопка — режим", "Большая — экраны режима", "Держать — заморозить",
-                                           "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
-    static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold it: freeze the figures",
-                                           "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
+    static const char *const STICK_RU[] = {"Боковая — следующий режим", "Большая — следующий экран", "Большая, держать — стоп-кадр",
+                                           "Боковая, держать — назад", "Мостик, Звук: держать: ноль, фон"};
+    static const char *const STICK_EN[] = {"Side button: next mode", "Big button: next screen", "Big, hold: freeze the figures",
+                                           "Side, hold: previous mode", "Bridge, Sound: hold = zero, bg"};
     static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
                                         "Сеть:  ↑ ↓, Enter, Esc — назад", "W  подключить Wi-Fi по имени"};
     static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  Bridge: zero, Sound: bg",
                                         "Network:  ↑ ↓, Enter, Esc: back", "W  join a Wi-Fi by name"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
-    text(board::CARDPUTER ? L("Любая клавиша — начать", "Any key to start") : L("Любая кнопка — начать", "Any button to start"), 4, 118,
-         &F14, MUTED);
+    const bool again = s_page == PAGE_HELP;   // opened from Settings, not at power-on
+    text(board::CARDPUTER ? (again ? L("↓  дальше", "↓  next") : L("Любая клавиша — начать", "Any key to start"))
+                          : (again ? L("Большая — дальше", "Big button: next") : L("Любая кнопка — начать", "Any button to start")),
+         4, 118, &F14, MUTED);
 }
 
 // ---------- Bridge ----------
@@ -1451,7 +1458,7 @@ void render(const analysis::Result &r) {
     case PAGE_TTEST: page_ttest(); break;
     case PAGE_WIFI_QR: page_wifi_qr(); break;
     case PAGE_TITLE: page_title(); break;
-    case PAGE_KEYS: page_keys(); break;
+    case PAGE_KEYS: case PAGE_HELP: page_keys(); break;
     case PAGE_BRIDGE: page_bridge(); break;
     case PAGE_SEA: page_sea(); break;
     case PAGE_HULL: page_hull(r); break;

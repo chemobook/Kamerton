@@ -129,7 +129,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -362,7 +362,7 @@ details.more{margin:8px 0 0}
 
 <section class="fsec" id="f1">
 <div class="card">
-  <div class="hide alarm" id="tNoHw">У Cardputer ADV нет ИК-приёмника: оборотометр работает только на M5StickS3.</div>
+  <div class="hide alarm" id="tNoHw">У Cardputer ADV нет ИК-приёмника: оборотомер работает только на M5StickS3.</div>
   <div class="bigrow">
     <div><span class="big" id="tRpm">—</span> <span class="unit">об/мин</span><div class="unit">сейчас</div></div>
     <div><span class="rpm" id="tAvg">—</span><div class="unit">среднее за минуту</div></div>
@@ -1415,7 +1415,7 @@ const lsPick=a=>a.filter(q=>aiSel.has(q.k));
 function lsDraw(){if(fCur!==5)return;const a=lsAll();
   for(const k of[...aiSel])if(!a.some(q=>q.k===k))aiSel.delete(k);
   aiP=(lsPick(a).find(q=>q.p)||{p:''}).p;
-  const place=q=>q.rec?(q.x.kind==='tacho'?T('Оборотометр'):T('Звукометр')):q.x.walk?q.x.walk.filter(w=>w.v!=null).length>1?T('обход, точек: {0}',q.x.walk.filter(w=>w.v!=null).length):'':ptTxt(q.x);
+  const place=q=>q.rec?(q.x.kind==='tacho'?T('Оборотомер'):T('Звукометр')):q.x.walk?q.x.walk.filter(w=>w.v!=null).length>1?T('обход, точек: {0}',q.x.walk.filter(w=>w.v!=null).length):'':ptTxt(q.x);
   const val=q=>q.rec?(q.x.kind==='tacho'?Math.round(q.x.rpm||0)+' '+T('об/мин'):Math.round(q.x.dba||0)+' '+T('дБ(A)')):vf(q.x.v)+' '+T('мм/с');
   const z=q=>q.rec?'':`<span class="gdz" style="background:${ZC[q.x.zone]||'#444'}">${esc(q.x.zone||'-')}</span>`;
   $('lsBox').innerHTML=a.length?a.slice(0,lsN).map(q=>`<div class="ls"><label><input type="checkbox" data-k="${q.k}" ${aiSel.has(q.k)?'checked':''} ${q.no?'disabled':''}>${z(q)}<span class="n"><b>${esc(q.p||T('без названия'))}</b><span>${dt(q.x.t)}${place(q)?' · '+place(q):''}${q.no?' · '+T('старый вид, на ИИ не уходит'):''}${q.x.over?` · <span class="warn">${T('перегрузка')}</span>`:''}${q.x.sent?` · <span class="good">✓ ${T('отправлен')}</span>`:''}</span></span><span class="v">${val(q)}</span></label><button class="btn sm" data-del="${q.k}" title="${T('Удалить')}">✕</button></div>`).join(''):`<div class="hint">${T('Пока пусто. Замер сохраняется сам в конце «Замера по шагам» или кнопкой «Сохранить замер».')}</div>`;

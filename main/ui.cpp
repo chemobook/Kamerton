@@ -909,7 +909,7 @@ void page_net(const acq::Status &st) {
     text(L("2. Пароль", "2. Password"), 4, 41, &F14, MUTED);
     text(settings::ap_pass(), VX, 37, &F18, TEXT);
     text(L("3. Браузер", "3. Browser"), 4, 61, &F14, MUTED);
-    text("192.168.4.1", VX, 57, &F18, TEXT);
+    text("192.168.4.1", VX, 61, &F14, TEXT);
     const int ys = 84, yv = 118;   // the Cardputer has one more line (SD) at 101
     if (net::connected()) {
         // The address in the router's network is the one nobody can look up on a ship: show it big.
@@ -917,8 +917,8 @@ void page_net(const acq::Status &st) {
             text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
                  &F14, MUTED);
         else {
-            text(fit({L("Или в сети судна:", "Or on the ship's Wi-Fi:"), net::ssid()}, 232, &F14), 4, ys - 5, &F14, MUTED);
-            text(net::ip(), 4, 98, &F18, ACCENT);
+            text(L("Сеть судна", "Ship Wi-Fi"), 4, 81, &F14, MUTED);   // a fourth row, the value beside it like the rows above
+            text(net::ip(), VX, 81, &F14, ACCENT);
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();

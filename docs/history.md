@@ -2,6 +2,7 @@
 
 Short list: [CHANGELOG](../CHANGELOG.md). Back to the [README](../README.md).
 
+* **0.4.4** — the web page in English, German and Filipino: the “Open the bot” button and the home-screen shortcut hint are translated; the example texts in the Vessel, System and Unit fields are Russian in the Russian page. A crash record now shows the build id (to pick the matching file for decoding) and a mark when the stack is damaged.
 * **0.4.3** — the key hint lost its line about Bridge and Sound; the address on the Settings screen is in the normal font size; the Wi-Fi QR screen says "Connect to KAMERTON network", the Telegram QR screen says "Connect to the Telegram bot to send reports"; the charge level while charging is no longer understated (charging offset 120 → 30 mV, measured).
 * **0.4.2** — the power-on hint is rewritten (the side and big buttons, what holding does); the Settings screen shows three steps for the phone: Wi-Fi, password, the address in the browser, and the address on the ship's network is labelled; the hint can be opened again on the last Settings screen; the mode is called "Оборотомер" (Tachometer) everywhere in Russian.
 * **0.4.1** — the device's address on the Wi-Fi network is shown on the Network screen and in the web Wi-Fi settings; "Find networks" shows a list you tap to choose from, in every mode; one "Save and connect" button saves the network, turns joining on and shows the result.

@@ -36,12 +36,15 @@ void read_core_dump() {
     if (esp_core_dump_get_summary(&summary) != ESP_OK) return;
     char reason[96] = "";
     esp_core_dump_get_panic_reason(reason, sizeof(reason));
-    char buf[300];
+    char buf[360];
     int n = snprintf(buf, sizeof(buf), "%s [%s, cause %lu, vaddr 0x%08lx] @0x%08lx", summary.exc_task, reason,
                      (unsigned long)summary.ex_info.exc_cause, (unsigned long)summary.ex_info.exc_vaddr,
                      (unsigned long)summary.exc_pc);
     for (uint32_t i = 0; i < summary.exc_bt_info.depth && i < 6 && n < int(sizeof(buf)) - 12; ++i)
         n += snprintf(buf + n, sizeof(buf) - n, " 0x%08lx", (unsigned long)summary.exc_bt_info.bt[i]);
+    // Which build crashed (to match an ELF file) and whether the stack could be walked.
+    if (summary.exc_bt_info.corrupted) n += snprintf(buf + n, sizeof(buf) - n, " stack?");
+    snprintf(buf + n, sizeof(buf) - n, " build %.8s", (const char *)summary.app_elf_sha256);
     s_crash = buf;
     ESP_LOGW(TAG, "Last crash: %s", buf);
     esp_core_dump_image_erase();   // report each crash once

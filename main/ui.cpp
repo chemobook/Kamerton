@@ -55,7 +55,7 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
-constexpr int PAGES = 19, PAGE_GUIDE = 18;
+constexpr int PAGES = 20, PAGE_GUIDE = 18, PAGE_HELP = 19;   // 19: the key hint again, the last page of Settings
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -72,7 +72,7 @@ const Func FUNCS_ALL[] = {
     {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
-    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
+    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
 };
 constexpr int NFUNCS = 6;
@@ -1230,8 +1230,10 @@ void page_keys() {
                                         "Network:  ↑ ↓, Enter, Esc: back", "W  join a Wi-Fi by name"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
-    text(board::CARDPUTER ? L("Любая клавиша — начать", "Any key to start") : L("Любая кнопка — начать", "Any button to start"), 4, 118,
-         &F14, MUTED);
+    const bool again = s_page == PAGE_HELP;   // opened from Settings, not at power-on
+    text(board::CARDPUTER ? (again ? L("↓  дальше", "↓  next") : L("Любая клавиша — начать", "Any key to start"))
+                          : (again ? L("Большая — дальше", "Big button: next") : L("Любая кнопка — начать", "Any button to start")),
+         4, 118, &F14, MUTED);
 }
 
 // ---------- Bridge ----------
@@ -1456,7 +1458,7 @@ void render(const analysis::Result &r) {
     case PAGE_TTEST: page_ttest(); break;
     case PAGE_WIFI_QR: page_wifi_qr(); break;
     case PAGE_TITLE: page_title(); break;
-    case PAGE_KEYS: page_keys(); break;
+    case PAGE_KEYS: case PAGE_HELP: page_keys(); break;
     case PAGE_BRIDGE: page_bridge(); break;
     case PAGE_SEA: page_sea(); break;
     case PAGE_HULL: page_hull(r); break;

@@ -949,8 +949,9 @@ void page_wifi_qr() {
         return o;
     };
     std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-    s_c.fillRect(0, 18, 117, 117, TEXT);
-    s_c.qrcode(url.c_str(), 4, 22, 109, 3);
+    // 29 modules at 3 px = 87 px and a 9 px white frame: the code fills its white square (the library only
+    // draws whole-pixel modules centred in the box, so the box is sized to the code).
+    s_c.qrcode(url.c_str(), 6, 24, 105, 3);
     // Hand-split lines, each fits the 116 px beside the code. The network name and the address stand out.
     static const char *const RU[] = {"Подключение", "к сети", SETUP_AP_SSID, "Потом откройте", "192.168.4.1"};
     static const char *const EN[] = {"Connect to", SETUP_AP_SSID, "network", "Then open", "192.168.4.1"};
@@ -964,8 +965,8 @@ void page_wifi_qr() {
 void page_tg() {
     status_bar("Telegram");
     std::string url = std::string("https://t.me/") + TG_BOT + "?start=" + settings::device_id() + "_" + settings::device_key();
-    s_c.fillRect(0, 18, 117, 117, TEXT);
-    s_c.qrcode(url.c_str(), 4, 22, 109, 4);
+    // 33 modules at 3 px = 99 px and a 9 px white frame in the 117 px square.
+    s_c.qrcode(url.c_str(), 0, 18, 117, 4);
     // Hand-split lines, whole phrases each.
     static const char *const RU[] = {"Подключение", "к Telegram-боту", "для отправки", "отчётов"};
     static const char *const EN[] = {"Connect to the", "Telegram bot", "to send reports"};

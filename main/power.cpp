@@ -32,7 +32,8 @@ constexpr int CHARGE_RESUME_MV = 3800; // charging-only mode ends here (voltage 
 constexpr int LOW_MV = 3500;           // warning
 constexpr int EMPTY_MV = 3330;         // under load: switch off cleanly
 constexpr int LOAD_COMP_MV = 40;       // sag under the normal ~150 mA load
-constexpr int CHARGE_RISE_MV = 120;    // rise above rest voltage while charging
+constexpr int CHARGE_RISE_MV = 30;     // rise above rest voltage while charging (measured on the stick: charge off
+                                       // drops 3810 -> 3786 mV; 120 made a half-charged cell look nearly empty)
 
 // Survives resets, not power loss: brown-outs in a row.
 constexpr uint32_t MAGIC = 0xB0A7B0A7;
@@ -222,6 +223,12 @@ void poll() {   // bus::i2c is held by the caller
         else s_unplug_cap = -1;
     }
     s.pct = pct;
+    {
+        static int n = 0;
+        if (n++ % 12 == 0)   // every minute
+            ESP_LOGI(TAG, "poll: raw %d, filt %d mV, VBUS %d, usb %d, charging %d, pct %d, unplug cap %d", mv, s.mv,
+                     int(M5.Power.getVBUSVoltage()), int(usb), int(chg), pct, s_unplug_cap);
+    }
     s.low = !usb && s.mv > 0 && s.mv < LOW_MV;
     if (!usb && s.mv > 0 && mv < EMPTY_MV) ++s_empty_count;
     else s_empty_count = 0;

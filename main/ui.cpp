@@ -73,7 +73,7 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, 2, PAGE_VTEST}, board::CARDPUTER ? 1 : 3},   // only the live vibration; the pump walk is its own function
+    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 3},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
     {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
@@ -85,8 +85,11 @@ const Func FUNCS_ALL[] = {
 constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
 // (the web page and the keys use them); on the Cardputer the Magnetometer is off, so its order is as before.
-constexpr int FUNC_ORDER[NFUNCS] = {0, FUNC_PUMP, 1, 2, FUNC_MAG, 3, 4, 5};
-bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? board::HAS_VIBRO : true; }
+// Stick: Settings, Pump check, Vibration, Tachometer, Magnetometer, Sound meter, and round again (the Bridge and Network are off there).
+// Cardputer: as it was, Vibration, Tachometer, Sound meter, Bridge, Settings, Network (Magnetometer and Pump check are off there).
+constexpr bool CP = board::CARDPUTER;
+constexpr int FUNC_ORDER[NFUNCS] = {CP ? 0 : 4, CP ? 1 : FUNC_PUMP, CP ? 2 : 0, CP ? 3 : 1, CP ? 4 : FUNC_MAG, CP ? 5 : 2, CP ? FUNC_MAG : 3, CP ? FUNC_PUMP : 5};
+bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? board::HAS_VIBRO && !board::CARDPUTER : true; }
 int order_of(int f) {
     for (int i = 0; i < NFUNCS; ++i)
         if (FUNC_ORDER[i] == f) return i;

@@ -1393,7 +1393,7 @@ void page_standby() {
         }
         if (!cur.empty()) lines.push_back(cur);
         if (lines.size() > 4) lines.resize(4);
-        int top = 28, bottom = 117, pitch = 15;
+        int top = 24, bottom = 118, pitch = 15;
         if (clock) {
             text(hm, 120, 26, &F26, TEXT, textdatum_t::top_center);
             top = 56;

@@ -57,3 +57,8 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-missing-field-initializers)
 if(VIBRO_BOARD STREQUAL "cardputer")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BOARD_CARDPUTER=1)
 endif()
+
+# Test build that walks through the Magnetometer screens by itself: idf.py -DKMTN_MAG_BOOT_TEST=ON ...
+if(KMTN_MAG_BOOT_TEST)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE KMTN_MAG_BOOT_TEST=1)
+endif()

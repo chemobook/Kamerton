@@ -81,9 +81,9 @@ const Func FUNCS_ALL[] = {
     {"Магнитометр", "Magnetometer", {PAGE_MAG_MENU, PAGE_MAG_VIEW, PAGE_MAG_SOL}, 3},   // stick only
 };
 constexpr int NFUNCS = 7, FUNC_MAG = 6;
-// The order the side button goes through: the numbers above stay (the web page and the keys use them),
-// Settings is still the last but one and the Network (Cardputer) the last.
-constexpr int FUNC_ORDER[NFUNCS] = {0, 1, 2, 3, FUNC_MAG, 4, 5};
+// The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
+// (the web page and the keys use them); on the Cardputer the Magnetometer is off, so its order is as before.
+constexpr int FUNC_ORDER[NFUNCS] = {0, 1, 2, FUNC_MAG, 3, 4, 5};
 bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : true; }
 int order_of(int f) {
     for (int i = 0; i < NFUNCS; ++i)
@@ -1693,6 +1693,17 @@ void task(void *) {
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
+        // Test build only (-DKMTN_MAG_BOOT_TEST=ON): no buttons are needed to walk through the Magnetometer screens.
+#ifdef KMTN_MAG_BOOT_TEST
+        {
+            static int step = 0;
+            int64_t t = now - s_boot_us;
+            if (step == 0 && t > 4000000) step = 1, s_page = page = PAGE_MAG_VIEW, ++s_rev;
+            if (step == 1 && t > 70000000) step = 2, s_page = page = PAGE_MAG_SOL, ++s_rev;
+            if (step == 2 && t > 130000000) step = 3, s_page = page = PAGE_MAG_MENU, ++s_rev;
+            if (step == 3 && t > 160000000) step = 4, s_page = page = PAGE_MAG_VIEW, ++s_rev;
+        }
+#endif
         // Boot: the title for 2.5 s, then the key hint until a key (or half a minute).
         if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
         if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;

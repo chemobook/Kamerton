@@ -152,7 +152,7 @@ void task(void *) {
     bool up = false;
     const Chip *chip = nullptr;
     uint32_t hz = cfg::MAG_I2C_HZ;
-    magcalc::Analyzer an;
+    static magcalc::Analyzer an;   // 5 KB of buffers: not on the task's stack
     int64_t last_scan = 0, last_pub = 0, sat_until = 0;
     int fails = 0;
     while (true) {
@@ -247,7 +247,7 @@ void task(void *) {
 
 void enable(bool on) {
     if (on && !s_task) {
-        s_task = xTaskCreatePinnedToCore(task, "mag", 4096, nullptr, 4, nullptr, 1) == pdPASS;
+        s_task = xTaskCreatePinnedToCore(task, "mag", 5120, nullptr, 4, nullptr, 1) == pdPASS;
         if (!s_task) ESP_LOGE(TAG, "No memory for the magnetometer task");
     }
     s_want = on;

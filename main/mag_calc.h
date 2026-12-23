@@ -31,7 +31,12 @@ struct Result {
 
 class Analyzer {
 public:
-    void reset() { *this = Analyzer(); zero(); }
+    void reset() {   // no temporary object: the buffers are 5 KB, too much for a task's stack
+        head_ = 0;
+        z_[0] = z_[1] = z_[2] = 0;
+        r_ = Result();
+        zero();
+    }
     // Takes the zero point again from the next second of samples.
     void zero() { zeroing_ = true; zn_ = 0; zs_[0] = zs_[1] = zs_[2] = 0; zt0_ = -1; }
     bool zeroing() const { return zeroing_; }

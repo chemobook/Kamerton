@@ -138,6 +138,7 @@ cJSON *cfg_to_json(const Config &c) {
     cJSON_AddNumberToObject(o, "pin_miso", c.pin_miso);
     cJSON_AddNumberToObject(o, "pin_cs", c.pin_cs);
     cJSON_AddNumberToObject(o, "brightness", c.brightness);
+    cJSON_AddNumberToObject(o, "idle_min", c.idle_min);
     cJSON_AddBoolToObject(o, "flip", c.flip);
     cJSON_AddStringToObject(o, "hostname", c.hostname.c_str());
     cJSON_AddStringToObject(o, "ap_pass", c.ap_pass.c_str());
@@ -194,6 +195,8 @@ void apply(Config &c, cJSON *o) {
         if (cJSON_IsNumber(v) && hat_pin_ok(v->valueint)) *f = int8_t(v->valueint);
     }
     num("brightness", c.brightness, 1, 5);
+    num("idle_min", c.idle_min, 0, 30);
+    if (c.idle_min != 0 && c.idle_min != 3 && c.idle_min != 5) c.idle_min = 3;
     cJSON *fl = cJSON_GetObjectItem(o, "flip");
     if (cJSON_IsBool(fl)) c.flip = cJSON_IsTrue(fl);
     cJSON *st = cJSON_GetObjectItem(o, "sta");

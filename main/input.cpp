@@ -16,6 +16,7 @@
 #include "keyboard.h"
 #include "net.h"
 #include "guide.h"
+#include "idle.h"
 #include "orient.h"
 #include "power.h"
 #include "settings.h"
@@ -232,6 +233,16 @@ void task(void *) {
             while (nk < 8 && keyboard::next(e))
                 if (e.down) keys[nk++] = e.key;
         }
+        // Standby: the first press only wakes the stick, and is used up with the rest of that press.
+        static bool s_swallow = false;
+        bool any_down = a_down || M5.BtnB.isPressed();
+        bool any = a_click || a_hold || a_down || b_click || b_hold || any_down || nk > 0;
+        if (idle::active()) {
+            if (any) { idle::touch(); s_swallow = true; }
+            continue;
+        }
+        if (s_swallow) { if (!any_down) s_swallow = false; continue; }
+        if (any) idle::touch();
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
         if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;

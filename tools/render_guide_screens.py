@@ -65,7 +65,7 @@ class Fb:
             cx += adv
 
 
-def machine(fb, kind, ox=0, oy=20, point=0):
+def machine(fb, kind, ox=0, oy=17, point=0):
     M, D, B = 0x9292AA, 0x494955, 0x242455
     if kind == "unit":
         fb.rect(ox + 6, oy + 78, 108, 6, B)
@@ -89,12 +89,9 @@ def machine(fb, kind, ox=0, oy=20, point=0):
 def opts(fb, items, sel, x, y, w, step, gap, hint, en, what):
     for i, t in enumerate(items):
         on = i == sel
-        hint = hint and w >= 123
-        h = step - 1 + (15 if on and hint else 0)
+        h = step - 1
         if on: fb.rrect(x, y, w, h, 4, ACCENT)
         fb.text(t, x + 6, y + (step - 1) // 2 - 7, 14, BG if on else MUTED, limit=x + w, what=what + ":" + t)
-        if on and hint:
-            fb.text("hold: select" if en else "держать: выбор", x + 6, y + step - 1, 14, BG, limit=x + w, what=what + ":hint")
         y += h + gap
 
 
@@ -109,33 +106,39 @@ def screens(en):
         S.append((name, fb)); return fb
     def title_bar(fb):
         fb.text(tr(en, "Замер вибрации", "Vibration test"), 4, 2, 14, TEXT)
-    foot = tr(en, "синяя: дальше    верхняя: выход", "blue: next    top: exit")
-    f = new("Что меряем? (юнит)"); title_bar(f); machine(f, "unit"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 2, 112, 26, 126, 20, 4, True, en, "choose")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
-    f = new("Что меряем? (насос)"); title_bar(f); machine(f, "pump"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 0, 112, 26, 126, 20, 4, True, en, "choose")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+    def footer(f, tall=False):
+        if tall:
+            for k, t in enumerate(tr(en, "синяя: дальше,|держать: выбор|верхняя: выход", "blue: next,|hold: select|top: exit").split("|")):
+                f.text(t, 67, 190 + 15 * k, 14, MUTED, "tc", what="tall foot")
+        else:
+            f.text(tr(en, "синяя: дальше, держать: выбор", "blue: next, hold: select"), 120, 101, 14, MUTED, "tc", what="foot 1")
+            f.text(tr(en, "верхняя: выход", "top: exit"), 120, 117, 14, MUTED, "tc", what="foot 2")
+    f = new("Что меряем? (юнит)"); title_bar(f); machine(f, "unit"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 2, 112, 24, 126, 20, 4, True, en, "choose")
+    footer(f)
+    f = new("Что меряем? (насос)"); title_bar(f); machine(f, "pump"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 0, 112, 24, 126, 20, 4, True, en, "choose")
+    footer(f)
     f = new("Как меряем?"); title_bar(f); machine(f, "pump")
-    f.text(tr(en, "Как меряем?", "Test mode?"), 236, 16, 18, TEXT, "tr", what="how title")
-    opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 1, 114, 42, 124, 17, 3, True, en, "how")
-    f.text(tr(en, "4 точки, отчёт", "4 points, report"), 4, 102, 14, ACCENT, limit=112, what="how desc")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+    f.text(tr(en, "Как меряем?", "Test mode?"), 236, 14, 18, TEXT, "tr", what="how title")
+    opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 1, 114, 54, 124, 16, 1, True, en, "how")
+    f.text(tr(en, "4 точки, отчёт", "4 points, report"), 236, 36, 14, ACCENT, "tr", what="how desc")
+    footer(f)
     f = new("Как меряем? (юнит)"); title_bar(f); machine(f, "unit")
-    f.text(tr(en, "Как меряем?", "Test mode?"), 236, 16, 18, TEXT, "tr", what="how title")
-    opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 0, 114, 42, 124, 17, 3, True, en, "how")
-    f.text(tr(en, "1 точка, 10 с", "1 point, 10 s"), 4, 102, 14, ACCENT, limit=112, what="how desc")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+    f.text(tr(en, "Как меряем?", "Test mode?"), 236, 14, 18, TEXT, "tr", what="how title")
+    opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 0, 114, 54, 124, 16, 1, True, en, "how")
+    f.text(tr(en, "1 точка, 10 с", "1 point, 10 s"), 236, 36, 14, ACCENT, "tr", what="how desc")
+    footer(f)
     f = new("Экспресс: насос"); title_bar(f); machine(f, "pump", point=0)
-    f.text("Мотор A", 236, 20, 18, TEXT, "tr", what="point title"); f.text(tr(en, "A: у муфты", "A: at coupling"), 4, 18, 14, ACCENT, limit=100, what="A caption")
-    f.text(tr(en, "Любая точка", "Any point"), 236, 42, 14, ACCENT, "tr", limit=240, what="any point")
-    opts(f, [tr(en, "Мерить", "Measure"), tr(en, "Ещё точка", "Other point"), tr(en, "Назад", "Back")], 0, 114, 58, 124, 15, 2, True, en, "point")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+    f.text("Мотор A", 236, 16, 18, TEXT, "tr", what="point title"); f.text(tr(en, "A: у муфты", "A: at coupling"), 4, 18, 14, ACCENT, limit=100, what="A caption")
+    f.text(tr(en, "Любая точка", "Any point"), 236, 37, 14, ACCENT, "tr", limit=240, what="any point")
+    opts(f, [tr(en, "Мерить", "Measure"), tr(en, "Ещё точка", "Other point"), tr(en, "Назад", "Back")], 0, 114, 54, 124, 16, 1, True, en, "point")
+    footer(f)
     f = new("Экспресс: юнит"); title_bar(f); machine(f, "unit")
-    f.text(tr(en, "Юнит", "Unit"), 236, 20, 18, TEXT, "tr", what="point title")
-    f.text(tr(en, "Установите стик", "Place stick with"), 236, 42, 14, ACCENT, "tr", limit=240, what="unit hint 1")
-    f.text(tr(en, "USB-портом вниз", "USB port down"), 236, 56, 14, ACCENT, "tr", limit=240, what="unit hint 2")
+    f.text(tr(en, "Юнит", "Unit"), 236, 16, 18, TEXT, "tr", what="point title")
+    f.text(tr(en, "Установите стик", "Place stick with"), 236, 37, 14, ACCENT, "tr", limit=240, what="unit hint 1")
+    f.text(tr(en, "USB-портом вниз", "USB port down"), 236, 51, 14, ACCENT, "tr", limit=240, what="unit hint 2")
     f.text("", 0, 0, 14, TEXT)
-    opts(f, [tr(en, "Мерить", "Measure"), tr(en, "Назад", "Back")], 0, 114, 72, 124, 15, 2, True, en, "point")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+    opts(f, [tr(en, "Мерить", "Measure"), tr(en, "Назад", "Back")], 0, 114, 69, 124, 16, 1, True, en, "point")
+    footer(f)
     f = new("Отсчёт (насос)"); title_bar(f); machine(f, "pump", point=2)
     f.text("Насос A", 236, 20, 18, TEXT, "tr", what="count title"); f.text(tr(en, "A: у муфты", "A: at coupling"), 4, 18, 14, ACCENT, limit=100, what="A caption")
     f.text("7", 184, 44, 44, ACCENT, "tc"); f.text(tr(en, "Уберите руку", "Hands off"), 184, 94, 14, TEXT, "tc", limit=240, what="hands off")
@@ -147,13 +150,13 @@ def screens(en):
     f.text(tr(en, "ИДЁТ ЗАМЕР", "MEASURING"), 120, 34, 26, BG, "tc", what="measuring"); f.text(tr(en, "не трогайте стик", "do not touch the stick"), 120, 68, 18, BG, "tc", what="do not touch")
     f.rect(40, 98, 160, 14, BG); f.rect(42, 100, 100, 10, ACCENT); f.text(tr(en, "синяя: отмена", "blue: cancel"), 120, 116, 14, BG, "tc")
     f = new("Результат (насос, экспресс)")
-    f.text("Мотор A", 4, 16, 18, TEXT); f.text(tr(en, "экспресс, 1 из 4", "express, 1 of 4"), 4 + mt.width(18, "Мотор A") + 8, 21, 14, ACCENT, what="result caption")
-    f.rrect(4, 38, 32, 32, 5, 0x49DB55); f.text("B", 20, 55, 26, BG, "mc"); f.text("3,4", 44, 41, 26, TEXT); f.text(tr(en, "мм/с", "mm/s"), 44 + mt.width(26, "3,4") + 6, 52, 14, MUTED)
+    f.text("Мотор A", 4, 1, 18, TEXT); f.text(tr(en, "экспресс, 1 из 4", "express, 1 of 4"), 4 + mt.width(18, "Мотор A") + 8, 6, 14, ACCENT, what="result caption")
+    f.rrect(4, 24, 32, 32, 5, 0x49DB55); f.text("B", 20, 41, 26, BG, "mc"); f.text("3,4", 44, 27, 26, TEXT); f.text(tr(en, "мм/с", "mm/s"), 44 + mt.width(26, "3,4") + 6, 38, 14, MUTED)
     for i, (a, b) in enumerate([(tr(en, "Вертикально", "Vertical"), "2,1"), (tr(en, "Поперёк вала", "Across shaft"), "3,4"), (tr(en, "Вдоль вала", "Along shaft"), "1,2")]):
-        f.text(a, 4, 74 + i * 14, 14, MUTED, limit=100, what="dir"); f.text(b, 136, 74 + i * 14, 14, TEXT, "tr")
-    f.text(tr(en, "Можно", "Fit to"), 146, 40, 14, 0x49DB55, what="verdict"); f.text(tr(en, "работать", "run"), 146, 54, 14, 0x49DB55)
-    opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Ещё точка", "Other point"), tr(en, "Заново", "Start over")], 0, 146, 73, 92, 14, 2, True, en, "result")
-    f.text(foot, 120, 117, 14, MUTED, "tc", what="foot")
+        f.text(a, 4, 59 + i * 14, 14, MUTED, limit=100, what="dir"); f.text(b, 136, 59 + i * 14, 14, TEXT, "tr")
+    f.text(tr(en, "Можно", "Fit to"), 146, 24, 14, 0x49DB55, what="verdict"); f.text(tr(en, "работать", "run"), 146, 38, 14, 0x49DB55)
+    opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Ещё точка", "Other point"), tr(en, "Заново", "Start over")], 0, 146, 54, 92, 17, 0, True, en, "result")
+    footer(f)
     f = new("Работайте с телефона (QR)"); title_bar(f)
     f.rect(6, 24, 105, 105, TEXT)
     for i in range(29):
@@ -177,7 +180,7 @@ def screens(en):
     mid(tr(en, "Юнит", "Unit"), 6, 18, TEXT); f.rrect(49, 34, 36, 36, 5, 0x49DB55); f.text("A", 67, 53, 26, BG, "mc"); mid("2,6 " + tr(en, "мм/с", "mm/s"), 76, 18, TEXT)
     mid(tr(en, "Можно работать", "Fit to run"), 104, 14, 0x49DB55); mid(tr(en, "ориентир", "a rough guide"), 121, 14, MUTED)
     opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Заново", "Start over")], 0, 14, 140, 107, 17, 2, True, en, "tall result")
-    mid(tr(en, "синяя: дальше", "blue: next"), 208, 14, MUTED); mid(tr(en, "верхняя: выход", "top: exit"), 222, 14, MUTED)
+    footer(f, True)
     return S
 
 

@@ -1496,6 +1496,15 @@ std::string gs(float v, bool sign = false) {
 int s_mag_sel = 0;               // the menu: 0 Live view, 1 Solenoid
 
 void mag_foot(MagText t, uint32_t c = MUTED) { text(mt(t), 120, 119, &F14, c, textdatum_t::top_center); }
+// The bottom line: the short presses; for the first 3 s on a screen the long presses instead.
+int s_mag_lastp = -1;
+int64_t s_mag_enter_us = 0;
+void mag_foot2(MagText normal, MagText longh) {
+    int64_t now = esp_timer_get_time();
+    if (s_mag_lastp != s_page) s_mag_lastp = s_page, s_mag_enter_us = now;
+    if (now - s_mag_enter_us < 3000000) mag_foot(longh, ACCENT);
+    else mag_foot(normal);
+}
 
 // The field on a log scale from 0.05 G to 8 G.
 float mag_level(float g) {
@@ -1532,13 +1541,13 @@ void page_mag_menu() {
         text(mt(NAME[i]), 16, y + 3, &F18, on ? TEXT : MUTED);
         text(mt(SUB[i]), 16, y + 22, &F14, MUTED);
     }
-    mag_foot(MT_HINT_MENU);
+    mag_foot2(MT_HINT_MENU, MT_HINT_MENU_L);
 }
 
 void page_mag_view() {
     status_bar("");
     mag::State m = mag::state();
-    if (mag_wait(m)) { mag_foot(MT_HINT_BACK); return; }
+    if (mag_wait(m)) { mag_foot2(MT_HINT_VIEW, MT_HINT_VIEW_L); return; }
     const magcalc::Result &r = m.r;
     text(mtf(MT_V_FIELD, gs(r.field)), 4, 16, &F26, TEXT);
     bar(4, 48, 232, 9, mag_level(r.field));
@@ -1553,13 +1562,13 @@ void page_mag_view() {
     text(mtf(MT_V_XYZ, gs(r.x, true), gs(r.y, true), gs(r.z, true)), 4, 86, &F14, MUTED);
     if (m.recording) text(mtd(MT_V_REC, int(m.rec_n / 200)), 4, 102, &F14, BAD);
     else if (m.rec_have && m.rec_n >= uint32_t(cfg::MAG_REC_MAX)) text(mt(MT_V_FULL), 4, 102, &F14, WARN);
-    mag_foot(m.recording ? MT_HINT_VIEW_R : MT_HINT_VIEW);
+    mag_foot2(m.recording ? MT_HINT_VIEW_R : MT_HINT_VIEW, MT_HINT_VIEW_L);
 }
 
 void page_mag_sol() {
     status_bar("");
     mag::State m = mag::state();
-    if (mag_wait(m)) { mag_foot(MT_HINT_BACK); return; }
+    if (mag_wait(m)) { mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L); return; }
     const magcalc::Result &r = m.r;
     magcalc::Judgement j = magcalc::judge(r.field, m.ref);
     std::string ref = gs(m.ref), field = gs(r.field);
@@ -1567,31 +1576,31 @@ void page_mag_sol() {
     snprintf(hz, sizeof hz, "%.0f", r.hz);
     if (m.saturated && j.v != magcalc::V_NONE) j.v = magcalc::V_OK;   // over the range is a field, and a strong one
     if (j.v == magcalc::V_OK) {
-        text(mt(MT_S_OK), 4, 16, &F26, 0x49DB55u);
-        text(r.ac_type ? mtf(MT_S_AC, hz) : std::string(mt(MT_S_DC)), 4, 46, &F18, TEXT);
-        text(m.saturated ? std::string(mt(MT_TOO_STRONG)) : mtf(MT_S_FIELD, field), 4, 66, &F18, m.saturated ? WARN : TEXT);
-        bar(4, 90, 232, 8, mag_level(r.field));
+        text(mt(MT_S_OK), 4, 14, &F26, 0x49DB55u);
+        text(r.ac_type ? mtf(MT_S_AC, hz) : std::string(mt(MT_S_DC)), 4, 42, &F18, TEXT);
+        text(m.saturated ? std::string(mt(MT_TOO_STRONG)) : mtf(MT_S_FIELD, field), 4, 60, &F18, m.saturated ? WARN : TEXT);
+        bar(4, 81, 232, 6, mag_level(r.field));
         if (m.ref > 0) {
-            text(mtf(MT_S_REF_S, ref), 4, 102, &F14, MUTED);
-            mag_foot(MT_HINT_SOL);
+            text(mtf(MT_S_REF_S, ref), 4, 88, &F14, MUTED);
         } else {
-            text(mt(MT_S_NOREF), 4, 102, &F14, MUTED);
-            text(mt(MT_S_SAVE), 120, 119, &F14, ACCENT, textdatum_t::top_center);
+            text(mt(MT_S_NOREF), 4, 88, &F14, MUTED);
+            text(mt(MT_S_SAVE), 4, 102, &F14, ACCENT);
         }
+        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
     } else if (j.v == magcalc::V_WEAK) {
         text(mt(MT_S_WEAK), 4, 16, &F26, WARN);
         text(mtf(MT_S_FIELD, field), 4, 44, &F18, TEXT);
         text(mtf(MT_S_REF, ref), 4, 64, &F18, TEXT);
         text(mtd(MT_S_WEAKER, j.weaker_pct), 4, 84, &F18, WARN);
         text(mt(MT_S_CHECK), 4, 104, &F14, MUTED);
-        mag_foot(MT_HINT_SOL);
+        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
     } else {
         text(mt(MT_S_NONE), 4, 16, &F26, BAD);
         text(mt(MT_S_LESS), 4, 44, &F18, TEXT);
         text(mt(MT_S_MAYBE_1), 4, 68, &F14, TEXT);
         text(mt(MT_S_MAYBE_2), 4, 84, &F14, TEXT);
         text(mt(MT_S_NOPROOF), 4, 102, &F14, MUTED);
-        mag_foot(MT_HINT_SOL);
+        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
     }
 }
 
@@ -1689,6 +1698,7 @@ void task(void *) {
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
+        if (func_of(page) != FUNC_MAG) s_mag_lastp = -1;   // the long-press hints show again on the next entry
         if (mag::AVAILABLE) { bool on = func_of(page) == FUNC_MAG && !s_hold; if (mag::enabled() != on) mag::enable(on); }
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);

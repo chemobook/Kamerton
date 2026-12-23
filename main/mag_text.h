@@ -26,7 +26,9 @@
     X(WIRES_1,     14, "SCL G1, SDA G2",            "SCL G1, SDA G2") \
     X(WIRES_2,     14, "G1 у наклейки, G2 у экрана", "G1 by the label, G2 by the screen") \
     X(WIRES_3,     14, "питание: 3V3_L2 и GND",     "power: 3V3_L2 and GND") \
-    X(HINT_BACK,   14, "А: назад",                  "A: back") \
+    X(HINT_MENU_L, 14, "долго Б: выход",            "hold B: exit") \
+    X(HINT_VIEW_L, 14, "А долго: меню   Б долго: выход", "A hold: menu   B hold: exit") \
+    X(HINT_SOL_L,  14, "А долго: сброс эталона",    "A hold: clear reference") \
     X(S_OK,        26, "ПОЛЕ ЕСТЬ",                 "FIELD OK") \
     X(S_WEAK,      26, "СЛАБОЕ ПОЛЕ",               "WEAK FIELD") \
     X(S_NONE,      26, "ПОЛЯ НЕТ",                  "NO FIELD") \

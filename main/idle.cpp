@@ -65,7 +65,6 @@ time_t utc_epoch(const tm &g) {   // no timegm in this C library: days from the 
 }
 
 void enter(int64_t now) {
-    s_bact = now;
     s_tip = 0;
     s_tip_t = now;
     ++s_tip_seq;

@@ -511,14 +511,15 @@ void page_axes(const acq::Status &st, const analysis::Result &r) {
 // u runs along the shaft (0 the motor's rear .. 120 the pump's rear), v across it; a vertical machine is turned on its end.
 void guide_pic(const guide::State &g, int point, int ox, int oy) {
     const bool vert = g.vertical && g.kind != guide::UNIT;
+    constexpr float PK = 0.9f;   // a lying pump is a little narrower: it ends at x 106 like the unit, the texts keep their distance from it
     auto rect = [&](float u, float v, float w, float h, uint32_t c, bool fill) {
-        int x = vert ? ox + 58 + int(v * .8f) : ox + int(u), y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
-        int ww = vert ? int(h * .8f) : int(w), hh = vert ? int(w * .78f) : int(h);
+        int x = vert ? ox + 58 + int(v * .8f) : ox + int(u * PK), y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
+        int ww = vert ? int(h * .8f) : int(w * PK), hh = vert ? int(w * .78f) : int(h);
         if (fill) s_c.fillRect(x, y, ww, hh, c);
         else s_c.drawRect(x, y, ww, hh, c);
     };
     auto at = [&](float u, float v, int &x, int &y) {
-        x = vert ? ox + 58 + int(v * .8f) : ox + int(u);
+        x = vert ? ox + 58 + int(v * .8f) : ox + int(u * PK);
         y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
     };
     constexpr uint32_t METAL = 0x9292AAu, DARK = 0x494955u, BASE = 0x242455u;
@@ -535,8 +536,8 @@ void guide_pic(const guide::State &g, int point, int ox, int oy) {
         rect(68, -11, 12, 22, METAL, true);                               // the pump's bearing at the coupling
         int x, y;
         at(93, 2, x, y);
-        s_c.fillCircle(x, y, 19, METAL);                                  // volute
-        s_c.fillCircle(x, y, 11, DARK);
+        s_c.fillCircle(x, y, vert ? 19 : int(19 * PK), METAL);                                  // volute
+        s_c.fillCircle(x, y, vert ? 11 : int(11 * PK), DARK);
         if (!vert) rect(98, -30, 12, 16, METAL, true);                    // discharge
         else s_c.fillRect(ox + 72, oy + 66, 22, 10, METAL);
         rect(109, -9, 9, 18, METAL, true);                                // the bearing at the far end
@@ -611,20 +612,20 @@ const char *guide_verdict(const guide::Point &p, bool express = false) {
 void guide_opts(const guide::State &g, int x, int y, int w, const lgfx::IFont *f = &F18, int step = 21, int gap = 3, bool hint = true) {
     guide::Opt o[3];
     int n = guide::options(g, o);
-    hint = hint && !board::CARDPUTER;
-    const int hh = 12;
+    hint = hint && !board::CARDPUTER && w >= 123;   // the hint only where the whole of it fits ("держать: выбор" is 111 px wide)
+    const int hh = 15;
     for (int i = 0; i < n; ++i) {
         const bool on = i == g.sel;
         const int h = step - 1 + (on && hint ? hh : 0);
         if (on) s_c.fillRoundRect(x, y, w, h, 4, ACCENT);
         text(guide_opt(o[i], g.express), x + 6, y + (step - 1) / 2, f, on ? BG : MUTED, textdatum_t::middle_left);
-        if (on && hint) text(w >= 112 ? L("держать: выбор", "hold: select") : L("держать", "hold"), x + 6, y + step - 1, &F14, BG);
+        if (on && hint) text(L("держать: выбор", "hold: select"), x + 6, y + step - 1, &F14, BG);
         y += h + gap;
     }
 }
 
 // The two buttons of the stick: the top (side) one leaves the screen, the blue (big) one moves along the choices (a short press) and takes the one under the cursor (a long press).
-void guide_foot() { text(L("синяя: дальше    верхняя: выход", "blue: next    top: exit"), 120, 119, &F14, DIM, textdatum_t::top_center); }
+void guide_foot() { text(L("синяя: дальше    верхняя: выход", "blue: next    top: exit"), 120, 117, &F14, MUTED, textdatum_t::top_center); }
 
 // On a unit the stick hangs upright, the USB port down: these screens are drawn upright too.
 void page_guide_tall(const guide::State &g) {
@@ -643,18 +644,19 @@ void page_guide_tall(const guide::State &g) {
         s_c.fillRoundRect(14, 168, std::max(4, int((W - 28) * g.progress)), 10, 3, fg);
         mid(L("синяя: отмена", "blue: cancel"), 216, &F14, fg);
     } else if (g.step == COUNT) {
-        mid(guide_point(g, g.point), 14, g.express ? &F18 : &F14, MUTED);
+        mid(L("Юнит", "Unit"), 6, &F18, TEXT);
+        if (!g.express) mid(guide_point(g, g.point), 30, &F14, MUTED);   // the heading, and under it which of the two readings
         mid(std::to_string(g.left).c_str(), 70, &F44, ACCENT);
-        mid(L("Уберите руку", "Hands off"), 130, &F18, TEXT);
+        mid(L("Уберите руку", "Hands off"), 130, &F14, TEXT);
         if (g.hint != H_NONE) {
             s_c.fillRect(0, 166, W, 40, BAD);
-            mid(g.hint == H_UPRIGHT ? L("Стик стоймя,", "Stick upright,") : g.hint == H_MOVED ? L("Сдвинули,", "Moved,") : L("Датчик", "The sensor"), 170, &F14, TEXT);
-            mid(g.hint == H_UPRIGHT ? L("USB вниз", "USB port down") : g.hint == H_MOVED ? L("ждём снова", "starting again") : L("не отвечает", "is silent"), 186, &F14, TEXT);
-        } else mid(L("синяя: отмена", "blue: cancel"), 216, &F14, DIM);
+            mid(g.hint == H_UPRIGHT ? L("Установите стик", "Place stick with") : g.hint == H_MOVED ? L("Сдвинули,", "Moved,") : L("Датчик", "The sensor"), 170, &F14, TEXT);
+            mid(g.hint == H_UPRIGHT ? L("USB-портом вниз", "USB port down") : g.hint == H_MOVED ? L("ждём снова", "starting again") : L("не отвечает", "is silent"), 186, &F14, TEXT);
+        } else mid(L("синяя: отмена", "blue: cancel"), 216, &F14, MUTED);
     } else {
         const Point &p = g.pts[0];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
-        mid(g.express ? L("Юнит · экспресс", "Unit · express") : L("Замер завершён", "Done"), 10, &F14, ACCENT);
+        mid(L("Юнит", "Unit"), 6, &F18, TEXT);
         int y = 34;
         if (p.zone) {
             s_c.fillRoundRect(cx - 18, y, 36, 36, 5, c);
@@ -667,8 +669,8 @@ void page_guide_tall(const guide::State &g) {
         if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, DIM);
         else {
             guide_opts(g, 14, 140, W - 28, &F14, 17, 2);
-            mid(L("синяя: дальше", "blue: next"), 212, &F14, DIM);
-            mid(L("верхняя: выход", "top: exit"), 226, &F14, DIM);
+            mid(L("синяя: дальше", "blue: next"), 208, &F14, MUTED);
+            mid(L("верхняя: выход", "top: exit"), 222, &F14, MUTED);
         }
     }
     s_c.setRotation(0);
@@ -682,9 +684,9 @@ void page_guide_phone(bool tall = false) {
         mid(L("Работайте", "Work from"), 6, &F18, ACCENT);
         mid(L("с телефона", "the phone"), 28, &F18, ACCENT);
         if (web::clients() > 0) {
-            mid(L("Телефон", "Phone"), 90, &F18, TEXT);
-            mid(L("подключён", "connected"), 112, &F18, TEXT);
-            mid(L("верхняя: выход", "top: exit"), 216, &F14, DIM);
+            mid(L("Телефон", "Phone"), 90, &F14, TEXT);
+            mid(L("подключён", "connected"), 106, &F14, TEXT);
+            mid(L("верхняя: выход", "top: exit"), 216, &F14, MUTED);
         } else {
             auto esc = [](const std::string &v) {
                 std::string o;
@@ -699,16 +701,17 @@ void page_guide_phone(bool tall = false) {
             mid(SETUP_AP_SSID, 164, &F14, ACCENT);
             mid(L("Пароль", "Password"), 184, &F14, MUTED);
             mid(settings::ap_pass().c_str(), 200, &F14, TEXT);
-            mid(L("верхняя: выход", "top: exit"), 220, &F14, DIM);
+            mid(L("верхняя: выход", "top: exit"), 220, &F14, MUTED);
         }
         s_c.setRotation(0);
         return;
     }
-    status_bar(L("Работайте с телефона", "Work from the phone"));
+    status_bar("");
     if (web::clients() > 0) {   // the phone is here: nothing else to say
-        text(L("Телефон подключён", "Phone connected"), 120, 52, &F18, ACCENT, textdatum_t::top_center);
-        text(L("шаги и старт: на телефоне", "steps and start: on the phone"), 120, 78, &F14, MUTED, textdatum_t::top_center);
-        text(L("верхняя: выход", "top: exit"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        text(L("Работайте с телефона", "Work from the phone"), 120, 36, &F18, ACCENT, textdatum_t::top_center);
+        text(L("Телефон подключён", "Phone connected"), 120, 70, &F14, TEXT, textdatum_t::top_center);
+        text(L("шаги и старт: на телефоне", "steps and start: on the phone"), 120, 88, &F14, MUTED, textdatum_t::top_center);
+        text(L("верхняя: выход", "top: exit"), 120, 117, &F14, MUTED, textdatum_t::top_center);
         return;
     }
     auto esc = [](const std::string &v) {
@@ -721,11 +724,12 @@ void page_guide_phone(bool tall = false) {
     };
     std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
     s_c.qrcode(url.c_str(), 6, 24, 105, 3);   // the same code, size and place as on the Wi-Fi page
-    text(L("Сеть", "Network"), 122, 24, &F14, MUTED);
-    text(SETUP_AP_SSID, 122, 40, &F14, ACCENT);
-    text(L("Пароль", "Password"), 122, 62, &F14, MUTED);
-    text(settings::ap_pass(), 122, 78, &F14, TEXT);
-    text(L("верхняя: выход", "top: exit"), 122, 108, &F14, DIM);
+    text(L("Работайте", "Work from"), 122, 18, &F18, ACCENT);
+    text(L("с телефона", "the phone"), 122, 40, &F18, ACCENT);
+    text(L("Сеть", "Network"), 122, 66, &F14, MUTED);
+    text(SETUP_AP_SSID, 122, 80, &F14, ACCENT);
+    text(L("Пароль", "Password"), 122, 96, &F14, MUTED);
+    text(settings::ap_pass(), 122, 110, &F14, TEXT);
 }
 
 void page_guide(const acq::Status &, const analysis::Result &) {
@@ -746,17 +750,17 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         show.kind = g.sel == 2 ? UNIT : PUMP;
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 20);
-        guide_opts(g, 118, 26, 120, &F14, 20, 4);   // no title: what is to be chosen is clear; a gap to the picture
+        guide_opts(g, 112, 26, 126, &F14, 20, 4);   // no title: what is to be chosen is clear; the longest word is 117 px wide, the picture ends at x 106
         guide_foot();
         break;
     }
     case HOW: {   // express or full: the same machine as chosen, a line for each way
         guide_pic(g, 0, 0, 20);
-        text(L("Как меряем?", "How to measure?"), 236, 20, &F14, MUTED, textdatum_t::top_right);
-        guide_opts(g, 122, 34, 116, &F14, 18, 3);   // clear of the picture (it ends at x 106)
+        text(L("Как меряем?", "Test mode?"), 236, 16, &F18, TEXT, textdatum_t::top_right);
+        guide_opts(g, 114, 42, 124, &F14, 17, 3);   // clear of the picture (it ends at x 106)
         text(g.sel == 0 ? L("1 точка, 10 с", "1 point, 10 s")
              : g.sel == 1 ? (g.kind == UNIT ? L("2 замера, отчёт", "2 tests, report") : L("4 точки, отчёт", "4 points, report")) : "",
-             4, 105, &F14, ACCENT);   // under the picture, the rows on the right are too busy now
+             4, 102, &F14, ACCENT);   // under the picture, the rows on the right are too busy now
         guide_foot();
         break;
     }
@@ -767,15 +771,16 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         guide_ab(g, g.point);
         text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
         if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
-            text(L("USB вниз", "USB port down"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
+            text(L("Установите стик", "Place stick with"), 236, 42, &F14, ACCENT, textdatum_t::top_right);
+            text(L("USB-портом вниз", "USB port down"), 236, 56, &F14, ACCENT, textdatum_t::top_right);
         } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
-            text(L("Любая точка", "Any point"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
+            text(L("Любая точка", "Any point"), 236, 42, &F14, ACCENT, textdatum_t::top_right);
         } else {   // a full measure: always say there are FOUR points (motor A, B, pump A, B), the first time also where the report is
             text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 38, &F14, ACCENT,
                  textdatum_t::top_right);
             if (!any) text((settings::hostname() + ".local").c_str(), 236, 52, &F14, MUTED, textdatum_t::top_right);   // the name the stick answers to now
         }
-        if (g.express) guide_opts(g, 124, 56, 114, &F14, 15, 2);   // three choices clear of the line above and of the one at the bottom
+        if (g.express) guide_opts(g, 114, g.kind == UNIT ? 72 : 58, 124, &F14, 15, 2);   // three choices clear of the line above and of the one at the bottom
         else guide_opts(g, 124, any ? 60 : 72, 114, &F14, any ? 21 : 20, 3, false);   // (the Cardputer only: the stick's full walk is the phone's)
         if (any || g.express) guide_foot();
         break;
@@ -783,13 +788,13 @@ void page_guide(const acq::Status &, const analysis::Result &) {
     case COUNT:
         guide_pic(g, g.point, 0, 20);
         guide_ab(g, g.point);
-        text(guide_point(g, g.point), 236, 20, &F14, MUTED, textdatum_t::top_right);
+        text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
         if (g.hint != H_NONE) {
             s_c.fillRect(0, 117, 240, 18, BAD);
-            text(g.hint == H_ALONG ? L("Стик вдоль вала, как на картинке", "Along the shaft, as in the picture")
+            text(g.hint == H_ALONG ? L("Стик вдоль вала по рисунку", "Along the shaft, as in the picture")
                  : g.hint == H_MOVED ? L("Прибор сдвинули, ждём снова", "It was moved, starting again") : L("Датчик не отвечает", "The sensor is silent"),
                  120, 118, &F14, TEXT, textdatum_t::top_center);
-        } else text(L("синяя: отмена", "blue: cancel"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        } else text(L("синяя: отмена", "blue: cancel"), 120, 117, &F14, MUTED, textdatum_t::top_center);
         text(std::to_string(g.left), 184, 44, &F44, ACCENT, textdatum_t::top_center);
         text(L("Уберите руку", "Hands off"), 184, 94, &F14, TEXT, textdatum_t::top_center);
         break;
@@ -802,7 +807,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         text(L("не трогайте стик", "do not touch the stick"), 120, 68, &F18, fg, textdatum_t::top_center);
         s_c.drawRoundRect(40, 98, 160, 14, 4, fg);
         s_c.fillRoundRect(42, 100, std::max(4, int(156 * g.progress)), 10, 3, fg);
-        text(L("синяя: отмена", "blue: cancel"), 120, 118, &F14, fg, textdatum_t::top_center);
+        text(L("синяя: отмена", "blue: cancel"), 120, 116, &F14, fg, textdatum_t::top_center);
         break;
     }
     case RESULT: {
@@ -810,8 +815,9 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         int n = options(g, o);
         const Point &p = g.pts[g.point];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
-        text(g.express ? std::string(guide_point(g, g.point)) + (g.kind == guide::UNIT ? "" : g.vertical ? L(", верт.", ", vert.") : L(", гориз.", ", horiz.")) + L(" · экспресс", " · express")
-                       : std::string(guide_point(g, g.point)) + L(": замер завершён", ": done"), 4, 20, &F14, ACCENT);
+        text(guide_point(g, g.point), 4, 16, &F18, TEXT);   // the heading, as on the other screens; the caption beside it
+        const int hw = (int)s_c.textWidth(guide_point(g, g.point), &F18);
+        text(g.express ? L("экспресс, 1 из 4", "express, 1 of 4") : L("замер завершён", "done"), 4 + hw + 8, 21, &F14, ACCENT);
         int x = 4;
         if (p.zone) {
             s_c.fillRoundRect(4, 38, 32, 32, 5, c);
@@ -824,14 +830,13 @@ void page_guide(const acq::Status &, const analysis::Result &) {
             const char *w[3] = {g.vertical ? L("Поперёк 1", "Across 1") : L("Вертикально", "Vertical"), g.vertical ? L("Поперёк 2", "Across 2") : L("Поперёк вала", "Across shaft"),
                                 L("Вдоль вала", "Along shaft")};
             for (int i = 0; i < 3; ++i) {
-                text(w[i], 4, 76 + i * 14, &F14, MUTED);
-                text(vfmt(std::max(0.f, p.dir[i])), 136, 76 + i * 14, &F14, TEXT, textdatum_t::top_right);
+                text(w[i], 4, 74 + i * 14, &F14, MUTED);
+                text(vfmt(std::max(0.f, p.dir[i])), 136, 74 + i * 14, &F14, TEXT, textdatum_t::top_right);
             }
-        } else wrap(p.zone ? L("по мощности, ориентир", "by power, a rough guide") : L("наибольшая из трёх осей", "the largest of three axes"), 4, 76, 136, &F14, MUTED, 14);
-        wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p, g.express), 146, n == 3 ? 33 : 38, 92, &F14, c, 14);
-        guide_opts(g, 146, n == 3 ? 60 : 72, 92, &F14, 14, 1);
-        if (g.express) text(L("Только 1 точка из 4", "Only 1 point of 4"), 120, 119, &F14, WARN, textdatum_t::top_center);
-        else guide_foot();
+        } else wrap(p.zone ? L("по мощности, ориентир", "by power, a rough guide") : L("наибольшая из трёх осей", "the largest of three axes"), 4, 74, 136, &F14, MUTED, 14);
+        wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p, g.express), 146, 40, 92, &F14, c, 14);
+        guide_opts(g, 146, 73, 92, &F14, 14, 2);   // a narrow box: no hint line, the foot says the rest
+        guide_foot();
         break;
     }
     case SUMMARY: {

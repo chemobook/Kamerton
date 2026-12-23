@@ -1323,6 +1323,9 @@ esp_err_t h_404(httpd_req_t *r, httpd_err_code_t) {
 
 bool busy() { return s_updating || s_capturing; }
 
+static std::atomic<int64_t> s_last_req{0};
+int64_t last_request_us() { return s_last_req.load(); }
+
 int clients() {
     std::lock_guard<std::mutex> l(s_ws_mu);
     return int(s_ws.size());
@@ -1402,6 +1405,7 @@ void start() {
 #endif
             try {
                 const Route &rt = *static_cast<const Route *>(r->user_ctx);
+                s_last_req = esp_timer_get_time();
                 if ((r->method != HTTP_GET && strcmp(r->uri, "/api/ping") != 0) || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
                 esp_err_t refused;
                 return webauth::allowed(r, rt.secret, refused) ? rt.fn(r) : refused;

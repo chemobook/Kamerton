@@ -22,4 +22,9 @@ uint32_t revision();
 enum class Join { NONE, TRYING, OK, BAD_PASS, NOT_FOUND, FAILED };
 void join(const std::string &ssid, const std::string &pass);
 Join join_state();
+// Deep standby: the radio is switched off completely (true) and comes back by itself (false): the own network,
+// the known networks, mDNS. false = not now (a scan is running), try again.
+bool sleep(bool on);
+bool asleep();
+int ap_stations();           // phones on the own network now
 }

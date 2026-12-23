@@ -4,7 +4,11 @@
 
 #include "board.h"
 
+#ifdef KMTN_MAG_BOOT_TEST
+#define VIBRO_VERSION     "0.5.0-mag4-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
+#else
 #define VIBRO_VERSION     "0.5.0-mag4"
+#endif
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1

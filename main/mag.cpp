@@ -75,6 +75,9 @@ constexpr int NCHIPS = sizeof(CHIPS) / sizeof(CHIPS[0]);
 // ---------- shared state ----------
 std::atomic<bool> s_want{false};
 std::atomic<bool> s_rezero{false};
+#ifdef KMTN_MAG_BOOT_TEST
+std::atomic<int> s_stack_free{-1}, s_sim{0};
+#endif
 bool s_task = false;
 std::mutex s_mu;
 State s_state;
@@ -240,6 +243,9 @@ void task(void *) {
             publish(true, chip, an, now < sat_until);
             std::lock_guard<std::mutex> l(s_mu);
             s_rec_rate = an.result().rate;
+#ifdef KMTN_MAG_BOOT_TEST
+            s_stack_free = int(uxTaskGetStackHighWaterMark(nullptr));
+#endif
         }
     }
 }
@@ -265,6 +271,15 @@ State state() {
     s.recording = s_rec_on;
     s.rec_n = s_rec_n;
     s.rec_have = s_rec != nullptr && s_rec_n > 0;
+#ifdef KMTN_MAG_BOOT_TEST
+    if (int n = s_sim; n > 0 && s.found) {
+        s.r.zeroing = false, s.r.valid = true, s.saturated = n == 4;
+        s.r.field = n == 1 || n == 2 ? 2.1f : n == 3 ? 1.2f : 8.0f;
+        s.r.ac_type = n == 1, s.r.hz = n == 1 ? 50.0f : 0, s.r.ac = n == 1 ? 1.5f : 0.02f;
+        s.r.x = s.r.field * 0.2f, s.r.y = -s.r.field * 0.9f, s.r.z = s.r.field * 0.1f;
+        s.ref = n == 2 || n == 3 ? 2.1f : 0;
+    }
+#endif
     return s;
 }
 
@@ -304,6 +319,10 @@ bool rec_toggle() {
     return true;
 }
 bool rec_running() { return s_rec_on; }
+#ifdef KMTN_MAG_BOOT_TEST
+int test_stack_free() { return s_stack_free; }
+void test_sim(int n) { s_sim = n; }
+#endif
 
 std::string rec_csv_head() {
     std::lock_guard<std::mutex> l(s_rec_mu);

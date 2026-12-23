@@ -1690,13 +1690,17 @@ void task(void *) {
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
         // Test build only (-DKMTN_MAG_BOOT_TEST=ON): no buttons are needed to walk through the Magnetometer screens.
 #ifdef KMTN_MAG_BOOT_TEST
-        {
-            static int step = 0;
-            int64_t t = now - s_boot_us;
-            if (step == 0 && t > 4000000) step = 1, s_page = page = PAGE_MAG_VIEW, ++s_rev;
-            if (step == 1 && t > 70000000) step = 2, s_page = page = PAGE_MAG_SOL, ++s_rev;
-            if (step == 2 && t > 130000000) step = 3, s_page = page = PAGE_MAG_REC, ++s_rev;
-            if (step == 3 && t > 160000000) step = 4, s_page = page = PAGE_MAG_VIEW, ++s_rev;
+        {   // 200 s round: Live view, Solenoid, Recording (started and stopped like a long press), again
+            static int seg = -1, rec_step = 0;
+            double t = double(now - s_boot_us) / 1e6;
+            if (t > 4) {
+                double ph = std::fmod(t - 4, 200.0);
+                int want = ph < 60 ? 0 : ph < 100 ? 1 : 2;
+                if (want != seg) seg = want, s_page = page = want == 0 ? PAGE_MAG_VIEW : want == 1 ? PAGE_MAG_SOL : PAGE_MAG_REC, ++s_rev;
+                if (want == 2 && ph > 110 && ph < 140 && rec_step == 0 && mag::state().found) rec_step = 1, mag::rec_toggle();
+                if (want == 2 && ph >= 140 && rec_step == 1) rec_step = 2, mag::rec_toggle();
+                if (want == 0) rec_step = 0;
+            }
         }
 #endif
         // Boot: the title for 2.5 s, then the key hint until a key (or half a minute).

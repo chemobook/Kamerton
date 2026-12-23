@@ -602,6 +602,9 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(mo, "rec_n", m.rec_n);
             cJSON_AddBoolToObject(mo, "rec_have", m.rec_have);
             cJSON_AddNumberToObject(mo, "rec_max", cfg::MAG_REC_MAX);
+#ifdef KMTN_MAG_BOOT_TEST
+            cJSON_AddNumberToObject(mo, "stack_free", mag::test_stack_free());
+#endif
         }
     }
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
@@ -1031,6 +1034,9 @@ esp_err_t h_mag_csv(httpd_req_t *r) {
 
 // The stick screen as a 24-bit BMP. ?page=0..3 switches the screen first.
 esp_err_t h_screen(httpd_req_t *r) {
+#ifdef KMTN_MAG_BOOT_TEST
+    if (int sim = query_int(r, "sim", -1); sim >= 0) mag::test_sim(sim);
+#endif
     int page = query_int(r, "page", -1);
     if (page >= 0) {
         ui::show_page(page);
@@ -1335,7 +1341,11 @@ void start() {
         {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
         {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
+#ifdef KMTN_MAG_BOOT_TEST
+        {"/api/screen.bmp", HTTP_GET, h_screen, false, false},   // test build: no password, to look at the screens
+#else
         {"/api/screen.bmp", HTTP_GET, h_screen, false, true},
+#endif
         {"/api/spectrum.csv", HTTP_GET, h_spectrum, false, false},
 #if defined(BOARD_CARDPUTER)
         {"/api/sd/list", HTTP_GET, h_sd_list, false, false},

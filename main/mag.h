@@ -42,4 +42,8 @@ bool rec_toggle();            // true = started
 bool rec_running();
 std::string rec_csv_head();   // the lines before the data
 int rec_csv_rows(std::string &out, uint32_t &next, int max_rows);   // appends rows; returns how many (0 = the end)
+#ifdef KMTN_MAG_BOOT_TEST   // test build only
+int test_stack_free();        // bytes of the task's stack never used
+void test_sim(int n);         // 0 real, 1 AC 50 Hz 2.1 G, 2 DC 2.1 G with reference 2.1, 3 weak 1.2 G with reference 2.1, 4 too strong
+#endif
 }  // namespace mag

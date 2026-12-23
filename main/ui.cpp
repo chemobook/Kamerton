@@ -693,11 +693,11 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
             text(L("Доступная точка,", "Any point you can"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
             text(L("стик как на фото", "reach, stick as shown"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
-        } else if (!any) {
-            text(L("Продолжите на", "Continue on your"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
-            text((settings::hostname() + ".local").c_str(), 236, 52, &F14, ACCENT, textdatum_t::top_right);
-        } else text(std::string(L("точка ", "point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 41, &F14, MUTED,
-             textdatum_t::top_right);
+        } else {   // a full measure: always say there are FOUR points (motor A, B, pump A, B), the first time also where the report is
+            text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 38, &F14, ACCENT,
+                 textdatum_t::top_right);
+            if (!any) text((settings::hostname() + ".local").c_str(), 236, 52, &F14, MUTED, textdatum_t::top_right);   // the name the stick answers to now
+        }
         if (g.express) guide_opts(g, 124, 64, 114, &F14, 17);   // three choices clear of the hint at the bottom
         else guide_opts(g, 124, any ? 60 : 72, 114, &F14, any ? 21 : 20);
         if (any || g.express) guide_foot();

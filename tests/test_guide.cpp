@@ -299,3 +299,8 @@ TEST("Guide: the magnetometer is averaged over the measurement of a point, and c
     }
     mag_skip(false);
 }
+
+TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit has one") {
+    CHECK(points(PUMP) == 4);
+    CHECK(points(UNIT) == 1);
+}

@@ -160,7 +160,7 @@ int points(Kind k) { return k == PUMP ? 4 : 1; }
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
 bool phone_only(const State &st) {
-    return ASK_HOW && st.kind == PUMP && !st.express && (st.step == POINT || st.step == RESULT || st.step == SUMMARY);
+    return ASK_HOW && !st.express && (st.step == POINT || st.step == RESULT || st.step == SUMMARY);
 }
 
 int worst(const State &st) {

@@ -663,7 +663,35 @@ void page_guide_tall(const guide::State &g) {
 }
 
 // A full pump walk is driven from the phone: the stick says so, and shows the Wi-Fi code for a phone that is not connected yet.
-void page_guide_phone() {
+void page_guide_phone(bool tall = false) {
+    if (tall) {   // a unit's stick hangs upright: portrait, 135 x 240
+        s_c.setRotation((4 - landscape(settings::get().flip)) & 3);
+        auto mid = [&](const char *t, int y, const lgfx::IFont *f, uint32_t c) { text(t, 67, y, f, c, textdatum_t::top_center); };
+        mid(L("Работайте", "Work from"), 6, &F18, ACCENT);
+        mid(L("с телефона", "the phone"), 28, &F18, ACCENT);
+        if (web::clients() > 0) {
+            mid(L("Телефон", "Phone"), 90, &F18, TEXT);
+            mid(L("подключён", "connected"), 112, &F18, TEXT);
+            mid(L("держать: назад", "hold: back"), 216, &F14, DIM);
+        } else {
+            auto esc = [](const std::string &v) {
+                std::string o;
+                for (char c : v) {
+                    if (strchr("\\;,:\"", c)) o += '\\';
+                    o += c;
+                }
+                return o;
+            };
+            std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
+            s_c.qrcode(url.c_str(), 15, 54, 105, 3);
+            mid(SETUP_AP_SSID, 164, &F14, ACCENT);
+            mid(L("Пароль", "Password"), 184, &F14, MUTED);
+            mid(settings::ap_pass().c_str(), 200, &F14, TEXT);
+            mid(L("держать: назад", "hold: back"), 220, &F14, DIM);
+        }
+        s_c.setRotation(0);
+        return;
+    }
     status_bar(L("Работайте с телефона", "Work from the phone"));
     if (web::clients() > 0) {   // the phone is here: nothing else to say
         text(L("Телефон подключён", "Phone connected"), 120, 52, &F18, ACCENT, textdatum_t::top_center);
@@ -692,7 +720,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
     guide::State g = guide::state();
     using namespace guide;
     if (phone_only(g)) {
-        page_guide_phone();
+        page_guide_phone(g.kind == UNIT && g.step != POINT);
         return;
     }
     if (g.kind == UNIT && g.step >= COUNT && g.step != HOW) {

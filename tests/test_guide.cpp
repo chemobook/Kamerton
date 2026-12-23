@@ -89,7 +89,7 @@ TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by it
     cancel(), reset();
     s_now = 1000000;
     CHECK(choose(O_UNIT, s_now) && state().step == POINT);
-    hold(s_now);
+    choose(O_GO, s_now);
     analysis::Result r = lying();
     run(12, r);
     CHECK(state().step == COUNT && state().hint == H_UPRIGHT);     // lying
@@ -107,7 +107,7 @@ TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by it
     r.iso_name = "10816-1 III", r.iso_ab = 1.8f, r.iso_bc = 4.5f, r.iso_cd = 11.2f;   // the power came afterwards
     run(0.5f, r);
     CHECK(state().pts[0].zone == analysis::ZONE_C);
-    hold(s_now);
+    choose(O_FINISH, s_now);
     CHECK(state().step == SUMMARY);
 }
 TEST("Guide: no sensor: it says so and does not measure; nothing measured means no summary") {
@@ -328,6 +328,12 @@ TEST("Guide: a full pump walk is run from the phone: the stick's buttons only ca
     CHECK(state().step == CHOOSE);
     cancel(), reset();
     CHECK(choose(O_HORIZ, 1) && !phone_only(state()) == false);
+    cancel(), reset();
+    CHECK(choose(O_UNIT, 1) && phone_only(state()) && click(s_now) && state().step == POINT);   // a unit's full walk: the phone too
+    hold(s_now);
+    CHECK(state().step == CHOOSE);
+    cancel(), reset();
+    CHECK(dev(O_UNIT) && dev(O_EXPRESS) && !phone_only(state()));                           // a unit's express stays on the stick
     cancel(), reset();
     CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && !phone_only(state()));                           // express stays on the stick
     cancel(), reset();

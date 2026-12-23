@@ -60,7 +60,6 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 constexpr int PAGES = 25, PAGE_GUIDE = 18, PAGE_HELP = 19;
 // 20, 21, 22: Magnetometer (stick only): Recording, Live view, Solenoid (shown in the order 21, 22, 20).
 constexpr int PAGE_MAG_REC = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
-constexpr int PAGE_PUMP = 23, PAGE_EXPRESS = 24;   // Pump measurement: the status of the session
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -80,7 +79,7 @@ const Func FUNCS_ALL[] = {
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_MAG_SOL, PAGE_MAG_REC}, 3},   // stick only
-    {"Замер насоса", "Pump", {PAGE_PUMP, PAGE_EXPRESS, PAGE_GUIDE}, 3},   // the status of the session, then the walk over the points
+    {"Замер насоса", "Pump", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
 };
 constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
@@ -574,11 +573,13 @@ const char *guide_opt(guide::Opt o, bool express = false) {
     case O_UNIT: return L("Юнит", "Unit");
     case O_BACK: return L("Назад", "Back");
     case O_GO: return L("Мерить", "Measure");
-    case O_SKIP: return express ? L("Другая точка", "Other point") : L("Пропустить", "Skip");
+    case O_SKIP: return express ? L("Ещё точка", "Other pt.") : L("Пропустить", "Skip");
     case O_FINISH: return L("Итог", "Summary");
     case O_NEXT: return L("Дальше", "Next");
     case O_AGAIN: return L("Ещё раз", "Again");
-    case O_NEW: return L("Новый замер", "New one");
+    case O_NEW: return express ? L("Заново", "Start over") : L("Новый замер", "New one");
+    case O_EXPRESS: return L("Экспресс", "Express");
+    case O_FULL: return L("Полный", "Full");
     default: return "";
     }
 }
@@ -634,7 +635,7 @@ void page_guide_tall(const guide::State &g) {
     } else {
         const Point &p = g.pts[0];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
-        mid(L("Замер завершён", "Done"), 10, &F14, ACCENT);
+        mid(g.express ? L("Юнит · экспресс", "Unit · express") : L("Замер завершён", "Done"), 10, &F14, ACCENT);
         int y = 34;
         if (p.zone) {
             s_c.fillRoundRect(cx - 18, y, 36, 36, 5, c);
@@ -642,8 +643,8 @@ void page_guide_tall(const guide::State &g) {
             y += 42;
         }
         mid((vfmt(p.v) + L(" мм/с", " mm/s")).c_str(), y, &F18, TEXT);
-        mid(p.zone == 0 && p.over ? L("Перегрузка", "Overload") : p.zone == 0 ? L("задайте кВт", "set the kW") : p.zone < 3 ? L("Можно работать", "Fit to run") : p.zone == 3 ? L("Следить", "Watch it") : L("Нужен ремонт", "Needs repair"), y + 28, &F14, c);
-        mid(p.zone == 0 && p.over ? L("занижено", "too low") : p.zone == 0 ? L("на телефоне", "on the phone") : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
+        mid(p.zone == 0 && p.over ? L("Перегрузка", "Overload") : p.zone == 0 ? (g.express ? L("норма не", "norm not") : L("задайте кВт", "set the kW")) : p.zone < 3 ? L("Можно работать", "Fit to run") : p.zone == 3 ? L("Следить", "Watch it") : L("Нужен ремонт", "Needs repair"), y + 28, &F14, c);
+        mid(p.zone == 0 && p.over ? L("занижено", "too low") : p.zone == 0 ? (g.express ? L("задана", "set") : L("на телефоне", "on the phone")) : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
         if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, DIM);
         else {
             guide_opts(g, 14, 158, W - 28, &F14);
@@ -656,7 +657,7 @@ void page_guide_tall(const guide::State &g) {
 void page_guide(const acq::Status &, const analysis::Result &) {
     guide::State g = guide::state();
     using namespace guide;
-    if (g.kind == UNIT && g.step >= COUNT) {
+    if (g.kind == UNIT && g.step >= COUNT && g.step != HOW) {
         page_guide_tall(g);
         return;
     }
@@ -667,9 +668,17 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         show.kind = g.sel == 2 ? UNIT : PUMP;
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 20);
-        text(g.express ? L("Как стоит насос?", "Pump position?") : L("Что меряем?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        text(L("Что меряем?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
         guide_opts(g, 124, 46, 114, &F14);
         guide_foot();
+        break;
+    }
+    case HOW: {   // express or full: the same machine as chosen, a line for each way
+        guide_pic(g, 0, 0, 20);
+        text(L("Как меряем?", "How to measure?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        guide_opts(g, 100, 46, 138, &F14);
+        text(g.sel == 0 ? L("1 точка, 10 с, без телефона", "1 point, 10 s, no phone") : g.sel == 1 ? L("4 точки, отчёт на телефоне", "4 points, report on the phone") : L("к выбору", "to the choice"), 120, 112, &F14, ACCENT, textdatum_t::top_center);
+        text(L("нажать: другое · держать: да", "press: other · hold: yes"), 120, 124, &F14, DIM, textdatum_t::top_center);
         break;
     }
     case POINT: {
@@ -677,12 +686,15 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         for (auto &p : g.pts) any |= p.done;
         guide_pic(g, g.point, 0, 20);
         text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
-        if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
+        if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
+            text(L("Стик стоймя,", "Stick upright,"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
+            text(L("USB вниз", "USB port down"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
+        } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
             text(L("Доступная точка,", "Any point you can"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
             text(L("стик как на фото", "reach, stick as shown"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
         } else if (!any) {
             text(L("Продолжите на", "Continue on your"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
-            text(L("телефоне или:", "phone, or:"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
+            text((settings::hostname() + ".local").c_str(), 236, 52, &F14, ACCENT, textdatum_t::top_right);
         } else text(std::string(L("точка ", "point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 41, &F14, MUTED,
              textdatum_t::top_right);
         if (g.express) guide_opts(g, 124, 64, 114, &F14, 17);   // three choices clear of the hint at the bottom
@@ -719,7 +731,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         int n = options(g, o);
         const Point &p = g.pts[g.point];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
-        text(g.express ? std::string(guide_point(g, g.point)) + (g.vertical ? L(", верт.", ", vert.") : L(", гориз.", ", horiz.")) + L(" · экспресс", " · express")
+        text(g.express ? std::string(guide_point(g, g.point)) + (g.kind == guide::UNIT ? "" : g.vertical ? L(", верт.", ", vert.") : L(", гориз.", ", horiz.")) + L(" · экспресс", " · express")
                        : std::string(guide_point(g, g.point)) + L(": замер завершён", ": done"), 4, 20, &F14, ACCENT);
         int x = 4;
         if (p.zone) {
@@ -739,7 +751,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         } else wrap(p.zone ? L("по мощности, ориентир", "by power, a rough guide") : L("наибольшая из трёх осей", "the largest of three axes"), 4, 76, 136, &F14, MUTED, 14);
         wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p, g.express), 146, n == 3 ? 33 : 38, 92, &F14, c, 14);
         guide_opts(g, 146, n == 3 ? 62 : 74, 92, &F14, 19);
-        if (g.express) text(L("1 точка из 4, остальные не проверены", "1 of 4 points, the rest unchecked"), 120, 119, &F14, WARN, textdatum_t::top_center);
+        if (g.express) text(L("Только 1 точка из 4", "Only 1 point of 4"), 120, 119, &F14, WARN, textdatum_t::top_center);
         else guide_foot();
         break;
     }
@@ -1609,25 +1621,6 @@ void page_mag_rec() {
     mag_foot(m.recording ? MT_HINT_REC_ST : MT_HINT_REC);
 }
 
-// Pump measurement, the status of the session: what the walk has so far and where to continue (the page on the phone).
-void page_pump() {
-    status_bar("");
-    guide::State g = guide::state();
-    int done = 0;
-    for (int i = 0; i < guide::points(g.kind); ++i) done += g.pts[i].done;
-    text(done ? std::string(L("Точек: ", "Points: ")) + std::to_string(done) + L(" из ", " of ") + std::to_string(guide::points(g.kind))
-              : std::string(L("Полного замера ещё нет", "No full check yet")), 4, 26, &F18, done ? ACCENT : MUTED);
-    if (mag::AVAILABLE) {
-        mag::State m = mag::state();
-        bool skip = guide::mag_skipped();
-        text(skip ? L("Магнитометр: не нужен", "Magnetometer: not needed")
-             : m.found ? L("Магнитометр: пишется", "Magnetometer: recorded") : L("Магнитометра нет", "No magnetometer"),
-             4, 54, &F14, skip ? DIM : m.found ? ACCENT : MUTED);
-    }
-    text(settings::hostname() + ".local", 4, 78, &F18, TEXT);
-    text(L("большая: экспресс", "front: express check"), 120, 119, &F14, DIM, textdatum_t::top_center);
-}
-
 void render(const analysis::Result &r) {
     if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
@@ -1656,8 +1649,7 @@ void render(const analysis::Result &r) {
     case 1: page_spectrum(r); break;
     case 2: if constexpr (!board::CARDPUTER) page_wave(st, r); break;
     case PAGE_AXES: page_axes(st, r); break;
-    case PAGE_GUIDE: case PAGE_EXPRESS: page_guide(st, r); break;
-    case PAGE_PUMP: page_pump(); break;
+    case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
@@ -1750,8 +1742,12 @@ void task(void *) {
             mag::State ms = mag::state();
             guide::mag_feed(ms.found && ms.r.valid && !ms.r.zeroing && !ms.saturated, ms.r.field, ms.r.ac, ms.r.hz);
         }
-        if (board::HAS_VIBRO && (page == PAGE_GUIDE || page == PAGE_EXPRESS)) guide::mode_express(page == PAGE_EXPRESS);
-        if (board::HAS_VIBRO && page != PAGE_GUIDE && page != PAGE_EXPRESS) guide::cancel();   // another screen: no countdown behind it
+        {   // coming back to the function from another one: a check that was done starts from the first question
+            static int was = -1;
+            if (board::HAS_VIBRO && page == PAGE_GUIDE && was != PAGE_GUIDE) guide::enter();
+            was = page;
+        }
+        if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
         bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
@@ -1760,7 +1756,7 @@ void task(void *) {
         last_draw = now;
         analysis::Result r = analysis::latest(page == 1);
         if (fresh && page == PAGE_VTEST) soundtest::feed(r);
-        if (page == PAGE_GUIDE || page == PAGE_EXPRESS) {
+        if (page == PAGE_GUIDE) {
             auto st = guide::state().step;
             if (st == guide::COUNT || st == guide::MEASURE) analysis::freeze(false);   // frozen figures are no measurement
             if (guide::tick(now, r, acq::status(acq::main_ch()).running, std::min<int>(c.averages, 8), c.shaft)) analysis::restart();   // every measurement is averaged from scratch
@@ -1827,7 +1823,7 @@ void show_page(int page) {
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
-    if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_EXPRESS || page == PAGE_HULL)) return;
+    if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_HULL)) return;
     if (!board::CARDPUTER && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // the Bridge is on the Cardputer only; on the stick the vessel data are in the browser
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;

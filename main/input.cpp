@@ -93,7 +93,7 @@ bool net_key(int k) {
 
 // Short press of the front button (down arrow on the Cardputer): the next page of the function.
 void front_click() {
-    if ((ui::page() == 18 || ui::page() == 24) && guide::click(esp_timer_get_time())) ui::show_page(ui::page());   // the step-by-step measurement: the next choice
+    if (ui::page() == 18 && guide::click(esp_timer_get_time())) ui::show_page(18);   // the step-by-step measurement: the next choice
     else ui::page_step(1);
 }
 
@@ -108,13 +108,9 @@ void front_hold() {
         ui::mag_hold();
         return;
     }
-    if (ui::page() == 23) {   // the status of the pump measurement: on to the express check
-        ui::show_page(24);
-        return;
-    }
-    if (ui::page() == 18 || ui::page() == 24) {   // the step-by-step measurement and the express check: take the choice
+    if (ui::page() == 18) {   // the step-by-step measurement: take the choice
         guide::hold(esp_timer_get_time());
-        ui::show_page(ui::page());
+        ui::show_page(18);
         return;
     }
     if (ui::page() == 16) {   // the Axes page

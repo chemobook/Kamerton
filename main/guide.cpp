@@ -1,5 +1,7 @@
 #include "guide.h"
 
+#include "board.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -20,7 +22,10 @@ int s_mn = 0;        // result seen when the measurement started
 
 constexpr float MOVED_COS = 0.966f;      // 15 degrees
 
+constexpr bool ASK_HOW = !board::CARDPUTER;   // the stick asks "express or full"; the Cardputer goes on as before
+
 void go(Step st) {
+    if (st == CHOOSE) s.express = false, s.via_how = false;
     s.step = st;
     s.sel = 0;
     s.hint = H_NONE;
@@ -53,12 +58,20 @@ void begin(Kind k) {
     for (auto &p : s.pts) p = Point();
 }
 
-void take(Opt o, int64_t now) {
+// web = the page chose it: it has its own way to say express or full (a full walk), so the question is for the stick's buttons only.
+void after_choice(bool web) {
+    if (ASK_HOW && !web) s.via_how = true, go(HOW);
+    else go(POINT);
+}
+
+void take(Opt o, int64_t now, bool web) {
     switch (o) {
-    case O_HORIZ: begin(PUMP); go(POINT); break;
-    case O_VERT: begin(PUMP); s.vertical = true; go(POINT); break;
-    case O_UNIT: begin(UNIT); go(POINT); break;
-    case O_BACK: go(CHOOSE); break;
+    case O_HORIZ: begin(PUMP); after_choice(web); break;
+    case O_VERT: begin(PUMP); s.vertical = true; after_choice(web); break;
+    case O_UNIT: begin(UNIT); after_choice(web); break;
+    case O_EXPRESS: s.express = true; go(POINT); break;
+    case O_FULL: s.express = false; go(POINT); break;
+    case O_BACK: go(s.step == POINT && s.via_how ? HOW : CHOOSE); break;
     case O_GO: case O_AGAIN: count(now); break;
     case O_NEXT:
         while (s.point + 1 < points(s.kind) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
@@ -77,7 +90,8 @@ void take(Opt o, int64_t now) {
 int opts(const State &st, Opt o[3]) {
     auto set = [&](Opt a, Opt b, Opt c) { o[0] = a, o[1] = b, o[2] = c; return c != O_NONE ? 3 : b != O_NONE ? 2 : a != O_NONE ? 1 : 0; };
     switch (st.step) {
-    case CHOOSE: return st.express ? set(O_HORIZ, O_VERT, O_NONE) : set(O_HORIZ, O_VERT, O_UNIT);
+    case CHOOSE: return set(O_HORIZ, O_VERT, O_UNIT);
+    case HOW: return set(O_EXPRESS, O_FULL, O_BACK);
     case POINT: {
         if (st.kind == UNIT) return set(O_GO, O_BACK, O_NONE);
         if (st.express) return set(O_GO, O_SKIP, O_BACK);
@@ -86,7 +100,7 @@ int opts(const State &st, Opt o[3]) {
         return set(O_GO, O_SKIP, any ? O_FINISH : O_BACK);
     }
     case RESULT:
-        if (st.express) return set(O_AGAIN, O_NEW, O_NONE);
+        if (st.express) return st.kind == UNIT ? set(O_AGAIN, O_NEW, O_NONE) : set(O_AGAIN, O_SKIP, O_NEW);
         if (st.kind == UNIT) return set(O_FINISH, O_AGAIN, O_NONE);
         return set(O_NEXT, O_AGAIN, st.point + 1 < points(st.kind) ? O_FINISH : O_NONE);
     case SUMMARY: return set(O_NEW, O_NONE, O_NONE);
@@ -161,7 +175,7 @@ bool click(int64_t) {
     if (s.step == COUNT || s.step == MEASURE) { stop(); return true; }
     Opt o[3];
     int n = opts(s, o);
-    if (s.step == CHOOSE && s.sel + 1 >= n) { s.sel = 0; return false; }
+    if ((s.step == CHOOSE || s.step == HOW) && s.sel + 1 >= n) { s.sel = 0; return false; }
     s.sel = (s.sel + 1) % n;
     return true;
 }
@@ -170,7 +184,7 @@ void hold(int64_t now) {
     std::lock_guard<std::mutex> l(s_mu);
     Opt o[3];
     int n = opts(s, o);
-    if (n) take(o[s.sel], now);
+    if (n) take(o[s.sel], now, false);
 }
 
 bool choose(Opt want, int64_t now) {
@@ -178,7 +192,7 @@ bool choose(Opt want, int64_t now) {
     Opt o[3];
     int n = opts(s, o);
     for (int i = 0; i < n; ++i)
-        if (o[i] == want) { take(want, now); return true; }
+        if (o[i] == want) { take(want, now, true); return true; }
     return false;
 }
 
@@ -202,12 +216,12 @@ void mag_feed(bool valid, float b, float ac, float hz) {
     s_mb += b, s_mac += ac, ++s_mn;
     s_mhz = hz;
 }
-void mode_express(bool on) {
+void enter() {
     std::lock_guard<std::mutex> l(s_mu);
-    if (s.express == on) return;
-    s.express = on;
-    go(CHOOSE);
-    for (auto &p : s.pts) p = Point();
+    stop();
+    bool any = false;
+    for (auto &p : s.pts) any |= p.done;
+    if (s.express || !any) go(CHOOSE);   // a half-done full walk stays: the phone has it too
 }
 void mag_skip(bool skip) { std::lock_guard<std::mutex> l(s_mu); s_mag_skip = skip; }
 bool mag_skipped() { std::lock_guard<std::mutex> l(s_mu); return s_mag_skip; }

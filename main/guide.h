@@ -11,11 +11,11 @@
 namespace guide {
 
 enum Kind : uint8_t { PUMP, UNIT, KINDS };
-enum Step : uint8_t { CHOOSE, POINT, COUNT, MEASURE, RESULT, SUMMARY };
+enum Step : uint8_t { CHOOSE, POINT, COUNT, MEASURE, RESULT, SUMMARY, HOW };   // HOW = express or full (the stick only); last so that the numbers the page knows stay
 enum Hint : uint8_t { H_NONE, H_MOVED, H_ALONG, H_NO_SENSOR, H_UPRIGHT };
 // moved during the countdown / turn the long side along the shaft / the sensor is silent / a unit: upright, the USB down
 // What a step offers; a short press goes through them, a long one takes it.
-enum Opt : uint8_t { O_HORIZ, O_VERT, O_UNIT, O_BACK, O_GO, O_SKIP, O_FINISH, O_NEXT, O_AGAIN, O_NEW, O_NONE };
+enum Opt : uint8_t { O_HORIZ, O_VERT, O_UNIT, O_BACK, O_GO, O_SKIP, O_FINISH, O_NEXT, O_AGAIN, O_NEW, O_EXPRESS, O_FULL, O_NONE };
 
 constexpr int MAX_POINTS = 4;
 constexpr int COUNT_S = 10;            // the countdown unless the page asks for another one
@@ -45,6 +45,7 @@ struct State {
     Point pts[MAX_POINTS];
     float ab = 0, bc = 0, cd = 0;      // zone limits used
     bool express = false;              // the express check: one point of the user's choice, no summary, no saving
+    bool via_how = false;              // the stick asked "express or full": "Back" goes there
     uint32_t walk = 0;                 // goes up with every finished walk (the page saves it once)
 };
 
@@ -61,8 +62,8 @@ bool choose(Opt o, int64_t now_us);
 // switched off for the whole walk when the page's box "no magnetometer record needed" is ticked.
 void mag_feed(bool valid, float b, float ac, float hz);
 void mag_skip(bool skip);
-// Express (the stick only): one point of the user's choice. The screens switch the mode with their page; it starts over when it changes.
-void mode_express(bool on);
+// The stick entered the function again from another one: an express check or a walk with nothing in it starts from the first question.
+void enter();
 bool mag_skipped();
 bool point(int i);                     // go to this point of the pump (the page); false: not now
 void timer(int seconds);               // the length of the countdown, 5..120 s

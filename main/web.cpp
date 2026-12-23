@@ -847,7 +847,7 @@ esp_err_t h_control(httpd_req_t *r) {
         else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
         else if (act == "guide_cancel") guide::cancel();
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
-        ui::show_page(guide::state().express ? 24 : 18);
+        ui::show_page(18);
     }
     else if (act == "pump_mag") { guide::mag_skip(seconds != 0); }   // "seconds" 1 = no magnetometer record needed in this walk
     else if (act == "bridge_zero") bridge::zero(heel, trim);

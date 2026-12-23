@@ -1658,7 +1658,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wake
 let fCur=0,fClick=0;
 // A device without a vibration meter (the Cardputer): its tab only says so, the device stays as it is.
 let noVibro=false,fStay=false;
-function vibroShow(s){noVibro=s.vibro===false;document.querySelector('#ftabs [data-f="8"]').classList.toggle('hide',noVibro);$('f0').classList.toggle('nov',noVibro);$('vNo').classList.toggle('hide',!noVibro);$('p-hist').classList.toggle('hide',noVibro)}
+const HIDE_BRIDGE_ON_STICK=true;   // the Bridge left the stick (0.5.0-pump2); false brings its tab back
+function vibroShow(s){noVibro=s.vibro===false;document.querySelector('#ftabs [data-f="3"]').classList.toggle('hide',HIDE_BRIDGE_ON_STICK&&s.model==='M5StickS3');document.querySelector('#ftabs [data-f="8"]').classList.toggle('hide',noVibro);$('f0').classList.toggle('nov',noVibro);$('vNo').classList.toggle('hide',!noVibro);$('p-hist').classList.toggle('hide',noVibro)}
 function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // One live stream for every function: the device sends what the open function measures.

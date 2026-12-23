@@ -19,5 +19,6 @@ bool time_known();            // the clock is set (from the phone, the RTC or th
 bool local_time(struct tm &t);   // local time (TZ of the settings); false = unknown, show nothing
 void set_time(int64_t epoch); // the phone says what time it is: sets the clock (and the RTC, where there is one)
 float chip_c();               // chip temperature, °C (the sensor inside the processor); -1000 = unknown
+int64_t since_use_us();       // how long since the last real use (button, command), us
 int64_t standby_ms();         // how long standby has lasted, 0 = not in standby
 }

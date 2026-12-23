@@ -11,6 +11,7 @@
 
 #include "analysis.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "bus.h"
 #include "config.h"
 #include "keyboard.h"
@@ -94,6 +95,10 @@ bool net_key(int k) {
 
 // Short press of the front button (down arrow on the Cardputer): the next page of the function.
 void front_click() {
+    if (bridge::mode()) {   // the Bridge mode: only the next Bridge screen
+        if (bridge::key_in_mode(true, false) == bridge::Key::NEXT_PAGE) ui::page_step(1);
+        return;
+    }
     if (ui::page() == 18 && guide::click(esp_timer_get_time())) ui::show_page(18);   // the step-by-step measurement: the next choice
     else ui::page_step(1);
 }
@@ -101,6 +106,13 @@ void front_click() {
 // Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (bridge::mode()) {   // a long press of the big button leaves the Bridge mode
+        if (bridge::key_in_mode(true, true) == bridge::Key::EXIT) {
+            ui::bridge_mode(false);
+            ui::toast(settings::en() ? "Bridge mode off" : "Режим «Мостик» выключен");
+        }
+        return;
+    }
     if (ui::func() == 5) {    // Network (Cardputer)
         net_key(keyboard::ENTER);
         return;
@@ -252,8 +264,8 @@ void task(void *) {
         if (a_click) front_click();
         if (a_hold) front_hold();
         if (a_down) soundmeter::background_hold();
-        if (b_click) ui::func_step(1);
-        if (b_hold) ui::func_step(-1);
+        if (b_click && bridge::key_in_mode(false, false) == bridge::Key::NONE && !bridge::mode()) ui::func_step(1);
+        if (b_hold && bridge::key_in_mode(false, true) == bridge::Key::NONE && !bridge::mode()) ui::func_step(-1);
     }
 }
 }  // namespace

@@ -247,7 +247,7 @@ TEST("Guide: every way through the stick's menu: three objects x express/full x 
                 if (k != 2) measure_to_result(k);
                 CHECK(dev(O_NEW) && state().step == CHOOSE && !state().express);                // "start over" is the first question
             } else {
-                CHECK(opts_of() == (k == 2 ? "finish,again" : "next,again,finish"));
+                CHECK(opts_of() == "next,again,finish");   // a unit has two readings as well: vertical, horizontal
                 CHECK(dev(O_FINISH) && state().step == SUMMARY && opts_of() == "new");
                 at("");
                 CHECK(dev(O_NEW) && state().step == CHOOSE);
@@ -301,9 +301,9 @@ TEST("Guide: the magnetometer is averaged over the measurement of a point, and c
     mag_skip(false);
 }
 
-TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit has one") {
+TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit has two readings (vertical, horizontal)") {
     CHECK(points(PUMP) == 4);
-    CHECK(points(UNIT) == 1);
+    CHECK(points(UNIT) == 2);
 }
 
 TEST("Guide: each of the four points is A (coupling) or B (far end): even index A, odd B") {
@@ -336,5 +336,32 @@ TEST("Guide: a full pump walk is run from the phone: the stick's buttons only ca
     CHECK(dev(O_UNIT) && dev(O_EXPRESS) && !phone_only(state()));                           // a unit's express stays on the stick
     cancel(), reset();
     CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && !phone_only(state()));                           // express stays on the stick
+    cancel(), reset();
+}
+
+TEST("Guide: a full walk on a unit: vertical (the axis along gravity), then horizontal (the larger of the other two), same place") {
+    cancel(), reset();
+    s_now += 1000000;
+    CHECK(choose(O_UNIT, s_now) && state().kind == UNIT && state().step == POINT && !state().express);
+    analysis::Result r;
+    r.seq = 1, r.averages = 4;
+    r.grav[0] = -1;                                  // upright, USB down: gravity along the stick
+    r.axis[0].v_rms_mms = 2, r.axis[1].v_rms_mms = 7, r.axis[2].v_rms_mms = 3;
+    CHECK(choose(O_GO, s_now));
+    for (int i = 0; i < 80 && state().step != RESULT; ++i) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
+    CHECK(state().step == RESULT && state().point == 0);
+    NEAR(state().pts[0].v, 2, 0.001);                // vertical
+    CHECK(choose(O_NEXT, s_now) && state().step == POINT && state().point == 1);
+    CHECK(choose(O_GO, s_now));
+    for (int i = 0; i < 80 && state().step != RESULT; ++i) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
+    NEAR(state().pts[1].v, 7, 0.001);                // horizontal
+    CHECK(choose(O_NEXT, s_now) && state().step == SUMMARY && worst(state()) == 1);   // the last reading: "next" is the summary
+    cancel(), reset();
+}
+TEST("Guide: the express check of a unit stays one point (the largest of the three axes)") {
+    if (board::CARDPUTER) return;
+    cancel(), reset();
+    CHECK(dev(O_UNIT) && dev(O_EXPRESS) && state().express && state().kind == UNIT);
+    CHECK(opts_of() == "go,back");
     cancel(), reset();
 }

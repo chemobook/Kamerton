@@ -19,6 +19,7 @@
 #include "analysis.h"
 #include "board.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "bus.h"
 #include "config.h"
 #include "mag.h"
@@ -81,7 +82,7 @@ const Func FUNCS_ALL[] = {
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_MAG_SOL, PAGE_MAG_REC}, 3},   // stick only
-    {"Замер насоса", "Pump", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
+    {"Замер вибрации", "Vibration test", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
 };
 constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
@@ -563,7 +564,7 @@ void guide_pic(const guide::State &g, int point, int ox, int oy) {
 const char *guide_point(const guide::State &g, int i) {
     static const char *const RU[] = {"Мотор A", "Мотор B", "Насос A", "Насос B"};
     static const char *const EN[] = {"Motor A", "Motor B", "Pump A", "Pump B"};
-    if (g.kind == guide::UNIT) return L("Юнит", "Unit");
+    if (g.kind == guide::UNIT) return g.express ? L("Юнит", "Unit") : i == 0 ? L("Вертикально", "Vertical") : L("Горизонтально", "Horizontal");   // a full walk: two readings at the same place
     return settings::en() ? EN[i & 3] : RU[i & 3];
 }
 
@@ -614,7 +615,8 @@ void guide_opts(const guide::State &g, int x, int y, int w, const lgfx::IFont *f
     }
 }
 
-void guide_foot() { text(L("нажать: другое · держать: да", "press: other · hold: yes"), 120, 119, &F14, DIM, textdatum_t::top_center); }
+// The two buttons of the stick: the top (side) one leaves the screen, the blue (big) one moves along the choices (a short press) and takes the one under the cursor (a long press).
+void guide_foot() { text(L("верхняя: выход. синяя: выбор.", "top: exit  blue: select."), 120, 119, &F14, DIM, textdatum_t::top_center); }
 
 // On a unit the stick hangs upright, the USB port down: these screens are drawn upright too.
 void page_guide_tall(const guide::State &g) {
@@ -633,7 +635,7 @@ void page_guide_tall(const guide::State &g) {
         s_c.fillRoundRect(14, 168, std::max(4, int((W - 28) * g.progress)), 10, 3, fg);
         mid(L("нажать: отмена", "press: cancel"), 216, &F14, fg);
     } else if (g.step == COUNT) {
-        mid(L("Юнит", "Unit"), 14, &F18, MUTED);
+        mid(guide_point(g, g.point), 14, g.express ? &F18 : &F14, MUTED);
         mid(std::to_string(g.left).c_str(), 70, &F44, ACCENT);
         mid(L("Уберите руку", "Hands off"), 130, &F18, TEXT);
         if (g.hint != H_NONE) {
@@ -673,7 +675,7 @@ void page_guide_phone(bool tall = false) {
         if (web::clients() > 0) {
             mid(L("Телефон", "Phone"), 90, &F18, TEXT);
             mid(L("подключён", "connected"), 112, &F18, TEXT);
-            mid(L("держать: назад", "hold: back"), 216, &F14, DIM);
+            mid(L("верхняя: выход", "top: exit"), 216, &F14, DIM);
         } else {
             auto esc = [](const std::string &v) {
                 std::string o;
@@ -688,7 +690,7 @@ void page_guide_phone(bool tall = false) {
             mid(SETUP_AP_SSID, 164, &F14, ACCENT);
             mid(L("Пароль", "Password"), 184, &F14, MUTED);
             mid(settings::ap_pass().c_str(), 200, &F14, TEXT);
-            mid(L("держать: назад", "hold: back"), 220, &F14, DIM);
+            mid(L("верхняя: выход", "top: exit"), 220, &F14, DIM);
         }
         s_c.setRotation(0);
         return;
@@ -697,7 +699,7 @@ void page_guide_phone(bool tall = false) {
     if (web::clients() > 0) {   // the phone is here: nothing else to say
         text(L("Телефон подключён", "Phone connected"), 120, 52, &F18, ACCENT, textdatum_t::top_center);
         text(L("шаги и старт: на телефоне", "steps and start: on the phone"), 120, 78, &F14, MUTED, textdatum_t::top_center);
-        text(L("держать: назад", "hold: back"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        text(L("верхняя: выход", "top: exit"), 120, 119, &F14, DIM, textdatum_t::top_center);
         return;
     }
     auto esc = [](const std::string &v) {
@@ -714,7 +716,7 @@ void page_guide_phone(bool tall = false) {
     text(SETUP_AP_SSID, 122, 40, &F14, ACCENT);
     text(L("Пароль", "Password"), 122, 62, &F14, MUTED);
     text(settings::ap_pass(), 122, 78, &F14, TEXT);
-    text(L("держать: назад", "hold: back"), 122, 108, &F14, DIM);
+    text(L("верхняя: выход", "top: exit"), 122, 108, &F14, DIM);
 }
 
 void page_guide(const acq::Status &, const analysis::Result &) {
@@ -735,17 +737,18 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         show.kind = g.sel == 2 ? UNIT : PUMP;
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 20);
-        text(L("Насос или юнит?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
-        guide_opts(g, 116, 46, 122, &F14);
+        guide_opts(g, 118, 34, 120, &F14);   // no title: what is to be chosen is clear; a gap to the picture
         guide_foot();
         break;
     }
     case HOW: {   // express or full: the same machine as chosen, a line for each way
         guide_pic(g, 0, 0, 20);
-        text(L("Как меряем?", "How to measure?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
-        guide_opts(g, 100, 46, 138, &F14);
-        text(g.sel == 0 ? L("1 точка, 10 с, без телефона", "1 point, 10 s, no phone") : g.sel == 1 ? L("4 точки, отчёт на телефоне", "4 points, report on the phone") : L("к выбору", "to the choice"), 120, 112, &F14, ACCENT, textdatum_t::top_center);
-        text(L("нажать: другое · держать: да", "press: other · hold: yes"), 120, 124, &F14, DIM, textdatum_t::top_center);
+        text(L("Как меряем?", "How to measure?"), 236, 20, &F14, MUTED, textdatum_t::top_right);
+        guide_opts(g, 122, 38, 116, &F14, 19);   // clear of the picture (it ends at x 106), the three rows end above the line below
+        text(g.sel == 0 ? L("1 точка, 10 с", "1 point, 10 s")
+             : g.sel == 1 ? (g.kind == UNIT ? L("2 замера, отчёт", "2 tests, report") : L("4 точки, отчёт", "4 points, report")) : "",
+             126, 98, &F14, ACCENT);
+        guide_foot();
         break;
     }
     case POINT: {
@@ -1839,7 +1842,7 @@ void task(void *) {
             }
         }
         if (idle::deep()) { idle::tick(false); continue; }   // nothing is drawn; the buttons are read by the input task
-        uint8_t want_bright = standby ? 8 : uint8_t(c.brightness * 51);
+        uint8_t want_bright = standby || bridge::dim_now(bridge::mode(), idle::since_use_us()) ? 8 : uint8_t(c.brightness * 51);
         if (want_bright != bright && !s_hold && esp_timer_get_time() >= blink_until) {
             bright = want_bright;
             std::lock_guard<std::recursive_mutex> l(bus::i2c);   // backlight may sit on the power chip
@@ -1933,6 +1936,7 @@ void page_step(int dir) {
 }
 
 void func_step(int dir) {
+    if (bridge::mode()) return;
     int f = func_of(s_page);
     do f = FUNC_ORDER[(order_of(f) + dir + NFUNCS) % NFUNCS];
     while (!func_on(f));
@@ -1942,8 +1946,26 @@ void func_step(int dir) {
 }
 
 void show_func(int f) {
+    if (bridge::mode()) return;   // the Bridge mode holds the screen
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = FUNCS_ALL[f].pages[0];
+    s_boot_link = false;
+    ++s_rev;
+}
+
+static std::atomic<int> s_page_before{0};
+void bridge_mode(bool on) {
+    if (board::CARDPUTER) return;
+    if (on == bridge::mode()) return;
+    if (on) {
+        s_page_before = s_page.load();
+        bridge::set_mode(true);
+        s_page = PAGE_BRIDGE;
+    } else {
+        bridge::set_mode(false);
+        int back = s_page_before;
+        s_page = (back == PAGE_BRIDGE || back == PAGE_SEA || back == PAGE_HULL) ? 0 : back;
+    }
     s_boot_link = false;
     ++s_rev;
 }
@@ -1977,11 +1999,12 @@ void mag_hold() {
 
 void show_page(int page) {
     page = std::clamp(page, 0, PAGES - 1);
+    if (bridge::mode() && page != PAGE_BRIDGE && page != PAGE_SEA && page != PAGE_HULL) return;   // a command from a phone does not leave the mode
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
     if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_HULL)) return;
-    if (!board::CARDPUTER && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // the Bridge is on the Cardputer only; on the stick the vessel data are in the browser
+    if (!board::CARDPUTER && !bridge::mode() && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // on the stick the Bridge screens only in the Bridge mode (the browser switches it on)
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;
     s_page = page, s_boot_link = false;

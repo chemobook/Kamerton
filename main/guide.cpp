@@ -93,7 +93,7 @@ int opts(const State &st, Opt o[3]) {
     case CHOOSE: return set(O_HORIZ, O_VERT, O_UNIT);
     case HOW: return set(O_EXPRESS, O_FULL, O_BACK);
     case POINT: {
-        if (st.kind == UNIT) return set(O_GO, O_BACK, O_NONE);
+        if (st.kind == UNIT && st.express) return set(O_GO, O_BACK, O_NONE);
         if (st.express) return set(O_GO, O_SKIP, O_BACK);
         bool any = false;
         for (auto &p : st.pts) any |= p.done;
@@ -101,7 +101,6 @@ int opts(const State &st, Opt o[3]) {
     }
     case RESULT:
         if (st.express) return st.kind == UNIT ? set(O_AGAIN, O_NEW, O_NONE) : set(O_AGAIN, O_SKIP, O_NEW);
-        if (st.kind == UNIT) return set(O_FINISH, O_AGAIN, O_NONE);
         return set(O_NEXT, O_AGAIN, st.point + 1 < points(st.kind) ? O_FINISH : O_NONE);
     case SUMMARY: return set(O_NEW, O_NONE, O_NONE);
     default: return set(O_NONE, O_NONE, O_NONE);
@@ -144,6 +143,15 @@ void store(const analysis::Result &r, int shaft) {
         }
         p.v = std::max(p.v, v);
     }
+    if (s.kind == UNIT && !s.express) {   // a full walk on a unit: point 0 the vertical reading (the axis along gravity), point 1 the horizontal one (the larger of the other two)
+        int g = 0;
+        for (int a = 1; a < 3; ++a)
+            if (std::fabs(r.grav[a]) > std::fabs(r.grav[g])) g = a;
+        float h = 0;
+        for (int a = 0; a < 3; ++a)
+            if (a != g) h = std::max(h, r.axis[a].v_rms_mms);
+        p.v = s.point == 0 ? r.axis[g].v_rms_mms : h;
+    }
     if (s_mn > 0 && !s_mag_skip) p.mag = true, p.mag_b = float(s_mb / s_mn), p.mag_ac = float(s_mac / s_mn), p.mag_hz = s_mhz;
     s.pts[s.point] = p;
     limits(r);
@@ -155,7 +163,7 @@ State state() {
     return s;
 }
 
-int points(Kind k) { return k == PUMP ? 4 : 1; }
+int points(Kind k) { return k == PUMP ? 4 : 2; }   // a pump: motor A, B, pump A, B. A unit (full walk): two readings at the same place, vertical and horizontal; the express check is one point
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 

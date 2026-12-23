@@ -14,6 +14,7 @@
 #include "acq.h"
 #include "board.h"
 #include "bus.h"
+#include "bridge_mode.h"
 #include "guide.h"
 #include "net.h"
 #include "web.h"
@@ -137,6 +138,7 @@ void set_time(int64_t epoch) {
     }
 }
 
+int64_t since_use_us() { return esp_timer_get_time() - s_real.load(); }
 bool deep() { return s_deep.load(); }
 bool active() { return s_since.load() != 0; }
 int64_t standby_ms() { int64_t s = s_since.load(); return s ? (esp_timer_get_time() - s) / 1000 : 0; }
@@ -174,6 +176,11 @@ void tick(bool busy) {
     }
     bool on = active();
     if constexpr (board::CARDPUTER) return;   // the Cardputer watches the network: it does not sleep
+    if (bridge::mode()) {   // the Bridge mode: a long continuous measurement, never standby or deep standby
+        if (on) leave(now);
+        s_last = now;
+        return;
+    }
     if (on && s_last.load() > s_since.load()) { leave(now); return; }   // a real use: the big button, a command from the phone
     if (on) {
         static int64_t logged = 0;

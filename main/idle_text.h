@@ -4,12 +4,12 @@
 // with the real font widths and fails the tests when a tip is too long. 30 tips x 20 s = 10 minutes without a repeat.
 // Every statement must be true of the current firmware and page.
 #define IDLE_TIPS(X)  \
-    X("Замер насоса: стик ведёт по точкам и сравнивает вибрацию с нормой ISO 10816", \
-      "Pump check: the stick walks you through the points and compares the vibration with ISO 10816") \
+    X("Замер вибрации: стик ведёт по точкам и сравнивает вибрацию с нормой ISO 10816", \
+      "Vibration test: the stick walks you through the points and compares the vibration with ISO 10816") \
     X("Экспресс-замер: одна точка по вашему выбору, ответ сразу на экране, телефон не нужен", \
       "Express check: one point of your choice, the answer right on the screen, no phone needed") \
-    X("Полный замер: паспорт насоса на телефоне, все точки и итог по агрегату", \
-      "Full check: the pump passport on the phone, all points and a summary of the unit") \
+    X("Полный замер: паспорт на телефоне, все точки и итог по агрегату", \
+      "Full test: the passport on the phone, all points and a summary of the unit") \
     X("Точка A: подшипник у муфты. Точка B: дальний конец мотора", \
       "Point A: the bearing at the coupling. Point B: the far end of the motor") \
     X("Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист", \

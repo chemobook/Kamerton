@@ -34,6 +34,7 @@
 #include "log_ring.h"
 #include "tacho.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "net.h"
 #include "guide.h"
 #include "netscan.h"
@@ -640,6 +641,7 @@ esp_err_t h_state(httpd_req_t *r) {
         bridge::State b = bridge::state();
         cJSON *bo = cJSON_AddObjectToObject(o, "bridge");
         cJSON_AddBoolToObject(bo, "ready", b.ready);
+        cJSON_AddBoolToObject(bo, "mode", bridge::mode());
         if (b.ready) {
         num(bo, "heel", b.heel, 2);
         num(bo, "trim", b.trim, 2);
@@ -853,6 +855,11 @@ esp_err_t h_control(httpd_req_t *r) {
         ui::show_page(18);
     }
     else if (act == "pump_mag") { guide::mag_skip(seconds != 0); }   // "seconds" 1 = no magnetometer record needed in this walk
+    else if (act == "bridge_mode") {   // the Bridge mode of the stick: "seconds" 1 = on, 0 = off
+        if (board::CARDPUTER) return bad(r, "not on this device");
+        if (seconds != 0 && board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        ui::bridge_mode(seconds != 0);
+    }
     else if (act == "bridge_zero") bridge::zero(heel, trim);
     else if (act == "bridge_unzero") bridge::unzero();
     else if (act == "bridge_here") bridge::zero_here();

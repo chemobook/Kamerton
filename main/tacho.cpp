@@ -95,7 +95,7 @@ bool hw_init() {
 }
 
 // 250 ms history, filled from the revolution periods by state().
-float s_bins[BINS];
+float s_bins[HIST];
 int64_t s_bin_t0 = 0;      // start time of the newest bin
 double s_bin_sum = 0;
 int s_bin_cnt = 0;
@@ -103,8 +103,8 @@ uint32_t s_seen = 0;       // periods already moved into bins
 int s_revs = 0;
 
 void push_bin() {
-    std::move(s_bins + 1, s_bins + BINS, s_bins);
-    s_bins[BINS - 1] = s_bin_cnt ? float(s_bin_sum / s_bin_cnt) : 0.f;
+    std::move(s_bins + 1, s_bins + HIST, s_bins);
+    s_bins[HIST - 1] = s_bin_cnt ? float(s_bin_sum / s_bin_cnt) : 0.f;
     s_bin_sum = 0;
     s_bin_cnt = 0;
 }
@@ -157,7 +157,7 @@ bool enabled() { return s_on; }
 void reset() {
 #if !defined(BOARD_CARDPUTER)
     std::lock_guard<std::mutex> l(s_mu);
-    std::fill(s_bins, s_bins + BINS, 0.f);
+    std::fill(s_bins, s_bins + HIST, 0.f);
     s_bin_t0 = 0;
     s_bin_sum = 0;
     s_bin_cnt = 0;
@@ -236,7 +236,7 @@ Test test() {
 #endif
 }
 
-State state() {
+State state(bool with_hist) {
     State st;
 #if !defined(BOARD_CARDPUTER)
     std::lock_guard<std::mutex> l(s_mu);
@@ -265,7 +265,8 @@ State state() {
         std::nth_element(v, v + k / 2, v + k);
         st.rpm = 60e6f / v[k / 2];
     }
-    st.bins.assign(s_bins, s_bins + BINS);
+    st.bins.assign(s_bins + HIST - BINS, s_bins + HIST);
+    if (with_hist) st.hist.assign(s_bins, s_bins + HIST);
     double sum = 0;
     int cnt = 0;
     float lo = 1e9f, hi = 0;

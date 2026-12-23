@@ -22,6 +22,7 @@
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "settings.h"
+#include "history.h"
 #include "ui.h"
 #include "web.h"
 
@@ -74,6 +75,7 @@ extern "C" void app_main(void) {
 
     power::boot_check();             // empty battery: charge first, before Wi-Fi and the sensor
     ui::start();
+    history::start();                // the graph pages' sampler (stick, PSRAM)
     if (!board::HAS_PSRAM) acq::start();   // its sample ring needs a big block before Wi-Fi starts
     sdcard::start();                       // Cardputer: optional microSD, before the sensor uses its bus
     net::start();

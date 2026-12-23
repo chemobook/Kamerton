@@ -38,7 +38,7 @@ idf_component_register(
         "analysis.cpp"
         "input.cpp"
         "keyboard.cpp"
-        "tacho.cpp"
+        "tacho.cpp" "history.cpp"
         "soundtest.cpp"
         "mag.cpp"
         "soundmeter.cpp" "bridge.cpp"

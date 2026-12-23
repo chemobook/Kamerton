@@ -32,6 +32,7 @@
 #include "fonts/font_44.h"
 #include "net.h"
 #include "guide.h"
+#include "history.h"
 #include "idle.h"
 #include "idle_text.h"
 #include "keyboard.h"
@@ -60,9 +61,11 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
-constexpr int PAGES = 25, PAGE_GUIDE = 18, PAGE_HELP = 19;
+constexpr int PAGES = 29, PAGE_GUIDE = 18, PAGE_HELP = 19;
 // 20, 21, 22: Magnetometer (stick only): Recording, Live view, Solenoid (shown in the order 21, 22, 20).
 constexpr int PAGE_MAG_REC = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
+// 25..28: graph pages (stick only), after the main page of the Magnetometer, Vibration, Sound meter and Tachometer.
+constexpr int PAGE_G_MAG = 25, PAGE_G_VIB = 26, PAGE_G_SND = 27, PAGE_G_TACHO = 28;
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -75,13 +78,13 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 3},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
-    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
-    {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
+    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : 2, board::CARDPUTER ? PAGE_VTEST : PAGE_G_VIB, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
+    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_G_TACHO, PAGE_TTEST}, 3},   // stick only
+    {"Звукометр", "Sound meter", {PAGE_SOUND, board::CARDPUTER ? PAGE_STEST : PAGE_G_SND, PAGE_STEST}, board::CARDPUTER ? 2 : 3},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
-    {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_MAG_SOL, PAGE_MAG_REC}, 3},   // stick only
+    {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
     {"Замер вибрации", "Vibration test", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
 };
 constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
@@ -113,6 +116,9 @@ M5Canvas s_c(&M5.Display);
 lgfx::PointerWrapper s_w14, s_w18, s_w26, s_w44;
 lgfx::VLWfont F14, F18, F26, F44;
 
+std::atomic<int> s_gscale[4];                // graph scale per graph page: 0 now, 1 1 min, 2 3 min, 3 10 min (tachometer: up to 3 min)
+bool is_graph(int p) { return p >= PAGE_G_MAG && p <= PAGE_G_TACHO; }
+int g_nscales(int g) { return g == 3 ? 3 : 4; }
 std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
 std::atomic<bool> s_boot_link{false};       // that address still shows, nobody has changed the page
 int64_t s_boot_us = 0;
@@ -427,24 +433,19 @@ void page_spectrum(const analysis::Result &r) {
     text(std::string(L("ось ", "axis ")) + ax_name(r, r.worst), 120, 118, &F14, AXIS_COL[r.worst], textdatum_t::top_center);
 }
 
-void page_wave(const acq::Status &st, const analysis::Result &r) {
-    status_bar(L("Сигнал", "Signal"));
-    if (!st.running) {
-        text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 56, &F18, WARN, textdatum_t::top_center);
-        return;
-    }
+// The three lanes of the waveform; y0 the top, lane the height of one. Returns the span (g).
+float wave_lanes(const analysis::Result &r, int y0, int lane) {
     const int w = 232, n = w;                      // one sample per pixel: ~145 ms at 1600 Hz
     static float buf[n * 3];
     int ch = acq::main_ch();
     uint64_t head = acq::head(ch);
-    if (head < uint64_t(n) || !acq::copy(ch, head - n, n, buf, acq::session(ch))) return;
+    if (head < uint64_t(n) || !acq::copy(ch, head - n, n, buf, acq::session(ch))) return 0;
     float mean[3] = {}, span = 0.02f;
     for (int a = 0; a < 3; ++a) {
         for (int i = 0; i < n; ++i) mean[a] += buf[i * 3 + a];
         mean[a] /= n;
         for (int i = 0; i < n; ++i) span = std::max(span, std::fabs(buf[i * 3 + a] - mean[a]));
     }
-    const int y0 = 24, lane = 34;
     for (int a = 0; a < 3; ++a) {
         int cy = y0 + lane * a + lane / 2;
         s_c.drawFastHLine(4, cy, w, SURF);
@@ -456,7 +457,17 @@ void page_wave(const acq::Status &st, const analysis::Result &r) {
         }
         text(ax_name(r, a), 4, cy - lane / 2 + 1, &F14, AXIS_COL[a]);
     }
-    text(fmt("±%.3f g", span), 236, 2 + 18, &F14, MUTED, textdatum_t::top_right);
+    return span;
+}
+
+void page_wave(const acq::Status &st, const analysis::Result &r) {
+    status_bar(L("Сигнал", "Signal"));
+    if (!st.running) {
+        text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 56, &F18, WARN, textdatum_t::top_center);
+        return;
+    }
+    float span = wave_lanes(r, 24, 34);
+    if (span > 0) text(fmt("±%.3f g", span), 236, 2 + 18, &F14, MUTED, textdatum_t::top_right);
 }
 
 // Directions: the device seen from the front with its axes, each named by its direction on the
@@ -1769,6 +1780,332 @@ void page_mag_rec() {
     mag_foot(m.recording ? MT_HINT_REC_ST : MT_HINT_REC);
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Graph pages (stick): Magnetometer, Vibration, Sound meter, Tachometer. The scale row sits under the top line,
+// right: now / 1 / 3 / 10 min (the tachometer: up to 3). A long press of the big button goes to the next scale.
+// ---------------------------------------------------------------------------------------------------------
+constexpr int GX = 4, GW = 232, GY = 40, GH = 58;    // the plot: x, width, top, height (bottom 98)
+constexpr int GWL = 220;                              // lines: the letters X Y Z stand in the strip to the right
+constexpr int GROW = 100, GFOOT = 119;                // the row of the time axis, the foot line
+constexpr int G_SPAN_S[4] = {0, 60, 180, 600};
+constexpr uint32_t AXIS_DIM[3] = {0x6D2400u, 0x246D00u, 0x2449AAu};
+
+void g_scale_row(int g) {
+    static const char *const RU[4] = {"сейчас", "1 мин", "3 мин", "10 мин"};
+    static const char *const EN[4] = {"now", "1 min", "3 min", "10 min"};
+    int cur = s_gscale[g], x = 236;
+    for (int i = g_nscales(g) - 1; i >= 0; --i) {
+        const char *t = settings::en() ? EN[i] : RU[i];
+        int w = (int)s_c.textWidth(t, &F14);
+        x -= w;
+        text(t, x, 20, &F14, i == cur ? ACCENT : MUTED);
+        if (i == cur) s_c.fillRect(x, 36, w, 2, ACCENT);
+        x -= 9;
+    }
+}
+
+void g_foot() { text(L("синяя: дальше  держать: масштаб", "blue: next  hold: scale"), 120, GFOOT, &F14, DIM, textdatum_t::top_center); }
+
+// The left label of the time axis: how far back the plot goes.
+void g_span_label(int g, const char *now_ru, const char *now_en) {
+    std::string t;
+    int sc = s_gscale[g];
+    if (sc == 0) t = settings::en() ? now_en : now_ru;
+    else t = std::string("-") + std::to_string(G_SPAN_S[sc] / 60) + L(" мин", " min");
+    if (!t.empty()) text(t, GX, GROW, &F14, MUTED);
+}
+
+// Axis under the plot: a line and three ticks.
+void g_axis(int x, int w) {
+    s_c.drawFastHLine(x, GY + GH, w, DIM);
+    for (int i = 0; i < 3; ++i) s_c.drawFastVLine(x + i * (w - 1) / 2, GY + GH, 3, DIM);
+}
+
+float g_nice(float v, float lo) {
+    v = std::max(v, lo);
+    float e = std::pow(10.f, std::floor(std::log10(v))), m = v / e;
+    return (m <= 1.f ? 1.f : m <= 2.f ? 2.f : m <= 5.f ? 5.f : 10.f) * e;
+}
+
+struct GPt { float mn, mx, av; bool ok; };
+// n records on `width` pixel columns: several records on a column give min/max and the mean; fewer records than
+// columns are steps for the band and a straight line between the records for the mean.
+template <class F>
+void g_columns(int n, int width, F at, GPt *out) {
+    for (int c = 0; c < width; ++c) {
+        float t0 = float(c) * n / width, t1 = float(c + 1) * n / width;
+        int i0 = std::min(n - 1, int(t0)), i1 = std::clamp(int(std::ceil(t1)) - 1, i0, n - 1);
+        GPt o = {1e30f, -1e30f, 0, false};
+        float sum = 0;
+        int k = 0;
+        for (int i = i0; i <= i1; ++i) {
+            GPt p = at(i);
+            if (!p.ok) continue;
+            o.mn = std::min(o.mn, p.mn), o.mx = std::max(o.mx, p.mx), sum += p.av, ++k;
+        }
+        if (k) {
+            o.ok = true, o.av = sum / k;
+            if (n < width) {
+                float ft = (float(c) + 0.5f) * n / width - 0.5f;
+                int j = std::clamp(int(std::floor(ft)), 0, n - 1), j2 = std::min(j + 1, n - 1);
+                GPt p0 = at(j), p1 = at(j2);
+                if (p0.ok && p1.ok) o.av = p0.av + (p1.av - p0.av) * std::clamp(ft - j, 0.f, 1.f);
+            }
+        }
+        out[c] = o;
+    }
+}
+
+// Letters of the lines in the strip right of the plot, at the height of each line's last point, kept apart.
+void g_letters(const int *y, const std::string *name, const uint32_t *col, int n, int x) {
+    int idx[3] = {0, 1, 2}, yy[3];
+    std::sort(idx, idx + n, [&](int a, int b) { return y[a] < y[b]; });
+    for (int i = 0; i < n; ++i) yy[i] = std::clamp(y[idx[i]], GY + 7, GY + GH - 7);
+    for (int i = 1; i < n; ++i) yy[i] = std::max(yy[i], yy[i - 1] + 13);
+    for (int i = n - 2; i >= 0; --i)
+        if (yy[i + 1] > GY + GH - 2) yy[i] = std::min(yy[i], yy[i + 1] - 13);
+    for (int i = 0; i < n; ++i) text(name[idx[i]], x, yy[i] - 9, &F14, col[idx[i]]);
+}
+
+// Three lines on one scale; the columns of an axis come from `fill(a, out)`. band = min/max behind the line.
+// vy(v) maps a value to y. Returns nothing; the letters use the last point.
+template <class Fill, class Y>
+void g_lines(Fill fill, Y vy, bool band, const std::string *name, int width) {
+    static GPt cols[GWL];
+    int ly[3] = {GY + GH / 2, GY + GH / 2, GY + GH / 2};
+    uint32_t col[3] = {AXIS_COL[0], AXIS_COL[1], AXIS_COL[2]};
+    if (band) {
+        for (int a = 0; a < 3; ++a) {
+            fill(a, cols);
+            for (int c = 0; c < width; ++c)
+                if (cols[c].ok) {
+                    int y1 = vy(cols[c].mx), y2 = vy(cols[c].mn);
+                    s_c.drawFastVLine(GX + c, y1, std::max(1, y2 - y1 + 1), AXIS_DIM[a]);
+                }
+        }
+    }
+    for (int a = 0; a < 3; ++a) {
+        fill(a, cols);
+        int px = -1, py = 0;
+        for (int c = 0; c < width; ++c) {
+            if (!cols[c].ok) { px = -1; continue; }
+            int y = vy(cols[c].av);
+            if (px >= 0) s_c.drawLine(px, py, GX + c, y, AXIS_COL[a]);
+            else s_c.drawPixel(GX + c, y, AXIS_COL[a]);
+            px = GX + c, py = y;
+            ly[a] = y;
+        }
+    }
+    g_letters(ly, name, col, 3, GX + width + 3);
+}
+
+void page_g_mag() {
+    status_bar("");
+    mag::State m = mag::state();
+    if (mag_wait(m)) { g_foot(); return; }
+    g_scale_row(0);
+    g_axis(GX, GWL);
+    const int sc = s_gscale[0];
+    static const std::string NM[3] = {"X", "Y", "Z"};
+    float span = 0.05f;
+    if (sc == 0) {
+        static float live[history::NOW_N][3];
+        int n = history::mag_now(live, history::NOW_N);
+        for (int i = 0; i < n; ++i)
+            for (int a = 0; a < 3; ++a) span = std::max(span, std::fabs(live[i][a]));
+        span = g_nice(span * 1.1f, 0.05f);
+        s_c.drawFastHLine(GX, GY + GH / 2, GWL, SURF);
+        auto vy = [&](float v) { return GY + GH / 2 - int(std::clamp(v / span, -1.f, 1.f) * (GH / 2 - 1)); };
+        int ly[3] = {GY + GH / 2, GY + GH / 2, GY + GH / 2};
+        uint32_t col[3] = {AXIS_COL[0], AXIS_COL[1], AXIS_COL[2]};
+        for (int a = 0; a < 3; ++a) {
+            int px = -1, py = 0;
+            for (int i = 0; i < n; ++i) {
+                int x = GX + GWL - 1 - (n - 1 - i) * (GWL - 1) / (history::NOW_N - 1);
+                int y = vy(live[i][a]);
+                if (px >= 0) s_c.drawLine(px, py, x, y, AXIS_COL[a]);
+                px = x, py = y;
+            }
+            if (n) ly[a] = py;
+        }
+        g_letters(ly, NM, col, 3, GX + GWL + 3);
+    } else {
+        const history::MagSec *sec = nullptr;
+        int n = history::mag_sec(sec, G_SPAN_S[sc]);
+        for (int i = 0; i < n; ++i)
+            if (sec[i].ok)
+                for (int a = 0; a < 3; ++a) span = std::max({span, std::fabs(sec[i].mn[a]), std::fabs(sec[i].mx[a])});
+        span = g_nice(span * 1.1f, 0.05f);
+        s_c.drawFastHLine(GX, GY + GH / 2, GWL, SURF);
+        auto vy = [&](float v) { return GY + GH / 2 - int(std::clamp(v / span, -1.f, 1.f) * (GH / 2 - 1)); };
+        auto fill = [&](int a, GPt *out) { g_columns(n, GWL, [&](int i) { return GPt{sec[i].mn[a], sec[i].mx[a], sec[i].av[a], sec[i].ok}; }, out); };
+        if (n) g_lines(fill, vy, true, NM, GWL);
+    }
+    g_span_label(0, "-12 с", "-12 s");
+    text(std::string("±") + gs(span) + L(" Гс", " G"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+    g_foot();
+}
+
+void page_g_vib(const acq::Status &st, const analysis::Result &r) {
+    status_bar("");
+    g_scale_row(1);
+    if (!st.running) {
+        text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 60, &F18, WARN, textdatum_t::top_center);
+        g_foot();
+        return;
+    }
+    const int sc = s_gscale[1];
+    if (sc == 0) {
+        float span = wave_lanes(r, GY, GH / 3);
+        if (span > 0) text(fmt("±%.3f g", span), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+        g_span_label(1, "-0,15 с", "-0.15 s");
+    } else {
+        const history::VibSec *sec = nullptr;
+        int n = history::vib_sec(sec, G_SPAN_S[sc]);
+        float top = 0.5f;
+        for (int i = 0; i < n; ++i)
+            if (sec[i].ok)
+                for (int a = 0; a < 3; ++a) top = std::max(top, sec[i].v[a]);
+        top *= 1.1f;
+        const bool zones = r.iso_cd > 0;
+        if (zones) top = std::max(top, r.iso_cd * 1.25f);
+        auto vy = [&](float v) { return GY + GH - 1 - int(std::clamp(v / top, 0.f, 1.f) * (GH - 1)); };
+        if (zones) {   // from below: normal, watch, repair (the speed grows upward)
+            int yb = vy(r.iso_bc), yc = vy(r.iso_cd);
+            s_c.fillRect(GX, yb, GWL, GY + GH - yb, 0x002400u);
+            s_c.fillRect(GX, yc, GWL, std::max(0, yb - yc), 0x242400u);
+            s_c.fillRect(GX, GY, GWL, std::max(0, yc - GY), 0x240000u);
+        }
+        g_axis(GX, GWL);
+        static const std::string NM[3] = {"X", "Y", "Z"};
+        std::string nm[3] = {ax_name(r, 0), ax_name(r, 1), ax_name(r, 2)};
+        auto fill = [&](int a, GPt *out) { g_columns(n, GWL, [&](int i) { return GPt{sec[i].v[a], sec[i].v[a], sec[i].v[a], sec[i].ok}; }, out); };
+        (void)NM;
+        if (n) g_lines(fill, vy, false, nm, GWL);
+        g_span_label(1, "", "");
+        text(std::string("0-") + vfmt(top) + L(" мм/с", " mm/s"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+        if (zones) {
+            const char *z = r.v_rms >= r.iso_cd ? L("ремонт", "repair") : r.v_rms >= r.iso_bc ? L("следить", "watch") : L("норма", "normal");
+            uint32_t zc = r.v_rms >= r.iso_cd ? BAD : r.v_rms >= r.iso_bc ? WARN : 0x49DB55u;
+            text(z, 236, GROW, &F14, zc, textdatum_t::top_right);
+        }
+    }
+    g_foot();
+}
+
+// Level colour: blue (quiet), teal, yellow, red (loud); 20..80 dB.
+uint32_t g_heat(float db) {
+    static const struct { float t; int r, g, b; } S[] = {{0.f, 0, 0, 100}, {0.25f, 0, 140, 170}, {0.5f, 255, 219, 0}, {1.f, 255, 36, 0}};
+    float t = std::clamp((db - 20.f) / 60.f, 0.f, 1.f);
+    for (int i = 1; i < 4; ++i)
+        if (t <= S[i].t) {
+            float u = (t - S[i - 1].t) / (S[i].t - S[i - 1].t);
+            auto mix = [&](int a, int b) { return int(a + (b - a) * u); };
+            return uint32_t(mix(S[i - 1].r, S[i].r) << 16 | mix(S[i - 1].g, S[i].g) << 8 | mix(S[i - 1].b, S[i].b));
+        }
+    return 0xFF2400u;
+}
+
+void page_g_snd() {
+    status_bar("");
+    g_scale_row(2);
+    soundmeter::State m = soundmeter::state();
+    if (!m.running) {
+        text(L("Микрофон запускается…", "Starting the microphone…"), 120, 60, &F18, MUTED, textdatum_t::top_center);
+        g_foot();
+        return;
+    }
+    const int sc = s_gscale[2], NB = soundmeter::NBANDS;
+    if (sc == 0) {
+        const int bw = GW / NB;   // 4 px a band
+        for (int i = 0; i < NB; ++i) {
+            float t = std::clamp((m.band[i] - 20.f) / 60.f, 0.f, 1.f);
+            int h = int(t * (GH - 1));
+            if (h > 0) s_c.fillRect(GX + i * bw, GY + GH - h, bw - 1, h, g_heat(m.band[i]));
+        }
+        g_axis(GX, GW);
+        struct { float hz; const char *ru, *en; int datum; } L_[] = {{100, "100 Гц", "100 Hz", 0}, {1000, "1к", "1k", 1}, {4000, "4к", "4k", 1}, {8000, "8 кГц", "8 kHz", 2}};
+        for (auto &l : L_) {
+            const char *t = settings::en() ? l.en : l.ru;
+            int x = GX + int(soundmeter::band_pos(l.hz) * bw);
+            if (l.datum == 2) text(t, GX + GW, GROW, &F14, MUTED, textdatum_t::top_right);
+            else if (l.datum == 1) text(t, x, GROW, &F14, MUTED, textdatum_t::top_center);
+            else text(t, GX + 1, GROW, &F14, MUTED);
+        }
+    } else {
+        const history::SndSec *sec = nullptr;
+        int n = history::snd_sec(sec, G_SPAN_S[sc]);
+        const int MX = 28, MW = 236 - MX;   // the map; frequencies in the strip to its left
+        for (int c = 0; c < MW; ++c) {
+            float t0 = float(c) * n / MW, t1 = float(c + 1) * n / MW;
+            int i0 = std::min(n - 1, int(t0)), i1 = std::clamp(int(std::ceil(t1)) - 1, i0, n - 1);
+            for (int b = 0; b < NB; ++b) {
+                int v = -1;
+                for (int i = i0; i <= i1; ++i)
+                    if (sec[i].ok) v = std::max<int>(v, sec[i].db2[b]);
+                if (v >= 0) s_c.drawPixel(MX + c, GY + GH - 1 - b, g_heat(v * 0.5f));
+            }
+        }
+        g_axis(MX, MW);
+        struct { float hz; const char *ru, *en; } F_[] = {{8000, "8к", "8k"}, {1000, "1к", "1k"}, {100, "100", "100"}};
+        for (auto &f : F_) {
+            int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz));
+            text(settings::en() ? f.en : f.ru, MX - 3, std::clamp(y - 9, GY - 4, GY + GH - 14), &F14, MUTED, textdatum_t::top_right);
+        }
+        g_span_label(2, "", "");
+        text(L("громче: жёлтый, красный", "louder: yellow, red"), 236, GROW, &F14, MUTED, textdatum_t::top_right);
+    }
+    g_foot();
+}
+
+void page_g_tacho() {
+    status_bar("");
+    g_scale_row(3);
+    const int sc = s_gscale[3];
+    tacho::State t = tacho::state(true);
+    int n = sc == 0 ? 60 : sc == 1 ? tacho::BINS : tacho::HIST;
+    const float *bins = t.hist.data() + (t.hist.size() - n);
+    if (t.hist.size() < size_t(n)) { g_foot(); return; }
+    double sum = 0;
+    int cnt = 0;
+    float lo = 1e30f, hi = 0;
+    for (int i = 0; i < n; ++i)
+        if (bins[i] > 0) sum += bins[i], ++cnt, lo = std::min(lo, bins[i]), hi = std::max(hi, bins[i]);
+    if (!cnt) {
+        text(L("нет метки", "no mark"), 120, 60, &F18, MUTED, textdatum_t::top_center);
+        g_span_label(3, "-15 с", "-15 s");
+        g_foot();
+        return;
+    }
+    float avg = float(sum / cnt);
+    float span = std::max(avg * 0.02f, std::max(avg - lo, hi - avg) * 1.15f);
+    auto vy = [&](float v) { return GY + GH / 2 - int(std::clamp((v - avg) / span, -1.f, 1.f) * (GH / 2 - 1)); };
+    int b1 = vy(avg * 1.01f), b2 = vy(avg * 0.99f);
+    s_c.fillRect(GX, b1, GW, std::max(1, b2 - b1), 0x002400u);   // green: within 1 % of the mean
+    for (int x = GX; x < GX + GW; x += 6) s_c.drawFastHLine(x, vy(avg), 3, MUTED);
+    g_axis(GX, GW);
+    static GPt cols[GW];
+    g_columns(n, GW, [&](int i) { return GPt{bins[i], bins[i], bins[i], bins[i] > 0}; }, cols);
+    for (int c = 0; c < GW; ++c)
+        if (cols[c].ok && cols[c].mx > cols[c].mn) {
+            int y1 = vy(cols[c].mx), y2 = vy(cols[c].mn);
+            s_c.drawFastVLine(GX + c, y1, std::max(1, y2 - y1 + 1), 0x006D55u);
+        }
+    int px = -1, py = 0;
+    for (int c = 0; c < GW; ++c) {
+        if (!cols[c].ok) { px = -1; continue; }
+        int y = vy(cols[c].av);
+        if (px >= 0) s_c.drawLine(px, py, GX + c, y, ACCENT);
+        else s_c.drawPixel(GX + c, y, ACCENT);
+        px = GX + c, py = y;
+    }
+    g_span_label(3, "-15 с", "-15 s");
+    text(fmt("%.0f", avg) + L(" об/мин", " rpm"), 120, GROW, &F14, TEXT, textdatum_t::top_center);
+    float pct = (hi - lo) / 2 / avg * 100.f;
+    text(std::string("±") + fmt("%.1f", pct) + " %", 236, GROW, &F14, pct <= 1.f ? ACCENT : WARN, textdatum_t::top_right);
+    g_foot();
+}
+
 void render(const analysis::Result &r) {
     if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
@@ -1815,6 +2152,10 @@ void render(const analysis::Result &r) {
     case PAGE_MAG_REC: if constexpr (mag::AVAILABLE) page_mag_rec(); break;
     case PAGE_MAG_VIEW: if constexpr (mag::AVAILABLE) page_mag_view(); break;
     case PAGE_MAG_SOL: if constexpr (mag::AVAILABLE) page_mag_sol(); break;
+    case PAGE_G_MAG: if constexpr (history::AVAILABLE) page_g_mag(); break;
+    case PAGE_G_VIB: if constexpr (history::AVAILABLE) page_g_vib(st, r); break;
+    case PAGE_G_SND: if constexpr (history::AVAILABLE) page_g_snd(); break;
+    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) page_g_tacho(); break;
     default: page_net(st); break;
     }
     std::string toast;
@@ -1878,8 +2219,19 @@ void task(void *) {
             auto gs = guide::state().step;
             bool measuring = page == PAGE_GUIDE && (gs == guide::COUNT || gs == guide::MEASURE);
             bool typing; { std::lock_guard<std::mutex> l(s_mu); typing = s_entry; }
-            bool busy = s_hold || measuring || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
+            bool graph_busy = is_graph(page) && idle::since_use_us() < 15LL * 60 * 1000000;   // a graph needs minutes: no standby for 15 minutes after the last press
+            bool busy = graph_busy || s_hold || measuring || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
             idle::tick(busy);
+        }
+        {   // the graphs' history belongs to a function: leaving it drops it (and the scales start from "now")
+            static int hist_f = -2;
+            int f = func_of(page);
+            if (f != hist_f) {
+                if (history::AVAILABLE) history::set_func(f == FUNC_MAG ? history::MAG : f == 0 ? history::VIB : f == 2 ? history::SND : -1);
+                if (hist_f == 1 && tacho::AVAILABLE) tacho::reset();
+                for (auto &sc : s_gscale) sc = 0;
+                hist_f = f;
+            }
         }
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
         bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold && !standby, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold && !standby;
@@ -1920,7 +2272,7 @@ void task(void *) {
             was = page;
         }
         if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
-        bool due = standby ? now - last_draw > 5000000 || idle::tip_seq() != s_tip_seen : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        bool due = standby ? now - last_draw > 5000000 || idle::tip_seq() != s_tip_seen : is_graph(page) ? now - last_draw > (s_gscale[page - PAGE_G_MAG] == 0 ? 125000 : 500000) : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();
@@ -2009,6 +2361,16 @@ void mag_hold() {
     ++s_rev;
 }
 
+// Long press of the big button on a graph page: the next scale (now, 1, 3, 10 min). false = not a graph page.
+bool graph_hold() {
+    int p = s_page;
+    if (!is_graph(p)) return false;
+    int g = p - PAGE_G_MAG;
+    s_gscale[g] = (s_gscale[g] + 1) % g_nscales(g);
+    ++s_rev;
+    return true;
+}
+
 void show_page(int page) {
     page = std::clamp(page, 0, PAGES - 1);
     if (bridge::mode() && page != PAGE_BRIDGE && page != PAGE_SEA && page != PAGE_HULL) return;   // a command from a phone does not leave the mode
@@ -2019,6 +2381,7 @@ void show_page(int page) {
     if (!board::CARDPUTER && !bridge::mode() && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // on the stick the Bridge screens only in the Bridge mode (the browser switches it on)
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;
+    if (!history::AVAILABLE && is_graph(page)) return;
     s_page = page, s_boot_link = false;
     ++s_rev;
 }

@@ -113,6 +113,7 @@ void front_hold() {
         }
         return;
     }
+    if (ui::graph_hold()) return;   // a graph page: the next time scale
     if (ui::func() == 5) {    // Network (Cardputer)
         net_key(keyboard::ENTER);
         return;

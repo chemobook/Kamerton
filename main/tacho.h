@@ -13,7 +13,8 @@ constexpr bool AVAILABLE =
     true;
 #endif
 constexpr int BIN_MS = 250;                 // graph step
-constexpr int BINS = 60 * 1000 / BIN_MS;    // 60 s of history
+constexpr int BINS = 60 * 1000 / BIN_MS;    // 60 s of history (State::bins)
+constexpr int HIST = 180 * 1000 / BIN_MS;   // 3 minutes (State::hist, the graph page)
 
 void enable(bool on);                       // the screen turns it on and off
 bool enabled();
@@ -25,9 +26,10 @@ struct State {
     int revs = 0;            // revolutions counted since the screen was opened
     uint32_t echoes = 0;     // receiver answers in all (shows the IR path works)
     bool echo_now = false;   // an answer in the last 0.2 s
-    std::vector<float> bins; // 250 ms means, oldest first, 0 = no data
+    std::vector<float> bins; // 250 ms means, oldest first, 0 = no data (the last 60 s)
+    std::vector<float> hist; // the same for 3 minutes, only when asked
 };
-State state();
+State state(bool with_hist = false);
 void reset();
 
 // Test with the bot's test disk: two marks 120 degrees apart. The passes then come at intervals

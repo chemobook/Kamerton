@@ -7,6 +7,8 @@
 //   impacts   kurtosis of the high-passed signal (knocks, rattling).
 // The engine-room background can be recorded with the front button and is then subtracted.
 namespace soundmeter {
+constexpr int NBANDS = 58;   // spectrum bands for the graph page: 50 Hz .. 8 kHz (half the 16 kHz sample rate), log scale
+float band_pos(float hz);    // where a frequency lies on that axis, 0..NBANDS (fractional)
 void enable(bool on);     // the screen turns it on and off
 bool enabled();
 bool active();                      // the microphone and its buffers are (still) in use
@@ -19,6 +21,7 @@ struct State {
     int waiting = 0;             // s before the background recording starts (the click of the button must not get into it)
     bool learning = false;       // the background is being recorded now
     bool quiet = false;          // too quiet for the bars to mean anything
+    float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
 // Test of the microphone with the file from the Telegram bot ("Sound meter test"), on the test page

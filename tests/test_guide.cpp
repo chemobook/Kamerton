@@ -180,6 +180,26 @@ TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overl
     cancel(), reset();
 }
 
+TEST("Guide: express is one point of the user's choice, with no summary, and no zone without a norm") {
+    cancel(), reset(), mode_express(false);
+    mode_express(true);
+    CHECK(state().express && state().step == CHOOSE);
+    Opt o[3];
+    CHECK(options(state(), o) == 2 && o[0] == O_HORIZ && o[1] == O_VERT);
+    s_now = 1000000;
+    CHECK(choose(O_HORIZ, s_now) && state().step == POINT);
+    CHECK(choose(O_SKIP, s_now) && state().point == 1 && state().step == POINT);    // the next point to choose from
+    for (int i = 0; i < 3; ++i) choose(O_SKIP, s_now);
+    CHECK(state().point == 0);                                                      // round and round, no summary
+    analysis::Result r = lying();
+    r.iso_name = "set", r.iso_ab = 1.4f, r.iso_bc = 2.8f, r.iso_cd = 4.5f;          // the norm was never set
+    CHECK(choose(O_GO, s_now));
+    for (float t = 0; t < 30 && state().step < RESULT; t += 0.25f) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
+    CHECK(state().step == RESULT && state().pts[0].done && state().pts[0].zone == 0);
+    CHECK(options(state(), o) == 2 && o[0] == O_AGAIN && o[1] == O_NEW);
+    mode_express(false);
+    CHECK(!state().express && state().step == CHOOSE && !state().pts[0].done);
+}
 TEST("Guide: the magnetometer is averaged over the measurement of a point, and can be switched off for the walk") {
     for (bool skip : {false, true}) {
         mag_skip(skip);

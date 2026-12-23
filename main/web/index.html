@@ -1034,6 +1034,7 @@ let gHtml='',gHelpK='';
 function gAct(a,n){api('/api/control',{action:a,seconds:n||0}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message))}
 function gBtn(n,pri){return`<button class="btn${pri?' pri':''}" data-g="${n}">${T(G_OPT[n])}</button>`}
 function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(!g)return;
+  if(g.express){const h=`<div class="hint">${T('На стике идёт экспресс-замер: одна точка, без паспорта и отчёта. Полный замер начните на странице стика «Замер насоса».')}</div>`;if(h!==gHtml){gHtml=h;$('gBody').innerHTML=h}$('gPass').classList.add('hide');$('gHelp').classList.add('hide');$('gSet').classList.add('hide');return}
   const name=gPt(g.kind,g.pt),cap=name[0].toUpperCase()+name.slice(1),done=g.pts.some(p=>p.v!=null),dirs=g.vert?['поперёк вала 1','поперёк вала 2','вдоль вала']:['вертикально','поперёк вала','вдоль вала'];let p=gPic(g.kind,g.vert,g.pt),b='';
   const chips=g.kind===0?`<div class="gch">${g.pts.map((q,i)=>`<button class="btn${i===g.pt?' on':''}" data-pt="${i}">${esc(gPt(0,i))}${q.v!=null?' ✓':''}</button>`).join('')}</div>`:'';
   const bad=w=>w.z?ZC[G_ZONE[w.z]]:'inherit',say=q=>q.o&&q.z!==4?`<span class="warn">${T('Перегрузка датчика: значение занижено')}</span><div class="hint">${T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')}</div>`:q.z?T(G_VERD[q.z])+(g.kind===1?` <span class="hint">(${T('ориентир по мощности')})</span>`:''):g.kind===1?T('Укажите мощность ниже, и появится оценка'):'';

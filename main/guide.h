@@ -44,6 +44,7 @@ struct State {
     Hint hint = H_NONE;
     Point pts[MAX_POINTS];
     float ab = 0, bc = 0, cd = 0;      // zone limits used
+    bool express = false;              // the express check: one point of the user's choice, no summary, no saving
     uint32_t walk = 0;                 // goes up with every finished walk (the page saves it once)
 };
 
@@ -60,6 +61,8 @@ bool choose(Opt o, int64_t now_us);
 // switched off for the whole walk when the page's box "no magnetometer record needed" is ticked.
 void mag_feed(bool valid, float b, float ac, float hz);
 void mag_skip(bool skip);
+// Express (the stick only): one point of the user's choice. The screens switch the mode with their page; it starts over when it changes.
+void mode_express(bool on);
 bool mag_skipped();
 bool point(int i);                     // go to this point of the pump (the page); false: not now
 void timer(int seconds);               // the length of the countdown, 5..120 s

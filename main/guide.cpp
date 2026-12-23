@@ -64,7 +64,10 @@ void take(Opt o, int64_t now) {
         while (s.point + 1 < points(s.kind) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
         next_point();
         break;
-    case O_SKIP: next_point(); break;
+    case O_SKIP:
+        if (s.express) { s.point = (s.point + 1) % points(s.kind); go(POINT); }   // express: the next point to choose from, round and round
+        else next_point();
+        break;
     case O_FINISH: finish(); break;
     case O_NEW: go(CHOOSE); break;
     default: break;
@@ -74,14 +77,16 @@ void take(Opt o, int64_t now) {
 int opts(const State &st, Opt o[3]) {
     auto set = [&](Opt a, Opt b, Opt c) { o[0] = a, o[1] = b, o[2] = c; return c != O_NONE ? 3 : b != O_NONE ? 2 : a != O_NONE ? 1 : 0; };
     switch (st.step) {
-    case CHOOSE: return set(O_HORIZ, O_VERT, O_UNIT);
+    case CHOOSE: return st.express ? set(O_HORIZ, O_VERT, O_NONE) : set(O_HORIZ, O_VERT, O_UNIT);
     case POINT: {
         if (st.kind == UNIT) return set(O_GO, O_BACK, O_NONE);
+        if (st.express) return set(O_GO, O_SKIP, O_BACK);
         bool any = false;
         for (auto &p : st.pts) any |= p.done;
         return set(O_GO, O_SKIP, any ? O_FINISH : O_BACK);
     }
     case RESULT:
+        if (st.express) return set(O_AGAIN, O_NEW, O_NONE);
         if (st.kind == UNIT) return set(O_FINISH, O_AGAIN, O_NONE);
         return set(O_NEXT, O_AGAIN, st.point + 1 < points(st.kind) ? O_FINISH : O_NONE);
     case SUMMARY: return set(O_NEW, O_NONE, O_NONE);
@@ -102,6 +107,7 @@ void limits(const analysis::Result &r) {
     s.ab = r.iso_ab, s.bc = r.iso_bc, s.cd = r.iso_cd;
     if (s.kind == UNIT && !unit) s.ab = s.bc = s.cd = 0;
     if (s.kind == PUMP && (unit || plain)) s.ab = 3.2f, s.bc = 5.1f, s.cd = 8.5f;     // ISO 10816-7, category II
+    if (s.express && s.kind == PUMP && (unit || plain)) s.ab = s.bc = s.cd = 0;        // express with no norm given: the figure only, no zone
     for (auto &p : s.pts)
         p.zone = !p.done || s.ab <= 0 ? analysis::ZONE_NONE : p.v < s.ab ? analysis::ZONE_A : p.v < s.bc ? analysis::ZONE_B : p.v < s.cd ? analysis::ZONE_C : analysis::ZONE_D;
     for (auto &p : s.pts)
@@ -195,6 +201,13 @@ void mag_feed(bool valid, float b, float ac, float hz) {
     if (!valid) return;
     s_mb += b, s_mac += ac, ++s_mn;
     s_mhz = hz;
+}
+void mode_express(bool on) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (s.express == on) return;
+    s.express = on;
+    go(CHOOSE);
+    for (auto &p : s.pts) p = Point();
 }
 void mag_skip(bool skip) { std::lock_guard<std::mutex> l(s_mu); s_mag_skip = skip; }
 bool mag_skipped() { std::lock_guard<std::mutex> l(s_mu); return s_mag_skip; }

@@ -10,6 +10,7 @@
 
 #include "acq.h"
 #include "board.h"
+#include "guide.h"
 #include "net.h"
 #include "web.h"
 #include "settings.h"
@@ -86,7 +87,7 @@ void tick(bool busy) {
     if (on) {
         static int64_t logged = 0;
         if (now - logged > 60000000) { logged = now; ESP_LOGI(TAG, "standby %lld s, chip %.1f C", (long long)((now - s_since) / 1000000), double(chip_c())); }
-        if (!s_deep && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
+        if (!s_deep && guide::state().step != guide::COUNT && guide::state().step != guide::MEASURE && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
             now - std::max<int64_t>(web::last_request_us(), 0) > QUIET_US && net::sleep(true)) {
             // The radio is off (the biggest source of heat). The screen is switched off by the UI. Only now the slowest clock:
             // 40 MHz is the crystal; the chip falls to it by itself when nothing needs more (80 is the highest of this step).

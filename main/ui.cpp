@@ -57,9 +57,10 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
-constexpr int PAGES = 23, PAGE_GUIDE = 18, PAGE_HELP = 19;
+constexpr int PAGES = 24, PAGE_GUIDE = 18, PAGE_HELP = 19;
 // 20, 21, 22: Magnetometer (stick only): Recording, Live view, Solenoid (shown in the order 21, 22, 20).
 constexpr int PAGE_MAG_REC = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
+constexpr int PAGE_PUMP = 23;   // Pump measurement: the status of the session
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -72,19 +73,20 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, PAGE_GUIDE, 2, PAGE_VTEST}, board::CARDPUTER ? 2 : 4},   // Cardputer: the first two only
+    {"Виброметр", "Vibration", {0, 2, PAGE_VTEST}, board::CARDPUTER ? 1 : 3},   // only the live vibration; the pump walk is its own function
     {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_TTEST}, 2},
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_STEST}, 2},
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_MAG_SOL, PAGE_MAG_REC}, 3},   // stick only
+    {"Замер насоса", "Pump", {PAGE_PUMP, PAGE_GUIDE}, 2},   // the status of the session, then the walk over the points
 };
-constexpr int NFUNCS = 7, FUNC_MAG = 6;
+constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
 // (the web page and the keys use them); on the Cardputer the Magnetometer is off, so its order is as before.
-constexpr int FUNC_ORDER[NFUNCS] = {0, 1, 2, FUNC_MAG, 3, 4, 5};
-bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : true; }
+constexpr int FUNC_ORDER[NFUNCS] = {0, FUNC_PUMP, 1, 2, FUNC_MAG, 3, 4, 5};
+bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? board::HAS_VIBRO : true; }
 int order_of(int f) {
     for (int i = 0; i < NFUNCS; ++i)
         if (FUNC_ORDER[i] == f) return i;
@@ -1598,6 +1600,26 @@ void page_mag_rec() {
     mag_foot(m.recording ? MT_HINT_REC_ST : MT_HINT_REC);
 }
 
+// Pump measurement, the status of the session: what the walk has so far and where to continue (the page on the phone).
+void page_pump() {
+    status_bar("");
+    guide::State g = guide::state();
+    int done = 0;
+    for (int i = 0; i < guide::points(g.kind); ++i) done += g.pts[i].done;
+    text(L("Замер насоса", "Pump check"), 4, 16, &F26, TEXT);
+    text(done ? std::string(L("Точек: ", "Points: ")) + std::to_string(done) + L(" из ", " of ") + std::to_string(guide::points(g.kind))
+              : std::string(L("Замера ещё нет", "No measurement yet")), 4, 48, &F18, done ? ACCENT : MUTED);
+    if (mag::AVAILABLE) {
+        mag::State m = mag::state();
+        bool skip = guide::mag_skipped();
+        text(skip ? L("Магнитометр: не нужен", "Magnetometer: not needed")
+             : m.found ? L("Магнитометр: пишется", "Magnetometer: recorded") : L("Магнитометра нет", "No magnetometer"),
+             4, 72, &F14, skip ? DIM : m.found ? ACCENT : MUTED);
+    }
+    text(settings::hostname() + ".local", 4, 92, &F18, TEXT);
+    text(L("большая: к точкам", "front: to the points"), 120, 119, &F14, DIM, textdatum_t::top_center);
+}
+
 void render(const analysis::Result &r) {
     if (s_hold) return;
     std::lock_guard<std::mutex> fb(s_fb_mu);
@@ -1627,6 +1649,7 @@ void render(const analysis::Result &r) {
     case 2: if constexpr (!board::CARDPUTER) page_wave(st, r); break;
     case PAGE_AXES: page_axes(st, r); break;
     case PAGE_GUIDE: page_guide(st, r); break;
+    case PAGE_PUMP: page_pump(); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
@@ -1692,7 +1715,7 @@ void task(void *) {
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
-        if (mag::AVAILABLE) { bool on = func_of(page) == FUNC_MAG && !s_hold; if (mag::enabled() != on) mag::enable(on); }
+        if (mag::AVAILABLE) { bool on = (func_of(page) == FUNC_MAG || (func_of(page) == FUNC_PUMP && !guide::mag_skipped())) && !s_hold; if (mag::enabled() != on) mag::enable(on); }
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
@@ -1715,6 +1738,10 @@ void task(void *) {
         if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
         if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
+        if (board::HAS_VIBRO && mag::AVAILABLE && func_of(page) == FUNC_PUMP) {   // the magnetometer goes along with every measurement
+            mag::State ms = mag::state();
+            guide::mag_feed(ms.found && ms.r.valid && !ms.r.zeroing && !ms.saturated, ms.r.field, ms.r.ac, ms.r.hz);
+        }
         if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
         bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;

@@ -108,6 +108,10 @@ void front_hold() {
         ui::mag_hold();
         return;
     }
+    if (ui::page() == 23) {   // the status of the pump measurement: on to the points
+        ui::show_page(18);
+        return;
+    }
     if (ui::page() == 18) {   // the step-by-step measurement: take the choice
         guide::hold(esp_timer_get_time());
         ui::show_page(18);

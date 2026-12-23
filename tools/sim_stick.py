@@ -151,7 +151,7 @@ def guide():
         g['pr'] = min(1, (time.time() - g['t']) / 3)
         if g['pr'] >= 1:
             v = [3.1, 2.4, 5.8, 2.9][g['pt']]
-            g['pts'][g['pt']] = dict(v=v, **({} if g['kind'] == 1 else dict(a=v, b=v * .7, c=v * .4)))
+            g['pts'][g['pt']] = dict(v=v, **({} if g.get('mag_skip') else dict(mb=2.1 + g['pt'] * .1, mac=.4, mhz=50)), **({} if g['kind'] == 1 else dict(a=v, b=v * .7, c=v * .4)))
             g['step'] = 4
     act = next((p for p in profiles if p.get('active')), {})
     kw = act.get('kw', 0) if act.get('unit') else 0
@@ -292,6 +292,7 @@ class H(BaseHTTPRequestHandler):
                     bg['data'] = [[x * 0.5 for x in s] for s in spectra()[:3]]
                 threading.Thread(target=done, daemon=True).start()
             elif a == 'guide_take': guide_take(int(o['seconds']))
+            elif a == 'pump_mag': GD['mag_skip'] = bool(int(o['seconds']))
             elif a == 'guide_cancel': GD['step'] = 1
             elif a == 'guide_timer': GD['cnt'] = int(o['seconds'])
             elif a == 'guide_point': GD.update(pt=int(o['seconds']), step=1)

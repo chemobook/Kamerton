@@ -307,7 +307,7 @@ void stream_task(void *) {
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
         // The other functions: their fast figures ten times a second, the page draws them live.
-        if (int fn = ui::func(); fn != 0) {
+        if (int fn = ui::func(); fn != 0 && fn != 7) {   // 7 = the pump measurement: it needs the vibration like function 0
             wave_next = acq::head(mch);
             if (s_pending >= 2 || (fn > 3 && fn != 6)) continue;
             char js[200];
@@ -559,6 +559,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(go, "hint", g.hint);
         cJSON_AddNumberToObject(go, "walk", g.walk);
         cJSON_AddNumberToObject(go, "n", guide::points(g.kind));
+        cJSON_AddBoolToObject(go, "mag_skip", guide::mag_skipped());
         num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
         for (int i = 0; i < guide::points(g.kind); ++i) {
@@ -567,6 +568,9 @@ esp_err_t h_state(httpd_req_t *r) {
             num(p, "v", g.pts[i].v, 3);
             cJSON_AddNumberToObject(p, "z", g.pts[i].zone);
             if (g.pts[i].over) cJSON_AddTrueToObject(p, "o");
+            if (g.pts[i].mag) {   // the magnetometer at this point: a reference, no verdict
+                num(p, "mb", g.pts[i].mag_b, 3), num(p, "mac", g.pts[i].mag_ac, 3), num(p, "mhz", g.pts[i].mag_hz, 1);
+            }
             if (g.pts[i].dir[2] >= 0) {
                 num(p, "a", g.pts[i].dir[0], 3), num(p, "b", g.pts[i].dir[1], 3), num(p, "c", g.pts[i].dir[2], 3);
             }
@@ -839,6 +843,7 @@ esp_err_t h_control(httpd_req_t *r) {
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);
     }
+    else if (act == "pump_mag") { guide::mag_skip(seconds != 0); }   // "seconds" 1 = no magnetometer record needed in this walk
     else if (act == "bridge_zero") bridge::zero(heel, trim);
     else if (act == "bridge_unzero") bridge::unzero();
     else if (act == "bridge_here") bridge::zero_here();

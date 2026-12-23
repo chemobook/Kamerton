@@ -12,7 +12,11 @@ State s;
 int64_t s_t0 = 0;           // start of the countdown or the measurement
 bool s_have_ref = false;
 float s_ref[3];             // gravity when the device was last seen at rest
-uint32_t s_seq0 = 0;        // result seen when the measurement started
+uint32_t s_seq0 = 0;
+bool s_mag_skip = false;
+double s_mb = 0, s_mac = 0;   // sums over the measurement in work
+float s_mhz = 0;
+int s_mn = 0;        // result seen when the measurement started
 
 constexpr float MOVED_COS = 0.966f;      // 15 degrees
 
@@ -120,6 +124,7 @@ void store(const analysis::Result &r, int shaft) {
         }
         p.v = std::max(p.v, v);
     }
+    if (s_mn > 0 && !s_mag_skip) p.mag = true, p.mag_b = float(s_mb / s_mn), p.mag_ac = float(s_mac / s_mn), p.mag_hz = s_mhz;
     s.pts[s.point] = p;
     limits(r);
 }
@@ -183,6 +188,16 @@ void timer(int seconds) {
     std::lock_guard<std::mutex> l(s_mu);
     s.count_s = std::clamp(seconds, 5, 120);
 }
+
+void mag_feed(bool valid, float b, float ac, float hz) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (s.step != MEASURE) { if (s.step != COUNT) return; s_mb = s_mac = 0, s_mn = 0, s_mhz = 0; return; }   // the countdown clears it
+    if (!valid) return;
+    s_mb += b, s_mac += ac, ++s_mn;
+    s_mhz = hz;
+}
+void mag_skip(bool skip) { std::lock_guard<std::mutex> l(s_mu); s_mag_skip = skip; }
+bool mag_skipped() { std::lock_guard<std::mutex> l(s_mu); return s_mag_skip; }
 
 void cancel() {
     std::lock_guard<std::mutex> l(s_mu);

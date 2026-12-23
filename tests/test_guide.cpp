@@ -179,3 +179,23 @@ TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overl
     CHECK(state().pts[2].zone == analysis::ZONE_D && worst(state()) == 2);
     cancel(), reset();
 }
+
+TEST("Guide: the magnetometer is averaged over the measurement of a point, and can be switched off for the walk") {
+    for (bool skip : {false, true}) {
+        mag_skip(skip);
+        to_pump_point();
+        analysis::Result r = lying();
+        CHECK(choose(O_GO, s_now));
+        for (float t = 0; t < 30 && state().step < RESULT; t += 0.25f) {
+            r.seq++;
+            s_now += 250000;
+            mag_feed(true, 2.0f, 0.5f, 50);
+            tick(s_now, r, true, 4, orient::SHAFT_AUTO);
+        }
+        CHECK(state().step == RESULT);
+        const Point &p = state().pts[0];
+        CHECK(p.mag == !skip);
+        if (!skip) CHECK(std::fabs(p.mag_b - 2.0f) < 1e-3f && std::fabs(p.mag_ac - 0.5f) < 1e-3f && p.mag_hz == 50);
+    }
+    mag_skip(false);
+}

@@ -26,6 +26,10 @@ struct Point {
     float dir[3] = {-1, -1, -1};       // vertical (or the second horizontal one), across the shaft, along it; -1 = unknown
     uint8_t zone = 0;                  // analysis::Zone; 0 on a unit of unknown power, or if overloaded (unless D)
     bool over = false;                 // the sensor hit its range: the velocity is too low
+    // The magnetometer at the same point (stick only, only if it is on the header and not switched off for this walk):
+    // averages over the measurement. A reference, not a verdict.
+    bool mag = false;
+    float mag_b = 0, mag_ac = 0, mag_hz = 0;   // gauss, gauss RMS of the varying part, mains frequency (0 = none)
 };
 
 struct State {
@@ -52,6 +56,11 @@ bool click(int64_t now_us);
 void hold(int64_t now_us);
 // A choice by name, from the web page; false if this step does not offer it.
 bool choose(Opt o, int64_t now_us);
+// The Magnetometer in the pump measurement: fed every ~50 ms with what it reads (valid = a field is known), and
+// switched off for the whole walk when the page's box "no magnetometer record needed" is ticked.
+void mag_feed(bool valid, float b, float ac, float hz);
+void mag_skip(bool skip);
+bool mag_skipped();
 bool point(int i);                     // go to this point of the pump (the page); false: not now
 void timer(int seconds);               // the length of the countdown, 5..120 s
 void cancel();                         // stops a countdown or a measurement

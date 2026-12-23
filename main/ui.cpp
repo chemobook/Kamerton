@@ -1399,7 +1399,7 @@ void page_standby() {
         };
         std::vector<std::string> lines;
         const lgfx::IFont *font = &F14;
-        int top = 24, bottom = 112;
+        int top = 24, bottom = 118;
         if (clock) {
             text(hm, 120, 26, &F26, TEXT, textdatum_t::top_center);
             top = 56, bottom = 118;
@@ -1411,7 +1411,8 @@ void page_standby() {
             if (font == &F14) wrap_in(font, lines);
         }
         if (lines.size() > 4) lines.resize(4);
-        const int pitch = s_c.fontHeight(font) - 3;
+        int pitch = s_c.fontHeight(font) - 3;
+        if (!clock && !lines.empty()) pitch = std::min(pitch * 7 / 5, std::max(pitch, (bottom - top) / int(lines.size())));   // no time: the lines spread over the free area
         int y = (top + bottom) / 2 - int(lines.size()) * pitch / 2 + pitch / 2;
         for (auto &l : lines) { text(l, 120, y, font, TEXT, textdatum_t::middle_center); y += pitch; }
     }

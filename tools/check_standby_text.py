@@ -58,7 +58,7 @@ def main():
     tips = re.findall(r'X\(\s*' + q + r'\s*,\s*' + q + r'\s*\)', txt)
     lab = {k: re.search(r'define\s+IDLE_' + k + r'\s+' + q + r',\s*' + q, txt).groups() for k in ('TITLE', 'WAKE')}
     f14, f18, f26, f44 = load_font(14), load_font(18), load_font(26), load_font(44)
-    AREA_H = 112 - 24     # the tip without the time: between the header and the bottom row
+    AREA_H = 118 - 24     # the tip without the time: between the header and the bottom row
     used = {'ru': {}, 'en': {}}
     tightest = 999
     bad, widest = 0, {'ru': 0, 'en': 0}

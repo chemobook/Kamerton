@@ -2,7 +2,7 @@
 """One picture with the screens of «Замер вибрации» in Russian and English, drawn with the stick's real fonts
 (main/fonts, through tools/measure_text.py) at the positions of main/ui.cpp. A check of the layout on a computer:
 text that does not fit is reported (width past the box) before it reaches the stick.
-    python3 tools/render_guide_screens.py [out.png]        (default docs/concept/vibration-test-screens.png)
+    python3 tools/render_guide_screens.py [out.png [ru|en]]        (default docs/concept/vibration-test-screens.png)
 The pictures of the machines are simplified; the texts, fonts and coordinates are the firmware's."""
 import struct, sys, zlib
 from pathlib import Path
@@ -191,7 +191,8 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent / "docs" / "concept" / "vibration-test-screens.png")
     SC = 2
     cols = 4
-    allsc = [(False, n, fb) for n, fb in screens(False)] + [(True, n, fb) for n, fb in screens(True)]
+    only = sys.argv[2] if len(sys.argv) > 2 else ""   # "ru" or "en": one language only
+    allsc = ([(False, n, fb) for n, fb in screens(False)] if only != "en" else []) + ([(True, n, fb) for n, fb in screens(True)] if only != "ru" else [])
     tiles = []
     for en, name, fb in allsc:
         tiles.append((("EN  " if en else "RU  ") + name, fb))

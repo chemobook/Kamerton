@@ -662,9 +662,39 @@ void page_guide_tall(const guide::State &g) {
     s_c.setRotation(0);
 }
 
+// A full pump walk is driven from the phone: the stick says so, and shows the Wi-Fi code for a phone that is not connected yet.
+void page_guide_phone() {
+    status_bar(L("Работайте с телефона", "Work from the phone"));
+    if (web::clients() > 0) {   // the phone is here: nothing else to say
+        text(L("Телефон подключён", "Phone connected"), 120, 52, &F18, ACCENT, textdatum_t::top_center);
+        text(L("шаги и старт: на телефоне", "steps and start: on the phone"), 120, 78, &F14, MUTED, textdatum_t::top_center);
+        text(L("держать: назад", "hold: back"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        return;
+    }
+    auto esc = [](const std::string &v) {
+        std::string o;
+        for (char c : v) {
+            if (strchr("\\;,:\"", c)) o += '\\';
+            o += c;
+        }
+        return o;
+    };
+    std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
+    s_c.qrcode(url.c_str(), 6, 24, 105, 3);   // the same code, size and place as on the Wi-Fi page
+    text(L("Сеть", "Network"), 122, 24, &F14, MUTED);
+    text(SETUP_AP_SSID, 122, 40, &F14, ACCENT);
+    text(L("Пароль", "Password"), 122, 62, &F14, MUTED);
+    text(settings::ap_pass(), 122, 78, &F14, TEXT);
+    text(L("держать: назад", "hold: back"), 122, 108, &F14, DIM);
+}
+
 void page_guide(const acq::Status &, const analysis::Result &) {
     guide::State g = guide::state();
     using namespace guide;
+    if (phone_only(g)) {
+        page_guide_phone();
+        return;
+    }
     if (g.kind == UNIT && g.step >= COUNT && g.step != HOW) {
         page_guide_tall(g);
         return;

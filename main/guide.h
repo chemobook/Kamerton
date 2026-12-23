@@ -52,6 +52,8 @@ struct State {
 State state();
 int points(Kind k);                    // 4 on a pump (motor A, motor B, pump A, pump B; A = at the coupling), 1 on a unit
 int options(const State &s, Opt out[3]);
+// A full pump walk on the stick is run from the phone: the stick's buttons then only cancel a running measurement or go back.
+bool phone_only(const State &s);
 int worst(const State &s);             // index of the worst measured point, -1 = none
 // true: the press was used; false: past the last option of the first step (the device then shows its next page)
 bool click(int64_t now_us);

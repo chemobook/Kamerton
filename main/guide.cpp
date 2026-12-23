@@ -159,6 +159,10 @@ int points(Kind k) { return k == PUMP ? 4 : 1; }
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
+bool phone_only(const State &st) {
+    return ASK_HOW && st.kind == PUMP && !st.express && (st.step == POINT || st.step == RESULT || st.step == SUMMARY);
+}
+
 int worst(const State &st) {
     // An overloaded point is worse than its figure says: first, unless another one is in D already.
     bool d = false;
@@ -173,6 +177,7 @@ int worst(const State &st) {
 bool click(int64_t) {
     std::lock_guard<std::mutex> l(s_mu);
     if (s.step == COUNT || s.step == MEASURE) { stop(); return true; }
+    if (phone_only(s)) return true;   // the points, start, repeat and summary: from the phone
     Opt o[3];
     int n = opts(s, o);
     if ((s.step == CHOOSE || s.step == HOW) && s.sel + 1 >= n) { s.sel = 0; return false; }
@@ -182,6 +187,7 @@ bool click(int64_t) {
 
 void hold(int64_t now) {
     std::lock_guard<std::mutex> l(s_mu);
+    if (phone_only(s)) { take(O_BACK, now, false); return; }   // the only thing the stick does here: out, back
     Opt o[3];
     int n = opts(s, o);
     if (n) take(o[s.sel], now, false);

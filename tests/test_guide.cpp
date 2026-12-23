@@ -39,7 +39,7 @@ TEST("Guide: short presses go through the choices, past the last one they leave"
 TEST("Guide: a pump point: 10 s, a measurement, zone by the radial directions") {
     to_pump_point();
     analysis::Result r = lying();
-    hold(s_now);
+    choose(O_GO, s_now);
     CHECK(state().step == COUNT);
     CHECK(!run(9, r) && state().step == COUNT && state().left <= 2);
     CHECK(run(2, r) && state().step == MEASURE);
@@ -55,14 +55,14 @@ TEST("Guide: a pump point: 10 s, a measurement, zone by the radial directions") 
     NEAR(s.pts[0].v, 3.5, 0.001);        // the 9 mm/s along the shaft are not judged
     NEAR(s.pts[0].dir[0], 3.5, 0.001); NEAR(s.pts[0].dir[1], 2, 0.001); NEAR(s.pts[0].dir[2], 9, 0.001);
     uint32_t w = s.walk;
-    hold(s_now);
+    choose(O_NEXT, s_now);
     CHECK(state().step == POINT && state().point == 1);
     CHECK(choose(O_FINISH, s_now) && state().step == SUMMARY && state().walk == w + 1 && worst(state()) == 0);
 }
 TEST("Guide: moved or wrongly turned: the countdown starts again with a hint") {
     to_pump_point();
     analysis::Result r = lying();
-    hold(s_now);
+    choose(O_GO, s_now);
     run(8, r);
     r.grav[2] = 0.7f, r.grav[1] = 0.7f;
     run(0.3f, r);
@@ -78,7 +78,7 @@ TEST("Guide: moved or wrongly turned: the countdown starts again with a hint") {
 TEST("Guide: moved during the measurement: again from the countdown") {
     to_pump_point();
     analysis::Result r = lying();
-    hold(s_now);
+    choose(O_GO, s_now);
     run(11, r);
     CHECK(state().step == MEASURE);
     r.grav[2] = 0, r.grav[1] = 1;
@@ -113,7 +113,7 @@ TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by it
 TEST("Guide: no sensor: it says so and does not measure; nothing measured means no summary") {
     to_pump_point();
     analysis::Result r;
-    hold(s_now);
+    choose(O_GO, s_now);
     for (int i = 0; i < 80; ++i) tick(s_now += 250000, r, false, 4, 3);
     CHECK(state().step == COUNT && state().hint == H_NO_SENSOR);
     click(s_now);
@@ -125,14 +125,14 @@ TEST("Guide: a longer countdown, a point out of order, two points are enough") {
     timer(30);
     CHECK(point(2) && state().point == 2 && !point(4));
     analysis::Result r = lying();
-    hold(s_now);
+    choose(O_GO, s_now);
     CHECK(!run(25, r) && state().step == COUNT && state().left > 0);
     CHECK(run(8, r));
     timer(10);
     r.seq = 5;
     run(7, r);
     CHECK(state().step == RESULT && state().pts[2].done && point(0));
-    hold(s_now);
+    choose(O_GO, s_now);
     run(11, r);
     r.seq = 6;
     run(7, r);
@@ -144,7 +144,7 @@ TEST("Guide: a pump without a passport is judged by the pump norm, limits set by
     to_pump_point();
     analysis::Result r = lying();
     r.iso_name = "set", r.iso_ab = 1.4f, r.iso_bc = 2.8f, r.iso_cd = 4.5f;
-    hold(s_now);
+    choose(O_GO, s_now);
     run(11, r);
     r.seq = 2;
     run(7, r);
@@ -158,21 +158,21 @@ TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overl
     to_pump_point();
     analysis::Result r = lying();
     r.overload = true;
-    hold(s_now);
+    choose(O_GO, s_now);
     run(11, r);
     r.seq = 2;
     run(7, r);
     State s = state();
     CHECK(s.step == RESULT && s.pts[0].over && s.pts[0].zone == analysis::ZONE_NONE);   // 3.5 mm/s would be B
-    hold(s_now);
-    hold(s_now);
+    choose(O_NEXT, s_now);
+    choose(O_GO, s_now);
     r.overload = false, r.axis[2].v_rms_mms = 6;
     run(11, r);
     r.seq = 3;
     run(7, r);
     CHECK(state().pts[1].zone == analysis::ZONE_C && worst(state()) == 0);
-    hold(s_now);
-    hold(s_now);
+    choose(O_NEXT, s_now);
+    choose(O_GO, s_now);
     r.overload = true, r.axis[2].v_rms_mms = 9;
     run(11, r);
     r.seq = 4;
@@ -184,6 +184,7 @@ TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overl
 // The stick's buttons: short presses to the option, a long press takes it (what the user does).
 static bool dev(Opt want) {
     Opt o[3];
+    if (phone_only(state())) return want == O_BACK ? (hold(s_now), true) : choose(want, s_now);   // a full pump walk: the phone drives it
     int n = options(state(), o), at = -1;
     for (int i = 0; i < n; ++i) if (o[i] == want) at = i;
     if (at < 0) return false;
@@ -308,4 +309,26 @@ TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit
 TEST("Guide: each of the four points is A (coupling) or B (far end): even index A, odd B") {
     CHECK(points(PUMP) == 4);
     for (int i = 0; i < 4; ++i) CHECK((i & 1) == (i == 1 || i == 3));
+}
+
+TEST("Guide: a full pump walk is run from the phone: the stick's buttons only cancel and go back") {
+    if (board::CARDPUTER) return;
+    cancel(), reset();
+    CHECK(choose(O_HORIZ, 1) && state().step == POINT && phone_only(state()));
+    int sel = state().sel, pt = state().point;
+    CHECK(click(s_now) && state().sel == sel && state().step == POINT && state().point == pt);   // nothing moves
+    CHECK(choose(O_GO, s_now) && state().step == COUNT && !phone_only(state()));          // the phone starts; the stick shows the countdown
+    CHECK(click(s_now) && state().step == POINT);                                            // a press cancels it
+    hold(s_now);
+    CHECK(state().step == CHOOSE);                                                           // a long press: back
+    CHECK(choose(O_HORIZ, 1) && choose(O_GO, s_now));
+    measure_to_result(0);
+    CHECK(state().step == RESULT && phone_only(state()));
+    hold(s_now);
+    CHECK(state().step == CHOOSE);
+    cancel(), reset();
+    CHECK(choose(O_HORIZ, 1) && !phone_only(state()) == false);
+    cancel(), reset();
+    CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && !phone_only(state()));                           // express stays on the stick
+    cancel(), reset();
 }

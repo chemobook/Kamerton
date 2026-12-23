@@ -119,6 +119,7 @@ details.more{margin:8px 0 0}
 .bat.chg{border-color:var(--accent)}.bat.chg:after{background:var(--accent)}.bat.chg i{background:#0b4a3a}
 .bat.low{border-color:var(--D)}.bat.low:after{background:var(--D)}.bat.low i{background:#5a1010}
 .pwrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.pwi{background:var(--card2);border-radius:10px;padding:8px 10px}.pwi b{display:block}.pwi span{font-size:12px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;margin:6px 0 10px;cursor:pointer}.chk input{width:20px;height:20px}#pwPic svg{width:100%;max-width:420px;background:#000;border-radius:10px;display:block;margin:8px 0}
+.sbbar{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#3b2a6b;color:#fff;padding:10px 12px;font-weight:600}.sbbar[hidden]{display:none}.sbbar button{background:#fff;color:#3b2a6b;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}body.sb .wrap{opacity:.35;filter:grayscale(1);pointer-events:none}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
 </style>
 </head>
@@ -131,6 +132,7 @@ details.more{margin:8px 0 0}
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
 <nav class="ftabs" id="ftabs"><button data-f="8">Замер насоса</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<div class="sbbar" id="sbBar" hidden><span>💤 Стик в ожидании: графики остановлены</span><button id="sbWake">Разбудить</button></div>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -998,7 +1000,7 @@ function sensDown(why){metrics=null;spec=null;$('zone').textContent='–';$('zon
   $('notes').innerHTML=`<li>${esc(why[0].toUpperCase()+why.slice(1))}</li>`}
 let pollP=null;
 function poll(){if(updating)return Promise.resolve();return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
-async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
+async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);const sb=!!s.standby;$('sbBar').hidden=!sb;document.body.classList.toggle('sb',sb);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
   if(s.vibro!==false&&!sn.running&&!frozen)sensDown(FW(sn.error)||T('датчик не запущен'));
@@ -1651,6 +1653,8 @@ $('wake').onclick=()=>{wake.on=!wakeRuns();localStorage.setItem('kam_wake2',wake
   if(wake.on){wakeStart();toast(T('Экран телефона не гаснет'))}else{wakeStop();toast(T('Экран гаснет как обычно'))}};
 for(const n of['click','touchend'])document.addEventListener(n,e=>{if(!e.target.closest||!e.target.closest('#wake'))wakeStart()},true);
 // Back on the tab: the lock and the stream were dropped while it was hidden.
+$('sbWake').onclick=()=>{api('/api/wake',{}).then(()=>poll(),()=>{})};
+setInterval(()=>{if(document.visibilityState==='visible')api('/api/ping',{},5000,true).catch(()=>{})},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wakeStart();
   if(!ws||ws.readyState>1){clearTimeout(wsTimer);connect()}poll()});
 

@@ -441,6 +441,8 @@ TR = {
 'Обороты не найдены: нет чёткой линии 1× с гармониками около синхронных скоростей. Задайте номинал или обороты на вкладке «Насос».':
  ('Speed not found: no clear 1× line with harmonics near the synchronous speeds. Enter the rated speed or the speed on the “Pump” tab.', 'Drehzahl nicht gefunden: keine klare 1×-Linie mit Harmonischen nahe den Synchrondrehzahlen. Nenndrehzahl oder Drehzahl im Reiter „Pumpe“ eingeben.', 'Hindi nahanap ang rpm: walang malinaw na 1× na may harmonic malapit sa synchronous speed. Ilagay ang rated rpm o ang rpm sa tab na “Pump”.'),
 'онлайн': ('online', 'online', 'online'),
+'💤 Стик в ожидании: графики остановлены': ('💤 The stick is in standby: charts are stopped', '💤 Der Stick ist im Standby: Diagramme angehalten', '💤 Naka-standby ang stick: huminto ang mga graph'),
+'Разбудить': ('Wake', 'Aufwecken', 'Gisingin'),
 '2 датчика': ('2 sensors', '2 Sensoren', '2 sensor'),
 'внешний': ('external', 'extern', 'external'),
 'встроенный': ('built-in', 'eingebaut', 'built-in'),

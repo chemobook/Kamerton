@@ -83,7 +83,7 @@ std::string rec_csv_head() { return ""; }
 int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
 }
 namespace power { State state() { return {}; } }
-namespace idle { void touch() {} bool active() { return false; } float chip_c() { return 41.5f; } }
+namespace idle { void touch() {} void keepalive() {} bool active() { return false; } float chip_c() { return 41.5f; } }
 namespace safe_boot { bool safe_mode() { return false; } std::string last_reset() { return "power-on"; } std::string crash_info() { return ""; } }
 namespace net {
 void reload() { ++s_reloads; }
@@ -196,6 +196,7 @@ TEST("server: broken or oversized requests are refused and change nothing") {
     CHECK(post("/api/profiles", "{}") == 400);
     CHECK(post("/api/profiles", "[\"" + std::string(4000, 'x') + "\"]") == 400);
     CHECK(post("/api/vessel", "[]") == 400);
+    CHECK(post("/api/ping", "") == 200 && post("/api/wake", "") == 200);
     CHECK(post("/api/control", "") == 400);
     CHECK(post("/api/control", "{\"action\":\"nope\"}") == 400);
     CHECK(settings::config_json(true) == before);

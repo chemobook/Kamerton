@@ -1198,6 +1198,16 @@ void restart_soon() {
     if (t) esp_timer_start_once(t, 1500000);
 }
 
+esp_err_t h_ping(httpd_req_t *r) {   // an open page says it is still there: keeps the stick awake for a while, never wakes it
+    idle::keepalive();
+    return send_ok(r);
+}
+
+esp_err_t h_wake(httpd_req_t *r) {
+    idle::touch();
+    return send_ok(r);
+}
+
 esp_err_t h_reboot(httpd_req_t *r) {
     send_ok(r);
     restart_soon();
@@ -1373,6 +1383,8 @@ void start() {
         {"/api/sd/rec", HTTP_POST, h_sd_rec, false, true},
 #endif
         {"/api/log", HTTP_GET, h_log, false, true},
+        {"/api/ping", HTTP_POST, h_ping, false, true},
+        {"/api/wake", HTTP_POST, h_wake, false, true},
         {"/api/reboot", HTTP_POST, h_reboot, false, true},
         {"/api/ota", HTTP_POST, h_ota, false, true},
     };
@@ -1390,7 +1402,7 @@ void start() {
 #endif
             try {
                 const Route &rt = *static_cast<const Route *>(r->user_ctx);
-                if (r->method != HTTP_GET || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
+                if ((r->method != HTTP_GET && strcmp(r->uri, "/api/ping") != 0) || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
                 esp_err_t refused;
                 return webauth::allowed(r, rt.secret, refused) ? rt.fn(r) : refused;
             } catch (const std::bad_alloc &) {

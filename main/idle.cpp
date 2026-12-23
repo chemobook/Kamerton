@@ -15,6 +15,7 @@ namespace idle {
 namespace {
 const char *TAG = "idle";
 std::atomic<int64_t> s_last{0};       // last use, us
+std::atomic<int64_t> s_real{0};       // last real use (buttons, commands, the page opened), us
 std::atomic<int64_t> s_since{0};      // when standby began, us (0 = not in standby)
 temperature_sensor_handle_t s_ts = nullptr;
 bool s_ts_tried = false;
@@ -44,10 +45,16 @@ void leave(int64_t now) {
     ESP_LOGI(TAG, "standby off after %lld s, chip %.1f C (was %.1f C)", (long long)((now - s_since) / 1000000), double(t), double(s_before));
     s_since = 0;
     s_last = now;
+    s_real = now;
 }
 }  // namespace
 
-void touch() { s_last = esp_timer_get_time(); }
+void touch() { int64_t n = esp_timer_get_time(); s_real = n; s_last = n; }
+void keepalive() {
+    int64_t n = esp_timer_get_time();
+    if (active() || !s_real.load() || n - s_real.load() > 15LL * 60000000) return;
+    s_last = n;
+}
 bool active() { return s_since.load() != 0; }
 int64_t standby_ms() { int64_t s = s_since.load(); return s ? (esp_timer_get_time() - s) / 1000 : 0; }
 

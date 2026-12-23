@@ -19,6 +19,7 @@
 #include "analysis.h"
 #include "board.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "bus.h"
 #include "config.h"
 #include "mag.h"
@@ -1805,7 +1806,7 @@ void task(void *) {
             }
         }
         if (idle::deep()) { idle::tick(false); continue; }   // nothing is drawn; the buttons are read by the input task
-        uint8_t want_bright = standby ? 8 : uint8_t(c.brightness * 51);
+        uint8_t want_bright = standby || bridge::dim_now(bridge::mode(), idle::since_use_us()) ? 8 : uint8_t(c.brightness * 51);
         if (want_bright != bright && !s_hold && esp_timer_get_time() >= blink_until) {
             bright = want_bright;
             std::lock_guard<std::recursive_mutex> l(bus::i2c);   // backlight may sit on the power chip
@@ -1899,6 +1900,7 @@ void page_step(int dir) {
 }
 
 void func_step(int dir) {
+    if (bridge::mode()) return;
     int f = func_of(s_page);
     do f = FUNC_ORDER[(order_of(f) + dir + NFUNCS) % NFUNCS];
     while (!func_on(f));
@@ -1908,8 +1910,26 @@ void func_step(int dir) {
 }
 
 void show_func(int f) {
+    if (bridge::mode()) return;   // the Bridge mode holds the screen
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = FUNCS_ALL[f].pages[0];
+    s_boot_link = false;
+    ++s_rev;
+}
+
+static std::atomic<int> s_page_before{0};
+void bridge_mode(bool on) {
+    if (board::CARDPUTER) return;
+    if (on == bridge::mode()) return;
+    if (on) {
+        s_page_before = s_page;
+        bridge::set_mode(true);
+        s_page = PAGE_BRIDGE;
+    } else {
+        bridge::set_mode(false);
+        int back = s_page_before;
+        s_page = (back == PAGE_BRIDGE || back == PAGE_SEA || back == PAGE_HULL) ? 0 : back;
+    }
     s_boot_link = false;
     ++s_rev;
 }
@@ -1943,11 +1963,12 @@ void mag_hold() {
 
 void show_page(int page) {
     page = std::clamp(page, 0, PAGES - 1);
+    if (bridge::mode() && page != PAGE_BRIDGE && page != PAGE_SEA && page != PAGE_HULL) return;   // a command from a phone does not leave the mode
     if (page == PAGE_TITLE) s_boot_us = esp_timer_get_time();
     if (page == PAGE_KEYS) s_boot_us = esp_timer_get_time() - 2500000;
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
     if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_HULL)) return;
-    if (!board::CARDPUTER && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // the Bridge is on the Cardputer only; on the stick the vessel data are in the browser
+    if (!board::CARDPUTER && !bridge::mode() && (page == PAGE_BRIDGE || page == PAGE_SEA || page == PAGE_HULL)) return;   // on the stick the Bridge screens only in the Bridge mode (the browser switches it on)
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
     if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;
     s_page = page, s_boot_link = false;

@@ -7,6 +7,7 @@
 #include "acq.h"
 #include "analysis.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "config.h"
 #include "guide.h"
 #include "log_ring.h"
@@ -101,6 +102,7 @@ void snapshot_rows(const std::function<bool(const uint8_t *, int, int, int)> &fn
     for (int y = 0; y < 2; ++y) fn(px, 5, 2, y);
 }
 void show_page(int) {}
+void bridge_mode(bool on) { called = on ? "bridge on" : "bridge off"; bridge::set_mode(on); }
 int page() { return 0; }
 bool boot_link() { return false; }
 }  // namespace ui
@@ -223,6 +225,12 @@ TEST("server: commands reach the device") {
     CHECK(post("/api/control", "{\"action\":\"run\"}") == 200 && !s_frozen);
     called.clear();
     CHECK(post("/api/control", "{\"action\":\"bridge_zero\"}") == 400 && called.empty());   // no data yet
+    CHECK(post("/api/control", "{\"action\":\"bridge_mode\",\"seconds\":1}") == (board::CARDPUTER ? 400 : 200));   // only the stick has the Bridge mode
+    if (!board::CARDPUTER) {
+        CHECK(called == "bridge on" && bridge::mode());
+        CHECK(post("/api/control", "{\"action\":\"bridge_mode\",\"seconds\":0}") == 200 && called == "bridge off" && !bridge::mode());
+    }
+    called.clear();
 }
 TEST("server: Wi-Fi networks: passwords are never sent back, an old one is kept, bad entries are skipped") {
     CHECK(post("/api/wifi", "[{\"ssid\":\"ship\",\"pass\":\"secret-77\"},{\"ssid\":\"\"},{\"ssid\":\"" + std::string(33, 'a') + "\"}]") == 200);

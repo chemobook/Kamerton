@@ -1,0 +1,13 @@
+#pragma once
+// Standby (the stick): after minutes without use the screen dims and shows a quiet picture, the sensors
+// stop and the processor slows down: the stick runs cooler and the battery lasts longer. Any button wakes it
+// (that press does nothing else). Not during a measurement, a recording or a firmware update.
+#include <cstdint>
+
+namespace idle {
+void touch();                 // someone uses the device (buttons, the phone page): the timer starts again, standby ends
+bool active();                // in standby now
+void tick(bool busy);         // from the UI task, about 20 times a second; busy = something must not be interrupted
+float chip_c();               // chip temperature, °C (the sensor inside the processor); -1000 = unknown
+int64_t standby_ms();         // how long standby has lasted, 0 = not in standby
+}

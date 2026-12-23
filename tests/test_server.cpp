@@ -83,6 +83,7 @@ std::string rec_csv_head() { return ""; }
 int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
 }
 namespace power { State state() { return {}; } }
+namespace idle { void touch() {} bool active() { return false; } float chip_c() { return 41.5f; } }
 namespace safe_boot { bool safe_mode() { return false; } std::string last_reset() { return "power-on"; } std::string crash_info() { return ""; } }
 namespace net {
 void reload() { ++s_reloads; }

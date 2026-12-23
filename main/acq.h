@@ -28,6 +28,7 @@ struct Status {
 };
 
 void start();
+void pause(bool on);          // standby: stop the sensors (and start them again after)
 Status status(int ch);
 uint64_t head(int ch);        // index of the next frame to be written
 uint32_t session(int ch);

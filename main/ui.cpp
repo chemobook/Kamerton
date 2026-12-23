@@ -31,6 +31,7 @@
 #include "fonts/font_44.h"
 #include "net.h"
 #include "guide.h"
+#include "idle.h"
 #include "keyboard.h"
 #include "netscan.h"
 #include "orient.h"
@@ -1275,6 +1276,37 @@ void page_keys() {
          4, 118, &F14, MUTED);
 }
 
+// ---------- Standby: a quiet screen with a tip, nothing moves between the tips ----------
+void page_standby() {
+    static const char *const RU[][3] = {
+        {"Замер насоса: стик ведёт", "по точкам и сравнивает", "вибрацию с нормой ISO"},
+        {"Оборотомер: наведите ИК-", "луч на метку на валу и", "смотрите обороты"},
+        {"Телефон: подключитесь к", "сети KAMERTON, там графики", "и отчёт по замеру"},
+        {"Магнитометр, если он", "подключён, пишется сам", "вместе с вибрацией"},
+        {"Звукометр: сравнивайте", "шум с прошлым замером", "того же агрегата"},
+        {"Мерьте каждый рейс:", "тренд по одному агрегату", "важнее одной цифры"},
+        {"Не нужен — засыпает сам:", "так стик не греется", "и дольше держит заряд"},
+    };
+    static const char *const EN[][3] = {
+        {"Pump check: the stick walks", "you through the points and", "compares with ISO limits"},
+        {"Tachometer: aim the IR beam", "at a mark on the shaft", "and read the speed"},
+        {"Phone: join the KAMERTON", "network for the charts and", "the report of a check"},
+        {"A magnetometer, if fitted,", "records by itself along", "with the vibration"},
+        {"Sound meter: compare the", "noise with the last check", "of the same machine"},
+        {"Measure every voyage: the", "trend of one machine beats", "a single number"},
+        {"Not in use: it sleeps by", "itself, so the stick stays", "cool and keeps its charge"},
+    };
+    constexpr int N = 7;
+    int tip = int((idle::standby_ms() / 20000) % N);
+    s_c.fillRect(0, 0, 240, 24, 0x0E1C32u);
+    text(L("Камертон · ожидание", "Kamerton · standby"), 8, 4, &F18, ACCENT);
+    int pct = power::state().pct;
+    if (pct >= 0) text(std::to_string(pct) + "%", 232, 6, &F14, MUTED, textdatum_t::top_right);
+    for (int i = 0; i < 3; ++i) text((settings::en() ? EN : RU)[tip][i], 120, 36 + i * 22, &F14, i == 0 ? TEXT : MUTED, textdatum_t::top_center);
+    for (int i = 0; i < N; ++i) s_c.fillCircle(120 - (N - 1) * 6 + i * 12, 106, 2, i == tip ? ACCENT : DIM);
+    text(L("Любая кнопка — проснуться", "Any button wakes it"), 120, 116, &F14, MUTED, textdatum_t::top_center);
+}
+
 // ---------- Bridge ----------
 std::string deg(float v) { return fmt(std::fabs(v) < 10 ? "%.1f°" : "%.0f°", std::fabs(v)); }
 
@@ -1633,6 +1665,7 @@ void render(const analysis::Result &r) {
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
     s_c.fillScreen(BG);
+    if (idle::active()) { page_standby(); s_c.pushSprite(0, 0); return; }
     bool entry;
     std::string et, ev, eh;
     {
@@ -1697,7 +1730,12 @@ void task(void *) {
         Config c = settings::get();
         uint8_t want_rot = landscape(c.flip);
         if (want_rot != rot) { rot = want_rot; M5.Display.setRotation(rot); last_rev = 0; }
-        uint8_t want_bright = uint8_t(c.brightness * 51);
+        const bool standby = idle::active();
+        {   // standby changes the screen and the sensors; waking redraws everything and restores the brightness
+            static bool was = false;
+            if (standby != was) { was = standby; ++s_rev; bright = 255; }
+        }
+        uint8_t want_bright = standby ? 8 : uint8_t(c.brightness * 51);
         if (want_bright != bright && !s_hold && esp_timer_get_time() >= blink_until) {
             bright = want_bright;
             std::lock_guard<std::recursive_mutex> l(bus::i2c);   // backlight may sit on the power chip
@@ -1717,13 +1755,20 @@ void task(void *) {
                 M5.Display.setBrightness(bright);
             }
         }
+        {   // standby only when nothing must be interrupted: a measurement, a recording, a test, typing, a firmware update
+            auto gs = guide::state().step;
+            bool measuring = (page == PAGE_GUIDE || page == PAGE_EXPRESS) && (gs == guide::COUNT || gs == guide::MEASURE);
+            bool typing; { std::lock_guard<std::mutex> l(s_mu); typing = s_entry; }
+            bool busy = s_hold || measuring || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
+            idle::tick(busy);
+        }
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
-        bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold;
+        bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold && !standby, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold && !standby;
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
-        if (mag::AVAILABLE) { bool on = (func_of(page) == FUNC_MAG || (func_of(page) == FUNC_PUMP && !guide::mag_skipped())) && !s_hold; if (mag::enabled() != on) mag::enable(on); }
+        if (mag::AVAILABLE) { bool on = (func_of(page) == FUNC_MAG || (func_of(page) == FUNC_PUMP && !guide::mag_skipped())) && !s_hold && !standby; if (mag::enabled() != on) mag::enable(on); }
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);
         if (page != PAGE_VTEST && soundtest::showing()) soundtest::dismiss();
@@ -1752,7 +1797,7 @@ void task(void *) {
         }
         if (board::HAS_VIBRO && (page == PAGE_GUIDE || page == PAGE_EXPRESS)) guide::mode_express(page == PAGE_EXPRESS);
         if (board::HAS_VIBRO && page != PAGE_GUIDE && page != PAGE_EXPRESS) guide::cancel();   // another screen: no countdown behind it
-        bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        bool due = standby ? now - last_draw > 5000000 : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();

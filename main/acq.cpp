@@ -63,6 +63,7 @@ inline void get(float *dst, const cfg::RingSample *src, size_t frames) {
 }
 std::mutex s_mu;                            // guards Status strings and the time maps
 std::atomic<uint8_t> s_mode{SENSOR_BMI270};
+std::atomic<bool> s_paused{false};
 
 // Fields whose change needs a sensor restart.
 bool same_sensor(const Config &a, const Config &b) {
@@ -205,6 +206,13 @@ void task(void *) {
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(s_ch[CH_EXT].enabled ? 2 : 10));
         int64_t now = esp_timer_get_time();
 
+        if (s_paused) {   // standby: the sensors are off; they start again by themselves after
+            for (auto &ch : s_ch) if (ch.drv) stop(ch, "ожидание");
+            for (auto &ch : s_ch) { ch.retry_at = 0; }
+            vTaskDelay(pdMS_TO_TICKS(200));
+            wake = xTaskGetTickCount();
+            continue;
+        }
         if (settings::revision() != rev) {
             rev = settings::revision();
             Config c = settings::get();
@@ -241,6 +249,8 @@ void start() {
     if (xTaskCreatePinnedToCore(task, "acq", 6144, nullptr, 10, nullptr, 1) != pdPASS)
         ESP_LOGE(TAG, "No memory for the acquisition task");
 }
+
+void pause(bool on) { s_paused = on; }
 
 Status status(int ch) {
     std::lock_guard<std::mutex> l(s_mu);

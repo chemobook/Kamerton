@@ -8,4 +8,5 @@
 namespace web {
 void start();
 int clients();     // open WebSocket connections (shown on the stick)
+bool busy();       // a firmware upload or a capture runs: the stick must not go to standby
 }

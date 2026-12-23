@@ -638,6 +638,7 @@ details.more{margin:8px 0 0}
   <h3>Прибор</h3>
   <div class="two">
     <div><label class="f">Яркость</label><select id="cBright"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div><label class="f">Ожидание через</label><select id="cIdle"><option value="3">3 минуты</option><option value="5">5 минут</option><option value="0">не засыпать</option></select></div>
     <div><label class="f">Экран</label><select id="cFlip"><option value="0">обычно</option><option value="1">повёрнут на 180°</option></select></div>
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="kamerton"></div>
     <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = случайный, он на экране прибора"></div>
@@ -1339,7 +1340,7 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
   $('cFlo').value=c.f_lo;$('cFhi').value=c.f_hi;$('cHf').value=c.hf_lo;$('cAxis').value=c.axis;$('cShaft').value=c.shaft??3;$('cAB').value=+(+c.zone_ab).toFixed(2);$('cBC').value=+(+c.zone_bc).toFixed(2);$('cCD').value=+(+c.zone_cd).toFixed(2);
   const iso=[c.zone_ab,c.zone_bc,c.zone_cd].map(x=>+(+x).toFixed(2)).join(',');$('cIso').value=[...$('cIso').options].some(o=>o.value===iso)?iso:'custom';
   $('cSck').value=c.pin_sck;$('cMosi').value=c.pin_mosi;$('cMiso').value=c.pin_miso;$('cCs').value=c.pin_cs;
-  $('cBright').value=c.brightness;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
+  $('cBright').value=c.brightness;$('cIdle').value=c.idle_min===undefined?3:c.idle_min;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
@@ -1348,7 +1349,7 @@ $('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encod
   const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,shaft:+$('cShaft').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
-  brightness:+$('cBright').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
+  brightness:+$('cBright').value,idle_min:+$('cIdle').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
   // not logged in: the page does not know the password and must not wipe it
   if(pw||cfg.ap_pass!==undefined)c.ap_pass=pw;
   if(c.sensor===0&&c.range_g===6)c.range_g=8;

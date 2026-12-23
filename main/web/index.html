@@ -646,14 +646,9 @@ details.more{margin:8px 0 0}
   </div>
   <h3 style="margin:18px 0 4px">Ожидание стика</h3>
   <div class="two">
-    <div><label class="f">Ожидание через</label><select id="cIdle"><option value="3">3 минуты</option><option value="5">5 минут</option><option value="0">не засыпать</option></select></div>
-    <div><label class="f">Глубокий сон</label><select id="cIdleDeep"><option value="1">включён</option><option value="0">выключен</option></select></div>
+    <div><label class="f">На экране ожидания</label><select id="cITips"><option value="1">советы и время</option><option value="0">только время</option></select></div>
   </div>
-  <div class="hint">В ожидании экран тускнеет, датчики и лишняя нагрузка отключаются. Глубокий сон: ещё через 3 минуты, если к стику никто не подключён и страница закрыта, гаснут экран и Wi-Fi. Будит любая кнопка.</div>
-  <label class="f" style="margin-top:8px">Что показывать на экране ожидания</label>
-  <label class="chk"><input type="checkbox" id="cITips"> <span>Советы</span></label>
-  <label class="chk"><input type="checkbox" id="cIClock"> <span>Время (берётся с телефона, когда страница открыта)</span></label>
-  <label class="chk"><input type="checkbox" id="cIVer"> <span>Версия прошивки</span></label>
+  <div class="hint">Через 5 минут без нажатий стик переходит в ожидание: экран тускнеет, датчики отключаются. Через 10 минут он выключается (включить: кнопка питания); на зарядке по USB гаснет экран и Wi-Fi, любая кнопка включает всё назад. Пока страница стика открыта на телефоне, стик не засыпает (не дольше 15 минут без нажатий на самом приборе). Время на экране берётся с телефона, когда страница открыта.</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
   <h3 style="margin:18px 0 4px">Wi-Fi</h3>
@@ -1351,7 +1346,7 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
   $('cFlo').value=c.f_lo;$('cFhi').value=c.f_hi;$('cHf').value=c.hf_lo;$('cAxis').value=c.axis;$('cShaft').value=c.shaft??3;$('cAB').value=+(+c.zone_ab).toFixed(2);$('cBC').value=+(+c.zone_bc).toFixed(2);$('cCD').value=+(+c.zone_cd).toFixed(2);
   const iso=[c.zone_ab,c.zone_bc,c.zone_cd].map(x=>+(+x).toFixed(2)).join(',');$('cIso').value=[...$('cIso').options].some(o=>o.value===iso)?iso:'custom';
   $('cSck').value=c.pin_sck;$('cMosi').value=c.pin_mosi;$('cMiso').value=c.pin_miso;$('cCs').value=c.pin_cs;
-  $('cBright').value=c.brightness;$('cIdle').value=c.idle_min===undefined?3:c.idle_min;$('cIdleDeep').value=c.idle_deep===false?0:1;$('cITips').checked=c.idle_tips!==false;$('cIClock').checked=c.idle_clock!==false;$('cIVer').checked=c.idle_ver!==false;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
+  $('cBright').value=c.brightness;$('cITips').value=c.idle_tips===false?0:1;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
@@ -1360,7 +1355,7 @@ $('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encod
   const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,shaft:+$('cShaft').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
-  brightness:+$('cBright').value,idle_min:+$('cIdle').value,idle_deep:$('cIdleDeep').value==='1',idle_tips:$('cITips').checked,idle_clock:$('cIClock').checked,idle_ver:$('cIVer').checked,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
+  brightness:+$('cBright').value,idle_tips:$('cITips').value==='1',flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
   // not logged in: the page does not know the password and must not wipe it
   if(pw||cfg.ap_pass!==undefined)c.ap_pass=pw;
   if(c.sensor===0&&c.range_g===6)c.range_g=8;

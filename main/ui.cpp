@@ -1356,39 +1356,55 @@ void page_keys() {
          4, 118, &F14, MUTED);
 }
 
-// ---------- Standby: a quiet screen: the time, a two-line tip (texts and their widths: main/idle_text.h) ----------
+// ---------- Standby: a quiet screen: the time and a tip (texts and their widths: main/idle_text.h) ----------
 uint32_t s_tip_seen = 0;
 
 void page_standby() {
-    struct Tip { const char *ru[2], *en[2]; };
-    static const Tip TIPS[] = {
-#define X(r1, r2, e1, e2) {{r1, r2}, {e1, e2}},
+    static const char *const TIPS[][2] = {
+#define X(ru, en) {ru, en},
         IDLE_TIPS(X)
 #undef X
     };
     constexpr int N = sizeof(TIPS) / sizeof(TIPS[0]);
-    const Config cf = settings::get();
-    const bool en = settings::en();
+    const bool tips = settings::get().idle_tips;
     s_tip_seen = idle::tip_seq();
-    int tip = idle::tip(N);
     s_c.fillRect(0, 0, 240, 24, 0x0E1C32u);
     text(L(IDLE_TITLE), 8, 5, &F14, ACCENT);
     int pct = power::state().pct;
     if (pct >= 0) text(std::to_string(pct) + "%", 232, 5, &F14, MUTED, textdatum_t::top_right);
     tm lt;
-    const bool clock = cf.idle_clock && idle::local_time(lt);
-    if (clock) {
-        char hm[8];
-        snprintf(hm, sizeof(hm), "%02d:%02d", lt.tm_hour, lt.tm_min);
-        text(hm, 120, 24, &F44, TEXT, textdatum_t::top_center);
+    char hm[8] = "";
+    const bool clock = idle::local_time(lt);
+    if (clock) snprintf(hm, sizeof(hm), "%02d:%02d", lt.tm_hour, lt.tm_min);
+    if (!tips) {
+        if (clock) text(hm, 120, 44, &F44, TEXT, textdatum_t::top_center);
+    } else {
+        // The tip: words wrapped to 232 px (tools/check_standby_text.py does the same with the real fonts), at most 4 lines, one colour.
+        std::vector<std::string> lines;
+        std::string cur;
+        const char *src = TIPS[idle::tip(N)][settings::en() ? 1 : 0];
+        for (const char *p = src; *p;) {
+            const char *e = strchr(p, ' ');
+            std::string w = e ? std::string(p, e - p) : std::string(p);
+            p = e ? e + 1 : p + w.size();
+            std::string t = cur.empty() ? w : cur + " " + w;
+            if (!cur.empty() && s_c.textWidth(t.c_str(), &F14) > 232) { lines.push_back(cur); cur = w; }
+            else cur = t;
+        }
+        if (!cur.empty()) lines.push_back(cur);
+        if (lines.size() > 4) lines.resize(4);
+        int top = 28, bottom = 117, pitch = 15;
+        if (clock) {
+            text(hm, 120, 26, &F26, TEXT, textdatum_t::top_center);
+            top = 56;
+        } else {
+            pitch = 17;
+        }
+        int h = int(lines.size()) * pitch;
+        int y = top + std::max(0, (bottom - top - h) / 2);
+        for (auto &l : lines) { text(l, 120, y, &F14, TEXT, textdatum_t::top_center); y += pitch; }
     }
-    if (cf.idle_tips) {
-        int y = clock ? 68 : 38, dy = clock ? 16 : 22;
-        for (int i = 0; i < 2; ++i) text((en ? TIPS[tip].en : TIPS[tip].ru)[i], 120, y + i * dy, &F14, i == 0 ? TEXT : MUTED, textdatum_t::top_center);
-        text(L(IDLE_SIDE), 4, 103, &F14, DIM);
-        for (int i = 0; i < N; ++i) s_c.fillCircle(236 - (N - 1) * 12 + i * 12 - 2, 110, 2, i == tip ? ACCENT : DIM);
-    }
-    if (cf.idle_ver) text(std::string("v") + VIBRO_VERSION, 4, 120, &F14, DIM);
+    text(std::string("v") + VIBRO_VERSION, 4, 120, &F14, DIM);
     text(L(IDLE_WAKE), 236, 120, &F14, MUTED, textdatum_t::top_right);
 }
 

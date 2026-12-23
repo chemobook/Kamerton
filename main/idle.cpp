@@ -17,22 +17,31 @@
 #include "guide.h"
 #include "net.h"
 #include "web.h"
+#include "power.h"
 #include "settings.h"
+
+// Without action (no press, no command from the phone, no measurement): after STANDBY_AFTER_S the standby screen,
+// after POWEROFF_AFTER_S in all the stick switches itself off, so that it does not sit warm and run the battery to zero.
+constexpr int STANDBY_AFTER_S = 300;
+constexpr int POWEROFF_AFTER_S = 600;
+// On USB (charging). true: the power chip is told to switch off, like on the battery. false: a light stub instead (screen asleep,
+// radio off, 40..80 MHz; any button brings everything back). What the chip does with USB plugged in is not known from its driver:
+// this is for the first test on the stick; change it here after.
+constexpr bool USB_POWEROFF = false;
 
 namespace idle {
 namespace {
 const char *TAG = "idle";
 std::atomic<int64_t> s_last{0};       // last use, us
 std::atomic<int64_t> s_real{0};       // last real use (buttons, commands, the page opened), us
-std::atomic<int64_t> s_since{0};
+std::atomic<int64_t> s_since{0};      // when standby began, us (0 = not in standby)
+std::atomic<int64_t> s_bact{0};       // last press of the side button in standby: it moves the switch-off, but does not wake
 std::atomic<bool> s_deep{false};
 std::atomic<int> s_tip{0};
 std::atomic<int64_t> s_tip_t{0};
 std::atomic<uint32_t> s_tip_seq{0};
 constexpr int64_t TIP_US = 20000000;
 constexpr int64_t EPOCH_MIN = 1700000000, EPOCH_MAX = 4100000000;   // Nov 2023 .. 2099: anything else is not a clock
-constexpr int64_t DEEP_AFTER_US = 3LL * 60000000;     // standby this long, then deep standby ...
-constexpr int64_t QUIET_US = 5LL * 60000000;          // ... if nobody asked the web server for this long, and nobody is connected      // when standby began, us (0 = not in standby)
 temperature_sensor_handle_t s_ts = nullptr;
 bool s_ts_tried = false;
 float s_before = -1000;               // chip temperature when standby began
@@ -56,6 +65,7 @@ time_t utc_epoch(const tm &g) {   // no timegm in this C library: days from the 
 }
 
 void enter(int64_t now) {
+    s_bact = now;
     s_tip = 0;
     s_tip_t = now;
     ++s_tip_seq;
@@ -163,24 +173,29 @@ void tick(bool busy) {
             }
         }
     }
-    uint8_t min = settings::get().idle_min;
     bool on = active();
     if constexpr (board::CARDPUTER) return;   // the Cardputer watches the network: it does not sleep
-    if (on && (min == 0 || s_last.load() > s_since.load())) { leave(now); return; }
+    if (on && s_last.load() > s_since.load()) { leave(now); return; }   // a real use: the big button, a command from the phone
     if (on) {
         static int64_t logged = 0;
         if (now - logged > 60000000) { logged = now; ESP_LOGI(TAG, "standby %lld s, chip %.1f C", (long long)((now - s_since) / 1000000), double(chip_c())); }
-        if (!s_deep && settings::get().idle_deep && guide::state().step != guide::COUNT && guide::state().step != guide::MEASURE && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
-            now - std::max<int64_t>(web::last_request_us(), 0) > QUIET_US && net::sleep(true)) {
-            // The radio is off (the biggest source of heat). The screen is switched off by the UI. Only now the slowest clock:
-            // 40 MHz is the crystal; the chip falls to it by itself when nothing needs more (80 is the highest of this step).
-            s_deep = true;
-            cpu(80, 40);
-            ESP_LOGI(TAG, "deep standby on, chip %.1f C", double(chip_c()));
+        if (busy) { s_bact = now; return; }   // a measurement, a recording or an update started: no switching off
+        int64_t quiet = now - std::max(s_last.load(), s_bact.load());
+        if (!s_deep && quiet > int64_t(POWEROFF_AFTER_S) * 1000000) {
+            if (!power::state().usb || USB_POWEROFF) {
+                ESP_LOGI(TAG, "switching off after %d s without action (usb %d)", POWEROFF_AFTER_S, int(power::state().usb));
+                power::shutdown("no action");
+            }
+            if (net::sleep(true)) {   // on USB: a light stub. The radio is off; the UI puts the screen to sleep
+                s_deep = true;
+                cpu(80, 40);   // 40 MHz is the crystal: the chip falls to it by itself when nothing needs more
+                ESP_LOGI(TAG, "stub on USB: radio and screen off, chip %.1f C", double(chip_c()));
+            }
         }
         return;
     }
-    if (busy || min == 0) { s_last = now; return; }
-    if (now - s_last.load() > int64_t(min) * 60000000) enter(now);
+    if (busy) { s_last = now; return; }
+    if (now - s_last.load() > int64_t(STANDBY_AFTER_S) * 1000000) enter(now);
 }
+void activity() { s_bact = esp_timer_get_time(); }
 }  // namespace idle

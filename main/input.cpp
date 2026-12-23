@@ -238,10 +238,10 @@ void task(void *) {
         bool any_down = a_down || M5.BtnB.isPressed();
         bool any = a_click || a_hold || a_down || b_click || b_hold || any_down || nk > 0;
         if (idle::active()) {
-            // Standby: the big button wakes the stick (that press is used up); the side one turns the tips and does not
-            // count as use. In deep standby (screen off) both wake it.
+            // Standby: the big button wakes the stick (that press is used up); the side one turns the tips: it moves the
+            // switch-off, but does not wake. With the screen off (the stub on USB) both wake it.
             if (idle::deep() ? any : (a_click || a_hold || a_down)) { idle::touch(); s_swallow = true; }
-            else if (b_click) idle::next_tip();
+            else if (b_click) { idle::next_tip(); idle::activity(); }
             continue;
         }
         if (s_swallow) { if (!any_down) s_swallow = false; continue; }

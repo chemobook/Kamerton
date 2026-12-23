@@ -9,9 +9,10 @@ namespace idle {
 void keepalive();             // the open phone page is still there: the timer moves, but never past 15 minutes after the last real use; does not wake
 void touch();                 // someone uses the device (buttons, the phone page): the timer starts again, standby ends
 bool active();                // in standby now
-bool deep();                  // deep standby: radio off, screen off, 40..80 MHz (only when nobody is connected)
+bool deep();                  // the light stub (on USB, after 10 minutes): radio off, screen off, 40..80 MHz
 void tick(bool busy);         // from the UI task, about 20 times a second; busy = something must not be interrupted
 int tip(int n);               // the tip to show on the standby screen, 0..n-1: changes by itself every 20 s or by next_tip()
+void activity();              // the side button in standby: moves the switch-off, does not wake
 void next_tip();              // the side button: the next tip (does not count as use: standby and deep standby go on)
 uint32_t tip_seq();           // changes with every tip change: the screen redraws
 bool time_known();            // the clock is set (from the phone, the RTC or the network)

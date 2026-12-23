@@ -186,17 +186,15 @@ TEST("server: settings are saved; values out of range are limited, nonsense is i
     CHECK(c.range_g == 8 && c.averages == 32 && c.f_lo == 10 && c.pin_cs == cfg::LIS_CS && c.fft_n == cfg::DEFAULT_FFT);
     CHECK(nvs["vibro/cfg"].find("\"range_g\":8") != std::string::npos);
 }
-TEST("server: standby settings: deep sleep and the screen contents, all on by default; nonsense is ignored") {
+TEST("server: standby settings: tips and time (default) or only the time; the old settings are gone; nonsense is ignored") {
     boot();
-    Config d = settings::get();
-    CHECK(d.idle_deep && d.idle_tips && d.idle_clock && d.idle_ver && d.idle_min == 3);
-    CHECK(post("/api/config", "{\"idle_deep\":false,\"idle_clock\":false,\"idle_min\":5,\"idle_tips\":\"no\"}") == 200);
-    Config c = settings::get();
-    CHECK(!c.idle_deep && !c.idle_clock && c.idle_tips && c.idle_ver && c.idle_min == 5);
-    CHECK(settings::config_json(true).find("\"idle_deep\":false") != std::string::npos);
-    CHECK(post("/api/config", "{\"idle_deep\":true,\"idle_clock\":true,\"idle_min\":4}") == 200);
-    c = settings::get();
-    CHECK(c.idle_deep && c.idle_clock && c.idle_min == 3);   // 4 minutes is not an option: back to 3
+    CHECK(settings::get().idle_tips);
+    CHECK(post("/api/config", "{\"idle_tips\":false,\"idle_min\":5,\"idle_deep\":false}") == 200);
+    CHECK(!settings::get().idle_tips);
+    auto j = settings::config_json(true);
+    CHECK(j.find("\"idle_tips\":false") != std::string::npos && j.find("idle_min") == std::string::npos && j.find("idle_deep") == std::string::npos);
+    CHECK(post("/api/config", "{\"idle_tips\":\"no\"}") == 200 && !settings::get().idle_tips);
+    CHECK(post("/api/config", "{\"idle_tips\":true}") == 200 && settings::get().idle_tips);
 }
 TEST("server: broken or oversized requests are refused and change nothing") {
     boot();

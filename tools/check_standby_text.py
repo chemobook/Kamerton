@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Проверка экрана ожидания (main/idle_text.h): влезает ли каждая строка в экран стика 240x135.
+"""Проверка экрана ожидания (main/idle_text.h): влезают ли советы и подписи в экран стика 240x135.
 
-Меряет шрифтами экрана (main/fonts/font_*.h) на русском и английском.
+Меряет шрифтами экрана (main/fonts/font_*.h, VLW) на русском и английском. Совет разбивается на строки
+по словам так же, как в main/ui.cpp (page_standby): строка не шире 232 px, строк не больше 4.
     python3 tools/check_standby_text.py        # выход 1, если что-то не влезает
 """
 import os, re, sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'main')
-LINE_W = 236          # a tip line
-ROW_W = 232           # a row with two labels (4 px margins), with at least 8 px between them
+LINE_W = 232          # a tip line
+MAX_LINES = 4
+SCREEN_W = 240
 
 
 def load_font(size):
@@ -29,43 +30,59 @@ def width(adv, s):
     return sum(adv.get(ord(c), adv.get(ord('?'), 8)) for c in s)
 
 
+def wrap(adv, text, lim):
+    """Greedy, word by word (the same as page_standby). A word wider than the line stays alone on it."""
+    lines, cur = [], ''
+    for w in text.split(' '):
+        t = w if not cur else cur + ' ' + w
+        if cur and width(adv, t) > lim:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = t
+    if cur: lines.append(cur)
+    return lines
+
+
 def main():
-    txt = open(os.path.join(ROOT, 'idle_text.h'), encoding='utf-8').read()
+    txt = open(os.path.join(ROOT, 'idle_text.h'), encoding='utf-8').read().replace('\\\n', ' ')
     cfg = open(os.path.join(ROOT, 'config.h'), encoding='utf-8').read()
     ver = re.findall(r'define\s+VIBRO_VERSION\s+"([^"]+)"', cfg)[-1]   # the last is the release; the first is the test build
     q = r'"((?:[^"\\]|\\.)*)"'
-    tips = re.findall(r'X\(' + q + r',\s*' + q + r',\s*' + q + r',\s*' + q + r'\)', txt)
-    lab = {k: re.search(r'define\s+IDLE_' + k + r'\s+' + q + r',\s*' + q, txt).groups() for k in ('TITLE', 'SIDE', 'WAKE')}
-    f14, f18, f44 = load_font(14), load_font(18), load_font(44)
+    tips = re.findall(r'X\(\s*' + q + r'\s*,\s*' + q + r'\s*\)', txt)
+    lab = {k: re.search(r'define\s+IDLE_' + k + r'\s+' + q + r',\s*' + q, txt).groups() for k in ('TITLE', 'WAKE')}
+    f14, f26, f44 = load_font(14), load_font(26), load_font(44)
     bad, widest = 0, {'ru': 0, 'en': 0}
+    most = {'ru': 0, 'en': 0}
 
-    def check(lang, what, adv, s, lim, size):
+    def fail(msg):
         nonlocal bad
-        miss = sorted({c for c in s if ord(c) not in adv})
-        w = width(adv, s)
-        widest[lang] = max(widest[lang], w)
-        if w > lim or miss:
-            bad += 1
-            print(f'{lang} F{size} {w:4} px (max {lim}) {what}: {s}' + (f'  NO GLYPH {miss}' if miss else ''))
-        return w
+        bad += 1
+        print(msg)
 
+    if len(tips) != 30: fail(f'{len(tips)} tips, 30 expected (30 x 20 s = 10 minutes)')
     for i, t in enumerate(tips):
-        for lang, lines in (('ru', t[0:2]), ('en', t[2:4])):
-            for l in lines: check(lang, f'tip {i + 1}', f14, l, LINE_W, 14)
+        for li, lang in enumerate(('ru', 'en')):
+            miss = sorted({c for c in t[li] if ord(c) not in f14})
+            if miss: fail(f'tip {i + 1} {lang}: NO GLYPH {miss}')
+            lines = wrap(f14, t[li], LINE_W)
+            most[lang] = max(most[lang], len(lines))
+            for l in lines:
+                w = width(f14, l)
+                widest[lang] = max(widest[lang], w)
+                if w > LINE_W: fail(f'tip {i + 1} {lang}: word too wide ({w} px): {l}')
+            if len(lines) > MAX_LINES: fail(f'tip {i + 1} {lang}: {len(lines)} lines (max {MAX_LINES}): {t[li]}')
     for li, lang in enumerate(('ru', 'en')):
-        # header: title (F14) + battery percent (F14) share the row
-        wt = check(lang, 'title', f14, lab['TITLE'][li], 200, 14)
-        wp = width(f14, '100%')
-        if wt + wp + 16 > 240: bad += 1; print(f'{lang} title and percent overlap: {wt}+{wp}')
-        # bottom rows: version left, wake right; side hint left alone (dots at the right, 84 px)
-        wv, ww = width(f14, 'v' + ver), check(lang, 'wake', f14, lab['WAKE'][li], ROW_W, 14)
-        widest[lang] = max(widest[lang], wv)
-        if wv + ww + 8 > ROW_W: bad += 1; print(f'{lang} version ({wv}) and wake label ({ww}) overlap')
-        ws = check(lang, 'side', f14, lab['SIDE'][li], ROW_W, 14)
-        if ws + 84 + 8 > ROW_W: bad += 1; print(f'{lang} side hint ({ws}) and the dots overlap')
-    wc = width(f44, '88:88')
-    if wc > 236: bad += 1; print(f'clock {wc} px')
-    print(f'{len(tips)} tips x 2 languages checked; widest line: ru {widest["ru"]} px, en {widest["en"]} px (limit {LINE_W}); clock {wc} px; {bad} problems')
+        title, wake = lab['TITLE'][li], lab['WAKE'][li]
+        miss = sorted({c for c in title + wake if ord(c) not in f14})
+        if miss: fail(f'{lang} labels: NO GLYPH {miss}')
+        wt, wp, wv, ww = width(f14, title), width(f14, '100%'), width(f14, 'v' + ver), width(f14, wake)
+        if 8 + wt + 8 + wp + 8 > SCREEN_W: fail(f'{lang}: title ({wt}) and percent ({wp}) overlap')
+        if 4 + wv + 8 + ww + 4 > SCREEN_W: fail(f'{lang}: version ({wv}) and the wake label ({ww}) overlap or leave the screen')
+    wc26, wc44 = width(f26, '88:88'), width(f44, '88:88')
+    if wc44 > 232: fail(f'clock F44 {wc44} px')
+    print(f'{len(tips)} tips x 2 languages checked; widest line: ru {widest["ru"]} px, en {widest["en"]} px (limit {LINE_W}); '
+          f'most lines: ru {most["ru"]}, en {most["en"]} (limit {MAX_LINES}); clock F26 {wc26} px, F44 {wc44} px; {bad} problems')
     return 1 if bad else 0
 
 sys.exit(main())

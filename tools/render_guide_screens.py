@@ -2,7 +2,7 @@
 """One picture with the screens of «Замер вибрации» in Russian and English, drawn with the stick's real fonts
 (main/fonts, through tools/measure_text.py) at the positions of main/ui.cpp. A check of the layout on a computer:
 text that does not fit is reported (width past the box) before it reaches the stick.
-    python3 tools/render_guide_screens.py [out.png]        (default docs/concept/vibration-test-screens.png)
+    python3 tools/render_guide_screens.py [out.png [ru|en [qN]]]   (qN: a palette PNG with N colours)        (default docs/concept/vibration-test-screens.png)
 The pictures of the machines are simplified; the texts, fonts and coordinates are the firmware's."""
 import struct, sys, zlib
 from pathlib import Path
@@ -158,7 +158,7 @@ def screens(en):
     f.rect(6, 24, 105, 105, TEXT)
     for i in range(29):
         for j in range(29):
-            if (i * 7 + j * 13 + i * j) % 3 == 0: f.rect(15 + i * 3, 33 + j * 3, 3, 3, BG)
+            if (i * 7 + j * 13 + i * j) % 3 == 0 and i % 4 < 3 and j % 4 < 3: f.rect(15 + i * 3, 33 + j * 3, 3, 3, BG)
     f.text(tr(en, "Работайте", "Work from"), 122, 18, 18, ACCENT, what="phone 1"); f.text(tr(en, "с телефона", "the phone"), 122, 40, 18, ACCENT, what="phone 2")
     f.text(tr(en, "Сеть", "Network"), 122, 66, 14, MUTED); f.text("KAMERTON", 122, 80, 14, ACCENT)
     f.text(tr(en, "Пароль", "Password"), 122, 96, 14, MUTED); f.text("a1b2c3d4", 122, 110, 14, TEXT)
@@ -187,11 +187,38 @@ def png(path, w, h, rows):
     Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def png_indexed(path, w, h, px, ncolors):
+    """A palette PNG with the ncolors most used colours (the text is anti-aliased: the rest go to the nearest one)."""
+    from collections import Counter
+    cnt = Counter(px)
+    pal = [c for c, _ in cnt.most_common(ncolors)]
+    near = {}
+    def idx(c):
+        if c not in near:
+            r, g, b = (c >> 16) & 255, (c >> 8) & 255, c & 255
+            near[c] = min(range(len(pal)), key=lambda i: ((pal[i] >> 16 & 255) - r) ** 2 + ((pal[i] >> 8 & 255) - g) ** 2 + ((pal[i] & 255) - b) ** 2)
+        return near[c]
+    bits = 4 if len(pal) <= 16 else 8
+    raw = bytearray()
+    for y in range(h):
+        row = [idx(c) for c in px[y * w:(y + 1) * w]]
+        raw.append(0)
+        if bits == 8:
+            raw += bytes(row)
+        else:
+            if len(row) % 2: row.append(0)
+            raw += bytes((row[i] << 4) | row[i + 1] for i in range(0, len(row), 2))
+    def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    plte = b"".join(bytes(((c >> 16) & 255, (c >> 8) & 255, c & 255)) for c in pal)
+    Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, bits, 3, 0, 0, 0)) + chunk(b"PLTE", plte) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b""))
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent.parent / "docs" / "concept" / "vibration-test-screens.png")
-    SC = 2
+    SC = int(__import__("os").environ.get("SC", "2"))
     cols = 4
-    allsc = [(False, n, fb) for n, fb in screens(False)] + [(True, n, fb) for n, fb in screens(True)]
+    only = sys.argv[2] if len(sys.argv) > 2 else ""   # "ru" or "en": one language only
+    allsc = ([(False, n, fb) for n, fb in screens(False)] if only != "en" else []) + ([(True, n, fb) for n, fb in screens(True)] if only != "ru" else [])
     tiles = []
     for en, name, fb in allsc:
         tiles.append((("EN  " if en else "RU  ") + name, fb))
@@ -209,7 +236,10 @@ def main():
                 c = fb.px[y * fb.w + x]
                 page.rect(cx + x * SC, cy + 22 + y * SC, SC, SC, c)
         page.rect(cx - 1, cy + 21, 1, fb.h * SC + 2, 0x44505E)
-    png(out, W, H, [page.px[y * W:(y + 1) * W] for y in range(H)])
+    if len(sys.argv) > 3 and sys.argv[3].startswith("q"):
+        png_indexed(out, W, H, page.px, int(sys.argv[3][1:]))
+    else:
+        png(out, W, H, [page.px[y * W:(y + 1) * W] for y in range(H)])
     print("written", out)
     seen = set()
     for p in PROBLEMS:

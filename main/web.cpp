@@ -39,6 +39,7 @@
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
+#include "mag.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "settings.h"
@@ -308,7 +309,7 @@ void stream_task(void *) {
         // The other functions: their fast figures ten times a second, the page draws them live.
         if (int fn = ui::func(); fn != 0) {
             wave_next = acq::head(mch);
-            if (s_pending >= 2 || fn > 3) continue;
+            if (s_pending >= 2 || (fn > 3 && fn != 6)) continue;
             char js[200];
             int len = 0;
             if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
@@ -318,6 +319,11 @@ void stream_task(void *) {
                 soundmeter::State m = soundmeter::state();
                 if (m.running)
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f}", m.dba, m.cav, m.bear, m.imp);
+            } else if (fn == 6 && mag::AVAILABLE && mag::enabled()) {
+                mag::State m = mag::state();
+                if (m.found && m.r.valid)
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":7,\"b\":%.3f,\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,\"ac\":%.3f,\"hz\":%.1f,\"ty\":%d,\"sat\":%d}",
+                                   m.r.field, m.r.x, m.r.y, m.r.z, m.r.ac, m.r.hz, m.r.ac_type ? 1 : 0, m.saturated ? 1 : 0);
             } else if (fn == 3) {
                 bridge::State b = bridge::state();
                 if (b.ready)
@@ -572,6 +578,32 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
     cJSON_AddBoolToObject(o, "net_hw", netscan::AVAILABLE);
+    cJSON_AddBoolToObject(o, "mag_hw", mag::AVAILABLE);
+    if (mag::AVAILABLE) {
+        mag::State m = mag::state();
+        if (m.enabled) {   // the Magnetometer function is open
+            cJSON *mo = cJSON_AddObjectToObject(o, "mag");
+            cJSON_AddBoolToObject(mo, "found", m.found);
+            cJSON_AddStringToObject(mo, "chip", m.chip);
+            if (m.found) {
+                cJSON_AddBoolToObject(mo, "zeroing", m.r.zeroing || !m.r.valid);
+                num(mo, "b", m.r.field, 3);
+                num(mo, "x", m.r.x, 3);
+                num(mo, "y", m.r.y, 3);
+                num(mo, "z", m.r.z, 3);
+                num(mo, "ac", m.r.ac, 3);
+                num(mo, "hz", m.r.hz, 1);
+                cJSON_AddBoolToObject(mo, "ac_type", m.r.ac_type);
+                cJSON_AddBoolToObject(mo, "sat", m.saturated);
+                num(mo, "range", m.range_gs, 1);
+            }
+            num(mo, "ref", m.ref, 3);
+            cJSON_AddBoolToObject(mo, "rec", m.recording);
+            cJSON_AddNumberToObject(mo, "rec_n", m.rec_n);
+            cJSON_AddBoolToObject(mo, "rec_have", m.rec_have);
+            cJSON_AddNumberToObject(mo, "rec_max", cfg::MAG_REC_MAX);
+        }
+    }
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
         tacho::State t = tacho::state();
         cJSON *to = cJSON_AddObjectToObject(o, "tacho");
@@ -811,6 +843,11 @@ esp_err_t h_control(httpd_req_t *r) {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
     }
     else if (act == "sound_bg") soundmeter::background_toggle();
+    else if (act == "mag_zero" || act == "mag_rec") {
+        if (!mag::AVAILABLE || !mag::enabled()) return bad(r, "not on this device");
+        if (act == "mag_zero") mag::zero();
+        else if (!mag::rec_toggle() && !mag::rec_running() && !mag::state().found) return bad(r, "no sensor");
+    }
     else return bad(r, "unknown action");
     return send_ok(r);
 }
@@ -960,6 +997,36 @@ esp_err_t h_capture(httpd_req_t *r) {
         return ESP_FAIL;
     }
     return ESP_OK;
+}
+
+
+// The raw recording of the Magnetometer as CSV (kept in PSRAM until the next recording or a restart).
+esp_err_t h_mag_csv(httpd_req_t *r) {
+    mag::State m = mag::state();
+    if (!mag::AVAILABLE || !m.rec_have) return bad(r, "no recording");
+    httpd_resp_set_type(r, "text/csv; charset=utf-8");
+    static char disp[96];
+    time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    char stamp[24];
+    strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &t);
+    snprintf(disp, sizeof(disp), "attachment; filename=\"kamerton-mag-%s.csv\"", stamp);
+    httpd_resp_set_hdr(r, "Content-Disposition", disp);
+    std::string chunk = mag::rec_csv_head();
+    uint32_t next = 0;
+    esp_err_t err = ESP_OK;
+    while (err == ESP_OK) {
+        if (mag::rec_csv_rows(chunk, next, 60) == 0) break;
+        if (chunk.size() >= 3000) {
+            err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+            chunk.clear();
+        }
+    }
+    if (err == ESP_OK && !chunk.empty()) err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+    if (err == ESP_OK) return httpd_resp_send_chunk(r, nullptr, 0);
+    httpd_sess_trigger_close(s_server, httpd_req_to_sockfd(r));
+    return ESP_FAIL;
 }
 
 // The stick screen as a 24-bit BMP. ?page=0..3 switches the screen first.
@@ -1267,6 +1334,7 @@ void start() {
         {"/api/vessel", HTTP_GET, h_vessel_get, false, false},
         {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
+        {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
         {"/api/screen.bmp", HTTP_GET, h_screen, false, true},
         {"/api/spectrum.csv", HTTP_GET, h_spectrum, false, false},
 #if defined(BOARD_CARDPUTER)

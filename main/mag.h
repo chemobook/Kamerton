@@ -1,0 +1,45 @@
+#pragma once
+// Magnetometer (StickS3 only): a 3-axis chip of the GY-271 kind on the Hat2 header, SCL = G1, SDA = G2.
+// The chip is found by itself: every one in the table below is looked for by its address and its ID
+// register, so a board with another chip of the family works too. The bus is taken only while the
+// Magnetometer screens (or its web tab) are open; the other functions leave G1 and G2 alone.
+// The samples (~200 Hz) go through magcalc::Analyzer (mag_calc.h): zero point, field, AC or DC, mains frequency.
+#include <cstdint>
+#include <string>
+
+#include "board.h"
+#include "mag_calc.h"
+
+namespace mag {
+constexpr bool AVAILABLE = !board::CARDPUTER;
+
+void enable(bool on);        // the screens turn it on and off
+bool enabled();
+
+struct State {
+    bool enabled = false;
+    bool found = false;       // a chip answers
+    const char *chip = "";    // its name
+    magcalc::Result r;        // field, X/Y/Z without the zero point, AC part, frequency, type
+    bool saturated = false;   // the chip is over its range (the field is too strong for it)
+    float range_gs = 0;       // what the chip can show
+    float ref = 0;            // the stored reference (gauss), 0 = none
+    bool recording = false;
+    uint32_t rec_n = 0;       // samples recorded
+    bool rec_have = false;    // there is a recording to download
+};
+State state();
+
+void zero();                  // take the zero point again (the next second)
+
+// Reference ("a good solenoid"): one value in its own NVS namespace, set from the field now.
+float ref();
+bool ref_set_now();           // false: no field to take
+void ref_clear();
+
+// Raw recording into PSRAM (lost at a restart): the front button, then the page's CSV.
+bool rec_toggle();            // true = started
+bool rec_running();
+std::string rec_csv_head();   // the lines before the data
+int rec_csv_rows(std::string &out, uint32_t &next, int max_rows);   // appends rows; returns how many (0 = the end)
+}  // namespace mag

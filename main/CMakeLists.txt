@@ -39,6 +39,7 @@ idf_component_register(
         "keyboard.cpp"
         "tacho.cpp"
         "soundtest.cpp"
+        "mag.cpp"
         "soundmeter.cpp" "bridge.cpp"
         "sdcard.cpp"
         "ui.cpp"

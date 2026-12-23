@@ -117,13 +117,20 @@ def metrics():
     return m
 
 
+MAG = dict(rec=False, n=0)
+def magsim():
+    # A coil with 50 Hz AC about 2 G, as the magnetometer would show it (the page draws it from the state).
+    t = time.time()
+    return dict(found=True, chip='QMC5883P', zeroing=False, b=round(2.1 + 0.05 * math.sin(t), 3), x=0.1, y=round(2.1 * 0.99, 3), z=0.02, ac=1.9,
+                hz=50.0, ac_type=True, sat=False, range=8.0, ref=0.0, rec=MAG['rec'], rec_n=MAG['n'], rec_have=MAG['n'] > 0, rec_max=100000)
+
 def state():
     s = dict(running=True, error='', name='BMI270 (встроенный)', rate=1597.2, nominal=1600, bandwidth=740, range_g=4, lsb_mg=0.122,
              frames=123456, overflows=0)
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
@@ -288,6 +295,7 @@ class H(BaseHTTPRequestHandler):
             elif a == 'guide_cancel': GD['step'] = 1
             elif a == 'guide_timer': GD['cnt'] = int(o['seconds'])
             elif a == 'guide_point': GD.update(pt=int(o['seconds']), step=1)
+            elif a == 'mag_rec': MAG['rec'] = not MAG['rec']; MAG['n'] = MAG['n'] + 1000 if not MAG['rec'] else 0
             elif a == 'bg_clear': bg['data'] = None
             elif a == 'bg_sub': bg['sub'] = bool(o.get('on'))
             return self.js(dict(ok=True))

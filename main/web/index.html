@@ -129,7 +129,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="7" class="hide">Магнитометр</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -476,6 +476,37 @@ details.more{margin:8px 0 0}
 
 </section>
 
+<section class="fsec" id="f7">
+<div class="card">
+  <div class="row" style="margin-bottom:10px"><span class="seg" id="mSub"><button data-v="view" class="on">Просмотр</button><button data-v="sol">Соленоид / катушка</button></span><span class="chip" id="mChip">—</span></div>
+  <div class="alarm hide" id="mNo">Датчик не найден. Проверьте провода: SCL G1, SDA G2.</div>
+  <div class="hint hide" id="mZeroing">Берём ноль… катушку пока не подносите.</div>
+  <div id="mView">
+    <div class="bigrow">
+      <div><span class="big" id="mB">—</span> <span class="unit">Гс</span><div class="unit">Поле</div></div>
+      <div><span class="rpm" id="mType">—</span><div class="unit">Тип</div></div>
+      <div><span class="rpm" id="mHz">—</span><div class="unit">Частота, Гц</div></div>
+    </div>
+    <div class="three" style="margin:10px 0"><div><span class="rpm" id="mX">—</span><div class="unit">X, Гс</div></div><div><span class="rpm" id="mY">—</span><div class="unit">Y, Гс</div></div><div><span class="rpm" id="mZ">—</span><div class="unit">Z, Гс</div></div></div>
+    <div class="alarm hide" id="mSat">Поле слишком сильное: датчик за пределом диапазона.</div>
+    <canvas class="live" id="lMag"></canvas>
+    <div class="row" style="margin-top:10px"><button class="btn" id="mZero">Обнулить</button><button class="btn pri" id="mRec">Запись сырых данных</button><button class="btn" id="mCsv">Сохранить CSV</button><span class="hint" id="mRecInfo"></span></div>
+    <div class="hint">Ноль берётся сам за первую секунду, пока катушку к датчику не подносили: из поля вычитается магнитное поле Земли. Поле — размер вектора за вычетом нуля. Переменное: 50 или 60 Гц.</div>
+  </div>
+  <div id="mSol" class="hide">
+    <div class="big" id="mVerdict">—</div>
+    <div class="unit" id="mV1" style="margin-top:6px"></div>
+    <div class="unit" id="mV2"></div>
+    <div class="unit" id="mV3"></div>
+    <div class="row" style="margin:12px 0 4px"><select id="mRefSel" style="max-width:260px"></select><button class="btn" id="mRefDel">Удалить эталон</button></div>
+    <div class="row"><input id="mRefName" placeholder="Клапан 1" style="max-width:200px"><button class="btn pri" id="mRefSave">Запомнить как исправную</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="mJAdd">Записать замер</button><button class="btn" id="mJCsv">Сохранить CSV журнала</button><button class="btn" id="mJClr">Очистить журнал</button></div>
+    <div style="overflow-x:auto"><table id="mJ"></table></div>
+    <div class="hint">Поле не доказывает, что шток двигается.</div>
+    <div class="hint">Плату — только в изолированном щупе.</div>
+  </div>
+</div>
+</section>
 <section class="fsec" id="f5">
 <div class="card" id="p-list">
   <h3 style="margin-top:0">Сохранённые замеры</h3>
@@ -959,7 +990,7 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;
-  bgState(s.bg);vibroShow(s);guideShow(s);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);fFollow(s);
+  bgState(s.bg);vibroShow(s);guideShow(s);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);magShow(s);fFollow(s);
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 // ---------- step-by-step measurement: the steps are the device's own (main/guide.cpp), the page shows them larger ----------
@@ -1539,6 +1570,7 @@ Live.prototype.draw=function(now){const c=this.c;if(!c||!c.offsetParent)return;c
   g.restore();g.textAlign='left';this.ser.forEach((s,k)=>{g.fillStyle=s.color;g.fillText(s.name,L+6*dpr+k*80*dpr,Tp+10*dpr)})};
 const LV={1:new Live('lTacho',60,[{name:T('об/мин'),color:'#2ee6b0'}],{min:0,minSpan:10,unit:T('об/мин')}),
   2:new Live('lSound',60,[{name:T('дБ(A)'),color:'#2ee6b0'}],{minSpan:10,unit:T('дБ(A)')}),
+  7:new Live('lMag',10,[{name:T('Гс'),color:'#2ee6b0'}],{min:0,minSpan:0.2,unit:T('Гс')}),
   3:new Live('lBridge',120,[{name:T('Крен'),color:'#2ee6b0'},{name:T('Дифферент'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
 let liveAt=0;
 function liveReset(){for(const k in LV)LV[k].clear()}
@@ -1548,6 +1580,7 @@ function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=L
   else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
     for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
       $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
+  else if(m.f===7){lv.push(now,[m.b]);magDraw({b:m.b,x:m.x,y:m.y,z:m.z,ac:m.ac,hz:m.hz,ac_type:!!m.ty,sat:!!m.sat})}
   else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
 function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
 requestAnimationFrame(liveLoop);   // starts after the whole script ran
@@ -1595,9 +1628,9 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
   fStay=noVibro&&n===0;if(fStay)return;
-  if(n<=4||n===6)api('/api/control',{action:'func',seconds:n===6?5:n},0,true).catch(()=>{})};
+  if(n<=4||n===6||n===7)api('/api/control',{action:'func',seconds:n===6?5:n===7?6:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
-function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func;if((n<=4||n===6)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func===6?7:s.func;if((n<=4||n===6||n===7)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
 
 // ---------- records of the tachometer and the sound meter (browser) ----------
 function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}
@@ -1688,6 +1721,58 @@ function soundShow(s){const o=s.sound;
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
   }
 $('sBg').onclick=()=>{const o=state&&state.sound,had=!!(o&&(o.background||o.learning||o.bg_wait));api('/api/control',{action:'sound_bg'}).then(()=>{toast(had?T('Фон сброшен'):T('Не трогайте прибор: через {0} с запись фона',2));poll()})};
+
+
+// ---------- magnetometer (stick) ----------
+// Same limits as the stick (config.h): under 0.05 G no field, 20 % under the reference is weak.
+const MAG_NONE=0.05,MAG_WEAK=0.2;
+let magNow=null,magSub='view';
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const lsPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast(T('Память браузера заполнена'));return false}};
+function magRefs(){return lsGet('kam_magref','[]')}
+function magJrn(){return lsGet('kam_magjrn','[]')}
+function magRef(){const a=magRefs(),i=+$('mRefSel').value;return a[i]?a[i].gs:0}
+function magVerdict(b,ref){if(b<MAG_NONE)return{v:'none'};if(ref>0&&b<ref*(1-MAG_WEAK))return{v:'weak',pct:Math.round((1-b/ref)*100)};return{v:'ok'}}
+function magTypeTxt(d){return d.ac_type?T('Переменное'):T('Постоянное')}
+function magTypeLong(d){return d.ac_type?T('Переменное {0} Гц',Math.round(d.hz)):T('Постоянное')}
+function magDraw(d){magNow=d;
+  $('mB').textContent=f(d.b,2);$('mType').textContent=magTypeTxt(d);$('mHz').textContent=d.ac_type?f(d.hz,1):'—';
+  $('mX').textContent=f(d.x,2);$('mY').textContent=f(d.y,2);$('mZ').textContent=f(d.z,2);$('mSat').classList.toggle('hide',!d.sat);
+  const ref=magRef(),j=magVerdict(d.b,ref),V=$('mVerdict'),l1=$('mV1'),l2=$('mV2'),l3=$('mV3');
+  if(j.v==='none'){V.textContent=T('ПОЛЯ НЕТ');V.style.color='var(--D)';l1.textContent=T('меньше 0,05 Гс');l2.textContent=T('Возможно: нет питания, обрыв катушки, датчик далеко');l3.textContent=''}
+  else if(j.v==='weak'){V.textContent=T('СЛАБОЕ ПОЛЕ');V.style.color='var(--C)';l1.textContent=T('Поле {0} Гс',f(d.b,2))+' · '+T('Эталон {0} Гс',f(ref,2));l2.textContent=T('Слабее на {0} %',j.pct);l3.textContent=T('Проверьте питание и катушку')}
+  else{V.textContent=T('ПОЛЕ ЕСТЬ');V.style.color='var(--A)';l1.textContent=magTypeLong(d);l2.textContent=d.sat?T('Поле слишком сильное: датчик за пределом диапазона.'):T('Поле {0} Гс',f(d.b,2));l3.textContent=ref>0?T('Эталон {0} Гс',f(ref,2)):T('Эталона нет')}}
+function magShow(s){const tab=document.querySelector('#ftabs [data-f="7"]');tab.classList.toggle('hide',!s.mag_hw);
+  const o=s.mag;if(!o){return}
+  $('mChip').textContent=o.found?T('Датчик')+': '+o.chip:'—';
+  $('mNo').classList.toggle('hide',o.found);$('mZeroing').classList.toggle('hide',!(o.found&&o.zeroing));
+  const rec=$('mRec');rec.textContent=o.rec?T('Остановить запись'):T('Запись сырых данных');rec.classList.toggle('on',!!o.rec);
+  $('mRecInfo').textContent=o.rec?T('Запись идёт: {0} из {1}',o.rec_n,o.rec_max):o.rec_have?T('Запись готова: {0} отсчётов',o.rec_n):'';
+  $('mCsv').disabled=!o.rec_have;
+  if(!o.found||o.zeroing){magNow=null;if(!o.found)$('mB').textContent='—';return}
+  if(Date.now()-liveAt<1500)return;   // the live stream draws the figures
+  magDraw({b:o.b,x:o.x,y:o.y,z:o.z,ac:o.ac,hz:o.hz,ac_type:o.ac_type,sat:o.sat})}
+function magRefDraw(keep){const a=magRefs(),s=$('mRefSel');const cur=keep!=null?keep:s.value;
+  s.innerHTML=`<option value="-1">${T('Эталона нет')}</option>`+a.map((r,i)=>`<option value="${i}">${esc(r.name)}: ${f(r.gs,2)} ${T('Гс')}</option>`).join('');
+  s.value=a[cur]?String(cur):(a.length?String(a.length-1):'-1')}
+function magJDraw(){const a=magJrn();
+  $('mJ').innerHTML=a.length?`<tr><th>${T('Время')}</th><th>${T('Название')}</th><th>${T('Поле')}, ${T('Гс')}</th><th>${T('Тип')}</th><th>${T('Результат')}</th></tr>`+a.slice().reverse().map(r=>`<tr><td>${dt(r.t)}</td><td>${esc(r.name)}</td><td>${f(r.b,2)}</td><td>${r.ac?T('Переменное {0} Гц',Math.round(r.hz)):T('Постоянное')}</td><td>${T(r.v==='ok'?'ПОЛЕ ЕСТЬ':r.v==='weak'?'СЛАБОЕ ПОЛЕ':'ПОЛЯ НЕТ')}</td></tr>`).join(''):`<tr><td class="unit">${T('Журнал пуст')}</td></tr>`}
+function magSubShow(v){magSub=v;segSet('mSub',v);$('mView').classList.toggle('hide',v!=='view');$('mSol').classList.toggle('hide',v!=='sol')}
+seg('mSub',b=>magSubShow(b.dataset.v));
+$('mZero').onclick=()=>api('/api/control',{action:'mag_zero'}).then(()=>{toast(T('Берём ноль…'));poll()}).catch(e=>toast(T('Ошибка')+': '+e.message));
+$('mRec').onclick=()=>api('/api/control',{action:'mag_rec'}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message));
+$('mCsv').onclick=()=>{const a=document.createElement('a');a.href='/api/mag.csv';a.download='kamerton-mag.csv';a.click()};
+$('mRefSave').onclick=()=>{if(!magNow||magNow.b<MAG_NONE)return toast(T('Нет данных'));const a=magRefs(),name=$('mRefName').value.trim()||T('Клапан 1');
+  const i=a.findIndex(r=>r.name===name);if(i>=0)a[i]={name,gs:magNow.b,t:Date.now()};else a.push({name,gs:magNow.b,t:Date.now()});
+  if(lsPut('kam_magref',a)){magRefDraw(i>=0?i:a.length-1);toast(T('Эталон принят'))}};
+$('mRefDel').onclick=()=>{const a=magRefs(),i=+$('mRefSel').value;if(!a[i])return;a.splice(i,1);lsPut('kam_magref',a);magRefDraw(a.length-1)};
+$('mRefSel').onchange=()=>{if(magNow)magDraw(magNow)};
+$('mJAdd').onclick=()=>{if(!magNow)return toast(T('Нет данных'));const ref=magRef(),j=magVerdict(magNow.b,ref),a=magJrn(),i=+$('mRefSel').value,r=magRefs()[i];
+  a.push({t:Date.now(),name:r?r.name:'',b:magNow.b,ac:magNow.ac_type,hz:magNow.hz,v:j.v,ref});if(lsPut('kam_magjrn',a.slice(-500))){magJDraw();toast(T('Запись сохранена'))}};
+$('mJClr').onclick=()=>{if(!magJrn().length)return;if(confirm(T('Очистить журнал')+'?')){lsPut('kam_magjrn',[]);magJDraw()}};
+$('mJCsv').onclick=()=>{const a=magJrn(),csv=['t','name','field_gs','type','hz','verdict','ref_gs'].join(',')+'\n'+a.map(r=>[new Date(r.t).toISOString(),csvQ(r.name),r.b.toFixed(3),r.ac?'ac':'dc',r.hz||'',r.v,r.ref||''].join(',')).join('\n');
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='kamerton-magnetometer.csv';l.click()};
+magRefDraw();magJDraw();
 
 // ---------- bridge ----------
 const deg=v=>v==null||!isFinite(v)?'—':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'°';

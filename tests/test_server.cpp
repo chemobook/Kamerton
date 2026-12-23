@@ -14,6 +14,7 @@
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "settings.h"
+#include "mag.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "tacho.h"
@@ -71,6 +72,15 @@ void zero_here() {}
 namespace tacho { bool enabled() { return false; } State state() { return {}; } Test test() { return {}; } }
 namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } }
 namespace soundtest { State state() { return {}; } }
+namespace mag {
+bool enabled() { return false; }
+State state() { return {}; }
+void zero() {}
+bool rec_toggle() { return false; }
+bool rec_running() { return false; }
+std::string rec_csv_head() { return ""; }
+int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
+}
 namespace power { State state() { return {}; } }
 namespace safe_boot { bool safe_mode() { return false; } std::string last_reset() { return "power-on"; } std::string crash_info() { return ""; } }
 namespace net {

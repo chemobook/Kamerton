@@ -832,8 +832,13 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();
     else if (act == "bg_sub") analysis::bg_subtract(on);
-    else if (act == "func") ui::show_func(int(seconds));        // "seconds" carries the number
-    else if (act == "page") ui::show_page(int(seconds));
+    else if (act == "func" || act == "page") {   // "seconds" carries the number
+        // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
+        // it ends by itself, or by the stick'"'"'s own buttons, or by "guide_cancel".
+        if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        if (act == "func") ui::show_func(int(seconds));
+        else ui::show_page(int(seconds));
+    }
     else if (act.rfind("guide_", 0) == 0) {    // the step-by-step measurement (stick): "seconds" carries the choice
         if (!board::HAS_VIBRO) return bad(r, "not on this device");
         int64_t now = esp_timer_get_time();
@@ -1048,7 +1053,7 @@ esp_err_t h_screen(httpd_req_t *r) {
     if (int g = query_int(r, "g", -1); g >= 0) { if (g == 99) guide::cancel(); else guide::choose(guide::Opt(g), esp_timer_get_time()); }
 #endif
     int page = query_int(r, "page", -1);
-    if (page >= 0) {
+    if (page >= 0 && !(board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE))) {   // not in the middle of a measurement
         ui::show_page(page);
         vTaskDelay(pdMS_TO_TICKS(1200));            // let the UI task draw it
     }

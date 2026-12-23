@@ -8,6 +8,7 @@
 #include "analysis.h"
 #include "bridge.h"
 #include "config.h"
+#include "guide.h"
 #include "log_ring.h"
 #include "net.h"
 #include "power.h"
@@ -205,6 +206,16 @@ TEST("server: a body that breaks off is dropped") {
 }
 TEST("server: commands reach the device") {
     CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":2}") == 200 && called == "func 2");
+    if (board::HAS_VIBRO) {   // a countdown is not given up for a page on a phone that switches the screen
+        guide::cancel(), guide::reset(), guide::mode_express(true);
+        CHECK(guide::choose(guide::O_HORIZ, 1) && guide::choose(guide::O_GO, 1) && guide::state().step == guide::COUNT);
+        called.clear();
+        CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":7}") == 400 && called.empty());
+        CHECK(post("/api/control", "{\"action\":\"page\",\"seconds\":23}") == 400 && called.empty());
+        CHECK(post("/api/control", "{\"action\":\"guide_cancel\"}") == 200);
+        CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":2}") == 200 && called == "func 2");
+        guide::mode_express(false);
+    }
     CHECK(post("/api/control", "{\"action\":\"bg_record\",\"seconds\":20}") == 200 && called == "bg_record 20");
     CHECK(post("/api/control", "{\"action\":\"freeze\"}") == 200 && s_frozen);
     CHECK(post("/api/control", "{\"action\":\"run\"}") == 200 && !s_frozen);

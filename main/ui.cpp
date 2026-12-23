@@ -685,7 +685,8 @@ void page_guide(const acq::Status &, const analysis::Result &) {
             text(L("телефоне или:", "phone, or:"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
         } else text(std::string(L("точка ", "point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 41, &F14, MUTED,
              textdatum_t::top_right);
-        guide_opts(g, 124, any && !g.express ? 60 : 72, 114, &F14, any && !g.express ? 21 : 20);
+        if (g.express) guide_opts(g, 124, 64, 114, &F14, 17);   // three choices clear of the hint at the bottom
+        else guide_opts(g, 124, any ? 60 : 72, 114, &F14, any ? 21 : 20);
         if (any || g.express) guide_foot();
         break;
     }

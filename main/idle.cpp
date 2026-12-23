@@ -5,10 +5,13 @@
 #include <esp_pm.h>
 #include <esp_timer.h>
 
+#include <algorithm>
 #include <atomic>
 
 #include "acq.h"
 #include "board.h"
+#include "net.h"
+#include "web.h"
 #include "settings.h"
 
 namespace idle {
@@ -16,15 +19,18 @@ namespace {
 const char *TAG = "idle";
 std::atomic<int64_t> s_last{0};       // last use, us
 std::atomic<int64_t> s_real{0};       // last real use (buttons, commands, the page opened), us
-std::atomic<int64_t> s_since{0};      // when standby began, us (0 = not in standby)
+std::atomic<int64_t> s_since{0};
+std::atomic<bool> s_deep{false};
+constexpr int64_t DEEP_AFTER_US = 3LL * 60000000;     // standby this long, then deep standby ...
+constexpr int64_t QUIET_US = 5LL * 60000000;          // ... if nobody asked the web server for this long, and nobody is connected      // when standby began, us (0 = not in standby)
 temperature_sensor_handle_t s_ts = nullptr;
 bool s_ts_tried = false;
 float s_before = -1000;               // chip temperature when standby began
 
-void cpu(int mhz) {
+void cpu(int mhz, int min_mhz = 0) {
     esp_pm_config_t c = {};
     c.max_freq_mhz = mhz;
-    c.min_freq_mhz = mhz;
+    c.min_freq_mhz = min_mhz ? min_mhz : mhz;
     c.light_sleep_enable = false;
     esp_err_t e = esp_pm_configure(&c);
     if (e != ESP_OK) ESP_LOGW(TAG, "cpu %d MHz: %s", mhz, esp_err_to_name(e));
@@ -41,6 +47,7 @@ void enter(int64_t now) {
 void leave(int64_t now) {
     float t = chip_c();
     cpu(240);
+    if (s_deep) { net::sleep(false); s_deep = false; ESP_LOGI(TAG, "deep standby off after %lld s", (long long)((now - s_since) / 1000000)); }
     acq::pause(false);
     ESP_LOGI(TAG, "standby off after %lld s, chip %.1f C (was %.1f C)", (long long)((now - s_since) / 1000000), double(t), double(s_before));
     s_since = 0;
@@ -55,6 +62,7 @@ void keepalive() {
     if (active() || !s_real.load() || n - s_real.load() > 15LL * 60000000) return;
     s_last = n;
 }
+bool deep() { return s_deep.load(); }
 bool active() { return s_since.load() != 0; }
 int64_t standby_ms() { int64_t s = s_since.load(); return s ? (esp_timer_get_time() - s) / 1000 : 0; }
 
@@ -78,6 +86,14 @@ void tick(bool busy) {
     if (on) {
         static int64_t logged = 0;
         if (now - logged > 60000000) { logged = now; ESP_LOGI(TAG, "standby %lld s, chip %.1f C", (long long)((now - s_since) / 1000000), double(chip_c())); }
+        if (!s_deep && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
+            now - std::max<int64_t>(web::last_request_us(), 0) > QUIET_US && net::sleep(true)) {
+            // The radio is off (the biggest source of heat). The screen is switched off by the UI. Only now the slowest clock:
+            // 40 MHz is the crystal; the chip falls to it by itself when nothing needs more (80 is the highest of this step).
+            s_deep = true;
+            cpu(80, 40);
+            ESP_LOGI(TAG, "deep standby on, chip %.1f C", double(chip_c()));
+        }
         return;
     }
     if (busy || min == 0) { s_last = now; return; }

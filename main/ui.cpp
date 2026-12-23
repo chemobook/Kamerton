@@ -1727,6 +1727,17 @@ void task(void *) {
             static bool was = false;
             if (standby != was) { was = standby; ++s_rev; bright = 255; }
         }
+        {   // deep standby: the screen itself sleeps (backlight off, panel in sleep mode); waking brings it back
+            static bool dwas = false;
+            bool d = idle::deep();
+            if (d != dwas) {
+                dwas = d;
+                std::lock_guard<std::recursive_mutex> l(bus::i2c);
+                if (d) { M5.Display.setBrightness(0); M5.Display.sleep(); bright = 0; }
+                else { M5.Display.wakeup(); bright = 255; last_rev = 0; ++s_rev; }
+            }
+        }
+        if (idle::deep()) { idle::tick(false); continue; }   // nothing is drawn; the buttons are read by the input task
         uint8_t want_bright = standby ? 8 : uint8_t(c.brightness * 51);
         if (want_bright != bright && !s_hold && esp_timer_get_time() >= blink_until) {
             bright = want_bright;

@@ -1513,6 +1513,11 @@ bool mag_wait(const mag::State &m) {
         return true;
     }
     if (m.r.zeroing || !m.r.valid) {
+        if (m.saturated) {   // a clipped second cannot be a zero point: it starts again when the field is weaker
+            text(mt(MT_TOO_STRONG), 120, 40, &F18, WARN, textdatum_t::top_center);
+            text(mt(MT_ZERO_STRONG), 120, 68, &F14, MUTED, textdatum_t::top_center);
+            return true;
+        }
         text(mt(MT_ZERO), 120, 40, &F18, TEXT, textdatum_t::top_center);
         text(mt(MT_ZERO_S), 120, 68, &F14, MUTED, textdatum_t::top_center);
         return true;
@@ -1557,11 +1562,11 @@ void page_mag_sol() {
         text(m.ref > 0 ? mtf(MT_S_REF_S, ref) : std::string(mt(MT_S_NOREF)), 4, 96, &F14, MUTED);
         mag_foot(MT_HINT_SOL);
     } else if (j.v == magcalc::V_WEAK) {
-        text(mt(MT_S_WEAK), 4, 16, &F26, WARN);
-        text(mtf(MT_S_FIELD, field), 4, 44, &F18, TEXT);
-        text(mtf(MT_S_REF, ref), 4, 64, &F18, TEXT);
-        text(mtd(MT_S_WEAKER, j.weaker_pct), 4, 84, &F18, WARN);
-        text(mt(MT_S_CHECK), 4, 104, &F14, MUTED);
+        text(mt(MT_S_WEAK), 4, 12, &F26, WARN);
+        text(mtf(MT_S_FIELD, field), 4, 38, &F18, TEXT);
+        text(mtf(MT_S_REF, ref), 4, 56, &F18, TEXT);
+        text(mtd(MT_S_WEAKER, j.weaker_pct), 4, 74, &F18, WARN);
+        text(mt(MT_S_CHECK), 4, 97, &F14, MUTED);
         mag_foot(MT_HINT_SOL);
     } else {
         text(mt(MT_S_NONE), 4, 16, &F26, BAD);
@@ -1578,15 +1583,18 @@ void page_mag_rec() {
     status_bar("");
     mag::State m = mag::state();
     if (!m.found) { mag_wait(m); mag_foot(MT_HINT_REC); return; }
-    int secs = int(m.rec_n / 200);
+    int secs = int((m.rec_ms + 500) / 1000);   // by the sample times: the chip gives about 260 a second, not 200
     text(mt(MT_R_TITLE), 4, 16, &F26, m.recording ? BAD : TEXT);
-    if (m.recording) text(mtd(MT_R_ON, secs), 4, 50, &F18, BAD);
-    else if (m.rec_have) text(mtd(MT_R_DONE, secs), 4, 50, &F18, ACCENT);
-    else text(mt(MT_R_NONE), 4, 50, &F18, MUTED);
-    text(mt(MT_R_INFO1), 4, 76, &F14, MUTED);
-    text(mt(MT_R_INFO2), 4, 92, &F14, MUTED);
-    if (m.rec_have && !m.recording) text(mt(MT_R_GET), 4, 104, &F14, TEXT);
-    if (!m.recording && m.rec_n >= uint32_t(cfg::MAG_REC_MAX)) text(mt(MT_V_FULL), 120, 104, &F14, WARN, textdatum_t::top_center);
+    if (m.recording) text(mtd(MT_R_ON, secs), 4, 46, &F18, BAD);
+    else if (m.rec_have) text(mtd(MT_R_DONE, secs), 4, 46, &F18, ACCENT);
+    else text(mt(MT_R_NONE), 4, 46, &F18, MUTED);
+    {   // the measured rate, rounded to ten: "about 260 Hz"
+        int hz = int(std::lround(m.r.rate / 10.0f)) * 10;
+        text(mtf(MT_R_INFO1, std::to_string(hz > 0 ? hz : 200)), 4, 68, &F14, MUTED);
+    }
+    bool full = !m.recording && m.rec_n >= uint32_t(cfg::MAG_REC_MAX);
+    text(full ? std::string(mt(MT_V_FULL)) : std::string(mt(MT_R_INFO2)), 4, 83, &F14, full ? WARN : MUTED);
+    if (m.rec_have && !m.recording) text(mt(MT_R_GET), 4, 100, &F14, TEXT);
     mag_foot(m.recording ? MT_HINT_REC_ST : MT_HINT_REC);
 }
 

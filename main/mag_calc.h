@@ -1,6 +1,6 @@
 #pragma once
 // Magnetometer maths, with no hardware in it (so it is tested on a computer, tests/test_mag.cpp).
-// Input: samples X, Y, Z in gauss at about 200 Hz. Output, ten times a second:
+// Input: samples X, Y, Z in gauss at about 200-260 Hz. Output, ten times a second:
 //   field   the size of the vector minus the zero point, RMS over 0.5 s (so a DC and an AC field read alike),
 //   x y z   the mean over that window minus the zero point,
 //   ac      RMS of the varying part, type AC when it is >= MAG_AC_SHARE of the field and a mains frequency is found,

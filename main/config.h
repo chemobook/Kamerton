@@ -5,9 +5,9 @@
 #include "board.h"
 
 #ifdef KMTN_MAG_BOOT_TEST
-#define VIBRO_VERSION     "0.5.0-mag4-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
+#define VIBRO_VERSION     "0.5.0-mag5-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
 #else
-#define VIBRO_VERSION     "0.5.0-mag4"
+#define VIBRO_VERSION     "0.5.0-mag5"
 #endif
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
@@ -77,7 +77,7 @@ constexpr float MAG_NO_FIELD_GS = 0.05f;      // below this: "no field"
 constexpr float MAG_WEAK_FRAC  = 0.20f;       // weaker than the reference by this share: "weak field"
 constexpr float MAG_AC_SHARE   = 0.20f;       // varying part RMS / field: from this the field counts as alternating (with a mains frequency)
 constexpr float MAG_TONE_SHARE = 0.5f;        // the 50/60 Hz tone must hold this share of the varying part's power
-constexpr int   MAG_REC_MAX    = 100000;      // raw samples kept for the CSV (about 8 minutes at 200 Hz, 1 MB of PSRAM)
+constexpr int   MAG_REC_MAX    = 150000;      // raw samples kept for the CSV (about 9 minutes at the 260 Hz the chip really gives, 1.8 MB of PSRAM)
 
 // ---------- Buttons ----------
 constexpr uint32_t HOLD_MS = 600;

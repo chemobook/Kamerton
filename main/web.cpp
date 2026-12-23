@@ -602,6 +602,7 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(mo, "rec_n", m.rec_n);
             cJSON_AddBoolToObject(mo, "rec_have", m.rec_have);
             cJSON_AddNumberToObject(mo, "rec_max", cfg::MAG_REC_MAX);
+            cJSON_AddNumberToObject(mo, "rec_ms", m.rec_ms);
 #ifdef KMTN_MAG_BOOT_TEST
             cJSON_AddNumberToObject(mo, "stack_free", mag::test_stack_free());
 #endif

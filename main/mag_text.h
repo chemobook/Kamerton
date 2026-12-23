@@ -14,6 +14,7 @@
     X(ZERO,        18, "Берём ноль…",               "Zeroing…") \
     X(ZERO_S,      14, "катушку пока не подносите", "keep the coil away for now") \
     X(TOO_STRONG,  18, "Поле слишком сильное",      "Field too strong") \
+    X(ZERO_STRONG, 14, "ноль возьмём при слабом поле", "zero is taken at a weaker field") \
     X(NO_SENSOR,   18, "Датчик не найден",          "Sensor not found") \
     X(WIRES_0,     14, "Проверьте провода:",         "Check the wires:") \
     X(WIRES_1,     14, "SCL G1, SDA G2",            "SCL G1, SDA G2") \
@@ -41,8 +42,8 @@
     X(R_NONE,      18, "Запись не идёт",            "Not recording") \
     X(R_ON,        18, "Идёт запись: %d с",         "Recording: %d s") \
     X(R_DONE,      18, "Готово: %d с",              "Done: %d s") \
-    X(R_INFO1,     14, "сырые данные, 200 Гц",           "raw data, 200 Hz") \
-    X(R_INFO2,     14, "в память, до 8 минут",      "into memory, up to 8 minutes") \
+    X(R_INFO1,     14, "сырые данные, около %s Гц", "raw data, about %s Hz") \
+    X(R_INFO2,     14, "в память, до 7 минут",      "into memory, up to 7 minutes") \
     X(R_GET,       14, "файл: на странице в браузере", "the file: on the web page") \
     X(TOAST_REF,   18, "Эталон принят",             "Reference saved") \
     X(TOAST_NOREF, 18, "Поля нет", "No field to save") \

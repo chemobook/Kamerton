@@ -3,7 +3,7 @@
 // The chip is found by itself: every one in the table below is looked for by its address and its ID
 // register, so a board with another chip of the family works too. The bus is taken only while the
 // Magnetometer screens (or its web tab) are open; the other functions leave G1 and G2 alone.
-// The samples (~200 Hz) go through magcalc::Analyzer (mag_calc.h): zero point, field, AC or DC, mains frequency.
+// The samples (~200-260 Hz) go through magcalc::Analyzer (mag_calc.h): zero point, field, AC or DC, mains frequency.
 #include <cstdint>
 #include <string>
 
@@ -27,6 +27,7 @@ struct State {
     bool recording = false;
     uint32_t rec_n = 0;       // samples recorded
     bool rec_have = false;    // there is a recording to download
+    uint32_t rec_ms = 0;      // its length by the sample times (not by the count: the rate is not exact)
 };
 State state();
 

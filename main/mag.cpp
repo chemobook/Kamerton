@@ -62,7 +62,8 @@ void dec_hmc(const uint8_t b[6], int16_t r[3]) {   // big endian, order X, Z, Y
     r[1] = int16_t(b[4] << 8 | b[5]);
 }
 const Chip CHIPS[] = {
-    // QMC5883P: ID 0x80 in reg 0x00; reg 0x0B = 0x08 (+-8 G), reg 0x0A = 0xCF (200 Hz, continuous). Checked on the hardware.
+    // QMC5883P: ID 0x80 in reg 0x00; reg 0x0B = 0x08 (+-8 G), reg 0x0A = 0xCF (ODR "200 Hz", continuous). Checked on the hardware: the chip really delivers about 260 Hz (its own
+    // oscillator is not exact), so the rate is always taken from the sample times, never assumed.
     {"QMC5883P", 0x2C, 0x00, 1, {0x80}, {{0x0B, 0x08}, {0x0A, 0xCF}}, 0x09, 0, 0x01, dec_le, 3750.0f, 31000, 8.0f},
     // QMC5883L: ID 0xFF in reg 0x0D; reg 0x0B = 0x01, reg 0x09 = 0x1D (+-8 G, 200 Hz, continuous).
     {"QMC5883L", 0x0D, 0x0D, 1, {0xFF}, {{0x0B, 0x01}, {0x09, 0x1D}}, 0x06, 0, 0x00, dec_le, 3000.0f, 31000, 8.0f},
@@ -197,7 +198,7 @@ void task(void *) {
             vTaskDelay(pdMS_TO_TICKS(50));
             continue;
         }
-        // A sample when the chip says one is ready; polled every 2 ms (it makes 200 a second).
+        // A sample when the chip says one is ready; polled every 2 ms (the chip gives 200-260 a second, the rate is measured).
         uint8_t st = 0;
         if (!read_reg(bus, chip->addr, chip->status_reg, &st, 1, hz)) {
             if (++fails > 100) {        // the chip is gone: look for it again
@@ -221,6 +222,7 @@ void task(void *) {
                     if (raw[a] >= chip->sat_raw || raw[a] <= -chip->sat_raw) over = true;
                 if (over) sat_until = now + 500000;
                 float g[3] = {raw[0] / chip->lsb_per_gs, raw[1] / chip->lsb_per_gs, raw[2] / chip->lsb_per_gs};
+                if (over && an.zeroing()) an.zero();   // a clipped sample would make a wrong zero point: start the second again
                 an.push(g, now);
                 if (s_rec_on) {
                     std::lock_guard<std::mutex> l(s_rec_mu);
@@ -271,6 +273,11 @@ State state() {
     s.recording = s_rec_on;
     s.rec_n = s_rec_n;
     s.rec_have = s_rec != nullptr && s_rec_n > 0;
+    {
+        std::lock_guard<std::mutex> l(s_rec_mu);
+        uint32_t n = s_rec_n;
+        if (s_rec && n > 1) s.rec_ms = s_rec[n - 1].t_ms - s_rec[0].t_ms;
+    }
 #ifdef KMTN_MAG_BOOT_TEST
     if (int n = s_sim; n > 0 && s.found) {
         s.r.zeroing = false, s.r.valid = true, s.saturated = n == 4;

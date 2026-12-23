@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" font-family="Helvetica,Arial,sans-serif"><rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<rect x="14" y="40" width="200" height="130" rx="8" fill="#171d25"/><text x="114" y="110" font-size="14" fill="#8a96a3" text-anchor="middle">картинка выбранного</text>
+<text x="472" y="48" font-size="20" fill="#8a96a3" text-anchor="end">Насос или юнит?</text>
+<rect x="232" y="92" width="244" height="40" rx="8" fill="#00dbaa"/><text x="244" y="119" font-size="22" fill="#0b0f14">Горизонтальный</text>
+<text x="244" y="161" font-size="22" fill="#9aa7b4">Вертикальный</text><text x="244" y="203" font-size="22" fill="#9aa7b4">Юнит</text>
+<text x="240" y="262" font-size="17" fill="#5f6b78" text-anchor="middle">нажать: другое · держать: да</text></svg>

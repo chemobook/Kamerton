@@ -304,3 +304,8 @@ TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit
     CHECK(points(PUMP) == 4);
     CHECK(points(UNIT) == 1);
 }
+
+TEST("Guide: each of the four points is A (coupling) or B (far end): even index A, odd B") {
+    CHECK(points(PUMP) == 4);
+    for (int i = 0; i < 4; ++i) CHECK((i & 1) == (i == 1 || i == 3));
+}

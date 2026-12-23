@@ -566,15 +566,22 @@ const char *guide_point(const guide::State &g, int i) {
     return settings::en() ? EN[i & 3] : RU[i & 3];
 }
 
+// Which of the two is it: A at the coupling, B at the far end (on the motor and on the pump alike). On the picture's corner.
+void guide_ab(const guide::State &g, int point) {
+    if (g.kind != guide::PUMP) return;
+    const bool b = point & 1;
+    text(b ? L("B: дальний конец", "B: far end") : L("A: у муфты", "A: at coupling"), 4, 18, &F14, b ? WARN : ACCENT);
+}
+
 const char *guide_opt(guide::Opt o, bool express = false) {
     using namespace guide;
     switch (o) {
-    case O_HORIZ: return L("Насос гориз.", "Pump, horiz.");
-    case O_VERT: return L("Насос верт.", "Pump, vertical");
+    case O_HORIZ: return L("Горизонтальный", "Horizontal pump");
+    case O_VERT: return L("Вертикальный", "Vertical pump");
     case O_UNIT: return L("Юнит", "Unit");
     case O_BACK: return L("Назад", "Back");
     case O_GO: return L("Мерить", "Measure");
-    case O_SKIP: return express ? L("Ещё точка", "Other pt.") : L("Пропустить", "Skip");
+    case O_SKIP: return express ? L("Ещё точка", "Other point") : L("Пропустить", "Skip");
     case O_FINISH: return L("Итог", "Summary");
     case O_NEXT: return L("Дальше", "Next");
     case O_AGAIN: return L("Ещё раз", "Again");
@@ -669,8 +676,8 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         show.kind = g.sel == 2 ? UNIT : PUMP;
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 20);
-        text(L("Что меряем?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
-        guide_opts(g, 124, 46, 114, &F14);
+        text(L("Насос или юнит?", "Measure what?"), 236, 24, &F14, MUTED, textdatum_t::top_right);
+        guide_opts(g, 116, 46, 122, &F14);
         guide_foot();
         break;
     }
@@ -686,6 +693,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         bool any = false;
         for (auto &p : g.pts) any |= p.done;
         guide_pic(g, g.point, 0, 20);
+        guide_ab(g, g.point);
         text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
         if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
             text(L("Стик стоймя,", "Stick upright,"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
@@ -705,6 +713,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
     }
     case COUNT:
         guide_pic(g, g.point, 0, 20);
+        guide_ab(g, g.point);
         text(guide_point(g, g.point), 236, 20, &F14, MUTED, textdatum_t::top_right);
         if (g.hint != H_NONE) {
             s_c.fillRect(0, 117, 240, 18, BAD);

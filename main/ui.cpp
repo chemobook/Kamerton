@@ -606,17 +606,25 @@ const char *guide_verdict(const guide::Point &p, bool express = false) {
     }
 }
 
-void guide_opts(const guide::State &g, int x, int y, int w, const lgfx::IFont *f = &F18, int step = 21) {
+// The choices: the one under the cursor is lit and carries its own hint, what a long press of the blue button does; a gap between the rows.
+// (The Cardputer has a keyboard: no hint there.) A narrow box gets the short hint.
+void guide_opts(const guide::State &g, int x, int y, int w, const lgfx::IFont *f = &F18, int step = 21, int gap = 3, bool hint = true) {
     guide::Opt o[3];
     int n = guide::options(g, o);
-    for (int i = 0; i < n; ++i, y += step) {
-        if (i == g.sel) s_c.fillRoundRect(x, y, w, step - 1, 4, ACCENT);
-        text(guide_opt(o[i], g.express), x + 6, y + (step - 1) / 2, f, i == g.sel ? BG : MUTED, textdatum_t::middle_left);
+    hint = hint && !board::CARDPUTER;
+    const int hh = 12;
+    for (int i = 0; i < n; ++i) {
+        const bool on = i == g.sel;
+        const int h = step - 1 + (on && hint ? hh : 0);
+        if (on) s_c.fillRoundRect(x, y, w, h, 4, ACCENT);
+        text(guide_opt(o[i], g.express), x + 6, y + (step - 1) / 2, f, on ? BG : MUTED, textdatum_t::middle_left);
+        if (on && hint) text(w >= 112 ? L("держать: выбор", "hold: select") : L("держать", "hold"), x + 6, y + step - 1, &F14, BG);
+        y += h + gap;
     }
 }
 
 // The two buttons of the stick: the top (side) one leaves the screen, the blue (big) one moves along the choices (a short press) and takes the one under the cursor (a long press).
-void guide_foot() { text(L("верхняя: выход. синяя: выбор.", "top: exit  blue: select."), 120, 119, &F14, DIM, textdatum_t::top_center); }
+void guide_foot() { text(L("синяя: дальше    верхняя: выход", "blue: next    top: exit"), 120, 119, &F14, DIM, textdatum_t::top_center); }
 
 // On a unit the stick hangs upright, the USB port down: these screens are drawn upright too.
 void page_guide_tall(const guide::State &g) {
@@ -633,7 +641,7 @@ void page_guide_tall(const guide::State &g) {
         mid(L("не трогайте", "do not touch"), 130, &F18, fg);
         s_c.drawRoundRect(12, 166, W - 24, 14, 4, fg);
         s_c.fillRoundRect(14, 168, std::max(4, int((W - 28) * g.progress)), 10, 3, fg);
-        mid(L("нажать: отмена", "press: cancel"), 216, &F14, fg);
+        mid(L("синяя: отмена", "blue: cancel"), 216, &F14, fg);
     } else if (g.step == COUNT) {
         mid(guide_point(g, g.point), 14, g.express ? &F18 : &F14, MUTED);
         mid(std::to_string(g.left).c_str(), 70, &F44, ACCENT);
@@ -642,7 +650,7 @@ void page_guide_tall(const guide::State &g) {
             s_c.fillRect(0, 166, W, 40, BAD);
             mid(g.hint == H_UPRIGHT ? L("Стик стоймя,", "Stick upright,") : g.hint == H_MOVED ? L("Сдвинули,", "Moved,") : L("Датчик", "The sensor"), 170, &F14, TEXT);
             mid(g.hint == H_UPRIGHT ? L("USB вниз", "USB port down") : g.hint == H_MOVED ? L("ждём снова", "starting again") : L("не отвечает", "is silent"), 186, &F14, TEXT);
-        } else mid(L("нажать: отмена", "press: cancel"), 216, &F14, DIM);
+        } else mid(L("синяя: отмена", "blue: cancel"), 216, &F14, DIM);
     } else {
         const Point &p = g.pts[0];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
@@ -658,8 +666,9 @@ void page_guide_tall(const guide::State &g) {
         mid(p.zone == 0 && p.over ? L("занижено", "too low") : p.zone == 0 ? (g.express ? L("задана", "set") : L("на телефоне", "on the phone")) : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
         if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, DIM);
         else {
-            guide_opts(g, 14, 158, W - 28, &F14);
-            mid(L("держать: да", "hold: yes"), 216, &F14, DIM);
+            guide_opts(g, 14, 140, W - 28, &F14, 17, 2);
+            mid(L("синяя: дальше", "blue: next"), 212, &F14, DIM);
+            mid(L("верхняя: выход", "top: exit"), 226, &F14, DIM);
         }
     }
     s_c.setRotation(0);
@@ -737,17 +746,17 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         show.kind = g.sel == 2 ? UNIT : PUMP;
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 20);
-        guide_opts(g, 118, 34, 120, &F14);   // no title: what is to be chosen is clear; a gap to the picture
+        guide_opts(g, 118, 26, 120, &F14, 20, 4);   // no title: what is to be chosen is clear; a gap to the picture
         guide_foot();
         break;
     }
     case HOW: {   // express or full: the same machine as chosen, a line for each way
         guide_pic(g, 0, 0, 20);
         text(L("Как меряем?", "How to measure?"), 236, 20, &F14, MUTED, textdatum_t::top_right);
-        guide_opts(g, 122, 38, 116, &F14, 19);   // clear of the picture (it ends at x 106), the three rows end above the line below
+        guide_opts(g, 122, 34, 116, &F14, 18, 3);   // clear of the picture (it ends at x 106)
         text(g.sel == 0 ? L("1 точка, 10 с", "1 point, 10 s")
              : g.sel == 1 ? (g.kind == UNIT ? L("2 замера, отчёт", "2 tests, report") : L("4 точки, отчёт", "4 points, report")) : "",
-             126, 98, &F14, ACCENT);
+             4, 105, &F14, ACCENT);   // under the picture, the rows on the right are too busy now
         guide_foot();
         break;
     }
@@ -758,18 +767,16 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         guide_ab(g, g.point);
         text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
         if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
-            text(L("Стик стоймя,", "Stick upright,"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
-            text(L("USB вниз", "USB port down"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
+            text(L("USB вниз", "USB port down"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
         } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
-            text(L("Доступная точка,", "Any point you can"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
-            text(L("стик как на фото", "reach, stick as shown"), 236, 52, &F14, ACCENT, textdatum_t::top_right);
+            text(L("Любая точка", "Any point"), 236, 38, &F14, ACCENT, textdatum_t::top_right);
         } else {   // a full measure: always say there are FOUR points (motor A, B, pump A, B), the first time also where the report is
             text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 38, &F14, ACCENT,
                  textdatum_t::top_right);
             if (!any) text((settings::hostname() + ".local").c_str(), 236, 52, &F14, MUTED, textdatum_t::top_right);   // the name the stick answers to now
         }
-        if (g.express) guide_opts(g, 124, 64, 114, &F14, 17);   // three choices clear of the hint at the bottom
-        else guide_opts(g, 124, any ? 60 : 72, 114, &F14, any ? 21 : 20);
+        if (g.express) guide_opts(g, 124, 56, 114, &F14, 15, 2);   // three choices clear of the line above and of the one at the bottom
+        else guide_opts(g, 124, any ? 60 : 72, 114, &F14, any ? 21 : 20, 3, false);   // (the Cardputer only: the stick's full walk is the phone's)
         if (any || g.express) guide_foot();
         break;
     }
@@ -782,7 +789,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
             text(g.hint == H_ALONG ? L("Стик вдоль вала, как на картинке", "Along the shaft, as in the picture")
                  : g.hint == H_MOVED ? L("Прибор сдвинули, ждём снова", "It was moved, starting again") : L("Датчик не отвечает", "The sensor is silent"),
                  120, 118, &F14, TEXT, textdatum_t::top_center);
-        } else text(L("нажать: отмена", "press: cancel"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        } else text(L("синяя: отмена", "blue: cancel"), 120, 119, &F14, DIM, textdatum_t::top_center);
         text(std::to_string(g.left), 184, 44, &F44, ACCENT, textdatum_t::top_center);
         text(L("Уберите руку", "Hands off"), 184, 94, &F14, TEXT, textdatum_t::top_center);
         break;
@@ -795,7 +802,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         text(L("не трогайте стик", "do not touch the stick"), 120, 68, &F18, fg, textdatum_t::top_center);
         s_c.drawRoundRect(40, 98, 160, 14, 4, fg);
         s_c.fillRoundRect(42, 100, std::max(4, int(156 * g.progress)), 10, 3, fg);
-        text(L("нажать: отмена", "press: cancel"), 120, 118, &F14, fg, textdatum_t::top_center);
+        text(L("синяя: отмена", "blue: cancel"), 120, 118, &F14, fg, textdatum_t::top_center);
         break;
     }
     case RESULT: {
@@ -822,7 +829,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
             }
         } else wrap(p.zone ? L("по мощности, ориентир", "by power, a rough guide") : L("наибольшая из трёх осей", "the largest of three axes"), 4, 76, 136, &F14, MUTED, 14);
         wrap(p.zone == 3 ? L("Следить", "Watch it") : guide_verdict(p, g.express), 146, n == 3 ? 33 : 38, 92, &F14, c, 14);
-        guide_opts(g, 146, n == 3 ? 62 : 74, 92, &F14, 19);
+        guide_opts(g, 146, n == 3 ? 60 : 72, 92, &F14, 14, 1);
         if (g.express) text(L("Только 1 точка из 4", "Only 1 point of 4"), 120, 119, &F14, WARN, textdatum_t::top_center);
         else guide_foot();
         break;

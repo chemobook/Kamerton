@@ -32,6 +32,7 @@
 #include "net.h"
 #include "guide.h"
 #include "idle.h"
+#include "idle_text.h"
 #include "keyboard.h"
 #include "netscan.h"
 #include "orient.h"
@@ -1355,35 +1356,40 @@ void page_keys() {
          4, 118, &F14, MUTED);
 }
 
-// ---------- Standby: a quiet screen with a tip, nothing moves between the tips ----------
+// ---------- Standby: a quiet screen: the time, a two-line tip (texts and their widths: main/idle_text.h) ----------
+uint32_t s_tip_seen = 0;
+
 void page_standby() {
-    static const char *const RU[][3] = {
-        {"Замер насоса: стик ведёт", "по точкам и сравнивает", "вибрацию с нормой ISO"},
-        {"Оборотомер: наведите ИК-", "луч на метку на валу и", "смотрите обороты"},
-        {"Телефон: подключитесь к", "сети KAMERTON, там графики", "и отчёт по замеру"},
-        {"Магнитометр, если он", "подключён, пишется сам", "вместе с вибрацией"},
-        {"Звукометр: сравнивайте", "шум с прошлым замером", "того же агрегата"},
-        {"Мерьте каждый рейс:", "тренд по одному агрегату", "важнее одной цифры"},
-        {"Не нужен — засыпает сам:", "так стик не греется", "и дольше держит заряд"},
+    struct Tip { const char *ru[2], *en[2]; };
+    static const Tip TIPS[] = {
+#define X(r1, r2, e1, e2) {{r1, r2}, {e1, e2}},
+        IDLE_TIPS(X)
+#undef X
     };
-    static const char *const EN[][3] = {
-        {"Pump check: the stick walks", "you through the points and", "compares with ISO limits"},
-        {"Tachometer: aim the IR beam", "at a mark on the shaft", "and read the speed"},
-        {"Phone: join the KAMERTON", "network for the charts and", "the report of a check"},
-        {"A magnetometer, if fitted,", "records by itself along", "with the vibration"},
-        {"Sound meter: compare the", "noise with the last check", "of the same machine"},
-        {"Measure every voyage: the", "trend of one machine beats", "a single number"},
-        {"Not in use: it sleeps by", "itself, so the stick stays", "cool and keeps its charge"},
-    };
-    constexpr int N = 7;
-    int tip = int((idle::standby_ms() / 20000) % N);
+    constexpr int N = sizeof(TIPS) / sizeof(TIPS[0]);
+    const Config cf = settings::get();
+    const bool en = settings::en();
+    s_tip_seen = idle::tip_seq();
+    int tip = idle::tip(N);
     s_c.fillRect(0, 0, 240, 24, 0x0E1C32u);
-    text(L("Камертон · ожидание", "Kamerton · standby"), 8, 4, &F18, ACCENT);
+    text(L(IDLE_TITLE), 8, 5, &F14, ACCENT);
     int pct = power::state().pct;
-    if (pct >= 0) text(std::to_string(pct) + "%", 232, 6, &F14, MUTED, textdatum_t::top_right);
-    for (int i = 0; i < 3; ++i) text((settings::en() ? EN : RU)[tip][i], 120, 36 + i * 22, &F14, i == 0 ? TEXT : MUTED, textdatum_t::top_center);
-    for (int i = 0; i < N; ++i) s_c.fillCircle(120 - (N - 1) * 6 + i * 12, 106, 2, i == tip ? ACCENT : DIM);
-    text(L("Любая кнопка — проснуться", "Any button wakes it"), 120, 116, &F14, MUTED, textdatum_t::top_center);
+    if (pct >= 0) text(std::to_string(pct) + "%", 232, 5, &F14, MUTED, textdatum_t::top_right);
+    tm lt;
+    const bool clock = cf.idle_clock && idle::local_time(lt);
+    if (clock) {
+        char hm[8];
+        snprintf(hm, sizeof(hm), "%02d:%02d", lt.tm_hour, lt.tm_min);
+        text(hm, 120, 24, &F44, TEXT, textdatum_t::top_center);
+    }
+    if (cf.idle_tips) {
+        int y = clock ? 68 : 38, dy = clock ? 16 : 22;
+        for (int i = 0; i < 2; ++i) text((en ? TIPS[tip].en : TIPS[tip].ru)[i], 120, y + i * dy, &F14, i == 0 ? TEXT : MUTED, textdatum_t::top_center);
+        text(L(IDLE_SIDE), 4, 103, &F14, DIM);
+        for (int i = 0; i < N; ++i) s_c.fillCircle(236 - (N - 1) * 12 + i * 12 - 2, 110, 2, i == tip ? ACCENT : DIM);
+    }
+    if (cf.idle_ver) text(std::string("v") + VIBRO_VERSION, 4, 120, &F14, DIM);
+    text(L(IDLE_WAKE), 236, 120, &F14, MUTED, textdatum_t::top_right);
 }
 
 // ---------- Bridge ----------
@@ -1871,7 +1877,7 @@ void task(void *) {
             was = page;
         }
         if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
-        bool due = standby ? now - last_draw > 5000000 : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        bool due = standby ? now - last_draw > 5000000 || idle::tip_seq() != s_tip_seen : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();

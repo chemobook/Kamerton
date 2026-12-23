@@ -1198,8 +1198,25 @@ void restart_soon() {
     if (t) esp_timer_start_once(t, 1500000);
 }
 
+// {"t": seconds since 1970}: the phone tells the time. Without an RTC the stick has none of its own.
+bool take_time(const std::string &body) {
+    Json j(cJSON_Parse(body.c_str()));
+    cJSON *t = j.p ? cJSON_GetObjectItem(j.p, "t") : nullptr;
+    if (!cJSON_IsNumber(t) || t->valuedouble < 1700000000.0 || t->valuedouble > 4100000000.0) return false;
+    idle::set_time(int64_t(t->valuedouble));
+    return true;
+}
+
 esp_err_t h_ping(httpd_req_t *r) {   // an open page says it is still there: keeps the stick awake for a while, never wakes it
     idle::keepalive();
+    std::string body;
+    if (r->content_len && read_body(r, body, 256)) take_time(body);
+    return send_ok(r);
+}
+
+esp_err_t h_time(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 256) || !take_time(body)) return bad(r, "bad time");
     return send_ok(r);
 }
 
@@ -1388,6 +1405,7 @@ void start() {
         {"/api/log", HTTP_GET, h_log, false, true},
         {"/api/ping", HTTP_POST, h_ping, false, true},
         {"/api/wake", HTTP_POST, h_wake, false, true},
+        {"/api/time", HTTP_POST, h_time, false, true},
         {"/api/reboot", HTTP_POST, h_reboot, false, true},
         {"/api/ota", HTTP_POST, h_ota, false, true},
     };
@@ -1406,7 +1424,7 @@ void start() {
             try {
                 const Route &rt = *static_cast<const Route *>(r->user_ctx);
                 s_last_req = esp_timer_get_time();
-                if ((r->method != HTTP_GET && strcmp(r->uri, "/api/ping") != 0) || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
+                if ((r->method != HTTP_GET && strcmp(r->uri, "/api/ping") != 0 && strcmp(r->uri, "/api/time") != 0) || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
                 esp_err_t refused;
                 return webauth::allowed(r, rt.secret, refused) ? rt.fn(r) : refused;
             } catch (const std::bad_alloc &) {

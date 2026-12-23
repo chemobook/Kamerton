@@ -35,6 +35,8 @@ struct Config {
     // Device
     uint8_t brightness = 3;       // 1..5
     uint8_t idle_min = 3;         // standby after this many minutes without use (stick): 0 off, 3, 5
+    bool idle_deep = true;        // after 3 more minutes of standby with nobody connected: radio and screen off
+    bool idle_tips = true, idle_clock = true, idle_ver = true;   // what the standby screen shows
     bool flip = false;            // screen rotated 180 degrees
     std::string hostname = "";    // empty = "kamerton"
     std::string ap_pass = "";     // own network password, empty = the random one

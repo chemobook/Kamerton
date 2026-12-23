@@ -16,6 +16,8 @@ for board in "" "-DBOARD_CARDPUTER=1"; do
         tests/*.cpp main/web.cpp main/webauth.cpp main/settings.cpp main/orient.cpp main/guide.cpp main/oui.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
     ASAN_OPTIONS=detect_leaks=$([ "$(uname)" = Linux ] && echo 1 || echo 0) "$T/tests"
 done
+echo "== standby screen texts (real font widths)"
+python3 tools/check_standby_text.py
 echo "== maths"
 ${CXX:-c++} -O2 -std=c++17 -I main tools/test_dsp.cpp main/dsp.cpp main/machine.cpp -o "$T/dsp"
 "$T/dsp" > "$T/dsp.log" || { cat "$T/dsp.log"; exit 1; }

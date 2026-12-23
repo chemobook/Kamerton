@@ -139,6 +139,10 @@ cJSON *cfg_to_json(const Config &c) {
     cJSON_AddNumberToObject(o, "pin_cs", c.pin_cs);
     cJSON_AddNumberToObject(o, "brightness", c.brightness);
     cJSON_AddNumberToObject(o, "idle_min", c.idle_min);
+    cJSON_AddBoolToObject(o, "idle_deep", c.idle_deep);
+    cJSON_AddBoolToObject(o, "idle_tips", c.idle_tips);
+    cJSON_AddBoolToObject(o, "idle_clock", c.idle_clock);
+    cJSON_AddBoolToObject(o, "idle_ver", c.idle_ver);
     cJSON_AddBoolToObject(o, "flip", c.flip);
     cJSON_AddStringToObject(o, "hostname", c.hostname.c_str());
     cJSON_AddStringToObject(o, "ap_pass", c.ap_pass.c_str());
@@ -197,6 +201,10 @@ void apply(Config &c, cJSON *o) {
     num("brightness", c.brightness, 1, 5);
     num("idle_min", c.idle_min, 0, 30);
     if (c.idle_min != 0 && c.idle_min != 3 && c.idle_min != 5) c.idle_min = 3;
+    for (auto [k, f] : {std::pair<const char *, bool *>{"idle_deep", &c.idle_deep}, {"idle_tips", &c.idle_tips}, {"idle_clock", &c.idle_clock}, {"idle_ver", &c.idle_ver}}) {
+        cJSON *v = cJSON_GetObjectItem(o, k);
+        if (cJSON_IsBool(v)) *f = cJSON_IsTrue(v);
+    }
     cJSON *fl = cJSON_GetObjectItem(o, "flip");
     if (cJSON_IsBool(fl)) c.flip = cJSON_IsTrue(fl);
     cJSON *st = cJSON_GetObjectItem(o, "sta");

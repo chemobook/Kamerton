@@ -83,7 +83,7 @@ std::string rec_csv_head() { return ""; }
 int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
 }
 namespace power { State state() { return {}; } }
-namespace idle { void touch() {} void keepalive() {} bool active() { return false; } float chip_c() { return 41.5f; } }
+namespace idle { static int64_t g_time = 0; void set_time(int64_t t) { g_time = t; } void touch() {} void keepalive() {} bool active() { return false; } float chip_c() { return 41.5f; } }
 namespace safe_boot { bool safe_mode() { return false; } std::string last_reset() { return "power-on"; } std::string crash_info() { return ""; } }
 namespace net {
 void reload() { ++s_reloads; }
@@ -186,6 +186,18 @@ TEST("server: settings are saved; values out of range are limited, nonsense is i
     CHECK(c.range_g == 8 && c.averages == 32 && c.f_lo == 10 && c.pin_cs == cfg::LIS_CS && c.fft_n == cfg::DEFAULT_FFT);
     CHECK(nvs["vibro/cfg"].find("\"range_g\":8") != std::string::npos);
 }
+TEST("server: standby settings: deep sleep and the screen contents, all on by default; nonsense is ignored") {
+    boot();
+    Config d = settings::get();
+    CHECK(d.idle_deep && d.idle_tips && d.idle_clock && d.idle_ver && d.idle_min == 3);
+    CHECK(post("/api/config", "{\"idle_deep\":false,\"idle_clock\":false,\"idle_min\":5,\"idle_tips\":\"no\"}") == 200);
+    Config c = settings::get();
+    CHECK(!c.idle_deep && !c.idle_clock && c.idle_tips && c.idle_ver && c.idle_min == 5);
+    CHECK(settings::config_json(true).find("\"idle_deep\":false") != std::string::npos);
+    CHECK(post("/api/config", "{\"idle_deep\":true,\"idle_clock\":true,\"idle_min\":4}") == 200);
+    c = settings::get();
+    CHECK(c.idle_deep && c.idle_clock && c.idle_min == 3);   // 4 minutes is not an option: back to 3
+}
 TEST("server: broken or oversized requests are refused and change nothing") {
     boot();
     auto before = settings::config_json(true);
@@ -197,6 +209,10 @@ TEST("server: broken or oversized requests are refused and change nothing") {
     CHECK(post("/api/profiles", "[\"" + std::string(4000, 'x') + "\"]") == 400);
     CHECK(post("/api/vessel", "[]") == 400);
     CHECK(post("/api/ping", "") == 200 && post("/api/wake", "") == 200);
+    CHECK(post("/api/time", "{\"t\":1800000000}") == 200 && idle::g_time == 1800000000);
+    CHECK(post("/api/time", "{\"t\":5}") == 400 && post("/api/time", "nonsense") == 400 && post("/api/time", "{}") == 400 && idle::g_time == 1800000000);
+    CHECK(post("/api/ping", "{\"t\":1800000100}") == 200 && idle::g_time == 1800000100);
+    CHECK(post("/api/ping", "{\"t\":-1}") == 200 && idle::g_time == 1800000100);
     CHECK(post("/api/control", "") == 400);
     CHECK(post("/api/control", "{\"action\":\"nope\"}") == 400);
     CHECK(settings::config_json(true) == before);

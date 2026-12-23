@@ -4,12 +4,16 @@
 #include <esp_log.h>
 #include <esp_pm.h>
 #include <esp_timer.h>
+#include <sys/time.h>
+
+#include <M5Unified.h>
 
 #include <algorithm>
 #include <atomic>
 
 #include "acq.h"
 #include "board.h"
+#include "bus.h"
 #include "guide.h"
 #include "net.h"
 #include "web.h"
@@ -22,6 +26,11 @@ std::atomic<int64_t> s_last{0};       // last use, us
 std::atomic<int64_t> s_real{0};       // last real use (buttons, commands, the page opened), us
 std::atomic<int64_t> s_since{0};
 std::atomic<bool> s_deep{false};
+std::atomic<int> s_tip{0};
+std::atomic<int64_t> s_tip_t{0};
+std::atomic<uint32_t> s_tip_seq{0};
+constexpr int64_t TIP_US = 20000000;
+constexpr int64_t EPOCH_MIN = 1700000000, EPOCH_MAX = 4100000000;   // Nov 2023 .. 2099: anything else is not a clock
 constexpr int64_t DEEP_AFTER_US = 3LL * 60000000;     // standby this long, then deep standby ...
 constexpr int64_t QUIET_US = 5LL * 60000000;          // ... if nobody asked the web server for this long, and nobody is connected      // when standby began, us (0 = not in standby)
 temperature_sensor_handle_t s_ts = nullptr;
@@ -37,7 +46,19 @@ void cpu(int mhz, int min_mhz = 0) {
     if (e != ESP_OK) ESP_LOGW(TAG, "cpu %d MHz: %s", mhz, esp_err_to_name(e));
 }
 
+time_t utc_epoch(const tm &g) {   // no timegm in this C library: days from the civil date
+    int y = g.tm_year + 1900, m = g.tm_mon + 1;
+    y -= m <= 2;
+    int era = (y >= 0 ? y : y - 399) / 400, yoe = y - era * 400;
+    int doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + g.tm_mday - 1, doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    long days = long(era) * 146097 + doe - 719468;
+    return time_t(days * 86400L + g.tm_hour * 3600L + g.tm_min * 60L + g.tm_sec);
+}
+
 void enter(int64_t now) {
+    s_tip = 0;
+    s_tip_t = now;
+    ++s_tip_seq;
     s_before = chip_c();
     s_since = now;
     acq::pause(true);
@@ -63,6 +84,50 @@ void keepalive() {
     if (active() || !s_real.load() || n - s_real.load() > 15LL * 60000000) return;
     s_last = n;
 }
+int tip(int n) {
+    int64_t now = esp_timer_get_time(), t = s_tip_t.load();
+    if (n <= 0) return 0;
+    if (!t) { s_tip_t = now; return s_tip.load() % n; }
+    if (now - t >= TIP_US) {
+        int64_t steps = (now - t) / TIP_US;
+        s_tip += int(steps);
+        s_tip_t = t + steps * TIP_US;
+        ++s_tip_seq;
+    }
+    return s_tip.load() % n;
+}
+void next_tip() {
+    ++s_tip;
+    s_tip_t = esp_timer_get_time();
+    ++s_tip_seq;
+}
+uint32_t tip_seq() { return s_tip_seq.load(); }
+
+bool time_known() { return time(nullptr) > EPOCH_MIN; }
+bool local_time(struct tm &t) {
+    time_t n = time(nullptr);
+    if (n <= EPOCH_MIN) return false;
+    localtime_r(&n, &t);
+    return true;
+}
+void set_time(int64_t epoch) {
+    if (epoch < EPOCH_MIN || epoch > EPOCH_MAX) return;
+    int64_t d = epoch - time(nullptr);
+    if (time_known() && d > -3 && d < 3) return;   // right already: no jumps, no needless writes
+    timeval tv = {time_t(epoch), 0};
+    settimeofday(&tv, nullptr);
+    ESP_LOGI(TAG, "clock set from the phone: %lld", (long long)epoch);
+    if constexpr (!board::CARDPUTER) {
+        std::lock_guard<std::recursive_mutex> l(bus::i2c);
+        if (M5.Rtc.isEnabled()) {   // the RTC keeps UTC
+            time_t e = time_t(epoch);
+            tm g;
+            gmtime_r(&e, &g);
+            M5.Rtc.setDateTime(&g);
+        }
+    }
+}
+
 bool deep() { return s_deep.load(); }
 bool active() { return s_since.load() != 0; }
 int64_t standby_ms() { int64_t s = s_since.load(); return s ? (esp_timer_get_time() - s) / 1000 : 0; }
@@ -80,6 +145,24 @@ float chip_c() {
 void tick(bool busy) {
     int64_t now = esp_timer_get_time();
     if (!s_last) s_last = now;
+    if constexpr (!board::CARDPUTER) {
+        static bool rtc_tried = false;   // after a restart the RTC (if it has the time) gives the clock back
+        if (!rtc_tried && now > 3000000) {
+            rtc_tried = true;
+            std::lock_guard<std::recursive_mutex> l(bus::i2c);
+            m5::rtc_datetime_t dt;
+            if (!time_known() && M5.Rtc.isEnabled() && !M5.Rtc.getVoltLow() && M5.Rtc.getDateTime(&dt) && dt.date.year >= 2024) {
+                tm g = {};
+                g.tm_year = dt.date.year - 1900, g.tm_mon = dt.date.month - 1, g.tm_mday = dt.date.date;
+                g.tm_hour = dt.time.hours, g.tm_min = dt.time.minutes, g.tm_sec = dt.time.seconds;
+                timeval tv = {utc_epoch(g), 0};
+                settimeofday(&tv, nullptr);
+                ESP_LOGI(TAG, "clock from the RTC: %lld", (long long)tv.tv_sec);
+            } else {
+                ESP_LOGI(TAG, "RTC: %s", M5.Rtc.isEnabled() ? "no valid time" : "none");
+            }
+        }
+    }
     uint8_t min = settings::get().idle_min;
     bool on = active();
     if constexpr (board::CARDPUTER) return;   // the Cardputer watches the network: it does not sleep
@@ -87,7 +170,7 @@ void tick(bool busy) {
     if (on) {
         static int64_t logged = 0;
         if (now - logged > 60000000) { logged = now; ESP_LOGI(TAG, "standby %lld s, chip %.1f C", (long long)((now - s_since) / 1000000), double(chip_c())); }
-        if (!s_deep && guide::state().step != guide::COUNT && guide::state().step != guide::MEASURE && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
+        if (!s_deep && settings::get().idle_deep && guide::state().step != guide::COUNT && guide::state().step != guide::MEASURE && now - s_since.load() > DEEP_AFTER_US && web::clients() == 0 && net::ap_stations() == 0 &&
             now - std::max<int64_t>(web::last_request_us(), 0) > QUIET_US && net::sleep(true)) {
             // The radio is off (the biggest source of heat). The screen is switched off by the UI. Only now the slowest clock:
             // 40 MHz is the crystal; the chip falls to it by itself when nothing needs more (80 is the highest of this step).

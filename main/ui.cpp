@@ -58,8 +58,8 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
 constexpr int PAGES = 23, PAGE_GUIDE = 18, PAGE_HELP = 19;
-// 20, 21, 22: Magnetometer (stick only): the menu, Live view, Solenoid.
-constexpr int PAGE_MAG_MENU = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
+// 20, 21, 22: Magnetometer (stick only): Recording, Live view, Solenoid (shown in the order 21, 22, 20).
+constexpr int PAGE_MAG_REC = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
@@ -78,7 +78,7 @@ const Func FUNCS_ALL[] = {
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
-    {"Магнитометр", "Magnetometer", {PAGE_MAG_MENU, PAGE_MAG_VIEW, PAGE_MAG_SOL}, 3},   // stick only
+    {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_MAG_SOL, PAGE_MAG_REC}, 3},   // stick only
 };
 constexpr int NFUNCS = 7, FUNC_MAG = 6;
 // The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
@@ -1493,18 +1493,8 @@ std::string gs(float v, bool sign = false) {
     if (!settings::en()) std::replace(r.begin(), r.end(), '.', ',');
     return r;
 }
-int s_mag_sel = 0;               // the menu: 0 Live view, 1 Solenoid
-
-void mag_foot(MagText t, uint32_t c = MUTED) { text(mt(t), 120, 119, &F14, c, textdatum_t::top_center); }
-// The bottom line: the short presses; for the first 3 s on a screen the long presses instead.
-int s_mag_lastp = -1;
-int64_t s_mag_enter_us = 0;
-void mag_foot2(MagText normal, MagText longh) {
-    int64_t now = esp_timer_get_time();
-    if (s_mag_lastp != s_page) s_mag_lastp = s_page, s_mag_enter_us = now;
-    if (now - s_mag_enter_us < 3000000) mag_foot(longh, ACCENT);
-    else mag_foot(normal);
-}
+// Bottom line, as on the other pages ("hold: ...", grey): what a long press of the big button does here.
+void mag_foot(MagText t) { text(mt(t), 120, 119, &F14, DIM, textdatum_t::top_center); }
 
 // The field on a log scale from 0.05 G to 8 G.
 float mag_level(float g) {
@@ -1530,24 +1520,10 @@ bool mag_wait(const mag::State &m) {
     return false;
 }
 
-void page_mag_menu() {
-    status_bar("");
-    static const MagText NAME[2] = {MT_MENU_VIEW, MT_MENU_SOL}, SUB[2] = {MT_MENU_VIEW_S, MT_MENU_SOL_S};
-    for (int i = 0; i < 2; ++i) {
-        int y = 22 + i * 46;
-        bool on = i == s_mag_sel;
-        s_c.fillRoundRect(6, y, 228, 40, 8, on ? SURF : BG);
-        s_c.drawRoundRect(6, y, 228, 40, 8, on ? ACCENT : DIM);
-        text(mt(NAME[i]), 16, y + 3, &F18, on ? TEXT : MUTED);
-        text(mt(SUB[i]), 16, y + 22, &F14, MUTED);
-    }
-    mag_foot2(MT_HINT_MENU, MT_HINT_MENU_L);
-}
-
 void page_mag_view() {
     status_bar("");
     mag::State m = mag::state();
-    if (mag_wait(m)) { mag_foot2(MT_HINT_VIEW, MT_HINT_VIEW_L); return; }
+    if (mag_wait(m)) { mag_foot(MT_HINT_VIEW); return; }
     const magcalc::Result &r = m.r;
     text(mtf(MT_V_FIELD, gs(r.field)), 4, 16, &F26, TEXT);
     bar(4, 48, 232, 9, mag_level(r.field));
@@ -1560,15 +1536,13 @@ void page_mag_view() {
              236, 62, &F18, r.ac_type ? ACCENT : MUTED, textdatum_t::top_right);
     }
     text(mtf(MT_V_XYZ, gs(r.x, true), gs(r.y, true), gs(r.z, true)), 4, 86, &F14, MUTED);
-    if (m.recording) text(mtd(MT_V_REC, int(m.rec_n / 200)), 4, 102, &F14, BAD);
-    else if (m.rec_have && m.rec_n >= uint32_t(cfg::MAG_REC_MAX)) text(mt(MT_V_FULL), 4, 102, &F14, WARN);
-    mag_foot2(m.recording ? MT_HINT_VIEW_R : MT_HINT_VIEW, MT_HINT_VIEW_L);
+    mag_foot(MT_HINT_VIEW);
 }
 
 void page_mag_sol() {
     status_bar("");
     mag::State m = mag::state();
-    if (mag_wait(m)) { mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L); return; }
+    if (mag_wait(m)) { mag_foot(MT_HINT_SOL); return; }
     const magcalc::Result &r = m.r;
     magcalc::Judgement j = magcalc::judge(r.field, m.ref);
     std::string ref = gs(m.ref), field = gs(r.field);
@@ -1579,29 +1553,41 @@ void page_mag_sol() {
         text(mt(MT_S_OK), 4, 14, &F26, 0x49DB55u);
         text(r.ac_type ? mtf(MT_S_AC, hz) : std::string(mt(MT_S_DC)), 4, 42, &F18, TEXT);
         text(m.saturated ? std::string(mt(MT_TOO_STRONG)) : mtf(MT_S_FIELD, field), 4, 60, &F18, m.saturated ? WARN : TEXT);
-        bar(4, 81, 232, 6, mag_level(r.field));
-        if (m.ref > 0) {
-            text(mtf(MT_S_REF_S, ref), 4, 88, &F14, MUTED);
-        } else {
-            text(mt(MT_S_NOREF), 4, 88, &F14, MUTED);
-            text(mt(MT_S_SAVE), 4, 102, &F14, ACCENT);
-        }
-        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
+        bar(4, 84, 232, 7, mag_level(r.field));
+        text(m.ref > 0 ? mtf(MT_S_REF_S, ref) : std::string(mt(MT_S_NOREF)), 4, 96, &F14, MUTED);
+        mag_foot(MT_HINT_SOL);
     } else if (j.v == magcalc::V_WEAK) {
         text(mt(MT_S_WEAK), 4, 16, &F26, WARN);
         text(mtf(MT_S_FIELD, field), 4, 44, &F18, TEXT);
         text(mtf(MT_S_REF, ref), 4, 64, &F18, TEXT);
         text(mtd(MT_S_WEAKER, j.weaker_pct), 4, 84, &F18, WARN);
         text(mt(MT_S_CHECK), 4, 104, &F14, MUTED);
-        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
+        mag_foot(MT_HINT_SOL);
     } else {
         text(mt(MT_S_NONE), 4, 16, &F26, BAD);
         text(mt(MT_S_LESS), 4, 44, &F18, TEXT);
         text(mt(MT_S_MAYBE_1), 4, 68, &F14, TEXT);
         text(mt(MT_S_MAYBE_2), 4, 84, &F14, TEXT);
         text(mt(MT_S_NOPROOF), 4, 102, &F14, MUTED);
-        mag_foot2(MT_HINT_SOL, MT_HINT_SOL_L);
+        mag_foot(MT_HINT_SOL);
     }
+}
+
+// The raw recording: its own page, started and stopped by a long press, like the other pages' actions.
+void page_mag_rec() {
+    status_bar("");
+    mag::State m = mag::state();
+    if (!m.found) { mag_wait(m); mag_foot(MT_HINT_REC); return; }
+    int secs = int(m.rec_n / 200);
+    text(mt(MT_R_TITLE), 4, 16, &F26, m.recording ? BAD : TEXT);
+    if (m.recording) text(mtd(MT_R_ON, secs), 4, 50, &F18, BAD);
+    else if (m.rec_have) text(mtd(MT_R_DONE, secs), 4, 50, &F18, ACCENT);
+    else text(mt(MT_R_NONE), 4, 50, &F18, MUTED);
+    text(mt(MT_R_INFO1), 4, 76, &F14, MUTED);
+    text(mt(MT_R_INFO2), 4, 92, &F14, MUTED);
+    if (m.rec_have && !m.recording) text(mt(MT_R_GET), 4, 104, &F14, TEXT);
+    if (!m.recording && m.rec_n >= uint32_t(cfg::MAG_REC_MAX)) text(mt(MT_V_FULL), 120, 104, &F14, WARN, textdatum_t::top_center);
+    mag_foot(m.recording ? MT_HINT_REC_ST : MT_HINT_REC);
 }
 
 void render(const analysis::Result &r) {
@@ -1646,7 +1632,7 @@ void render(const analysis::Result &r) {
     case PAGE_BRIDGE: page_bridge(); break;
     case PAGE_SEA: page_sea(); break;
     case PAGE_HULL: page_hull(r); break;
-    case PAGE_MAG_MENU: if constexpr (mag::AVAILABLE) page_mag_menu(); break;
+    case PAGE_MAG_REC: if constexpr (mag::AVAILABLE) page_mag_rec(); break;
     case PAGE_MAG_VIEW: if constexpr (mag::AVAILABLE) page_mag_view(); break;
     case PAGE_MAG_SOL: if constexpr (mag::AVAILABLE) page_mag_sol(); break;
     default: page_net(st); break;
@@ -1698,7 +1684,6 @@ void task(void *) {
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
-        if (func_of(page) != FUNC_MAG) s_mag_lastp = -1;   // the long-press hints show again on the next entry
         if (mag::AVAILABLE) { bool on = func_of(page) == FUNC_MAG && !s_hold; if (mag::enabled() != on) mag::enable(on); }
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
         soundmeter::test_enable(page == PAGE_STEST);
@@ -1710,7 +1695,7 @@ void task(void *) {
             int64_t t = now - s_boot_us;
             if (step == 0 && t > 4000000) step = 1, s_page = page = PAGE_MAG_VIEW, ++s_rev;
             if (step == 1 && t > 70000000) step = 2, s_page = page = PAGE_MAG_SOL, ++s_rev;
-            if (step == 2 && t > 130000000) step = 3, s_page = page = PAGE_MAG_MENU, ++s_rev;
+            if (step == 2 && t > 130000000) step = 3, s_page = page = PAGE_MAG_REC, ++s_rev;
             if (step == 3 && t > 160000000) step = 4, s_page = page = PAGE_MAG_VIEW, ++s_rev;
         }
 #endif
@@ -1719,7 +1704,7 @@ void task(void *) {
         if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
         if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
-        bool due = page == 2 ? now - last_draw > 125000 : page >= PAGE_MAG_VIEW ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        bool due = page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();
@@ -1772,26 +1757,19 @@ int func() { return func_of(s_page); }
 bool boot_link() { return s_boot_link; }
 int pages_in_func() { return FUNCS_ALL[func_of(s_page)].n; }
 
-// Buttons on the Magnetometer screens: btn 0 = front (A), 1 = side (B); hold only for A (a hold of B goes to the previous function).
-void mag_key(int btn, bool hold) {
+// Long press of the big button on a Magnetometer page: the page's action (zero / reference / recording).
+void mag_hold() {
     if (!mag::AVAILABLE || func_of(s_page) != FUNC_MAG) return;
-    int page = s_page;
-    if (page == PAGE_MAG_MENU) {
-        if (hold) return;
-        if (btn == 0) s_page = s_mag_sel ? PAGE_MAG_SOL : PAGE_MAG_VIEW;
-        else s_mag_sel ^= 1;
-    } else if (page == PAGE_MAG_VIEW) {
-        if (btn == 0 && hold) s_page = PAGE_MAG_MENU;
-        else if (btn == 0) mag::zero(), toast(mt(MT_TOAST_ZERO));
-        else if (!hold) {
-            bool was = mag::rec_running();
-            bool on = mag::rec_toggle();
-            toast(mt(on ? MT_TOAST_REC : was ? MT_TOAST_STOP : MT_TOAST_NOSEN));
-        }
-    } else if (page == PAGE_MAG_SOL) {
-        if (btn == 0 && hold) mag::ref_clear(), toast(mt(MT_TOAST_CLR));
-        else if (btn == 0) s_page = PAGE_MAG_MENU;
-        else if (!hold) toast(mt(mag::ref_set_now() ? MT_TOAST_REF : MT_TOAST_NOREF));
+    switch (s_page) {
+    case PAGE_MAG_VIEW: mag::zero(); toast(mt(MT_TOAST_ZERO)); break;
+    case PAGE_MAG_SOL: toast(mt(mag::ref_set_now() ? MT_TOAST_REF : MT_TOAST_NOREF)); break;
+    case PAGE_MAG_REC: {
+        bool was = mag::rec_running();
+        bool on = mag::rec_toggle();
+        toast(mt(on ? MT_TOAST_REC : was ? MT_TOAST_STOP : MT_TOAST_NOSEN));
+        break;
+    }
+    default: break;
     }
     ++s_rev;
 }
@@ -1803,7 +1781,7 @@ void show_page(int page) {
     if (page == PAGE_TACHO && !tacho::AVAILABLE) return;
     if (!board::HAS_VIBRO && (page <= 2 || page == PAGE_AXES || page == PAGE_GUIDE || page == PAGE_HULL)) return;
     if (board::CARDPUTER && (page == 2 || page == PAGE_VTEST)) return;   // not on this device
-    if (!mag::AVAILABLE && page >= PAGE_MAG_MENU) return;
+    if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;
     s_page = page, s_boot_link = false;
     ++s_rev;
 }

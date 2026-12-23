@@ -21,8 +21,8 @@ int func();
 int pages_in_func();
 void page_step(int dir);        // next/previous page inside the current function
 void toast(const std::string &text);
-// Magnetometer screens (stick): the buttons, 0 front / 1 side; a hold only for the front one.
-void mag_key(int btn, bool hold);
+// Long press of the big button on a Magnetometer page (stick): zero / save the reference / start or stop the recording.
+void mag_hold();
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
 // The same, one row at a time (RGB332), with the screen held; stop by returning false.

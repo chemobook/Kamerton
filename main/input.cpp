@@ -104,6 +104,10 @@ void front_hold() {
         net_key(keyboard::ENTER);
         return;
     }
+    if (ui::func() == 6) {    // Magnetometer: the action of the page (zero, reference, recording)
+        ui::mag_hold();
+        return;
+    }
     if (ui::page() == 18) {   // the step-by-step measurement: take the choice
         guide::hold(esp_timer_get_time());
         ui::show_page(18);
@@ -231,13 +235,6 @@ void task(void *) {
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
         if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;
-        if (ui::func() == 6) {   // Magnetometer: the two buttons have their own jobs on its screens; holding the side one leaves
-            if (a_click) ui::mag_key(0, false);
-            if (a_hold) ui::mag_key(0, true);
-            if (b_click) ui::mag_key(1, false);
-            if (b_hold) ui::func_step(-1);
-            continue;
-        }
         if (a_click) front_click();
         if (a_hold) front_hold();
         if (a_down) soundmeter::background_hold();

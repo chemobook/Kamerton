@@ -1922,7 +1922,7 @@ void bridge_mode(bool on) {
     if (board::CARDPUTER) return;
     if (on == bridge::mode()) return;
     if (on) {
-        s_page_before = s_page;
+        s_page_before = s_page.load();
         bridge::set_mode(true);
         s_page = PAGE_BRIDGE;
     } else {

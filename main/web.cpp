@@ -1043,6 +1043,9 @@ esp_err_t h_mag_csv(httpd_req_t *r) {
 esp_err_t h_screen(httpd_req_t *r) {
 #ifdef KMTN_MAG_BOOT_TEST
     if (int sim = query_int(r, "sim", -1); sim >= 0) mag::test_sim(sim);
+    // Test build only: drive the step-by-step measurement without the password (g = the choice, gt = the countdown seconds).
+    if (int gt = query_int(r, "gt", -1); gt >= 0) guide::timer(gt);
+    if (int g = query_int(r, "g", -1); g >= 0) { if (g == 99) guide::cancel(); else guide::choose(guide::Opt(g), esp_timer_get_time()); }
 #endif
     int page = query_int(r, "page", -1);
     if (page >= 0) {

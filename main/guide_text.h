@@ -18,7 +18,7 @@
     X(CAP_1PT,    14, "1 точка",                    "1 point") \
     X(CAP_10S,    14, "10 с",                       "10 s") \
     X(CAP_4PT,    14, "4 точки",                    "4 points") \
-    X(CAP_2T,     14, "2 замера",                   "2 tests") \
+    X(CAP_PTS,    14, "точек: ",                    "points: ") \
     X(CAP_REPORT, 14, "отчёт",                      "report") \
     X(MOTOR,      14, "Мотор",                      "Motor") \
     X(PUMP,       14, "Насос",                      "Pump") \
@@ -64,12 +64,10 @@
     X(OPEN,       18, "Откройте",                   "Open") \
     X(OPEN_1,     18, "страницу",                   "the page") \
     X(OPEN_2,     14, "на телефоне",                "on the phone") \
-    X(UNIT_1,     18, "Поставьте стик",             "Stand the stick") \
-    X(UNIT_2,     18, "USB вниз",                   "USB port down") \
-    X(UNIT2_N,    14, "замер 2 из 2",               "measurement 2 of 2") \
-    X(UNIT2_1,    18, "Положите стик",              "Lay the stick") \
-    X(UNIT2_2,    18, "на бок, USB",                "on its side, USB") \
-    X(UNIT2_3,    18, "к мотору",                   "to the motor") \
+    X(UNIT_1,     18, "Поставьте стик",             "Put the stick") \
+    X(UNIT_2,     18, "на корпус",                  "on the casing") \
+    X(PT_N,       14, "точка ",                     "point ") \
+    X(PT_OF,      14, " из ",                       " of ") \
     X(F_SEL,      14, "синяя: дальше, держать: выбор", "blue: next, hold: select") \
     X(F_CANCEL,   14, "синяя: отмена, верхняя: выход", "blue: cancel, top: exit") \
     X(F_NEXT,     14, "синяя: дальше, верхняя: выход", "blue: next, top: exit") \

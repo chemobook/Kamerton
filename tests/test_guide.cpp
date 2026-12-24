@@ -85,20 +85,14 @@ TEST("Guide: moved during the measurement: again from the countdown") {
     run(0.5f, r);
     CHECK(state().step == COUNT && state().hint == H_MOVED);
 }
-TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by its power") {
+TEST("Guide: a unit: the stick may lie any way, the largest axis, the zone by its power") {
     cancel(), reset();
     s_now = 1000000;
     CHECK(choose(O_UNIT, s_now) && state().step == POINT);
     choose(O_GO, s_now);
-    analysis::Result r = lying();
+    analysis::Result r = lying();                                  // lying on its side: no hint, a unit takes the stick any way up
     run(12, r);
-    CHECK(state().step == COUNT && state().hint == H_UPRIGHT);     // lying
-    r.grav[0] = 1, r.grav[2] = 0;
-    run(12, r);
-    CHECK(state().step == COUNT && state().hint == H_UPRIGHT);     // upside down
-    r.grav[0] = -1;
-    run(12, r);
-    CHECK(state().step == MEASURE);
+    CHECK(state().step == MEASURE && state().hint == H_NONE);
     r.seq = 9;
     run(6, r);
     State s = state();
@@ -107,7 +101,7 @@ TEST("Guide: a unit: upright with the USB down, the largest axis, the zone by it
     r.iso_name = "10816-1 III", r.iso_ab = 1.8f, r.iso_bc = 4.5f, r.iso_cd = 11.2f;   // the power came afterwards
     run(0.5f, r);
     CHECK(state().pts[0].zone == analysis::ZONE_C);
-    choose(O_FINISH, s_now);
+    choose(O_NEXT, s_now);                                         // one point: "next" is the summary
     CHECK(state().step == SUMMARY);
 }
 TEST("Guide: no sensor: it says so and does not measure; nothing measured means no summary") {
@@ -247,8 +241,8 @@ TEST("Guide: every way through the stick's menu: three objects x express/full x 
                 if (k != 2) measure_to_result(k);
                 CHECK(dev(O_NEW) && state().step == CHOOSE && !state().express);                // "start over" is the first question
             } else {
-                CHECK(opts_of() == "next,again,finish");   // a unit has two readings as well: vertical, horizontal
-                CHECK(dev(O_FINISH) && state().step == SUMMARY && opts_of() == "new");
+                CHECK(opts_of() == (k == 2 ? "next,again" : "next,again,finish"));   // a unit has one point by default: "next" is the summary
+                CHECK(dev(k == 2 ? O_NEXT : O_FINISH) && state().step == SUMMARY && opts_of() == "new");
                 at("");
                 CHECK(dev(O_NEW) && state().step == CHOOSE);
             }
@@ -301,13 +295,22 @@ TEST("Guide: the magnetometer is averaged over the measurement of a point, and c
     mag_skip(false);
 }
 
-TEST("Guide: a full pump measure has four points, motor A/B and pump A/B; a unit has two readings (vertical, horizontal)") {
-    CHECK(points(PUMP) == 4);
-    CHECK(points(UNIT) == 2);
+TEST("Guide: a full pump measure has four points (motor and pump, at the coupling and at the far end); a unit one by default") {
+    State s;
+    CHECK(points(s) == 4);               // a pump
+    s.kind = UNIT;
+    CHECK(points(s) == 1);               // a unit: one point unless the page says more
+    s.units = 3;
+    CHECK(points(s) == 3);
+    s.units = 9;
+    CHECK(points(s) == 4);               // never more than four
+    s.units = 0;
+    CHECK(points(s) == 1);
+    s.units = 3, s.express = true;
+    CHECK(points(s) == 1);               // the express check is one point
 }
 
 TEST("Guide: each of the four points is A (coupling) or B (far end): even index A, odd B") {
-    CHECK(points(PUMP) == 4);
     for (int i = 0; i < 4; ++i) CHECK((i & 1) == (i == 1 || i == 3));
 }
 
@@ -339,23 +342,41 @@ TEST("Guide: a full pump walk is run from the phone: the stick's buttons only ca
     cancel(), reset();
 }
 
-TEST("Guide: a full walk on a unit: vertical (the axis along gravity), then horizontal (the larger of the other two), same place") {
+static void unit_point(analysis::Result &r) {
+    CHECK(choose(O_GO, s_now));
+    for (int i = 0; i < 80 && state().step != RESULT; ++i) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
+    CHECK(state().step == RESULT);
+}
+TEST("Guide: a full walk on a unit is ONE point by default; the page may ask for up to four") {
     cancel(), reset();
     s_now += 1000000;
     CHECK(choose(O_UNIT, s_now) && state().kind == UNIT && state().step == POINT && !state().express);
+    CHECK(state().units == 1 && points(state()) == 1);
     analysis::Result r;
     r.seq = 1, r.averages = 4;
-    r.grav[0] = -1;                                  // upright, USB down: gravity along the stick
+    r.grav[1] = 1;                                   // any way: here on the side
     r.axis[0].v_rms_mms = 2, r.axis[1].v_rms_mms = 7, r.axis[2].v_rms_mms = 3;
-    CHECK(choose(O_GO, s_now));
-    for (int i = 0; i < 80 && state().step != RESULT; ++i) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
-    CHECK(state().step == RESULT && state().point == 0);
-    NEAR(state().pts[0].v, 2, 0.001);                // vertical
-    CHECK(choose(O_NEXT, s_now) && state().step == POINT && state().point == 1);
-    CHECK(choose(O_GO, s_now));
-    for (int i = 0; i < 80 && state().step != RESULT; ++i) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
-    NEAR(state().pts[1].v, 7, 0.001);                // horizontal
-    CHECK(choose(O_NEXT, s_now) && state().step == SUMMARY && worst(state()) == 1);   // the last reading: "next" is the summary
+    unit_point(r);
+    NEAR(state().pts[0].v, 7, 0.001);                // the largest of the three axes
+    CHECK(choose(O_NEXT, s_now) && state().step == SUMMARY && worst(state()) == 0);   // one point: "next" is the summary
+    CHECK(!set_units(2));                            // not once the walk is over
+    cancel(), reset();
+    // three points chosen before the first one
+    CHECK(choose(O_UNIT, s_now) && state().step == POINT);
+    CHECK(!set_units(0) && !set_units(5) && set_units(3) && state().units == 3 && points(state()) == 3);
+    for (int i = 0; i < 3; ++i) {
+        r.axis[1].v_rms_mms = 4.0f + i;
+        unit_point(r);
+        NEAR(state().pts[i].v, 4.0f + i, 0.001);
+        CHECK(!set_units(2));                        // a point is measured: the number stays
+        CHECK(state().step == RESULT && (i == 2 ? true : choose(O_NEXT, s_now) && state().point == i + 1));
+    }
+    CHECK(choose(O_NEXT, s_now) && state().step == SUMMARY && worst(state()) == 2);
+    cancel(), reset();
+    CHECK(choose(O_UNIT, s_now) && state().units == 3);   // the choice stays for the next walk
+    CHECK(set_units(1));
+    cancel(), reset();
+    CHECK(choose(O_HORIZ, s_now) && !set_units(2));        // a pump: not a thing to choose
     cancel(), reset();
 }
 TEST("Guide: the express check of a unit stays one point (the largest of the three axes)") {

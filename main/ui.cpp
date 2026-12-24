@@ -587,7 +587,7 @@ void guide_pic(const guide::State &g, int point, int ox, int oy) {
 
 // The name of a point: "Мотор" / "Насос" and where on it: "у муфты" / "с торца" (the stick's phone screens say it the same way).
 std::string guide_name(const guide::State &g, int i) {
-    if (g.kind == guide::UNIT) return g.express ? L("Юнит", "Unit") : i == 0 ? L("Вертикально", "Vertical") : L("Горизонтально", "Horizontal");   // a full walk: two readings at the same place
+    if (g.kind == guide::UNIT) return g.express || guide::points(g) < 2 ? std::string(L("Юнит", "Unit")) : std::string(L("Точка ", "Point ")) + std::to_string(i + 1);   // a full walk: the points the page chose, one by default
     return (i & 3) < 2 ? L("Мотор", "Motor") : L("Насос", "Pump");
 }
 const char *guide_where(int i) { return (i & 1) ? L("с торца", "far end") : L("у муфты", "at coupling"); }
@@ -954,19 +954,22 @@ void gp_axes(const guide::State &g, const guide::Point &p) {
     }
 }
 
-// A unit: where to put the stick. The first reading: upright, USB down; the second one of a full walk: on its side.
+// A unit: where to put the stick: on the casing, any way up (the largest of the three axes counts). With more than one point: which.
+std::string gp_unit_count(const guide::State &g) {
+    return std::string(GT(PT_N)) + std::to_string(g.point + 1) + GT(PT_OF) + std::to_string(guide::points(g));
+}
+void gp_unit_caption(const guide::State &g) {   // under the picture: "Unit", and "point 2 of 3" when there are several
+    const bool many = !g.express && guide::points(g) > 1;
+    const std::string c = many ? gp_unit_count(g) : std::string();
+    gp_caption(GT(CAP_UNIT), many ? c.c_str() : nullptr);
+}
 void gp_unit_place(const guide::State &g) {
-    const bool second = !g.express && g.point == 1;
-    gp_art(gart::ART_U, true, -1, second ? 2 : 1);
+    const bool many = !g.express && guide::points(g) > 1;
+    gp_art(gart::ART_U, true, -1);
     gp_title(GT(UNIT));
-    if (second) {
-        text(GT(UNIT2_N), gart::RX, 28, &F14, ACCENT);
-        const char *l[3] = {GT(UNIT2_1), GT(UNIT2_2), GT(UNIT2_3)};
-        gp_lines(l, 3, 48, 22, &F18, TEXT);
-    } else {
-        const char *l[2] = {GT(UNIT_1), GT(UNIT_2)};
-        gp_lines(l, 2, 34, 24, &F18, TEXT);
-    }
+    if (many) text(gp_unit_count(g), gart::RX, 28, &F14, ACCENT);
+    const char *l[2] = {GT(UNIT_1), GT(UNIT_2)};
+    gp_lines(l, 2, many ? 48 : 34, 24, &F18, TEXT);
     gp_foot(gtext::F_GO);
 }
 
@@ -1035,10 +1038,6 @@ void page_guide_screens(const guide::State &g) {
         gp_batt(236, 1);
         return;
     }
-    if (g.kind == UNIT && (g.step == COUNT || g.step == MEASURE)) {   // the stick hangs upright on the unit: these two are drawn upright
-        page_guide_tall(g);
-        return;
-    }
     switch (g.step) {
     case CHOOSE: {
         const int s = g.sel;
@@ -1051,7 +1050,10 @@ void page_guide_screens(const guide::State &g) {
     case HOW: {
         gp_art(gp_kind(g), false, -1);
         if (g.sel == 0) gp_caption(GT(CAP_1PT), GT(CAP_10S));
-        else if (g.sel == 1) gp_caption(g.kind == UNIT ? GT(CAP_2T) : GT(CAP_4PT), GT(CAP_REPORT));
+        else if (g.sel == 1) {
+            const std::string pts = std::string(GT(CAP_PTS)) + std::to_string(g.units);
+            gp_caption(g.kind == UNIT ? pts.c_str() : GT(CAP_4PT), GT(CAP_REPORT));   // a unit: the points the page chose, one by default
+        }
         gp_title(GT(HOW));
         gp_options(g);
         gp_foot(gtext::F_SEL);
@@ -1067,8 +1069,9 @@ void page_guide_screens(const guide::State &g) {
         break;
     case COUNT:
     case MEASURE: {
-        gp_art(gp_kind(g), false, g.point);
-        gp_point_caption(g.point);
+        gp_art(gp_kind(g), false, g.kind == UNIT ? -1 : g.point);
+        if (g.kind == UNIT) gp_unit_caption(g);
+        else gp_point_caption(g.point);
         if (g.step == COUNT && g.hint == H_NONE) {
             gp_title(GT(HANDS));
             text(std::to_string(g.left), gart::RX + 72, 44, &F44, ACCENT, textdatum_t::top_center);
@@ -1091,7 +1094,7 @@ void page_guide_screens(const guide::State &g) {
         const int v = s_rview;
         const bool unit = g.kind == UNIT;
         gp_art(gp_kind(g), false, unit ? -1 : g.point);
-        if (unit) gp_caption(GT(CAP_UNIT), nullptr);
+        if (unit) gp_unit_caption(g);
         else gp_point_caption(g.point);
         if (v == 2) {
             gp_title(GT(NEXT));
@@ -1139,7 +1142,7 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         guide_pic(g, 0, 0, 17);
         text(L("Как меряем?", "Test mode?"), 236, 14, &F18, TEXT, textdatum_t::top_right);
         text(g.sel == 0 ? L("1 точка, 10 с", "1 point, 10 s")
-             : g.sel == 1 ? (g.kind == UNIT ? L("2 замера, отчёт", "2 tests, report") : L("4 точки, отчёт", "4 points, report")) : "",
+             : g.sel == 1 ? (g.kind == UNIT ? L("точек: 1+, отчёт", "points: 1+, report") : L("4 точки, отчёт", "4 points, report")) : "",
              236, 36, &F14, ACCENT, textdatum_t::top_right);
         guide_opts(g, 114, 54, 124, &F14, 16, 1);   // clear of the picture (it ends at x 106); the foot starts at y 101
         guide_foot();
@@ -1152,12 +1155,12 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         guide_ab(g, g.point);
         text(guide_name(g, g.point), 236, 16, &F18, TEXT, textdatum_t::top_right);
         if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
-            text(L("Установите стик", "Place stick with"), 236, 37, &F14, ACCENT, textdatum_t::top_right);
-            text(L("USB-портом вниз", "USB port down"), 236, 51, &F14, ACCENT, textdatum_t::top_right);
+            text(L("Поставьте стик", "Put the stick"), 236, 37, &F14, ACCENT, textdatum_t::top_right);
+            text(L("на корпус", "on the casing"), 236, 51, &F14, ACCENT, textdatum_t::top_right);
         } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
             text(L("Любая точка", "Any point"), 236, 37, &F14, ACCENT, textdatum_t::top_right);
         } else {   // a full measure: always say there are FOUR points (motor and pump, each at the coupling and at the far end), the first time also where the report is
-            text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 38, &F14, ACCENT,
+            text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g)), 236, 38, &F14, ACCENT,
                  textdatum_t::top_right);
             if (!any) text((settings::hostname() + ".local").c_str(), 236, 52, &F14, MUTED, textdatum_t::top_right);   // the name the stick answers to now
         }
@@ -1223,7 +1226,7 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         break;
     }
     case SUMMARY: {
-        int w = worst(g), n = points(g.kind), y = 20;
+        int w = worst(g), n = points(g), y = 20;
         for (int i = 0; i < n; ++i, y += 19) {
             const Point &p = g.pts[i];
             if (i == w) s_c.fillRoundRect(0, y, 240, 18, 3, SURF);
@@ -1685,7 +1688,9 @@ void page_tacho(const analysis::Result &r) {
         static const char *const RU[] = {"Наклейте белую метку", "на вал. Направьте торец", "стика на метку", "с 5–15 см."};
         static const char *const EN[] = {"Put a white mark", "on the shaft. Point the", "end of the stick at it", "from 5-15 cm."};
         for (int i = 0; i < 4; ++i) text(settings::en() ? EN[i] : RU[i], 4, 46 + i * 16, &F14, TEXT);
-        text(std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(t.echoes), 4, 116, &F14, t.echo_now ? ACCENT : DIM);
+        // Answers without a steady rhythm (light, a table): no number, and it says so.
+        if (t.echoes > 0 && !t.steady) text(L("нет устойчивого сигнала", "no steady signal"), 4, 116, &F14, WARN);
+        else text(std::string(L("отражений ИК: ", "IR echoes: ")) + std::to_string(t.echoes), 4, 116, &F14, t.echo_now ? ACCENT : DIM);
         return;
     }
     // Speed now, big; the vibration estimate and the difference to the right.
@@ -2429,7 +2434,8 @@ void page_g_tacho() {
     for (int i = 0; i < n; ++i)
         if (bins[i] > 0) sum += bins[i], ++cnt, lo = std::min(lo, bins[i]), hi = std::max(hi, bins[i]);
     if (!cnt) {
-        text(t.echoes ? L("метка не видна", "no mark seen") : L("нет метки", "no mark"), 120, 60, &F18, MUTED, textdatum_t::top_center);
+        if (t.echoes) text(L("нет устойчивого сигнала", "no steady signal"), 120, 62, &F14, MUTED, textdatum_t::top_center);
+        else text(L("нет метки", "no mark"), 120, 60, &F18, MUTED, textdatum_t::top_center);
         g_foot();
         return;
     }
@@ -2687,8 +2693,16 @@ void func_step(int dir) {
     ++s_rev;
 }
 
-void show_func(int f) {
+void show_func(int f, bool from_web) {
     if (bridge::mode()) return;   // the Bridge mode holds the screen
+    // The Bridge tab of the page shows the Bridge screens on the stick like any other tab shows its function (the buttons still
+    // never lead there). Only the Bridge MODE (the button on the tab) stops the standby and the switching off.
+    if (from_web && !board::CARDPUTER && board::HAS_VIBRO && f == 3) {
+        s_page = PAGE_BRIDGE;
+        s_boot_link = false;
+        ++s_rev;
+        return;
+    }
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = FUNCS_ALL[f].pages[0];
     s_boot_link = false;

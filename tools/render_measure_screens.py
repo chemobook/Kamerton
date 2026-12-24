@@ -263,15 +263,17 @@ def axes(s, st, p):
 def kind_art(st): return "U" if st["kind"] == "UNIT" else "V" if st.get("vertical") else "H"
 
 
+def unit_count(s, st): return s.gt("PT_N") + str(st["point"] + 1) + s.gt("PT_OF") + str(st.get("units", 1))
+def unit_many(st): return not st.get("express", True) and st.get("units", 1) > 1
+def unit_caption(s, st): s.caption(s.gt("CAP_UNIT"), unit_count(s, st) if unit_many(st) else None)
+
+
 def unit_place(s, st):
-    second = not st.get("express", True) and st["point"] == 1
-    s.art("U", True, -1, 2 if second else 1)
+    many = unit_many(st)
+    s.art("U", True, -1)
     s.title(s.gt("UNIT"))
-    if second:
-        s.f.text(s.gt("UNIT2_N"), RX, 28, 14, ACCENT, what="counter")
-        s.lines([s.gt("UNIT2_1"), s.gt("UNIT2_2"), s.gt("UNIT2_3")], 48, 22, 18, TEXT)
-    else:
-        s.lines([s.gt("UNIT_1"), s.gt("UNIT_2")], 34, 24, 18, TEXT)
+    if many: s.f.text(unit_count(s, st), RX, 28, 14, ACCENT, what="counter")
+    s.lines([s.gt("UNIT_1"), s.gt("UNIT_2")], 48 if many else 34, 24, 18, TEXT)
     s.foot("F_GO")
 
 
@@ -355,15 +357,13 @@ def draw(lang, name, st, low=False, clients=0, phone_only=False):
         if st["kind"] == "UNIT" and step == "POINT" and clients == 1: unit_place(s, st)
         else: phone(s, st, clients)
         s.batt(low); return s
-    if st["kind"] == "UNIT" and step in ("COUNT", "MEASURE"):
-        raise SystemExit("the upright unit screens are the old portrait ones")
     if step == "CHOOSE":
         s.art("U" if st["sel"] == 2 else "V" if st["sel"] == 1 else "H", True, -1)
         s.title(s.gt("CHOOSE")); gp_options(s, st); s.foot("F_SEL")
     elif step == "HOW":
         s.art(kind_art(st), False, -1)
         if st["sel"] == 0: s.caption(s.gt("CAP_1PT"), s.gt("CAP_10S"))
-        elif st["sel"] == 1: s.caption(s.gt("CAP_2T" if st["kind"] == "UNIT" else "CAP_4PT"), s.gt("CAP_REPORT"))
+        elif st["sel"] == 1: s.caption(s.gt("CAP_PTS") + str(st.get("units", 1)) if st["kind"] == "UNIT" else s.gt("CAP_4PT"), s.gt("CAP_REPORT"))
         s.title(s.gt("HOW")); gp_options(s, st); s.foot("F_SEL")
     elif step == "POINT":
         if st["kind"] == "UNIT": unit_place(s, st)
@@ -371,7 +371,10 @@ def draw(lang, name, st, low=False, clients=0, phone_only=False):
             s.art(kind_art(st), False, st["point"]); s.point_caption(st["point"])
             s.title(s.gt("WHERE")); gp_options(s, st); s.foot("F_SEL")
     elif step in ("COUNT", "MEASURE"):
-        s.art(kind_art(st), False, st["point"]); s.point_caption(st["point"])
+        unit = st["kind"] == "UNIT"
+        s.art(kind_art(st), False, -1 if unit else st["point"])
+        if unit: unit_caption(s, st)
+        else: s.point_caption(st["point"])
         hint = st.get("hint")
         if step == "COUNT" and not hint:
             s.title(s.gt("HANDS")); f.text(str(st["left"]), RX + 72, 44, 44, ACCENT, "tc", what="count")
@@ -387,7 +390,7 @@ def draw(lang, name, st, low=False, clients=0, phone_only=False):
     elif step == "RESULT":
         p = st["p"]; v = st["rview"]; unit = st["kind"] == "UNIT"
         s.art(kind_art(st), False, -1 if unit else st["point"])
-        if unit: s.caption(s.gt("CAP_UNIT"))
+        if unit: unit_caption(s, st)
         else: s.point_caption(st["point"])
         if v == 2:
             s.title(s.gt("NEXT")); gp_options(s, st); s.foot("F_SEL")
@@ -423,7 +426,7 @@ LIST_REST = [
     ("phone-qr", dict(S1, step="POINT", phone=True, clients=0)),
     ("phone-on", dict(S1, step="POINT", phone=True, clients=1)),
     ("unit-set", dict(S1, kind="UNIT", step="POINT")),
-    ("unit-2", dict(S1, kind="UNIT", express=False, step="POINT", point=1, phone=True, clients=1)),
+    ("unit-2", dict(S1, kind="UNIT", express=False, units=3, step="POINT", point=1, phone=True, clients=1)),
     ("unit-result", dict(S1, kind="UNIT", step="RESULT", p=P_A_UNIT, rview=0)),
     ("tacho-stub", dict(S1, step="POINT")),
 ]
@@ -560,11 +563,7 @@ def main():
             if approved and nm != "extra":
                 for name, pct in diff_report(lang, nm, scr, approved / f"vibration-{nm}-{lang}.png", out):
                     print(f"  diff {name:20s} {pct:5.1f}% of pixels differ strongly from the approved sheet")
-        scr = build_tall(lang)   # the unit's upright screens, next to the others
-        for s_ in scr: s_.f.check()
-        W, H, px = sheet_tall(scr)
-        png_write(out / f"vibration-fw-tall-{lang}.png", W, H, px)
-        for s_ in scr: png_write(out / "screens" / f"{lang}-{s_.f.name.split('/')[1]}.png", 270, 480, up2(s_.f))
+        # (the unit's upright portrait screens are gone: the unit is measured with the stick lying any way)
         print(lang, "written")
     seen = set()
     for p in PROBLEMS:

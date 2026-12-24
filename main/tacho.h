@@ -20,7 +20,8 @@ void enable(bool on);                       // the screen turns it on and off
 bool enabled();
 
 struct State {
-    float rpm = 0;           // now (median of the last revolutions), 0 = no mark seen for 2 s
+    float rpm = 0;           // now (median of the last revolutions), 0 = no steady signal (tacho_sig.h)
+    bool steady = false;     // the last revolutions agree: a mark is turning
     float avg = 0;           // mean over the shown window
     float spread = 0;        // max - min of the 250 ms means in the window
     int revs = 0;            // revolutions counted since the screen was opened

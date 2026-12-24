@@ -16,7 +16,7 @@ void power_screen(const std::string &title, const std::string &line1, const std:
                   uint8_t brightness);
 // Functions (Виброметр, Оборотомер, Звукометр, Связь) and the pages inside the current one.
 void func_step(int dir);
-void show_func(int f);          // 0 vibration, 1 tachometer, 2 sound, 3 link
+void show_func(int f, bool from_web = false);          // 0 vibration, 1 tachometer, 2 sound, 3 link; from_web: the stick's Bridge screens too (the Bridge tab of the page)
 int func();
 int pages_in_func();
 void page_step(int dir);        // next/previous page inside the current function

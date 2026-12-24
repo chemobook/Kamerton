@@ -22,14 +22,12 @@ def main():
     meas = {"choose": "meas-choose", "how": "meas-how", "point-pump": "meas-point-pump", "unit-set": "meas-point-unit", "count": "meas-countdown",
             "measuring": "meas-running", "result": "meas-result-express", "phone-qr": "meas-full-qr", "moved": "meas-moved",
             "result-axes": "meas-result-axes", "next": "meas-next", "choose-v": "meas-choose-vertical", "choose-u": "meas-choose-unit",
-            "unit-result": "meas-result-unit", "phone-on": "meas-full-connected", "phone-open": "meas-full-open", "tacho-stub": "tacho-magplug"}
+            "unit-result": "meas-result-unit", "phone-on": "meas-full-connected", "phone-open": "meas-full-open", "unit-2": "meas-point-unit-3", "tacho-stub": "tacho-magplug"}
     for lang in ("ru", "en"):
         d = out / lang; d.mkdir(parents=True, exist_ok=True)
         for scr in rm.build(lang, rm.LIST_T6 + rm.LIST_REST + [x for x in rm.EXTRA if x[0] == 'phone-open']):
             name = scr.f.name.split("/")[1]
             if name in meas: save(d / (meas[name] + ".png"), scr.f); n += 1
-        for scr in rm.build_tall(lang):   # the unit's upright screens
-            save(d / ("meas-" + scr.f.name.split("/")[1] + ".png"), scr.f); n += 1
         en = lang == "en"
         for fn, sc, name in ((rg.mag, 0, "mag-graph-now"), (rg.mag, 3, "mag-graph-10min"), (rg.vib, 0, "vib-wave-now"), (rg.vib, 2, "vib-trend-3min"),
                              (rg.vib, 3, "vib-trend-10min"), (rg.snd, 0, "sound-graph-now"), (rg.snd, 3, "sound-map-10min"),

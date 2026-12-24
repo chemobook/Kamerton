@@ -316,7 +316,7 @@ void stream_task(void *) {
             int len = 0;
             if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
                 tacho::State t = tacho::state();
-                len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs);
+                len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d,\"ok\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs, t.steady ? 1 : 0);
             } else if (fn == 2) {
                 soundmeter::State m = soundmeter::state();
                 if (m.running)
@@ -564,13 +564,14 @@ esp_err_t h_state(httpd_req_t *r) {
         num(go, "pr", g.progress, 2);
         cJSON_AddNumberToObject(go, "hint", g.hint);
         cJSON_AddNumberToObject(go, "walk", g.walk);
-        cJSON_AddNumberToObject(go, "n", guide::points(g.kind));
+        cJSON_AddNumberToObject(go, "n", guide::points(g));
         cJSON_AddBoolToObject(go, "mag_skip", guide::mag_skipped());
         if (guide::phone_only(g)) cJSON_AddTrueToObject(go, "phone");   // a full walk: the steps are on the page; it opens this tab by itself
+        if (g.kind == guide::UNIT) cJSON_AddNumberToObject(go, "units", g.units);   // points chosen for a full walk on a unit
         if (g.express) cJSON_AddTrueToObject(go, "express");
         num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
-        for (int i = 0; i < guide::points(g.kind); ++i) {
+        for (int i = 0; i < guide::points(g); ++i) {
             cJSON *p = cJSON_CreateObject();
             if (!g.pts[i].done) { add(pa, p); continue; }
             num(p, "v", g.pts[i].v, 3);
@@ -629,6 +630,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(to, "revs", t.revs);
         cJSON_AddNumberToObject(to, "echoes", t.echoes);
         cJSON_AddBoolToObject(to, "echo", t.echo_now);
+        cJSON_AddBoolToObject(to, "ok", t.steady);   // the last revolutions agree: a mark is turning
         tacho::Test tt = tacho::test();
         if (tt.phase != tacho::T_WAIT) {
             cJSON *te = cJSON_AddObjectToObject(to, "test");
@@ -844,7 +846,7 @@ esp_err_t h_control(httpd_req_t *r) {
         // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
         // it ends by itself, or by the stick'"'"'s own buttons, or by "guide_cancel".
         if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
-        if (act == "func") ui::show_func(int(seconds));
+        if (act == "func") ui::show_func(int(seconds), true);
         else ui::show_page(int(seconds));
     }
     else if (act.rfind("guide_", 0) == 0) {    // the step-by-step measurement (stick): "seconds" carries the choice
@@ -853,6 +855,7 @@ esp_err_t h_control(httpd_req_t *r) {
         if (act == "guide_timer") { guide::timer(int(seconds)); return send_ok(r); }
         if (act == "guide_reset") guide::reset();
         else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
+        else if (act == "guide_units") { if (!guide::set_units(int(seconds))) return bad(r, "not now"); }
         else if (act == "guide_cancel") guide::cancel();
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);

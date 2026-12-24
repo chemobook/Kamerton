@@ -95,7 +95,7 @@ int rssi() { return 0; }
 std::string scan_json() { return "[]"; }
 }  // namespace net
 namespace ui {
-void show_func(int f) { called = "func " + std::to_string(f); }
+void show_func(int f, bool) { called = "func " + std::to_string(f); }
 int func() { return 0; }
 void snapshot_rows(const std::function<bool(const uint8_t *, int, int, int)> &fn) {
     uint8_t px[5] = {0xFF, 0, 0xE0, 0x1C, 0x03};

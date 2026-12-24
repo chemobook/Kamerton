@@ -47,10 +47,12 @@ struct State {
     bool express = false;              // the express check: one point of the user's choice, no summary, no saving
     bool via_how = false;              // the stick asked "express or full": "Back" goes there
     uint32_t walk = 0;                 // goes up with every finished walk (the page saves it once)
+    int units = 1;                     // a full walk on a unit: how many points the page chose (1..4, one by default; kept between walks)
 };
 
 State state();
-int points(Kind k);                    // 4 on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end), 1 on a unit
+int points(const State &s);            // 4 on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end); on a unit 1 (express) or the number the page chose, 1 by default
+bool set_units(int n);                 // the page: points of a full walk on a unit, 1..4; not once a point is measured; false: not now
 int options(const State &s, Opt out[3]);
 // A full walk (a pump or a unit) on the stick is run from the phone: the stick's buttons then only cancel a running measurement or go back.
 bool phone_only(const State &s);

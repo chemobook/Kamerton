@@ -47,7 +47,7 @@ void finish() {
 }
 
 void next_point() {
-    if (s.point + 1 < points(s.kind)) { ++s.point; go(POINT); }
+    if (s.point + 1 < points(s)) { ++s.point; go(POINT); }
     else finish();
 }
 
@@ -74,11 +74,11 @@ void take(Opt o, int64_t now, bool web) {
     case O_BACK: go(s.step == POINT && s.via_how ? HOW : CHOOSE); break;
     case O_GO: case O_AGAIN: count(now); break;
     case O_NEXT:
-        while (s.point + 1 < points(s.kind) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
+        while (s.point + 1 < points(s) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
         next_point();
         break;
     case O_SKIP:
-        if (s.express) { s.point = (s.point + 1) % points(s.kind); go(POINT); }   // express: the next point to choose from, round and round
+        if (s.express) { s.point = (s.point + 1) % points(s); go(POINT); }   // express: the next point to choose from, round and round
         else next_point();
         break;
     case O_FINISH: finish(); break;
@@ -101,7 +101,7 @@ int opts(const State &st, Opt o[3]) {
     }
     case RESULT:
         if (st.express) return st.kind == UNIT ? set(O_AGAIN, O_NEW, O_NONE) : set(O_AGAIN, O_SKIP, O_NEW);
-        return set(O_NEXT, O_AGAIN, st.point + 1 < points(st.kind) ? O_FINISH : O_NONE);
+        return set(O_NEXT, O_AGAIN, st.point + 1 < points(st) ? O_FINISH : O_NONE);
     case SUMMARY: return set(O_NEW, O_NONE, O_NONE);
     default: return set(O_NONE, O_NONE, O_NONE);
     }
@@ -143,15 +143,7 @@ void store(const analysis::Result &r, int shaft) {
         }
         p.v = std::max(p.v, v);
     }
-    if (s.kind == UNIT && !s.express) {   // a full walk on a unit: point 0 the vertical reading (the axis along gravity), point 1 the horizontal one (the larger of the other two)
-        int g = 0;
-        for (int a = 1; a < 3; ++a)
-            if (std::fabs(r.grav[a]) > std::fabs(r.grav[g])) g = a;
-        float h = 0;
-        for (int a = 0; a < 3; ++a)
-            if (a != g) h = std::max(h, r.axis[a].v_rms_mms);
-        p.v = s.point == 0 ? r.axis[g].v_rms_mms : h;
-    }
+    // A unit: the headline is the largest of the three axes at the point, however the stick lies (a stick put on a car engine has no "up").
     if (s_mn > 0 && !s_mag_skip) p.mag = true, p.mag_b = float(s_mb / s_mn), p.mag_ac = float(s_mac / s_mn), p.mag_hz = s_mhz;
     s.pts[s.point] = p;
     limits(r);
@@ -163,7 +155,19 @@ State state() {
     return s;
 }
 
-int points(Kind k) { return k == PUMP ? 4 : 2; }   // a pump: motor and pump, each at the coupling and at the far end. A unit (full walk): two readings at the same place, vertical and horizontal; the express check is one point
+int points(const State &st) {
+    if (st.kind == PUMP) return 4;   // motor and pump, each at the coupling and at the far end
+    return st.express ? 1 : std::clamp(st.units, 1, MAX_POINTS);   // a unit: the points the page chose (the stick lies where the user can put it: a car engine has one place), the express check is one
+}
+
+bool set_units(int n) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (n < 1 || n > MAX_POINTS) return false;
+    if (s.kind != UNIT || s.express || (s.step != POINT && s.step != HOW)) return false;
+    for (auto &p : s.pts) if (p.done) return false;
+    s.units = n;
+    return true;
+}
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
@@ -179,10 +183,10 @@ Link phone_link(bool page_open, int ap_stations, bool sta_only) {
 int worst(const State &st) {
     // An overloaded point is worse than its figure says: first, unless another one is in D already.
     bool d = false;
-    for (int i = 0; i < points(st.kind); ++i) d |= st.pts[i].done && st.pts[i].zone == analysis::ZONE_D;
+    for (int i = 0; i < points(st); ++i) d |= st.pts[i].done && st.pts[i].zone == analysis::ZONE_D;
     auto bad = [&](int i) { return st.pts[i].v + (st.pts[i].over && !d ? 1e5f : 0); };
     int w = -1;
-    for (int i = 0; i < points(st.kind); ++i)
+    for (int i = 0; i < points(st); ++i)
         if (st.pts[i].done && (w < 0 || bad(i) > bad(w))) w = i;
     return w;
 }
@@ -217,7 +221,7 @@ bool choose(Opt want, int64_t now) {
 
 bool point(int i) {
     std::lock_guard<std::mutex> l(s_mu);
-    if ((s.step != POINT && s.step != RESULT) || i < 0 || i >= points(s.kind)) return false;
+    if ((s.step != POINT && s.step != RESULT) || i < 0 || i >= points(s)) return false;
     s.point = i;
     go(POINT);
     return true;
@@ -283,7 +287,7 @@ bool tick(int64_t now, const analysis::Result &r, bool sensor_ok, int need, int 
             orient::Axes o = orient::solve(r.grav, orient::SHAFT_AUTO, false);
             int along = shaft >= 0 && shaft < 3 ? shaft : 0;   // the long side
             if (o.known && (o.up == along) != s.vertical) misfit = H_ALONG;
-        } else if (r.main_ch == 0 && r.grav[0] > -0.82f * m) misfit = H_UPRIGHT;   // +x of the built-in sensor looks to the USB
+        }   // a unit: the stick may lie any way, no hint
     }
     if (moved || misfit != H_NONE) {
         count(now);

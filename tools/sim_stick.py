@@ -32,9 +32,9 @@ FR = 24.6
 cfg = dict(sensor=2 if ARGS.dual else 0, range_g=4, fft_n=N, averages=4, axis=3, shaft=3, f_lo=10, f_hi=1000, hf_lo=300,
            zone_ab=1.4, zone_bc=2.8, zone_cd=4.5, pin_sck=6, pin_mosi=7, pin_miso=8, pin_cs=5, brightness=3,
            flip=False, hostname='', ap_pass='', tz='', hostname_effective='vibro')
-profiles = [dict(name='Насос охлаждения №1', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
+profiles = [dict(name='P-101', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
                  man=1476 if ARGS.gear else 0, z1=10, z2=12, kw=15)]
-vessel = dict(mains=50, me=dict(rpm=600, cyl=6, st=4))
+vessel = dict(mains=50, me=dict(rpm=600, cyl=6, st=4), beam=18, len=120)
 bg = dict(data=None, sub=False, rec_until=0, secs=0)
 seq = 0
 
@@ -138,9 +138,18 @@ def state():
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
                 progress=1 - max(0, bg['rec_until'] - time.time()) / max(1, bg['secs']) if rec else 0, sub=bg['sub'],
                 match=True, seconds=bg['secs'], bins=BINS if bg['data'] else 0, df=DF),
-                **({} if ARGS.cardputer else dict(guide=guide())), frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
+                **({} if ARGS.cardputer else dict(guide=guide())), **extra_state(), frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
 
 
+
+def extra_state():
+    """Tachometer, sound meter and Bridge figures (made up), so that their pages show something."""
+    if ARGS.cardputer: return {}
+    return dict(tacho_hw=True, tacho=dict(rpm=1480, avg=1480, spread=6.2, echo=True, revs=4120, test=None),
+                sound=dict(dba=74, cavitation=.30, bearings=.55, impacts=.20, background=False, learning=False, bg_wait=0),
+                bridge=dict(mode=BRIDGE['mode'], ready=True, seconds=140, heel=1.2, trim=-.6, roll_now=2.4, pitch_now=.8, roll_t=8.4, roll_amp=5.2,
+                            pitch_t=6.1, pitch_amp=1.8, heave_t=9.2, az_rms=.12, az_max=.38, slams_h=2, gm=.85, a_bow=.21, resonance=0, zeroing=0))
+BRIDGE = dict(mode=False)
 
 GD = dict(step=0, kind=0, vert=False, pt=0, left=0, cnt=10, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
 def guide():
@@ -286,7 +295,8 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/control':
             o = json.loads(b)
             a = o.get('action')
-            if a == 'bg_record':
+            if a == 'bridge_mode': BRIDGE['mode'] = bool(o.get('on', o.get('seconds', 0)))
+            elif a == 'bg_record':
                 bg['secs'] = o.get('seconds', 10)
                 bg['rec_until'] = time.time() + min(4, bg['secs'])
                 def done():

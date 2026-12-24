@@ -9,5 +9,5 @@
 - **Phone screens** (`phone-*`): the device page, 390 px wide, opened locally on the simulator `tools/sim_stick.py` with made-up data
   (the simulator also gives the made-up network "sim"), footer cut off.
   Страница прибора на имитаторе с выдуманными данными, ширина 390 px.
-- Not here yet / Пока нет: splash, hint, menu, standby tip, Magnetometer View/Solenoid/Record screens, tachometer and sound meter
-  main screens, Bridge; the phone pages of the tachometer, sound meter, Bridge (the simulator has no data for them).
+- Not here: a stick menu screen and the first Settings page (it shows the network password) are deliberately left out; the stick has no separate menu screen.
+  Нет: экрана меню (такого экрана у стика нет) и первой страницы настроек (на ней пароль сети).

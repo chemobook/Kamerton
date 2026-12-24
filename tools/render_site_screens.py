@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_measure_screens as rm
 import render_graph_screens as rg
+import render_stick_pages as sp
 
 def up2(px, w, h):
     return [[px[y * w + x] for x in range(w) for _ in (0, 1)] for y in range(h) for _ in (0, 1)]
@@ -35,8 +36,10 @@ def main():
                              (rg.tacho, 0, "tacho-graph-15s"), (rg.tacho, 2, "tacho-graph-3min")):
             save(d / (name + ".png"), fn(en, sc)); n += 1
         save(d / "mag-nosensor.png", rg.mag_none(en)); n += 1
+        for name, fn in sp.SCREENS.items():
+            save(d / (name + ".png"), fn(en)); n += 1
     print(n, "pictures in", out)
-    probs = sorted(set(rm.PROBLEMS) | set(rg.rg.PROBLEMS))
+    probs = sorted(set(rm.PROBLEMS) | set(rg.rg.PROBLEMS) | set(sp.PROBLEMS))
     for p in probs: print("PROBLEM:", p)
     return 1 if probs else 0
 

@@ -139,22 +139,24 @@ def audio(t0):
     t = t0 + np.arange(SN) / SR
     x = np.zeros(SN)
     for h in range(1, 40):
-        x += LOUD * 0.05 / h ** 0.8 * np.sin(2 * np.pi * 24.6 * h * t + h)
-    x += 0.004 * np.sin(2 * np.pi * (4100 + 60 * math.sin(t0 / 9)) * t)                      # bearing whine, wanders
-    x += 0.003 * np.sin(2 * np.pi * (1480 + 120 * math.sin(t0 / 4)) * t) * (0.5 + 0.5 * math.sin(t0 / 13))   # a slow chirpy tone
+        x += LOUD * TONE * 0.05 / h ** 0.8 * np.sin(2 * np.pi * 24.6 * h * t + h)
+    x += TONE * 0.004 * np.sin(2 * np.pi * (4100 + 60 * math.sin(t0 / 9)) * t)                      # bearing whine, wanders
+    x += TONE * 0.003 * np.sin(2 * np.pi * (1480 + 120 * math.sin(t0 / 4)) * t) * (0.5 + 0.5 * math.sin(t0 / 13))   # a slow chirpy tone
     rng = np.random.default_rng(int(t0 * 1000) % (2 ** 31))
     sp = (rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)) * _PINK
     x += NOISE * np.fft.irfft(sp, SN) / np.std(np.fft.irfft(sp, SN))
     if 150 < t0 % 240 < 200:                                                                   # hiss, 1..7 kHz
         sp = rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)
         f = np.arange(SN // 2 + 1) * SR / SN
-        sp *= ((f > 1000) & (f < 7000)) * (0.5 + 0.5 * math.sin(t0 / 3) ** 2)
+        sp *= np.clip((f - 700) / 600, 0, 1) * np.clip((7600 - f) / 600, 0, 1) * (0.5 + 0.5 * math.sin(t0 / 3) ** 2)
         x += 0.03 * np.fft.irfft(sp, SN)
     if t0 % 7 < 0.07:                                                                          # a knock every 7 s
         x += 0.25 * np.exp(-np.arange(SN) / 90.0) * rng.standard_normal(SN)
-    return x
+    return x * GAIN
 LOUD = 1.6 if os.environ.get('SIM_LOUD') else 1
 NOISE = 0.09 if os.environ.get('SIM_LOUD') else 0.01
+TONE = 5 if os.environ.get('SIM_LOUD') else 1
+GAIN = 0.3 if os.environ.get('SIM_LOUD') else 0.012     # loud machine room (~100 dB per line) or a quiet one (~50 dB)
 _prev = [None]
 def fine_at(t):
     """dB x 2 for lines 1..511 as the stick sends them (two blocks averaged), and the same as dB floats."""

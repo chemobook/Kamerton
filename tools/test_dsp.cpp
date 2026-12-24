@@ -73,6 +73,27 @@ int main() {
     std::mt19937 rng(1);
     std::normal_distribution<float> gauss(0, 1);
 
+    section("БПФ шумомера (dsp::fft с таблицей поворотов) против прямого ДПФ в double");
+    for (int n : {512, 1024, 4096}) {
+        std::vector<float> re(n), im(n, 0.f);
+        for (int i = 0; i < n; ++i) re[i] = gauss(rng) + std::sin(2 * M_PI * 37.0 * i / n);
+        std::vector<double> xr(re.begin(), re.end());
+        dsp::fft(re.data(), im.data(), n);
+        double worst = 0, mx = 0;
+        for (int k = 0; k < n / 2; k += (n >= 4096 ? 7 : 1)) {   // every line for 512/1024, a spread for 4096
+            double sr = 0, si = 0;
+            for (int i = 0; i < n; ++i) {
+                double a = -2 * M_PI * double(k) * i / n;
+                sr += xr[i] * std::cos(a), si += xr[i] * std::sin(a);
+            }
+            worst = std::max(worst, std::hypot(re[k] - sr, im[k] - si));
+            mx = std::max(mx, std::hypot(sr, si));
+        }
+        char what[160];
+        snprintf(what, sizeof what, "n=%d: наибольшая ошибка линии / наибольшая линия < 1e-5", n);
+        check_true(what, worst / mx < 1e-5, std::to_string(worst / mx));
+    }
+
     section("Базовые показатели (как в 0.1)");
     {
         dsp::Analyzer an;

@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
+#include <memory>
+#include <mutex>
 
 namespace dsp {
 
@@ -61,21 +64,49 @@ void Analyzer::reset() {
     for (int a = 0; a < 3; ++a) m_[a] = AxisMetrics();
 }
 
-// Stand-alone radix-2 FFT (used by tests); builds its own twiddles each call.
+// Twiddles for the stand-alone FFT: computed once per size (in double, then stored as float) and kept.
+// The old version called cosf/sinf in the innermost loop, about 5000 times for 1024 points.
+namespace {
+struct Twiddles {
+    std::vector<float> c, s;
+    std::vector<uint16_t> rev;
+    explicit Twiddles(int n) : c(n / 2), s(n / 2), rev(n) {
+        int bits = 0;
+        while ((1 << bits) < n) ++bits;
+        for (int i = 0; i < n / 2; ++i) {
+            c[i] = float(std::cos(2 * M_PI * i / n));
+            s[i] = float(-std::sin(2 * M_PI * i / n));
+        }
+        for (int i = 0; i < n; ++i) {
+            int r = 0;
+            for (int b = 0; b < bits; ++b) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
+            rev[i] = uint16_t(r);
+        }
+    }
+};
+const Twiddles &twiddles(int n) {   // n = 2..32768 (indices fit uint16_t up to 65536)
+    static std::mutex mu;
+    static std::map<int, std::unique_ptr<Twiddles>> cache;
+    std::lock_guard<std::mutex> l(mu);
+    auto &p = cache[n];
+    if (!p) p = std::make_unique<Twiddles>(n);
+    return *p;
+}
+}  // namespace
+
+// Stand-alone radix-2 FFT (the sound level meter, tests).
 void fft(float *re, float *im, int n) {
-    int bits = 0;
-    while ((1 << bits) < n) ++bits;
+    const Twiddles &t = twiddles(n);
     for (int i = 0; i < n; ++i) {
-        int r = 0;
-        for (int b = 0; b < bits; ++b) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
+        int r = t.rev[i];
         if (r > i) { std::swap(re[i], re[r]); std::swap(im[i], im[r]); }
     }
-    for (int len = 2; len <= n; len <<= 1) {
-        float ang = -2 * PI / len;
+    for (int len = 2, step = n / 2; len <= n; len <<= 1, step >>= 1) {
+        const int half = len / 2;
         for (int i = 0; i < n; i += len) {
-            for (int j = 0; j < len / 2; ++j) {
-                float c = std::cos(ang * j), s = std::sin(ang * j);
-                int a = i + j, b = i + j + len / 2;
+            for (int j = 0; j < half; ++j) {
+                float c = t.c[j * step], s = t.s[j * step];
+                int a = i + j, b = a + half;
                 float tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
                 re[b] = re[a] - tr; im[b] = im[a] - ti;
                 re[a] += tr; im[a] += ti;

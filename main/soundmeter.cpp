@@ -250,6 +250,22 @@ inline float eq(int k) {
     return f > 1000.f ? std::pow(f / 1000.f, 1.33f) : 1.f;
 }
 
+// Per-line factors that do not change: computed once (A-weighting is in double, with square roots),
+// not for every line of every block.
+struct Tables {
+    float win[N];      // Hann window
+    float aw_noeq[H];  // A-weighting power / eq(k): the level as heard, without the lift
+    float eqk[H];
+    Tables() {
+        for (int i = 0; i < N; ++i) win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
+        for (int k = 0; k < H; ++k) {
+            eqk[k] = eq(k);
+            aw_noeq[k] = a_weight2(float(k) * RATE / N) / eqk[k];
+        }
+    }
+};
+const Tables &tables() { static const Tables t; return t; }
+
 void reset_bufs() {
     std::fill(s_spec, s_spec + H, 0.f);
     s_have_bg = false;
@@ -320,16 +336,18 @@ void process() {
         s_too_loud = s_over && s_pga == 0;   // clips at the lowest gain: nothing left to lower
     }
     // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
-    double mean = 0;
-    for (int i = 0; i < N; ++i) mean += s_raw[i];
-    mean /= N;
-    double m2 = 0, m4 = 0;
+    const Tables &T = tables();
+    int32_t isum = 0;
+    for (int i = 0; i < N; ++i) isum += s_raw[i];
+    const float mean = float(isum) / N;
+    // The differences are scaled to full scale = 1, so that d^4 and its sum fit a float (the ESP32-S3 has no double hardware).
+    float m2 = 0, m4 = 0;
     for (int i = 1; i < N; ++i) {
-        double d = double(s_raw[i]) - s_raw[i - 1];
-        m2 += d * d, m4 += d * d * d * d;
+        float d = float(int(s_raw[i]) - int(s_raw[i - 1])) * (1.f / 32768.f), d2 = d * d;
+        m2 += d2, m4 += d2 * d2;
     }
     m2 /= (N - 1), m4 /= (N - 1);
-    float kurt = m2 > 1e-9 ? float(m4 / (m2 * m2)) : 3.f;
+    float kurt = m2 > 1e-9f * (1.f / 1073741824.f) ? m4 / (m2 * m2) : 3.f;
     const bool want_fine = esp_timer_get_time() < s_fine_until;
     bool use_b = false;
     if (want_fine && s_have_praw) {   // 15 frames a second need no second window; 30 need it in every block
@@ -339,17 +357,17 @@ void process() {
     if (use_b) {   // the window shifted by half a block: the second half of the last block and the first of this
         for (int i = 0; i < N; ++i) {
             int16_t v = i < N / 2 ? s_praw[N / 2 + i] : s_raw[i - N / 2];
-            s_re[i] = float((v - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+            s_re[i] = (float(v) - mean) * (1.f / 32768.f) * T.win[i];
             s_im[i] = 0;
         }
         int64_t f0 = esp_timer_get_time();
         dsp::fft(s_re, s_im, N);
         t_fft += esp_timer_get_time() - f0;
         const float nf = 2.f / (float(N) * (3.f * N / 8.f));
-        for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * eq(k);
+        for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * T.eqk[k];
     }
     for (int i = 0; i < N; ++i) {
-        s_re[i] = float((s_raw[i] - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+        s_re[i] = (float(s_raw[i]) - mean) * (1.f / 32768.f) * T.win[i];
         s_im[i] = 0;
     }
     {
@@ -367,7 +385,7 @@ void process() {
         s_learning = BG_SECONDS * RATE / N, s_learn_n = 0, std::fill(s_bg, s_bg + H, 0.f);
     }
     for (int k = 1; k < H; ++k) {
-        float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
         if (s_reseed) s_spec[k] = p;
         else s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
         if (s_learning) s_bg[k] += p;
@@ -382,31 +400,31 @@ void process() {
     // The spectrum with the background taken out (what is left of each line, never below zero).
     auto net = [&](int k) { return s_have_bg ? std::max(0.f, s_spec[k] - 1.1f * s_bg[k]) : s_spec[k]; };
     auto bin = [](float hz) { return std::clamp(int(hz * N / RATE), 1, H - 1); };
-    double pa = 0, ptot = 0, phf = 0, lsum = 0, asum = 0;
+    float pa = 0, ptot = 0, phf = 0, lsum = 0, asum = 0;
     int b1 = bin(1000), b2 = bin(7000), b3 = bin(3000), b4 = bin(7900), b0 = bin(100);
     for (int k = 1; k < H; ++k) {
         float p = net(k);
-        pa += p * a_weight2(float(k) * RATE / N) / eq(k);   // the level as heard: no lift
+        pa += p * T.aw_noeq[k];   // the level as heard: no lift
         if (k >= b0 && k <= b4) ptot += p;
         if (k >= b3 && k <= b4) phf += p;
-        if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14), asum += p;
+        if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14f), asum += p;
     }
     s_reseed = false;
     int nb = b2 - b1 + 1;
     // Raw block figures for the test: no background, no smoothing.
     {
-        double r_tot = 0, r_hf = 0, r_ls = 0, r_as = 0, r_mark = 0, r_all = 0;
+        float r_tot = 0, r_hf = 0, r_ls = 0, r_as = 0, r_mark = 0, r_all = 0;
         int m1 = bin(1900), m2 = bin(2100);
         for (int k = 1; k < H; ++k) {
-            float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+            float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
             if (k >= b0 && k <= b4) r_tot += p, r_all += p;
             if (k >= b3 && k <= b4) r_hf += p;
-            if (k >= b1 && k <= b2) r_ls += std::log(p + 1e-14), r_as += p;
+            if (k >= b1 && k <= b2) r_ls += std::log(p + 1e-14f), r_as += p;
             if (k >= m1 && k <= m2) r_mark += p;
         }
-        float r_flat = r_as > 0 ? float(std::exp(r_ls / nb) / (r_as / nb)) : 0.f;
+        float r_flat = r_as > 0 ? float(std::exp(float(r_ls) / nb) / (r_as / nb)) : 0.f;
         float r_hfdb = r_tot > 0 ? 10.f * std::log10(float(r_hf / r_tot) + 1e-9f) : -60.f;
-        bool mark = r_all > 1e-9 && r_mark > 0.7 * r_all;
+        bool mark = r_all > 1e-9f && r_mark > 0.7f * r_all;
         test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
     }
     // The fine spectrum for the page: each frame averaged with the one before it, the background out, dB x 2 in a byte.
@@ -414,7 +432,7 @@ void process() {
     int nfr = 0;
     const int64_t t_f0 = esp_timer_get_time();
     if (want_fine) {
-        for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
         auto frame = [&](uint8_t *o, const float *cur, const float *prev) {
             for (int k = 1; k < H; ++k) {
                 float pn = 0.5f * (cur[k] + prev[k]);
@@ -434,7 +452,7 @@ void process() {
     const int64_t t_b0 = esp_timer_get_time();
     float bands[NBANDS];   // dB per band: the mean power of its lines times the line count of the whole range (white noise reads flat)
     for (int b = 0; b < NBANDS; ++b) {
-        double sum = 0;
+        float sum = 0;
         int k0 = edges().e[b], k1 = std::max(k0 + 1, edges().e[b + 1]);
         for (int k = k0; k < k1 && k < H; ++k) sum += net(k);
         float p = float(sum / (k1 - k0)) * H;

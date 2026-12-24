@@ -35,7 +35,7 @@ def sec(id_, title, body, alt=False):
 
 
 def card(title, intro, items, img=None, btn=None):
-    return ('<div class="fcard">' + (f'<div class="shot" style="max-width:250px"><img src="{{{{ROOT}}}}img/{img}" alt=""></div>' if img else "")
+    return ('<div class="fcard">' + (f'<div class="shot" style="max-width:300px"><img src="{{{{ROOT}}}}img/{img}" alt=""></div>' if img else "")
             + f"<h3>{title}</h3><p>{intro}</p>" + steps(items) + (f'<a class="go" href="{btn[1]}">{btn[0]} →</a>' if btn else "") + "</div>")
 
 
@@ -56,7 +56,7 @@ PAGES = {}
 PAGES["vibration", "ru"] = compact(
  ["Как пользоваться",
   card("Виброметр: живая вибрация", "Поставили стик на корпус подшипника, и значения идут сразу: виброскорость, зона, обороты.",
-       ["В меню стика выберите «Виброметр».", "Прижмите стик к корпусу подшипника (лучше магнитом на головку болта).", "Читайте цифру и зону на экране; спектр и график откройте на телефоне."], "stick-ru-2.png"),
+       ["В меню стика выберите «Виброметр».", "Прижмите стик к корпусу подшипника (лучше магнитом на головку болта).", "Читайте цифру и зону на экране; спектр и график откройте на телефоне."], "s05-vib-wave-now-ru.png"),
   card("Замер вибрации: по точкам", "Стик ведёт по шагам и сам следит, чтобы замер был сделан правильно.",
        ["Выберите, что меряем: горизонтальный, вертикальный или юнит, и как: экспресс или полный.", "Экспресс: одна точка, без телефона и интернета. Полный: все точки, паспорт и итог на телефоне.", "Установите стик по картинке и не трогайте его: идёт отсчёт, потом замер.", "Результат: зона и подсказка «Можно работать» на экране стика и на телефоне."],
        None, ("Подробная инструкция", "../measurement/"))],
@@ -82,7 +82,7 @@ PAGES["vibration", "ru"] = compact(
 PAGES["vibration", "en"] = compact(
  ["How to use",
   card("Vibration meter: live vibration", "Put the stick on the bearing housing and the values run at once: velocity, zone, speed.",
-       ["Choose “Vibration meter” in the stick’s menu.", "Press the stick to the bearing housing (best by a magnet on a bolt head).", "Read the figure and the zone on the screen; open the phone for the spectrum and the graph."], "stick-en-2.png"),
+       ["Choose “Vibration meter” in the stick’s menu.", "Press the stick to the bearing housing (best by a magnet on a bolt head).", "Read the figure and the zone on the screen; open the phone for the spectrum and the graph."], "s05-vib-wave-now-en.png"),
   card("Vibration reading: point by point", "The stick leads through the steps and checks that the reading is done correctly.",
        ["Choose what to test: horizontal, vertical or unit, and how: express or full.", "Express: one point, no phone and no internet. Full: all points, the passport and the summary on the phone.", "Fit the stick as the picture shows and do not touch it: a countdown, then the measurement.", "The result: the zone and a hint “Fit to run” on the stick screen and on the phone."],
        None, ("Full instructions", "../measurement/"))],
@@ -169,7 +169,7 @@ PAGES["magnetometer", "en"] = compact(
 PAGES["tachometer", "ru"] = compact(
  ["Как пользоваться",
   card("Замер оборотов", "ИК-светодиод стика светит на вал, приёмник ловит отражение от метки. Один ряд ответов — один оборот.",
-       ["Наклейте светлую отражающую метку на вал или торец муфты.", "В меню выберите «Оборотомер» и направьте ИК-конец стика на метку с 5–15 см.", "Читайте обороты на экране. Если метки нет 2 секунды, показание сбрасывается в 0."], "stick-ru-5.png"),
+       ["Наклейте светлую отражающую метку на вал или торец муфты.", "В меню выберите «Оборотомер» и направьте ИК-конец стика на метку с 5–15 см.", "Читайте обороты на экране. Если метки нет 2 секунды, показание сбрасывается в 0."], "s05-tacho-graph-15s-ru.png"),
   card("График и проверка", "Рядом с оборотами по метке видны обороты из спектра вибрации: одно проверяет другое.",
        ["График оборотов за 15 секунд, 1 и 3 минуты (масштаб — долгим нажатием синей кнопки).", "Зелёная полоса показывает ±1 % от среднего: видно, плавают ли обороты.", "Проверить прибор можно по диску из Telegram-бота: две метки через 120°."])],
  notice("<b>Пока к стику подключён магнитометр, оборотомером пользоваться нельзя:</b> ИК-порт и разъём находятся на одной стороне. На экране оборотомера появится подсказка «Отключите магнитометр»."),
@@ -187,7 +187,7 @@ PAGES["tachometer", "ru"] = compact(
 PAGES["tachometer", "en"] = compact(
  ["How to use",
   card("Measuring speed", "The stick’s IR LED shines at the shaft and the receiver catches the reflection from the mark. One group of answers is one revolution.",
-       ["Stick a light reflective mark on the shaft or the coupling face.", "Choose “Tachometer” in the menu and point the IR end of the stick at the mark from 5–15 cm.", "Read the speed on the screen. If the mark is not seen for 2 seconds, the reading drops to 0."], "stick-en-5.png"),
+       ["Stick a light reflective mark on the shaft or the coupling face.", "Choose “Tachometer” in the menu and point the IR end of the stick at the mark from 5–15 cm.", "Read the speed on the screen. If the mark is not seen for 2 seconds, the reading drops to 0."], "s05-tacho-graph-15s-en.png"),
   card("Graph and check", "Next to the speed from the mark you can see the speed found in the vibration spectrum: one checks the other.",
        ["A graph of speed over 15 seconds, 1 and 3 minutes (change the scale with a long press of the blue button).", "The green band shows ±1 % of the mean: you can see whether the speed drifts.", "To check the device use the disk from the Telegram bot: two marks 120° apart."])],
  notice("<b>While a magnetometer is connected to the stick, the tachometer cannot be used:</b> the IR port and the connector are on the same side. The tachometer screen then says “Unplug the magnetometer”."),
@@ -207,7 +207,7 @@ PAGES["tachometer", "en"] = compact(
 PAGES["sound", "ru"] = compact(
  ["Как пользоваться",
   card("Шум агрегата", "Встроенный микрофон слушает агрегат. Он включается только на экранах звукометра.",
-       ["В меню выберите «Звукометр» и подождите секунду-две, пока пойдут данные.", "Поднесите прибор к агрегату и смотрите полосы: кавитация, подшипники, удары. Они появляются только выше 42 дБ(A).", "Сравнивайте с исправным агрегатом: важна разница, а не абсолютные дБ."], "stick-ru-6.png"),
+       ["В меню выберите «Звукометр» и подождите секунду-две, пока пойдут данные.", "Поднесите прибор к агрегату и смотрите полосы: кавитация, подшипники, удары. Они появляются только выше 42 дБ(A).", "Сравнивайте с исправным агрегатом: важна разница, а не абсолютные дБ."], "s05-sound-graph-now-ru.png"),
   card("Фон машинного отделения", "Чтобы шум соседних механизмов не мешал, запишите фон и вычтите его из замера.",
        ["Долгое нажатие большой кнопки (на Cardputer — Enter): через 2 секунды начнётся запись фона на 3 секунды.", "Дальше фон вычитается из замера.", "Повторное долгое нажатие сбрасывает фон."])],
  notice("<b>Это не поверенный шумомер.</b> Микрофон не калиброван, уровень в дБ(A) точен примерно до ±5 дБ."),
@@ -228,7 +228,7 @@ PAGES["sound", "ru"] = compact(
 PAGES["sound", "en"] = compact(
  ["How to use",
   card("Machine noise", "The built-in microphone listens to the machine. It is on only on the sound meter screens.",
-       ["Choose “Sound meter” in the menu and wait a second or two until data comes.", "Bring the device to the machine and watch the bars: cavitation, bearings, impacts. They appear only above 42 dB(A).", "Compare with a healthy machine: the difference matters, not the absolute dB."], "stick-en-6.png"),
+       ["Choose “Sound meter” in the menu and wait a second or two until data comes.", "Bring the device to the machine and watch the bars: cavitation, bearings, impacts. They appear only above 42 dB(A).", "Compare with a healthy machine: the difference matters, not the absolute dB."], "s05-sound-graph-now-en.png"),
   card("Engine-room background", "So that the noise of neighbouring machines does not interfere, record the background and subtract it.",
        ["A long press of the big button (Enter on the Cardputer): after 2 seconds it records the background for 3 seconds.", "After that the background is subtracted from the reading.", "Another long press clears the background."])],
  notice("<b>This is not a calibrated sound level meter.</b> The microphone is not calibrated; the dB(A) level is good to about ±5 dB."),

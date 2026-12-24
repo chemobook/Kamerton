@@ -235,6 +235,9 @@ section{padding:26px 0}
 @media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 18px}
+.uses>div{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg2)}
+.uses h3{margin:0 0 8px;font-size:18px}.uses ul{margin:0;padding-left:18px;color:var(--mut)}.uses li{margin:0 0 6px;font-size:15px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0E2A47"/><circle cx="32" cy="32" r="21.5" fill="#133A60" stroke="#C9A24B" stroke-width="3"/><g fill="#C9A24B"><circle cx="32" cy="5.5" r="2.2"/><circle cx="32" cy="58.5" r="2.2"/><circle cx="5.5" cy="32" r="2.2"/><circle cx="58.5" cy="32" r="2.2"/><circle cx="13.3" cy="13.3" r="2.2"/><circle cx="50.7" cy="13.3" r="2.2"/><circle cx="13.3" cy="50.7" r="2.2"/><circle cx="50.7" cy="50.7" r="2.2"/></g><path d="M14 33h6l3.5-9 5 18 4-13 3 6 3-3h11" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
 <defs><pattern id="stgrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#fff" stroke-opacity=".05"/></pattern></defs>
@@ -428,7 +431,7 @@ section{padding:26px 0}
 </svg>
 <header class="top"><div class="wrap">
   <a class="brand" href="../"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Kamerton</a>
-  <nav class="nav"><a href="../vibration/" aria-current=page>Vibration</a><a href="../magnetometer/">Magnetometer</a><a href="../tachometer/">Tachometer</a><a href="../sound/">Sound meter</a><a href="../bridge/">Bridge</a><a href="../#install">Install</a><a href="https://github.com/chemobook/Kamerton">GitHub</a></nav>
+  <nav class="nav"><a href="../vibration/" aria-current=page>Vibration</a><a href="../magnetometer/">Magnetometer</a><a href="../tachometer/">Tachometer</a><a href="../sound/">Sound meter</a><a href="../bridge/">Tilt and motion</a><a href="../#install">Install</a><a href="https://github.com/chemobook/Kamerton">GitHub</a></nav>
   <div class="lang" role="group" aria-label="Language"><a href="../../measurement/" hreflang="ru" lang="ru" data-pick="ru">RU</a><a href="./" hreflang="en" lang="en" data-pick="en" aria-current="page">EN</a></div>
 </div></header>
 <div class="hint" id="hint"><div class="wrap"><a class="en" href="../../measurement/" lang="ru" data-pick="ru">Эта страница по-русски →</a></div></div>
@@ -437,7 +440,7 @@ section{padding:26px 0}
 <section><div class="wrap"><h2 id="m3">Buttons</h2><div class="specw"><table class="spec"><tr><th>Blue, short press</th><td>next (through the menu items)</td></tr><tr><th>Blue, hold</th><td>select the item</td></tr><tr><th>Top</th><td>exit</td></tr><tr><th>During the countdown and the measurement</th><td>blue: cancel, top: exit</td></tr></table></div><p class="small">The captions at the bottom of the screen always show what the buttons do now. The antenna and the battery are hidden on the reading screens to make room for more text.</p></div></section>
 <section class=alt><div class="wrap"><h2 id="m4">Other screens</h2><div class="grid2" style="align-items:start"><figure style="margin:0" aria-label="Screens: vertical pump, unit, the phone QR code, countdown repeated"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><img src="../../img/s05-meas-point-unit-en.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;image-rendering:pixelated"><img src="../../img/s05-meas-full-qr-en.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;image-rendering:pixelated"><img src="../../img/s05-meas-full-open-en.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;image-rendering:pixelated"><img src="../../img/s05-meas-result-unit-en.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;image-rendering:pixelated"></div></figure><div><div class="notice"><b>Tachometer.</b> While a magnetometer is connected, the IR port is covered: the tachometer screen says “Unplug the magnetometer: it blocks the IR port”.</div><p>A connected magnetometer records the field at each point for reference, with no verdict. You can switch it off for the reading with a tick on the phone. More: <a href='../magnetometer/'>“Magnetometer”</a>.</p><p>How to fix the stick, the limits and the method’s limitations: the <a href="../vibration/">“Vibration”</a> page.</p></div></div></div></section>
 
-<footer><div class="wrap"><div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>Kamerton</b> · open tools for the engine room.</span></div>
+<footer><div class="wrap"><div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>Kamerton</b> · open tools for diagnosing machines.</span></div>
 <div>Source code on <a href="https://github.com/chemobook/Kamerton">GitHub</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/LICENSE">MIT license</a></div></div></footer>
 <script>
 (function(){

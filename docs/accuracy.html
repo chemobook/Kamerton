@@ -244,6 +244,9 @@ section{padding:26px 0}
 @media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 18px}
+.uses>div{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg2)}
+.uses h3{margin:0 0 8px;font-size:18px}.uses ul{margin:0;padding-left:18px;color:var(--mut)}.uses li{margin:0 0 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -286,7 +289,7 @@ section{padding:26px 0}
     <li><b>Машины около 600 об/мин.</b> Их обороты стоят на границе полосы (10 Гц): ровно на ней прибор занижает на четверть. Поставьте в настройках нижнюю границу 5 Гц.</li>
     <li><b>Магнит и крепление.</b> На магните высокие частоты искажаются: ВЧ-энергия и всё выше нескольких сотен герц — только для сравнения с собой. На чистом ровном металле лучше, на краске и кривой поверхности хуже. В руке — лишь грубая оценка.</li>
     <li><b>Сильные удары.</b> Больше 4 g (по вертикали больше 3 g) не помещаются в обычный диапазон. С версии 0.3.7 прибор пишет «Перегрузка датчика» и зону не даёт: поставьте диапазон ±8 или ±16 g.</li>
-    <li><b>Чужая вибрация.</b> На ходу в показания входит корпус: главный двигатель, винт, соседние насосы. Запишите фон при остановленном насосе или введите данные судна.</li>
+    <li><b>Чужая вибрация.</b> В показания входит всё, что трясёт основание: соседние механизмы, пол, кузов, на судне ещё главный двигатель и винт. Запишите фон при остановленном механизме.</li>
     <li><b>Зона для агрегата без паспорта</b> — ориентир по мощности, а не норма именно для него.</li>
   </ul>
 
@@ -305,7 +308,7 @@ section{padding:26px 0}
 </div></section>
 
 <footer><div class="wrap">
-  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><b>Камертон</b> · открытые инструменты для машинного отделения.</div>
+  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><b>Камертон</b> · открытые инструменты для диагностики механизмов.</div>
   <div><a href="./">На главную</a> · <a href="https://github.com/chemobook/Kamerton">GitHub</a></div>
 </div></footer>
 </body>

@@ -18,10 +18,10 @@ DEVICES = [("stick", "M5StickS3"), ("cardputer", "Cardputer ADV")]
 SITE = "https://chemobook.github.io/Kamerton/"
 T = {
     "ru": {"home": "Главная", "func": "Функции", "install": "Установка", "avail": "Доступно на", "also": "Другие функции", "open": "Открыть",
-           "brand": "Камертон", "foot": "<b>Камертон</b> · открытые инструменты для машинного отделения.", "src": "Исходники на", "lic": "лицензия MIT",
+           "brand": "Камертон", "foot": "<b>Камертон</b> · открытые инструменты для диагностики механизмов.", "src": "Исходники на", "lic": "лицензия MIT",
            "pick_en": "This page in English →", "tail": "Камертон"},
     "en": {"home": "Home", "func": "Functions", "install": "Install", "avail": "Available on", "also": "Other functions", "open": "Open",
-           "brand": "Kamerton", "foot": "<b>Kamerton</b> · open tools for the engine room.", "src": "Source code on", "lic": "MIT license",
+           "brand": "Kamerton", "foot": "<b>Kamerton</b> · open tools for diagnosing machines.", "src": "Source code on", "lic": "MIT license",
            "pick_ru": "Эта страница по-русски →", "tail": "Kamerton"},
 }
 
@@ -66,10 +66,10 @@ def home_blocks():
               + "".join(rows) + "</tbody></table></div>")
     pr = [("Простой и быстрый стик", "Simple, quick stick", "Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.", "Two or three presses and the result is on the screen. The caption at the bottom always says what the buttons do."),
           ("Сложное в браузере телефона", "The complex part in the phone browser", "Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.", "The machine’s passport, graphs, settings, reports: on the big phone screen, not on the stick."),
-          ("Без интернета и регистрации", "No internet, no sign-up", "Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни судового Wi-Fi не нужно.", "The device raises its own KAMERTON Wi-Fi. No account, no cloud, no ship Wi-Fi needed."),
+          ("Без интернета и регистрации", "No internet, no sign-up", "Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни чужого Wi-Fi не нужно.", "The device raises its own KAMERTON Wi-Fi. No account, no cloud, no other Wi-Fi needed."),
           ("Данные у вас", "Your data stays with you", "Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.", "Readings are kept on your phone and in files you save yourself. The source code is open, MIT license."),
-          ("Бережёт батарею и стик", "Spares the battery and the stick", "Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» в ожидание не уходит.", "After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. The Bridge never goes idle."),
-          ("Бесплатно", "Free", "Для судовых механиков, без подписок. Помочь можно сообщением об ошибке или своим замером.", "For marine engineers, no subscriptions. You can help with a bug report or your own reading.")]
+          ("Бережёт батарею и стик", "Spares the battery and the stick", "Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» (наклон и качка) в ожидание не уходит.", "After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. The Bridge never goes idle."),
+          ("Бесплатно", "Free", "Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.", "For anyone who fixes machines, no subscriptions. You can help with a bug report or your own reading.")]
     cols = "".join(f'<div><h3>{both(a, b)}</h3><p>{both(c, d)}</p></div>' for a, b, c, d in pr)
     principles = ('<section class="alt" id="how"><div class="wrap"><h2>' + both("Как устроен Камертон", "How Kamerton is built") + '</h2><div class="cols six">' + cols + '</div>'
                   '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.", "In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.") + '</p></div></section>')

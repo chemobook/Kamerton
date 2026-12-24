@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Kamerton — pocket vibration meter and tachometer for marine engineers</title>
+<title>Kamerton — a pocket diagnostic tool for machines</title>
 
-<meta name="description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
+<meta name="description" content="Vibration to ISO 10816, spectrum, shaft speed, sound and magnetic field. Free firmware for M5StickS3 and Cardputer ADV: for home, car, workshop and ship. Results on your phone, no internet needed.">
 
-<meta name="keywords" content="vibration meter, ship vibration measurement, marine vibration analysis, pump vibration analysis, ship pump, auxiliary machinery, engine room, marine engineer, tachometer, shaft RPM, sound level meter, cavitation, ISO 10816, M5StickS3, Cardputer ADV">
+<meta name="keywords" content="vibration meter, vibration measurement, machine diagnostics, pump vibration analysis, motor vibration, car noise diagnosis, washing machine vibration, marine machinery, tachometer, shaft RPM, sound level meter, cavitation, ISO 10816, M5StickS3, Cardputer ADV">
 
 <link rel="canonical" href="https://chemobook.github.io/Kamerton/en/">
 <link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/">
@@ -29,9 +29,9 @@
 
 <meta property="og:url" content="https://chemobook.github.io/Kamerton/en/">
 
-<meta property="og:title" content="Kamerton — pocket vibration meter and tachometer for marine engineers">
+<meta property="og:title" content="Kamerton — a pocket diagnostic tool for machines">
 
-<meta property="og:description" content="Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.">
+<meta property="og:description" content="Vibration to ISO 10816, spectrum, shaft speed, sound and magnetic field. Free firmware for M5StickS3 and Cardputer ADV: for home, car, workshop and ship. Results on your phone, no internet needed.">
 
 <meta property="og:image" content="https://chemobook.github.io/Kamerton/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -40,7 +40,7 @@
 <meta property="og:image:alt" content="Kamerton logo and the stick screen with velocity RMS">
 <meta name="twitter:card" content="summary_large_image">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Check ship pump vibration against ISO 10816, see the spectrum and bearing frequencies, and measure shaft RPM. Free firmware for M5StickS3 and Cardputer ADV. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.4","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kamerton","alternateName":["Vibroscope","Виброскоп"],"description":"Vibration to ISO 10816, spectrum, shaft speed, sound and magnetic field. Free firmware for M5StickS3 and Cardputer ADV: for home, car, workshop and ship. Results on your phone, no internet needed.","url":"https://chemobook.github.io/Kamerton/en/","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.4","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-en.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 <link rel="preload" href="../fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -273,6 +273,9 @@ section{padding:26px 0}
 @media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 18px}
+.uses>div{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg2)}
+.uses h3{margin:0 0 8px;font-size:18px}.uses ul{margin:0;padding-left:18px;color:var(--mut)}.uses li{margin:0 0 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -284,7 +287,7 @@ section{padding:26px 0}
     <a href="magnetometer/">Magnetometer</a>
     <a href="tachometer/">Tachometer</a>
     <a href="sound/">Sound</a>
-    <a href="bridge/">Bridge</a>
+    <a href="bridge/">Tilt and motion</a>
     <a href="#install">Install</a>
     <a href="https://github.com/chemobook/Kamerton">GitHub</a>
   </nav>
@@ -492,7 +495,7 @@ section{padding:26px 0}
 <div class="hero"><div class="wrap">
   <div>
     <p class="eyebrow">Kamerton</p>
-    <h1>A pocket diagnostic tool for the ship’s engineer</h1>
+    <h1>A pocket diagnostic tool for machines</h1>
     <p class="lead">
 
       Free firmware for the M5StickS3 and Cardputer ADV pocket computers. ISO 10816 vibration, magnetic field, speed and sound: place the stick and read the result on its screen. No internet, no sign-up, and your data stays with you.
@@ -515,15 +518,21 @@ section{padding:26px 0}
   </figure>
 </div></div>
 
-<section id="functions"><div class="wrap"><h2>What Kamerton does</h2><p class="sub">Each function has its own page: how to use it, the main parameters, which devices it works on, the documentation and the code. New sensors will be added to this same list.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Vibration</h3><p>A live vibration meter and a guided reading of a machine: ISO 10816, spectrum, speed.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Magnetometer</h3><p>An external sensor on a wire: the magnetic field near a motor, solenoid or coil.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Tachometer</h3><p>Contactless shaft RPM from a reflective mark, by an infrared beam.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Sound meter</h3><p>Noise level, signs of cavitation, bearing noise and impacts.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Bridge</h3><p>Heel, trim, ship motion, a rough GM and resonance risk.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Open →</span></a></div></div></section>
+<section id="uses"><div class="wrap"><h2>Where it helps</h2>
+  <p class="sub">Anywhere a machine hums, knocks or shakes more than usual. The device helps to find the spot and to compare the condition before and after a repair.</p>
+  <div class="uses"><div><h3>Home</h3><ul><li>Washing machine, dryer: does the vibration grow during the spin?</li><li>Extractor hood, fan, circulation pump: noise level and frequency.</li><li>Power tools and garden machines: motor speed.</li></ul></div><div><h3>Car and motorcycle</h3><ul><li>Hum and knock: where is it louder, at the hub, the alternator or the A/C compressor?</li><li>Fan and drive speed from a reflective mark.</li><li>Magnetic field near a coil, a relay, a solenoid.</li></ul></div><div><h3>Workshop and industry</h3><ul><li>Pumps, fans, compressors, machine tools.</li><li>Vibration level to ISO 10816 and a spectrum with bearing frequencies.</li><li>Shaft speed without stopping the machine.</li></ul></div><div><h3>Ship, boat, trailer</h3><ul><li>Pumps and auxiliary machinery.</li><li>Tilt and motion: the device lies flat and shows heel and trim.</li><li>For ships: metacentric height estimate and resonance risk.</li></ul></div></div>
+  <p class="small">The device does not replace test-bench diagnostics and is not a calibrated measuring instrument; see “Accuracy and limits”. Kamerton began as a ship engineer’s tool, which is why the logo is a porthole.</p>
+</div></section>
 
-<section class="alt" id="how"><div class="wrap"><h2>How Kamerton is built</h2><div class="cols six"><div><h3>Simple, quick stick</h3><p>Two or three presses and the result is on the screen. The caption at the bottom always says what the buttons do.</p></div><div><h3>The complex part in the phone browser</h3><p>The machine’s passport, graphs, settings, reports: on the big phone screen, not on the stick.</p></div><div><h3>No internet, no sign-up</h3><p>The device raises its own KAMERTON Wi-Fi. No account, no cloud, no ship Wi-Fi needed.</p></div><div><h3>Your data stays with you</h3><p>Readings are kept on your phone and in files you save yourself. The source code is open, MIT license.</p></div><div><h3>Spares the battery and the stick</h3><p>After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. The Bridge never goes idle.</p></div><div><h3>Free</h3><p>For marine engineers, no subscriptions. You can help with a bug report or your own reading.</p></div></div><p class="small" style="margin-top:20px">In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.</p></div></section>
+<section id="functions"><div class="wrap"><h2>What Kamerton does</h2><p class="sub">Each function has its own page: how to use it, the main parameters, which devices it works on, the documentation and the code. New sensors will be added to this same list.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Vibration</h3><p>A live vibration meter and a guided reading of a machine: ISO 10816, spectrum, speed.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Magnetometer</h3><p>An external sensor on a wire: the magnetic field near a motor, solenoid or coil.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Tachometer</h3><p>Contactless shaft RPM from a reflective mark, by an infrared beam.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Sound meter</h3><p>Noise level, signs of cavitation, bearing noise and impacts.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Open →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Tilt and motion</h3><p>Heel, trim and rolling period; for ships, a rough GM and resonance risk. On the device it is still called “Bridge”.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Open →</span></a></div></div></section>
+
+<section class="alt" id="how"><div class="wrap"><h2>How Kamerton is built</h2><div class="cols six"><div><h3>Simple, quick stick</h3><p>Two or three presses and the result is on the screen. The caption at the bottom always says what the buttons do.</p></div><div><h3>The complex part in the phone browser</h3><p>The machine’s passport, graphs, settings, reports: on the big phone screen, not on the stick.</p></div><div><h3>No internet, no sign-up</h3><p>The device raises its own KAMERTON Wi-Fi. No account, no cloud, no other Wi-Fi needed.</p></div><div><h3>Your data stays with you</h3><p>Readings are kept on your phone and in files you save yourself. The source code is open, MIT license.</p></div><div><h3>Spares the battery and the stick</h3><p>After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. The Bridge never goes idle.</p></div><div><h3>Free</h3><p>For anyone who fixes machines, no subscriptions. You can help with a bug report or your own reading.</p></div></div><p class="small" style="margin-top:20px">In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.</p></div></section>
 
 <section id="devices"><div class="wrap">
   <h2>Two devices, different jobs</h2>
-  <p class="sub">The stick checks machinery: vibration and running speed. The Cardputer watches the ship’s Wi-Fi network.</p>
+  <p class="sub">The stick checks machinery: vibration and running speed. The Cardputer watches the Wi-Fi network.</p>
   <h3 class="cmph">What works on which</h3>
-  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">What it does</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody><tr><th scope="row"><a href="vibration/">Vibration</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="magnetometer/">Magnetometer</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="tachometer/">Tachometer</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="sound/">Sound meter</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row"><a href="bridge/">Bridge</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Network: Wi-Fi around, devices, subnets</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Link watch, log on microSD</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">KAMERTON Wi-Fi and the phone page</th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Controls</th><td>two buttons</td><td>keyboard</td></tr></tbody></table></div>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">What it does</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody><tr><th scope="row"><a href="vibration/">Vibration</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="magnetometer/">Magnetometer</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="tachometer/">Tachometer</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="sound/">Sound meter</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row"><a href="bridge/">Tilt and motion</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Network: Wi-Fi around, devices, subnets</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Link watch, log on microSD</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">KAMERTON Wi-Fi and the phone page</th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Controls</th><td>two buttons</td><td>keyboard</td></tr></tbody></table></div>
   <p class="small" style="margin-top:12px">The Cardputer has no vibration meter: it is hard to fix to a pump. We plan to bring it back later with an external sensor on a wire. The Network mode sends requests only when you press the key: ask permission before using it in someone else’s network.</p>
 </div></section>
 
@@ -576,7 +585,7 @@ section{padding:26px 0}
 
 <section id="install"><div class="wrap">
   <h2>Installing and updating</h2>
-  <p class="sub">The easiest way: a computer or laptop with Chrome or Edge (Windows, macOS, Linux), a USB-C data cable and internet. Choose the device, press Install and follow the prompts: two or three minutes. It cannot be done from a phone or in Safari or Firefox. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>. No internet on board? <a href="#download">Download the file in advance</a>.</p>
+  <p class="sub">The easiest way: a computer or laptop with Chrome or Edge (Windows, macOS, Linux), a USB-C data cable and internet. Choose the device, press Install and follow the prompts: two or three minutes. It cannot be done from a phone or in Safari or Firefox. Already have Kamerton? <a href="#update">Update it over Wi-Fi</a>. No internet where you are? <a href="#download">Download the file in advance</a>.</p>
   <p class="pickh">1. Choose your device</p>
   <style>#pick-stick:checked~.picks label[for=pick-stick]{border-color:var(--brass)}#pick-stick:focus-visible~.picks label[for=pick-stick]{outline:2px solid var(--acc);outline-offset:2px}#pick-stick:checked~.panel.pick-stick{display:flex}#pick-cardputer:checked~.picks label[for=pick-cardputer]{border-color:var(--brass)}#pick-cardputer:focus-visible~.picks label[for=pick-cardputer]{outline:2px solid var(--acc);outline-offset:2px}#pick-cardputer:checked~.panel.pick-cardputer{display:flex}</style>
   <div class="pick"><input type="radio" name="pick" id="pick-stick" checked><input type="radio" name="pick" id="pick-cardputer">
@@ -669,8 +678,8 @@ section{padding:26px 0}
         <ul class="list">
           <li><code>←</code> <code>→</code> or <code>Tab</code> step through the modes, <code>1</code>–<code>4</code> jump to one.</li>
           <li><code>↑</code> <code>↓</code> switch the screens of a mode.</li>
-          <li><code>Enter</code> or <code>Space</code> does the main action: zero on the Bridge, background on the Sound meter, search in Network.</li>
-          <li><code>W</code> adds the ship’s Wi-Fi: type the name and password on the keyboard.</li>
+          <li><code>Enter</code> or <code>Space</code> does the main action: zero on the “Bridge”, background on the Sound meter, search in Network.</li>
+          <li><code>W</code> adds a Wi-Fi network: type the name and password on the keyboard.</li>
         </ul>
         <p class="small">Without the Launcher, flash the Cardputer by cable <a href="#install">from this page</a>.</p>
       </div>
@@ -723,7 +732,7 @@ section{padding:26px 0}
 
 <footer><div class="wrap">
   <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-    <b>Kamerton</b> · open tools for the engine room.</div>
+    <b>Kamerton</b> · open tools for diagnosing machines.</div>
   <div>Source code on <a href="https://github.com/chemobook/Kamerton">GitHub</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/THIRD-PARTY-LICENSES.txt">third-party parts</a></div>
 </div></footer>
 

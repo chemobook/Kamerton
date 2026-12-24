@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Камертон — судовой диагност</title>
+<title>Камертон — карманный диагност механизмов</title>
 
-<meta name="description" content="Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.">
+<meta name="description" content="Вибрация по ISO 10816, спектр, обороты вала, звук и магнитное поле. Прошивка для M5StickS3 и Cardputer ADV: для дома, автомобиля, мастерской и судна. Результат на телефоне, без интернета.">
 
-<meta name="keywords" content="виброметр, замер вибрации, вибрация судна, вибродиагностика насосов, судовые насосы, СВМ, судовые вспомогательные механизмы, СЭУ, машинное отделение, судовой механик, оборотомер, тахометр, замер оборотов, шумомер, кавитация, ISO 10816, M5StickS3, Cardputer ADV">
+<meta name="keywords" content="виброметр, замер вибрации, вибродиагностика насосов, диагностика механизмов, вибрация стиральной машины, диагностика автомобиля, вибрация двигателя, судовые механизмы, оборотомер, тахометр, замер оборотов, шумомер, кавитация, ISO 10816, M5StickS3, Cardputer ADV">
 
 <link rel="canonical" href="https://chemobook.github.io/Kamerton/">
 
@@ -28,9 +28,9 @@
 
 <meta property="og:url" content="https://chemobook.github.io/Kamerton/">
 
-<meta property="og:title" content="Камертон — судовой диагност">
+<meta property="og:title" content="Камертон — карманный диагност механизмов">
 
-<meta property="og:description" content="Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.">
+<meta property="og:description" content="Вибрация по ISO 10816, спектр, обороты вала, звук и магнитное поле. Прошивка для M5StickS3 и Cardputer ADV: для дома, автомобиля, мастерской и судна. Результат на телефоне, без интернета.">
 
 <meta property="og:image" content="https://chemobook.github.io/Kamerton/img/og-ru.png">
 
@@ -39,7 +39,7 @@
 <meta property="og:image:alt" content="Логотип Камертона и экран стика с виброскоростью">
 
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Замер вибрации судовых насосов и механизмов по ISO 10816, спектр, частоты подшипников и замер оборотов вала. Прошивка для M5StickS3 и Cardputer ADV, результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.4","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Камертон (Kamerton)","alternateName":["Kamerton","Виброскоп","Vibroscope"],"description":"Вибрация по ISO 10816, спектр, обороты вала, звук и магнитное поле. Прошивка для M5StickS3 и Cardputer ADV: для дома, автомобиля, мастерской и судна. Результат на телефоне, без интернета.","url":"https://chemobook.github.io/Kamerton/","inLanguage":"ru","applicationCategory":"UtilitiesApplication","operatingSystem":"M5StickS3, Cardputer ADV (ESP32-S3)","softwareVersion":"0.4.4","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://chemobook.github.io/Kamerton/img/og-ru.png","sameAs":"https://github.com/chemobook/Kamerton"}</script>
 
 <link rel="preload" href="fonts/golos-text.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
@@ -273,6 +273,9 @@ section{padding:26px 0}
 @media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 18px}
+.uses>div{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg2)}
+.uses h3{margin:0 0 8px;font-size:18px}.uses ul{margin:0;padding-left:18px;color:var(--mut)}.uses li{margin:0 0 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -284,7 +287,7 @@ section{padding:26px 0}
     <a href="magnetometer/">Магнитометр</a>
     <a href="tachometer/">Оборотомер</a>
     <a href="sound/">Звукометр</a>
-    <a href="bridge/">Мостик</a>
+    <a href="bridge/">Наклон и качка</a>
     <a href="#install">Установка</a>
     <a href="https://github.com/chemobook/Kamerton">GitHub</a>
   </nav>
@@ -492,7 +495,7 @@ section{padding:26px 0}
 <div class="hero"><div class="wrap">
   <div>
     <p class="eyebrow">Камертон</p>
-    <h1>Карманный диагност для судового механика</h1>
+    <h1>Карманный диагност механизмов</h1>
     <p class="lead">
       Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Вибрация по ISO 10816, магнитное поле, обороты и звук: стик приложили, и результат на экране. Без интернета и регистрации, данные остаются у вас.
 
@@ -515,15 +518,21 @@ section{padding:26px 0}
   </figure>
 </div></div>
 
-<section id="functions"><div class="wrap"><h2>Что умеет Камертон</h2><p class="sub">Каждая функция описана на отдельной странице: как пользоваться, главные параметры, на каких приборах работает, документация и код. Новые датчики добавятся в этот же список.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Вибрация</h3><p>Живой виброметр и пошаговый замер агрегата: ISO 10816, спектр, обороты.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Магнитометр</h3><p>Внешний датчик на проводе: магнитное поле у двигателя, соленоида, катушки.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Оборотомер</h3><p>Бесконтактный замер оборотов по отражающей метке, ИК-лучом.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Звукометр</h3><p>Уровень шума, признаки кавитации, шума подшипников и ударов.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Мостик</h3><p>Крен, дифферент, качка судна, оценка GM и риск резонанса.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a></div></div></section>
+<section id="uses"><div class="wrap"><h2>Где пригодится</h2>
+  <p class="sub">Везде, где механизм гудит, стучит или вибрирует сильнее обычного. Прибор помогает найти место и сравнить состояние до и после ремонта.</p>
+  <div class="uses"><div><h3>Дом</h3><ul><li>Стиральная машина, сушилка: растёт ли вибрация на отжиме.</li><li>Вытяжка, вентилятор, циркуляционный насос: уровень шума и частота.</li><li>Электроинструмент и садовая техника: обороты двигателя.</li></ul></div><div><h3>Автомобиль и мотоцикл</h3><ul><li>Гул и стук: где громче, у ступицы, генератора или компрессора кондиционера.</li><li>Обороты вентилятора и приводов по отражающей метке.</li><li>Магнитное поле у катушки, реле, соленоида.</li></ul></div><div><h3>Мастерская и производство</h3><ul><li>Насосы, вентиляторы, компрессоры, станки.</li><li>Уровень вибрации по ISO 10816 и спектр с частотами подшипников.</li><li>Обороты вала без остановки механизма.</li></ul></div><div><h3>Судно, лодка, прицеп</h3><ul><li>Насосы и вспомогательные механизмы.</li><li>Наклон и качка: прибор лежит плашмя и показывает крен и дифферент.</li><li>Для судов: оценка метацентрической высоты и риск резонанса.</li></ul></div></div>
+  <p class="small">Прибор не заменяет стендовую диагностику и не поверен как измерительный инструмент: подробнее в разделе «Точность и ограничения». Камертон начинался как инструмент судового механика, поэтому логотип — иллюминатор.</p>
+</div></section>
 
-<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols six"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни судового Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для судовых механиков, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.</p></div></section>
+<section id="functions"><div class="wrap"><h2>Что умеет Камертон</h2><p class="sub">Каждая функция описана на отдельной странице: как пользоваться, главные параметры, на каких приборах работает, документация и код. Новые датчики добавятся в этот же список.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Вибрация</h3><p>Живой виброметр и пошаговый замер агрегата: ISO 10816, спектр, обороты.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Магнитометр</h3><p>Внешний датчик на проводе: магнитное поле у двигателя, соленоида, катушки.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Оборотомер</h3><p>Бесконтактный замер оборотов по отражающей метке, ИК-лучом.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Звукометр</h3><p>Уровень шума, признаки кавитации, шума подшипников и ударов.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Наклон и качка</h3><p>Крен, дифферент и период качки; для судов: оценка GM и риск резонанса. На приборе пока называется «Мостик».</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a></div></div></section>
+
+<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols six"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни чужого Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» (наклон и качка) в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.</p></div></section>
 
 <section id="devices"><div class="wrap">
   <h2>Два прибора — разные задачи</h2>
-  <p class="sub">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за судовой сетью Wi-Fi.</p>
+  <p class="sub">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за сетью Wi-Fi.</p>
   <h3 class="cmph">Что на чём работает</h3>
-  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">Что умеет</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody><tr><th scope="row"><a href="vibration/">Вибрация</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="magnetometer/">Магнитометр</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="tachometer/">Оборотомер</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="sound/">Звукометр</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row"><a href="bridge/">Мостик</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Сеть: Wi-Fi вокруг, устройства, подсети</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Слежение за связью, журнал на microSD</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Wi-Fi KAMERTON и страница на телефоне</th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Управление</th><td>две кнопки</td><td>клавиатура</td></tr></tbody></table></div>
+  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col">Что умеет</th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody><tr><th scope="row"><a href="vibration/">Вибрация</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="magnetometer/">Магнитометр</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="tachometer/">Оборотомер</a></th><td class="y">✓</td><td class="n">—</td></tr><tr><th scope="row"><a href="sound/">Звукометр</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row"><a href="bridge/">Наклон и качка</a></th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Сеть: Wi-Fi вокруг, устройства, подсети</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Слежение за связью, журнал на microSD</th><td class="n">—</td><td class="y">✓</td></tr><tr><th scope="row">Wi-Fi KAMERTON и страница на телефоне</th><td class="y">✓</td><td class="y">✓</td></tr><tr><th scope="row">Управление</th><td>две кнопки</td><td>клавиатура</td></tr></tbody></table></div>
   <p class="small" style="margin-top:12px">Виброметра на Cardputer нет: его трудно закрепить на насосе. Позже планируем вернуть его с внешним датчиком на проводе. Сеть шлёт запросы только по нажатию: в чужой сети сначала спросите разрешения.</p>
 </div></section>
 
@@ -576,7 +585,7 @@ section{padding:26px 0}
 
 <section id="install"><div class="wrap">
   <h2>Установка и обновление</h2>
-  <p class="sub">Проще всего так: компьютер или ноутбук с браузером Chrome или Edge (Windows, macOS, Linux), кабель USB-C для передачи данных и интернет. Выберите прибор, нажмите «Установить» и следуйте подсказкам: это две-три минуты. С телефона и в Safari или Firefox установить нельзя. Камертон уже стоит? <a href="#update">Обновите его по Wi-Fi</a>. Нет интернета на судне? <a href="#download">Скачайте файл заранее</a>.</p>
+  <p class="sub">Проще всего так: компьютер или ноутбук с браузером Chrome или Edge (Windows, macOS, Linux), кабель USB-C для передачи данных и интернет. Выберите прибор, нажмите «Установить» и следуйте подсказкам: это две-три минуты. С телефона и в Safari или Firefox установить нельзя. Камертон уже стоит? <a href="#update">Обновите его по Wi-Fi</a>. Нет интернета на месте? <a href="#download">Скачайте файл заранее</a>.</p>
   <p class="pickh">1. Выберите свой прибор</p>
   <style>#pick-stick:checked~.picks label[for=pick-stick]{border-color:var(--brass)}#pick-stick:focus-visible~.picks label[for=pick-stick]{outline:2px solid var(--acc);outline-offset:2px}#pick-stick:checked~.panel.pick-stick{display:flex}#pick-cardputer:checked~.picks label[for=pick-cardputer]{border-color:var(--brass)}#pick-cardputer:focus-visible~.picks label[for=pick-cardputer]{outline:2px solid var(--acc);outline-offset:2px}#pick-cardputer:checked~.panel.pick-cardputer{display:flex}</style>
   <div class="pick"><input type="radio" name="pick" id="pick-stick" checked><input type="radio" name="pick" id="pick-cardputer">
@@ -668,8 +677,8 @@ section{padding:26px 0}
         <ul class="list">
           <li><code>←</code> <code>→</code> или <code>Tab</code> — листать режимы, <code>1</code>–<code>4</code> — сразу на нужный.</li>
           <li><code>↑</code> <code>↓</code> — экраны внутри режима.</li>
-          <li><code>Enter</code> или <code>Пробел</code> — главное действие: на Мостике ноль, на Звукометре запись фона, в Сети поиск.</li>
-          <li><code>W</code> — добавить сеть Wi-Fi судна: имя и пароль вводятся с клавиатуры.</li>
+          <li><code>Enter</code> или <code>Пробел</code> — главное действие: на «Мостике» ноль, на Звукометре запись фона, в Сети поиск.</li>
+          <li><code>W</code> — добавить сеть Wi-Fi: имя и пароль вводятся с клавиатуры.</li>
         </ul>
 
         <p class="small">Без Launcher Cardputer прошивается кабелем <a href="#install">с этой страницы</a>.</p>
@@ -723,7 +732,7 @@ section{padding:26px 0}
 
 <footer><div class="wrap">
   <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>
-    <b>Камертон</b> · открытые инструменты для машинного отделения.</div>
+    <b>Камертон</b> · открытые инструменты для диагностики механизмов.</div>
   <div>Исходники на <a href="https://github.com/chemobook/Kamerton">GitHub</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/LICENSE">лицензия MIT</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/THIRD-PARTY-LICENSES.txt">чужие части</a></div>
 </div></footer>
 

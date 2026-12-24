@@ -244,6 +244,9 @@ section{padding:26px 0}
 @media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
+.uses{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0 0 18px}
+.uses>div{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--bg2)}
+.uses h3{margin:0 0 8px;font-size:18px}.uses ul{margin:0;padding-left:18px;color:var(--mut)}.uses li{margin:0 0 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -288,7 +291,7 @@ section{padding:26px 0}
     <li><b>Machines at about 600 rpm.</b> Their running speed sits at the edge of the band (10 Hz), and exactly there the device reads a quarter low. Set the lower limit to 5 Hz in the settings.</li>
     <li><b>Magnet and mounting.</b> A magnet distorts high frequencies: use HF energy and everything above a few hundred hertz only to compare with itself. Clean flat metal is better, paint and curved surfaces are worse. Hand-held is a rough estimate only.</li>
     <li><b>Strong knocks.</b> More than 4 g (3 g vertically) does not fit the usual range. From version 0.3.7 the device says “Sensor overload” and gives no zone: set the range to ±8 or ±16 g.</li>
-    <li><b>Vibration of others.</b> Under way the hull comes in too: main engine, propeller, the pumps next to it. Record the background with the pump stopped, or enter the ship’s data.</li>
+    <li><b>Vibration of others.</b> Everything that shakes the base comes in: neighbouring machines, the floor, a car body, and on a ship the main engine and the propeller. Record the background with the machine stopped.</li>
     <li><b>The zone of a unit without a passport</b> is a rough guide by power, not a limit made for it.</li>
   </ul>
 
@@ -307,7 +310,7 @@ section{padding:26px 0}
 </div></section>
 
 <footer><div class="wrap">
-  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><b>Kamerton</b> · open tools for the engine room.</div>
+  <div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><b>Kamerton</b> · open tools for diagnosing machines.</div>
   <div><a href="./">Home</a> · <a href="https://github.com/chemobook/Kamerton">GitHub</a></div>
 </div></footer>
 </body>

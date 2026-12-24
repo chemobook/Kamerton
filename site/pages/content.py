@@ -60,7 +60,7 @@ PAGES["vibration", "ru"] = compact(
   card("Замер вибрации: по точкам", "Стик ведёт по шагам и сам следит, чтобы замер был сделан правильно.",
        ["Выберите, что меряем: горизонтальный, вертикальный или юнит, и как: экспресс или полный.", "Экспресс: одна точка, без телефона и интернета. Полный: все точки, паспорт и итог на телефоне.", "Установите стик по картинке и не трогайте его: идёт отсчёт, потом замер.", "Результат: зона и оценка на экране стика и на телефоне. Решение остаётся за механиком."],
        None, ("Подробная инструкция", "../measurement/"))],
- notice("<b>Как крепить стик.</b> Неодимовый магнит на головку болта крышки подшипника или лапы двигателя. Не на кожух вентилятора. Корпуса судовых двигателей часто алюминиевые, магнит к ним не прилипает: нужен болт или сталь."),
+ notice("<b>Как крепить стик.</b> Неодимовый магнит на головку болта крышки подшипника или лапы двигателя. Не на кожух вентилятора. Корпуса многих двигателей алюминиевые, магнит к ним не прилипает: нужен болт или сталь."),
  ("Главные параметры", [
    ("Что показывает", "виброскорость СКЗ (мм/с) по трём осям, зона A–D по ISO 10816, спектр, обороты агрегата"),
    ("Датчик", "встроенный BMI270; по желанию внешний LIS3DSH на проводе", "1600 Гц, рабочая полоса до ≈740 Гц (встроенный) и ≈400 Гц (внешний)"),
@@ -86,7 +86,7 @@ PAGES["vibration", "en"] = compact(
   card("Vibration reading: point by point", "The stick leads through the steps and checks that the reading is done correctly.",
        ["Choose what to test: horizontal, vertical or unit, and how: express or full.", "Express: one point, no phone and no internet. Full: all points, the passport and the summary on the phone.", "Fit the stick as the picture shows and do not touch it: a countdown, then the measurement.", "The result: the zone and an assessment on the stick screen and on the phone. The decision stays with the engineer."],
        None, ("Full instructions", "../measurement/"))],
- notice("<b>How to fix the stick.</b> A neodymium magnet on the head of a bearing-cover bolt or a motor foot bolt. Not on the fan cowl. Housings of ship motors are often aluminium and a magnet does not stick to them: use a bolt or steel."),
+ notice("<b>How to fix the stick.</b> A neodymium magnet on the head of a bearing-cover bolt or a motor foot bolt. Not on the fan cowl. Housings of many motors are aluminium and a magnet does not stick to them: use a bolt or steel."),
  ("Main parameters", [
    ("What it shows", "velocity RMS (mm/s) on three axes, zone A–D by ISO 10816, the spectrum, the machine’s running speed"),
    ("Sensor", "built-in BMI270; optionally an external LIS3DSH on a wire", "1600 Hz, usable band up to ≈740 Hz (built-in) and ≈400 Hz (external)"),
@@ -208,7 +208,7 @@ PAGES["sound", "ru"] = compact(
  ["Как пользоваться",
   card("Шум агрегата", "Встроенный микрофон слушает агрегат. Он включается только на экранах звукометра.",
        ["В меню выберите «Звукометр» и подождите секунду-две, пока пойдут данные.", "Поднесите прибор к агрегату и смотрите полосы: кавитация, подшипники, удары. Они появляются только выше 42 дБ(A).", "Сравнивайте с исправным агрегатом: важна разница, а не абсолютные дБ."], "s05-sound-graph-now-ru.png"),
-  card("Фон машинного отделения", "Чтобы шум соседних механизмов не мешал, запишите фон и вычтите его из замера.",
+  card("Фон помещения", "Чтобы шум соседних механизмов не мешал, запишите фон и вычтите его из замера.",
        ["Долгое нажатие большой кнопки (на Cardputer — Enter): через 2 секунды начнётся запись фона на 3 секунды.", "Дальше фон вычитается из замера.", "Повторное долгое нажатие сбрасывает фон."])],
  notice("<b>Это не поверенный шумомер.</b> Микрофон не калиброван, уровень в дБ(A) точен примерно до ±5 дБ."),
  ("Главные параметры", [
@@ -229,7 +229,7 @@ PAGES["sound", "en"] = compact(
  ["How to use",
   card("Machine noise", "The built-in microphone listens to the machine. It is on only on the sound meter screens.",
        ["Choose “Sound meter” in the menu and wait a second or two until data comes.", "Bring the device to the machine and watch the bars: cavitation, bearings, impacts. They appear only above 42 dB(A).", "Compare with a healthy machine: the difference matters, not the absolute dB."], "s05-sound-graph-now-en.png"),
-  card("Engine-room background", "So that the noise of neighbouring machines does not interfere, record the background and subtract it.",
+  card("Room background", "So that the noise of neighbouring machines does not interfere, record the background and subtract it.",
        ["A long press of the big button (Enter on the Cardputer): after 2 seconds it records the background for 3 seconds.", "After that the background is subtracted from the reading.", "Another long press clears the background."])],
  notice("<b>This is not a calibrated sound level meter.</b> The microphone is not calibrated; the dB(A) level is good to about ±5 dB."),
  ("Main parameters", [
@@ -251,16 +251,17 @@ PAGES["sound", "en"] = compact(
 PAGES["bridge", "ru"] = compact(
  ["Как пользоваться",
   card("Включение", "На стике «Мостик» включается только из браузера, на телефоне. Кнопками в его экран не попасть.",
-       ["Откройте страницу прибора на телефоне, вкладка «Мостик», введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-phone-bridge-ship-ru.png"),
+       ["Откройте страницу прибора на телефоне, вкладка «Мостик», при необходимости введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, для судна передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-phone-bridge-ship-ru.png"),
   card("Во время работы", "Пока мостик идёт, ожидание и автовыключение не работают: прибор работает до последнего.",
        ["Короткое нажатие большой кнопки листает экраны моста.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Через 5 минут без нажатий экран тускнеет, измерение идёт дальше."], "s05-bridge-1-ru.png")],
- notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости."),
+ notice("<b>Название на приборе.</b> В этой версии режим на стике и в браузере называется «Мостик». Общая часть — крен, дифферент, качка — нужна и лодке, прицепу, крану. Расчёт GM, данные судна и вибрация корпуса — судовые: в следующей версии они уйдут в профиль «Судно», который включается в настройках.")
+ + notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости."),
  ("Главные параметры", [
    ("Что показывает", "крен и дифферент, периоды и размах бортовой и килевой качки, вертикальное ускорение, удары о волну за час, GM, резонанс"),
    ("Датчик", "встроенный акселерометр", "положение определяется по гравитации; ноль задаётся в приборе, ровная поверхность не обязательна"),
-   ("Данные судна", "ширина, длина, осадка, скорость, высота прибора: вводятся в браузере"),
+   ("Для судов: данные судна", "ширина, длина, осадка, скорость, высота прибора: вводятся в браузере"),
    ("Резонанс", "предупреждение о параметрическом резонансе (период качки вдвое больше периода встречи) и об обычном"),
-   ("Вибрация корпуса", "от главного двигателя и винта по заданным оборотам и числу лопастей", "только на стике"),
+   ("Для судов: вибрация корпуса", "от главного двигателя и винта по заданным оборотам и числу лопастей", "только на стике"),
    ("Устройства", "M5StickS3 и Cardputer ADV")],),
  detail("Подробно для специалистов", "расчёт, пределы, код",
    tbl("Расчёт", [("Частота движения", "4 отсчёта в секунду (средние по блокам)"), ("История", "512 отсчётов = 128 с; период качки ищется в диапазоне 2–40 с"), ("Удар о волну", "четверть-секундное среднее отличается от 1 g больше чем на 0,3 g")])
@@ -269,16 +270,17 @@ PAGES["bridge", "ru"] = compact(
 PAGES["bridge", "en"] = compact(
  ["How to use",
   card("Switching on", "On the stick the Bridge is switched on only from the browser, on the phone. The buttons cannot reach its screen.",
-       ["Open the device page on a phone, the “Bridge” tab, and enter the ship data.", "Lay the device flat and firm, screen up, its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-phone-bridge-ship-en.png"),
+       ["Open the device page on a phone, the “Bridge” tab, and, if needed, enter the ship data.", "Lay the device flat and firm, screen up, on a ship its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-phone-bridge-ship-en.png"),
   card("While it runs", "While the Bridge runs, idle mode and auto-off do not work: the device runs to the end.",
        ["A short press of the big button flips the bridge screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "After 5 minutes without a press the screen dims; the measurement goes on."], "s05-bridge-1-en.png")],
- notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation."),
+ notice("<b>Name on the device.</b> In this version the mode is called “Bridge” on the stick and in the browser. The general part, heel, trim and motion, suits a boat, a trailer, a crane. The GM estimate, the ship data and the hull vibration are for ships: in the next version they move into a “Ship” profile that you switch on in the settings.")
+ + notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation."),
  ("Main parameters", [
    ("What it shows", "heel and trim, roll and pitch periods and amplitude, vertical acceleration, slams per hour, GM, resonance"),
    ("Sensor", "built-in accelerometer", "position from gravity; the zero is set in the device, a level surface is not required"),
-   ("Ship data", "beam, length, draught, speed, device height: entered in the browser"),
+   ("For ships: ship data", "beam, length, draught, speed, device height: entered in the browser"),
    ("Resonance", "a warning of parametric resonance (roll period twice the encounter period) and of ordinary resonance"),
-   ("Hull vibration", "from the main engine and propeller, from the set speeds and blade count", "on the stick only"),
+   ("For ships: hull vibration", "from the main engine and propeller, from the set speeds and blade count", "on the stick only"),
    ("Devices", "M5StickS3 and Cardputer ADV")],),
  detail("In detail, for specialists", "calculation, limits, code",
    tbl("Calculation", [("Motion rate", "4 samples a second (block means)"), ("History", "512 samples = 128 s; a roll period of 2–40 s is searched for"), ("Slam", "a quarter-second mean more than 0.3 g from 1 g")])

@@ -18,6 +18,8 @@ for board in "" "-DBOARD_CARDPUTER=1"; do
 done
 echo "== standby screen texts (real font widths)"
 python3 tools/check_standby_text.py
+echo "== web page translations (en, de, fil)"
+python3 tools/check_i18n.py
 echo "== maths"
 ${CXX:-c++} -O2 -std=c++17 -I main tools/test_dsp.cpp main/dsp.cpp main/machine.cpp -o "$T/dsp"
 "$T/dsp" > "$T/dsp.log" || { cat "$T/dsp.log"; exit 1; }

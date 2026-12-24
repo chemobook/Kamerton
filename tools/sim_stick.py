@@ -125,7 +125,7 @@ def metrics():
 # ---- made-up live figures and the same figures as a one-second history (the stick keeps 10 minutes of it, main/history.cpp)
 NBND = 58
 FUNC = [0]
-ENTER = time.time() - 1200      # the function was entered long ago: the whole history exists
+ENTER = time.time() - (0 if os.environ.get('SIM_FRESH') else 1200)      # the function was entered long ago: the whole history exists (SIM_FRESH=1: just now)
 def nz(t, k):
     return (math.sin(t * 12.9898 * k + 78.233) * 43758.5453) % 1 - 0.5
 def band_hz(i): return 50 * 160 ** (i / NBND)

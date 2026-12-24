@@ -2604,6 +2604,8 @@ function cdRender2(){const a=document.activeElement;const k=a&&a.dataset&&a.data
 
 // ---------- manual measurements kept on the stick (GET /api/records) ----------
 const REC={list:null,sel:null,pid:''};
+const recKey=r=>(REC.res&&REC.res.boot)+':'+r.id;function recMarked(r){try{return JSON.parse(localStorage.getItem('kam_rec_added')||'[]').includes(recKey(r))}catch(e){return false}}
+function recMark(r){try{const l=JSON.parse(localStorage.getItem('kam_rec_added')||'[]');l.push(recKey(r));localStorage.setItem('kam_rec_added',JSON.stringify(l.slice(-60)))}catch(e){}}
 const REC_NAME={vib:'Виброметр',rpm:'Тахометр',snd:'Шумомер',mag:'Магнитометр'};
 function recWhen(r,res){let ms=0;if(r.ts>0)ms=r.ts*(r.ts<1e11?1000:1);else if(r.boot===res.boot&&res.up!=null&&r.up!=null)ms=Date.now()-(res.up-r.up)*(res.up>1e7?1:1000);
   return ms>0?ms:0}
@@ -2612,7 +2614,7 @@ function recLabel(r,res){const ms=recWhen(r,res);if(!ms)return T('Замер {0}
 function recFile(r,res){const ms=recWhen(r,res),n={vib:'vibrometer',rpm:'tachometer',snd:'soundmeter',mag:'magnetometer'}[r.sensor]||'meas';if(!ms)return n+'_'+r.id;const d=new Date(ms),z=x=>String(x).padStart(2,'0');return n+'_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'-'+z(d.getMinutes())}
 function recVal(r){const v=r.sensor==='mag'&&r.value_ut!=null?r.value_ut:r.value,u={vib:'мм/с',rpm:'об/мин',snd:'дБ(А)',mag:'мкТ'}[r.sensor];return(r.sensor==='vib'?(+v).toFixed(2):r.sensor==='snd'||r.sensor==='mag'?(+v).toFixed(1):Math.round(v))+' '+T(u)}
 async function recLoad(){const B=$('p-rec');if(!B)return;let res;try{res=await api('/api/records',undefined,6000,true)}catch(e){B.classList.add('hide');return}
-  if(!res||!Array.isArray(res.list)){B.classList.add('hide');return}REC.res=res;REC.list=res.list;recDraw()}
+  if(!res||!Array.isArray(res.list)){B.classList.add('hide');return}REC.res=res;REC.list=res.list;REC.list.forEach(r=>{if(!r.added&&recMarked(r))r.added=1});recDraw()}
 function recDraw(){const B=$('p-rec'),res=REC.res;if(!B||!REC.list)return;if(!REC.list.length){B.classList.add('hide');return}B.classList.remove('hide');
   const nw=REC.list.filter(r=>!r.added).length;
   B.innerHTML=`<h3 style="margin-top:0">${T('Замеры со стика')}${nw?` <span class="tag">${T('новых: {0}',nw)}</span>`:''}</h3><div class="hint">${T('Эти замеры вы сделали на стике сами, зажав синюю кнопку. Добавьте их в карточку устройства или удалите.')}</div>`+
@@ -2632,12 +2634,12 @@ async function recAdd(r){const c=CD.c,pid=($('recPt')||{}).value||'';REC.pid=pid
   if(r.sd!=null)x.sd=r.sd;if(r.n)x.n=r.n;
   try{const ms=recWhen(r,REC.res);cardAddMeas(c,{pid:pid||undefined,s:r.sensor,v:r.sensor==='mag'&&r.value_ut!=null?r.value_ut:r.value,ts:ms||undefined,dur:r.seconds,u:{vib:'mm/s',rpm:'rpm',snd:'dB(A)',mag:'uT'}[r.sensor],by:'stick',fw:state&&state.version,x,note:ms?undefined:'№'+r.id})}
   catch(e){return toast(T('Ошибка'))}
-  CD.dirty=true;cdSave();r.added=1;REC.sel=null;try{await api('/api/control',{action:'rec_added',id:r.id},0,true)}catch(e){}toast(T('Замер добавлен в карточку'));recDraw()}
+  CD.dirty=true;cdSave();r.added=1;recMark(r);REC.sel=null;let ok=true;try{await api('/api/control',{action:'rec_added',id:r.id})}catch(e){ok=false}toast(T(ok?'Замер добавлен в карточку':'Замер добавлен, но на стике не отмечен: войдите (пароль сети KAMERTON)'));recDraw()}
 document.addEventListener('click',async e=>{const b=e.target.closest('#p-rec [data-rec]');if(!b)return;const a=b.dataset.rec,id=+b.dataset.id,r=REC.list&&REC.list.find(x=>x.id===id);
   if(a==='add'){REC.sel=id;return recDraw()}if(a==='x'){REC.sel=null;return recDraw()}
   if(a==='tocard'){REC.sel=null;const t=document.querySelector('#ftabs [data-f="9"]');if(t)t.click();return}
   if(a==='ok'){const q=REC.list.find(x=>x.id===REC.sel);if(q)recAdd(q);return}
-  if(a==='del'&&r){if(!confirm(T('Удалить этот замер со стика?')))return;try{await api('/api/control',{action:'rec_delete',id})}catch(er){return toast((er&&er.message)||T('Ошибка'))}REC.list=REC.list.filter(x=>x.id!==id);recDraw()}});
+  if(a==='del'&&r){if(!confirm(T('Удалить этот замер со стика?')))return;try{await api('/api/control',{action:'rec_delete',id})}catch(er){return toast((er&&er.message)||T('Нужен пароль сети KAMERTON, он на экране прибора.'))}REC.list=REC.list.filter(x=>x.id!==id);recDraw()}});
 /*CARD-UI-END*/
 
 </script>

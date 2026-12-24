@@ -2634,7 +2634,7 @@ async function recAdd(r){const c=CD.c,pid=($('recPt')||{}).value||'';REC.pid=pid
   if(r.sd!=null)x.sd=r.sd;if(r.n)x.n=r.n;
   try{const ms=recWhen(r,REC.res);cardAddMeas(c,{pid:pid||undefined,s:r.sensor,v:r.sensor==='mag'&&r.value_ut!=null?r.value_ut:r.value,ts:ms||undefined,dur:r.seconds,u:{vib:'mm/s',rpm:'rpm',snd:'dB(A)',mag:'uT'}[r.sensor],by:'stick',fw:state&&state.version,x,note:ms?undefined:'№'+r.id})}
   catch(e){return toast(T('Ошибка'))}
-  CD.dirty=true;cdSave();r.added=1;recMark(r);REC.sel=null;let ok=true;try{await api('/api/control',{action:'rec_added',id:r.id})}catch(e){ok=false}toast(T(ok?'Замер добавлен в карточку':'Замер добавлен, но на стике не отмечен: войдите (пароль сети KAMERTON)'));recDraw()}
+  CD.dirty=true;cdSave();r.added=1;recMark(r);REC.sel=null;let ok=true;try{await api('/api/control',{action:'rec_added',id:r.id})}catch(e){ok=false}toast(T(ok?'Замер добавлен в карточку. Файл ещё не сохранён: сохраните его в карточке.':'Замер добавлен, но на стике не отмечен: войдите (пароль сети KAMERTON)'));recDraw()}
 document.addEventListener('click',async e=>{const b=e.target.closest('#p-rec [data-rec]');if(!b)return;const a=b.dataset.rec,id=+b.dataset.id,r=REC.list&&REC.list.find(x=>x.id===id);
   if(a==='add'){REC.sel=id;return recDraw()}if(a==='x'){REC.sel=null;return recDraw()}
   if(a==='tocard'){REC.sel=null;const t=document.querySelector('#ftabs [data-f="9"]');if(t)t.click();return}

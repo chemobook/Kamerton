@@ -477,7 +477,7 @@ esp_err_t h_ws(httpd_req_t *r) {
         if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
         int fd = httpd_req_to_sockfd(r);
         bool local = f.len == 5 && !memcmp(buf, "spec0", 5), dev = f.len == 5 && !memcmp(buf, "spec1", 5);
-        if (f.len == 5 && !memcmp(buf, "fps", 3) && buf[3] >= '0' && buf[3] <= '9' && buf[4] >= '0' && buf[4] <= '9') soundmeter::fine_rate((buf[3] - '0') * 10 + (buf[4] - '0'));   // "fps10".."fps30": the page's wish for the sound map
+        if (f.len == 5 && !memcmp(buf, "fps", 3) && buf[3] >= '0' && buf[3] <= '9' && buf[4] >= '0' && buf[4] <= '9') soundmeter::fine_rate((buf[3] - '0') * 10 + (buf[4] - '0'));   // "fps10".."fps30" (the page sends 10 or 26): the page's wish for the sound map
         if (local || dev) {
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());

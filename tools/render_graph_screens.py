@@ -9,7 +9,8 @@ import measure_text as mt
 import render_guide_screens as rg
 from render_guide_screens import Fb, TEXT, MUTED, DIM, ACCENT, WARN, BAD, SURF
 
-GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 40, 74, 115, 115
+GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 22, 92, 115, 115
+SHOW_BAR = False    # the first 3 s on a page: dots, Wi-Fi, battery; after that the current scale takes their place
 SHOW_FOOT = False   # the foot shows only for the first 4 s on a page; the bottom line (range) otherwise
 GLANE = GH // 3
 AX = [0xFF4955, 0x49DB55, 0x4992FF]
@@ -45,22 +46,20 @@ def line(f, x0, y0, x1, y1, c):
         f.rect(x0 + (x1 - x0) * i // n, y0 + (y1 - y0) * i // n, 1, 1, c)
 
 
-def top(f, en, title, dots, cur):
+def top(f, en, title, dots, cur, sc=None):
     txt(f, title, 4, 2, 14, TEXT)
-    x = 4 + mt.width(14, title) + 8
-    for i in range(dots):
-        f.circle(x + 3, 10, 3 if i == cur else 2, ACCENT if i == cur else DIM); x += 10
-    f.rrect(200, 1, 32, 17, 3, 0x9292AA); txt(f, "87", 216, 3, 14, TEXT, "tc")
+    if SHOW_BAR:
+        x = 4 + mt.width(14, title) + 8
+        for i in range(dots):
+            f.circle(x + 3, 10, 3 if i == cur else 2, ACCENT if i == cur else DIM); x += 10
+        f.rrect(200, 1, 32, 17, 3, 0x9292AA); txt(f, "87", 216, 3, 14, TEXT, "tc")
+    elif sc is not None:
+        R = ["сейчас", "1 мин", "3 мин", "10 мин"]; E = ["now", "1 min", "3 min", "10 min"]
+        txt(f, (E if en else R)[sc], 236, 2, 14, ACCENT, "tr", what="scale")
 
 
 def scale_row(f, en, n, cur):
-    R = ["сейчас", "1 мин", "3 мин", "10 мин"]; E = ["now", "1 min", "3 min", "10 min"]
-    x = 236
-    for i in range(n - 1, -1, -1):
-        t = (E if en else R)[i]; w = mt.width(14, t); x -= w
-        txt(f, t, x, 20, 14, ACCENT if i == cur else MUTED, what="scale " + t)
-        if i == cur: f.rect(x, 36, w, 2, ACCENT)
-        x -= 9
+    return   # the current scale stands in the top line (top)
 
 
 def foot(f, en):
@@ -86,7 +85,7 @@ def letters(f, names):
 
 def mag(en, sc):
     f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} s{sc}" + (" +foot" if SHOW_FOOT else "")
-    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1); scale_row(f, en, 4, sc); axis(f, GX, GW); letters(f, ["X", "Y", "Z"])
+    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1, sc); scale_row(f, en, 4, sc); axis(f, GX, GW); letters(f, ["X", "Y", "Z"])
     span = 1.0 if sc == 0 else 2.0
     f.rect(GX, GY + GH // 2, GW, 1, SURF)
     vy = lambda v: GY + GH // 2 - int(max(-1, min(1, v / span)) * (GH // 2 - 1))
@@ -110,7 +109,7 @@ def mag(en, sc):
 
 def vib(en, sc):
     f = Fb(240, 135); f.name = f"vib {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Виброметр", "Vibration"), 3, 1); scale_row(f, en, 4, sc)
+    top(f, en, tr(en, "Виброметр", "Vibration"), 3, 1, sc); scale_row(f, en, 4, sc)
     letters(f, ["V", "H", "A"])
     if sc == 0:
         lane = GH // 3
@@ -142,7 +141,7 @@ def vib(en, sc):
 
 def snd(en, sc):
     f = Fb(240, 135); f.name = f"snd {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Звукометр", "Sound meter"), 3, 1); scale_row(f, en, 4, sc)
+    top(f, en, tr(en, "Звукометр", "Sound meter"), 3, 1, sc); scale_row(f, en, 4, sc)
     def pos(hz):   # same bands as soundmeter.cpp (N=1024)
         e = []
         for i in range(59):
@@ -166,10 +165,10 @@ def snd(en, sc):
     else:
         MX, MW = GX, GW
         for c in range(MW):
-            for b in range(58): f.rect(MX + c, GY + GH - 1 - b, 1, 1, heat(level(b, c * [0, 60, 180, 600][sc] / MW)))
+            for row in range(GH): f.rect(MX + c, GY + GH - 1 - row, 1, 1, heat(level(row * 58 // GH, c * [0, 60, 180, 600][sc] / MW)))
         axis(f, MX, MW)
         for hz, r, e in [(8000, "8к", "8k"), (1000, "1к", "1k"), (100, "100", "100")]:
-            y = GY + GH - 1 - int(pos(hz)); txt(f, e if en else r, MX - 3, min(max(y - 9, GY - 4), GY + GH - 14), 14, MUTED, "tr", what="y " + r)
+            y = GY + GH - 1 - int(pos(hz) * GH / 58); txt(f, e if en else r, MX - 3, min(max(y - 9, GY - 4), GY + GH - 14), 14, MUTED, "tr", what="y " + r)
         spanlabel(f, en, sc)
         txt(f, tr(en, "красный: громко", "red: loud"), 236, GROW, 14, MUTED, "tr", what="legend")
     foot(f, en); return f
@@ -177,7 +176,7 @@ def snd(en, sc):
 
 def tacho(en, sc):
     f = Fb(240, 135); f.name = f"tacho {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Оборотомер", "Tachometer"), 3, 1); scale_row(f, en, 3, sc)
+    top(f, en, tr(en, "Оборотомер", "Tachometer"), 3, 1, sc); scale_row(f, en, 3, sc)
     avg = 1480; span = 0.02 * avg; vy = lambda v: GY + GH // 2 - int(max(-1, min(1, (v - avg) / span)) * (GH // 2 - 1))
     f.rect(GX, vy(avg * 1.01), GW, vy(avg * .99) - vy(avg * 1.01), 0x002400)
     for x in range(GX, GX + GW, 6): f.rect(x, vy(avg), 3, 1, MUTED)
@@ -200,10 +199,10 @@ def main():
     for en in (False, True):
         for fn, scs in ((mag, range(4)), (vib, range(4)), (snd, range(4)), (tacho, range(3))):
             for sc in scs: shots.append(fn(en, sc))
-    global SHOW_FOOT
-    SHOW_FOOT = True
+    global SHOW_FOOT, SHOW_BAR
+    SHOW_FOOT = SHOW_BAR = True
     for en in (False, True): shots.append(mag(en, 0))
-    SHOW_FOOT = False
+    SHOW_FOOT = SHOW_BAR = False
     cols, SC = 4, 2
     cw, ch = 240 * SC + 12, 135 * SC + 36
     W, H = cols * cw + 12, 12 + ((len(shots) + cols - 1) // cols) * ch

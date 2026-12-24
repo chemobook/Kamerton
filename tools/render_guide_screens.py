@@ -18,8 +18,17 @@ class Fb:
     def __init__(self, w, h):
         self.w, self.h = w, h
         self.px = [BG] * (w * h)
+        self.bb = None        # while a machine is drawn: the box of everything drawn
+        self.pics = []        # boxes of the machines
+        self.trects = []      # boxes of the texts: (x0, y0, x1, y1, what)
+
+    def _track(self, x0, y0, x1, y1):
+        if self.bb is not None:
+            self.bb[0], self.bb[1] = min(self.bb[0], x0), min(self.bb[1], y0)
+            self.bb[2], self.bb[3] = max(self.bb[2], x1), max(self.bb[3], y1)
 
     def rect(self, x, y, w, h, c):
+        self._track(x, y, x + w - 1, y + h - 1)
         for yy in range(max(0, y), min(self.h, y + h)):
             for xx in range(max(0, x), min(self.w, x + w)):
                 self.px[yy * self.w + xx] = c
@@ -30,6 +39,7 @@ class Fb:
         self.rect(x + 1, y + 1, w - 2, h - 2, c)
 
     def circle(self, cx, cy, r, c):
+        self._track(cx - r, cy - r, cx + r, cy + r)
         for yy in range(cy - r, cy + r + 1):
             for xx in range(cx - r, cx + r + 1):
                 if (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r and 0 <= xx < self.w and 0 <= yy < self.h:
@@ -51,6 +61,7 @@ class Fb:
         if y + asc > self.h:
             PROBLEMS.append(f"{what or s!r}: F{size} baseline {y + asc} is below the screen ({self.h})")
         cx = x
+        bx = [999, 999, -1, -1]
         for ch in s:
             w, h, adv, dy, dx, a = mt.glyph(size, ch)
             for j in range(h):
@@ -58,14 +69,40 @@ class Fb:
                     al = a[j * w + i]
                     if al:
                         px, py = cx + dx + i, y + asc - dy + j
+                        bx = [min(bx[0], px), min(bx[1], py), max(bx[2], px), max(bx[3], py)]
                         if 0 <= px < self.w and 0 <= py < self.h:
                             b = self.px[py * self.w + px]
                             m = lambda sh: int(((b >> sh) & 255) * (255 - al) / 255 + ((color >> sh) & 255) * al / 255)
                             self.px[py * self.w + px] = (m(16) << 16) | (m(8) << 8) | m(0)
             cx += adv
+        if bx[2] >= 0: self.trects.append((*bx, what or s))
 
 
 def machine(fb, kind, ox=0, oy=17, point=0):
+    fb.bb = [999, 999, -1, -1]
+    _machine(fb, kind, ox, oy, point)
+    fb.pics.append(tuple(fb.bb)); fb.bb = None
+
+
+def _vpump(fb, ox, oy, point):
+    # the standing pump, as guide_pic() in main/ui.cpp (VS 0.5, lowered by 17)
+    VS = 0.5; oy += 17
+    M, D, B = 0x9292AA, 0x494955, 0x242455
+    r = lambda u, v, w, h, c: fb.rect(ox + 58 + int(v * .8), oy + int(u * VS), int(h * .8), int(w * VS), c)
+    at = lambda u, v: (ox + 58 + int(v * .8), oy + int(u * VS))
+    fb.rect(ox + 28, oy + int(118 * VS), 62, 5, B)
+    r(2, -15, 8, 30, D); r(10, -19, 42, 38, M)
+    for i in range(4): r(13, -14 + i * 8, 36, 2, D)
+    r(10, -20, 4, 40, TEXT); r(48, -20, 4, 40, TEXT); r(52, -3, 18, 6, TEXT); r(56, -8, 8, 16, D); r(68, -11, 12, 22, M)
+    x, y = at(93, 2); fb.circle(x, y, 12, M); fb.circle(x, y, 7, D)
+    fb.rect(ox + 72, oy + int(85 * VS), 22, 10, M)
+    r(109, -9, 9, 18, M)
+    pu = 26 if point == 1 else [50, 12, 74, 113][point]; v = [-20, -20, -11, -9][point]
+    x, y = at(pu, v)
+    fb.rrect(x - 13, y - 12, 10, 24, 3, ACCENT); fb.circle(x - 8, y, 4, BAD)
+
+
+def _machine(fb, kind, ox=0, oy=17, point=0):
     M, D, B = 0x9292AA, 0x494955, 0x242455
     if kind == "unit":
         fb.rect(ox + 6, oy + 78, 108, 6, B)
@@ -74,7 +111,9 @@ def machine(fb, kind, ox=0, oy=17, point=0):
         fb.circle(ox + 84, oy + 54, 14, D)
         fb.rrect(ox + 52, oy + 26, 22, 42, 3, ACCENT); fb.rrect(ox + 55, oy + 29, 16, 26, 2, BG); fb.rect(ox + 59, oy + 67, 8, 5, BAD)
         return
-    K = 0.9
+    if kind == "vpump":
+        return _vpump(fb, ox, oy, point)
+    K = 0.9; oy += 2
     def r(u, v, w, h, c): fb.rect(ox + int(u * K), oy + 46 + int(v), int(w * K), h, c)
     r(4, 24, 112, 7, B); r(2, -15, 8, 30, D); r(10, -19, 42, 38, M)
     for i in range(4): r(13, -14 + i * 8, 36, 2, D)
@@ -99,6 +138,14 @@ def tr(en, ru, e):
     return e if en else ru
 
 
+def check_overlaps(S):
+    for name, fb in S:
+        for (px0, py0, px1, py1) in fb.pics:
+            for (x0, y0, x1, y1, what) in fb.trects:
+                if x0 <= px1 and px0 <= x1 and y0 <= py1 and py0 <= y1:
+                    PROBLEMS.append(f"{name}: the picture ({px0},{py0})-({px1},{py1}) overlaps the text {what!r} ({x0},{y0})-({x1},{y1})")
+
+
 def screens(en):
     S = []
     def new(name, tall=False):
@@ -117,6 +164,24 @@ def screens(en):
     footer(f)
     f = new("Что меряем? (насос)"); title_bar(f); machine(f, "pump"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 0, 112, 24, 126, 20, 4, True, en, "choose")
     footer(f)
+    f = new("Что меряем? (вертикальный насос)"); title_bar(f); machine(f, "vpump"); opts(f, [tr(en, "Горизонтальный", "Horizontal pump"), tr(en, "Вертикальный", "Vertical pump"), tr(en, "Юнит", "Unit")], 1, 112, 24, 126, 20, 4, True, en, "choose")
+    footer(f)
+    f = new("Как меряем? (вертикальный насос)"); title_bar(f); machine(f, "vpump")
+    f.text(tr(en, "Как меряем?", "Test mode?"), 236, 14, 18, TEXT, "tr", what="how title")
+    opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 0, 114, 54, 124, 16, 1, True, en, "how")
+    f.text(tr(en, "1 точка, 10 с", "1 point, 10 s"), 236, 36, 14, ACCENT, "tr", what="how desc")
+    footer(f)
+    for pt in (0, 1, 2, 3):
+        f = new(f"Экспресс: вертикальный насос, точка {pt + 1}"); title_bar(f); machine(f, "vpump", point=pt)
+        f.text(["Мотор A", "Мотор B", "Насос A", "Насос B"][pt] if not en else ["Motor A", "Motor B", "Pump A", "Pump B"][pt], 236, 16, 18, TEXT, "tr", what="point title")
+        f.text(tr(en, "B: дальний конец", "B: far end") if pt & 1 else tr(en, "A: у муфты", "A: at coupling"), 4, 18, 14, WARN if pt & 1 else ACCENT, what="A/B caption")
+        f.text(tr(en, "Любая точка", "Any point"), 236, 37, 14, ACCENT, "tr", what="any point")
+        opts(f, [tr(en, "Мерить", "Measure"), tr(en, "Ещё точка", "Other point"), tr(en, "Назад", "Back")], 0, 114, 54, 124, 16, 1, True, en, "point")
+        footer(f)
+    f = new("Отсчёт (вертикальный насос)"); title_bar(f); machine(f, "vpump", point=2)
+    f.text("Насос A" if not en else "Pump A", 236, 20, 18, TEXT, "tr", what="count title"); f.text(tr(en, "A: у муфты", "A: at coupling"), 4, 18, 14, ACCENT, what="A caption")
+    f.text("7", 184, 44, 44, ACCENT, "tc"); f.text(tr(en, "Уберите руку", "Hands off"), 184, 94, 14, TEXT, "tc", what="hands off")
+    f.text(tr(en, "синяя: отмена", "blue: cancel"), 120, 117, 14, MUTED, "tc", what="cancel")
     f = new("Как меряем?"); title_bar(f); machine(f, "pump")
     f.text(tr(en, "Как меряем?", "Test mode?"), 236, 14, 18, TEXT, "tr", what="how title")
     opts(f, [tr(en, "Экспресс", "Express"), tr(en, "Полный", "Full"), tr(en, "Назад", "Back")], 1, 114, 54, 124, 16, 1, True, en, "how")
@@ -181,6 +246,7 @@ def screens(en):
     mid(tr(en, "Можно работать", "Fit to run"), 104, 14, 0x49DB55); mid(tr(en, "ориентир", "a rough guide"), 121, 14, MUTED)
     opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Заново", "Start over")], 0, 14, 140, 107, 17, 2, True, en, "tall result")
     footer(f, True)
+    check_overlaps(S)
     return S
 
 

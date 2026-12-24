@@ -78,9 +78,9 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : PAGE_G_VIB, PAGE_VTEST}, board::CARDPUTER ? 2 : 3},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
-    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_G_TACHO, PAGE_TTEST}, 3},   // stick only
-    {"Звукометр", "Sound meter", {PAGE_SOUND, board::CARDPUTER ? PAGE_STEST : PAGE_G_SND, PAGE_STEST}, board::CARDPUTER ? 2 : 3},
+    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : PAGE_G_VIB}, 2},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
+    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
+    {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
@@ -100,7 +100,12 @@ int order_of(int f) {
         if (FUNC_ORDER[i] == f) return i;
     return 0;
 }
+bool is_test(int p) { return p == PAGE_VTEST || p == PAGE_STEST || p == PAGE_TTEST; }
+std::atomic<int> s_test_back{0};   // the page a test was opened from (by the browser)
 int func_of(int page) {
+    if (page == PAGE_VTEST) return 0;   // the tests belong to their functions, but are not among their pages
+    if (page == PAGE_TTEST) return 1;
+    if (page == PAGE_STEST) return 2;
     for (int f = 0; f < NFUNCS; ++f)
         for (int i = 0; i < FUNCS_ALL[f].n; ++i)
             if (FUNCS_ALL[f].pages[i] == page) return f;
@@ -511,22 +516,24 @@ void page_axes(const acq::Status &st, const analysis::Result &r) {
 // u runs along the shaft (0 the motor's rear .. 120 the pump's rear), v across it; a vertical machine is turned on its end.
 void guide_pic(const guide::State &g, int point, int ox, int oy) {
     const bool vert = g.vertical && g.kind != guide::UNIT;
+    constexpr float VS = 0.5f;   // a standing pump: shorter (it must end above the foot, y 101) and lower (the A/B caption stands over it)
+    if (vert) oy += 17; else oy += 2;
     constexpr float PK = 0.9f;   // a lying pump is a little narrower: it ends at x 106 like the unit, the texts keep their distance from it
     auto rect = [&](float u, float v, float w, float h, uint32_t c, bool fill) {
-        int x = vert ? ox + 58 + int(v * .8f) : ox + int(u * PK), y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
-        int ww = vert ? int(h * .8f) : int(w * PK), hh = vert ? int(w * .78f) : int(h);
+        int x = vert ? ox + 58 + int(v * .8f) : ox + int(u * PK), y = vert ? oy + int(u * VS) : oy + 46 + int(v);
+        int ww = vert ? int(h * .8f) : int(w * PK), hh = vert ? int(w * VS) : int(h);
         if (fill) s_c.fillRect(x, y, ww, hh, c);
         else s_c.drawRect(x, y, ww, hh, c);
     };
     auto at = [&](float u, float v, int &x, int &y) {
         x = vert ? ox + 58 + int(v * .8f) : ox + int(u * PK);
-        y = vert ? oy + int(u * .78f) : oy + 46 + int(v);
+        y = vert ? oy + int(u * VS) : oy + 46 + int(v);
     };
     constexpr uint32_t METAL = 0x9292AAu, DARK = 0x494955u, BASE = 0x242455u;
     int pu = 0;
     if (g.kind == guide::PUMP) {
         if (!vert) rect(4, 24, 112, 7, BASE, true);
-        else s_c.fillRect(ox + 28, oy + 92, 62, 5, BASE);
+        else s_c.fillRect(ox + 28, oy + int(118 * VS), 62, 5, BASE);
         rect(2, -15, 8, 30, DARK, true);                                  // fan cover
         rect(10, -19, 42, 38, METAL, true);                               // motor with its fins
         for (int i = 0; i < 4; ++i) rect(13, -14 + i * 8, 36, 2, DARK, true);
@@ -536,14 +543,14 @@ void guide_pic(const guide::State &g, int point, int ox, int oy) {
         rect(68, -11, 12, 22, METAL, true);                               // the pump's bearing at the coupling
         int x, y;
         at(93, 2, x, y);
-        s_c.fillCircle(x, y, vert ? 19 : int(19 * PK), METAL);                                  // volute
-        s_c.fillCircle(x, y, vert ? 11 : int(11 * PK), DARK);
+        s_c.fillCircle(x, y, vert ? 12 : int(19 * PK), METAL);                                  // volute
+        s_c.fillCircle(x, y, vert ? 7 : int(11 * PK), DARK);
         if (!vert) rect(98, -30, 12, 16, METAL, true);                    // discharge
-        else s_c.fillRect(ox + 72, oy + 66, 22, 10, METAL);
+        else s_c.fillRect(ox + 72, oy + int(85 * VS), 22, 10, METAL);
         rect(109, -9, 9, 18, METAL, true);                                // the bearing at the far end
         static const int U[4] = {50, 12, 74, 113};
         static const int TOPS[4] = {-20, -20, -11, -9};
-        pu = vert && point == 1 ? 18 : U[point & 3];
+        pu = vert && point == 1 ? 26 : U[point & 3];
         int v = TOPS[point & 3];
         at(pu, v, x, y);
         int dx = vert ? -5 : 0, dy = vert ? 0 : -5;
@@ -1776,28 +1783,25 @@ void page_mag_rec() {
 // ---------------------------------------------------------------------------------------------------------
 // One layout for all four graphs: the top line, the scale row under it (right), a column of fixed axis letters on the
 // left (the lines never enter it), the plot, the time axis row, the foot line.
-constexpr int GLX = 4, GX = 28, GW = 208, GY = 40, GH = 74;   // letters column x, plot: x, width, top, height (bottom 113)
+constexpr int GLX = 4, GX = 28, GW = 208, GY = 22, GH = 92;   // letters column x, plot: x, width, top, height (bottom 113)
 constexpr int GROW = 115;                                      // the one line under the plot: the range and the like; the first seconds on a page it is the button foot
 constexpr int GLANE = GH / 3;                                 // the three axis letters stand where the lanes of the wave are
 constexpr int G_SPAN_S[4] = {0, 60, 180, 600};
 constexpr uint32_t AXIS_DIM[3] = {0x6D2400u, 0x246D00u, 0x2449AAu};
 
-void g_scale_row(int g) {
+int64_t s_g_enter = 0;   // when the page was entered (the render sets it)
+int64_t s_g_bar_until = 0;   // the top line shows the dots, Wi-Fi and the battery until then; after it the current scale
+bool g_foot_on() { return esp_timer_get_time() - s_g_enter < 4000000; }
+// The top line of a graph page: the function's name and the scale now (the dots, Wi-Fi and the battery for the first seconds,
+// and always when the battery is low).
+void g_top(int g) {
+    if (esp_timer_get_time() < s_g_bar_until || power::state().low) { status_bar(""); return; }
     static const char *const RU[4] = {"сейчас", "1 мин", "3 мин", "10 мин"};
     static const char *const EN[4] = {"now", "1 min", "3 min", "10 min"};
-    int cur = s_gscale[g], x = 236;
-    for (int i = g_nscales(g) - 1; i >= 0; --i) {
-        const char *t = settings::en() ? EN[i] : RU[i];
-        int w = (int)s_c.textWidth(t, &F14);
-        x -= w;
-        text(t, x, 20, &F14, i == cur ? ACCENT : MUTED);
-        if (i == cur) s_c.fillRect(x, 36, w, 2, ACCENT);
-        x -= 9;
-    }
+    const Func &fn = FUNCS_ALL[func_of(s_page)];
+    text(settings::en() ? fn.en : fn.ru, 4, 2, &F14, TEXT);
+    text(settings::en() ? EN[s_gscale[g]] : RU[s_gscale[g]], 236, 2, &F14, ACCENT, textdatum_t::top_right);
 }
-
-int64_t s_g_enter = 0;   // when the page was entered (the render sets it)
-bool g_foot_on() { return esp_timer_get_time() - s_g_enter < 4000000; }
 // The button foot, only for the first 4 seconds on a page; then the plot has the whole screen.
 void g_foot() { if (g_foot_on()) text(L("синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GROW, &F14, MUTED, textdatum_t::top_center); }
 // The line under the plot (not while the foot is shown).
@@ -1877,10 +1881,9 @@ void g_lines(Fill fill, Y vy, bool band) {
 }
 
 void page_g_mag() {
-    status_bar("");
+    g_top(0);
     mag::State m = mag::state();
     if (mag_wait(m)) { g_foot(); return; }
-    g_scale_row(0);
     g_axis(GX, GW);
     static const std::string NM[3] = {"X", "Y", "Z"};
     g_letters(NM);
@@ -1920,8 +1923,7 @@ void page_g_mag() {
 }
 
 void page_g_vib(const acq::Status &st, const analysis::Result &r) {
-    status_bar("");
-    g_scale_row(1);
+    g_top(1);
     if (!st.running) {
         text(st.error.empty() ? L("датчик не запущен", "sensor not running") : msg(st.error), 120, 60, &F18, WARN, textdatum_t::top_center);
         g_foot();
@@ -1979,8 +1981,7 @@ uint32_t g_heat(float db) {
 }
 
 void page_g_snd() {
-    status_bar("");
-    g_scale_row(2);
+    g_top(2);
     soundmeter::State m = soundmeter::state();
     if (!m.running) {
         text(L("Микрофон запускается…", "Starting the microphone…"), 120, 60, &F18, MUTED, textdatum_t::top_center);
@@ -2010,16 +2011,16 @@ void page_g_snd() {
         for (int c = 0; c < GW; ++c) {
             float t0 = float(c) * n / GW, t1 = float(c + 1) * n / GW;
             int i0 = std::min(n - 1, int(t0)), i1 = std::clamp(int(std::ceil(t1)) - 1, i0, n - 1);
-            for (int b = 0; b < NB; ++b) {
-                int v = -1;
+            for (int row = 0; row < GH; ++row) {   // a pixel row of the map is a band
+                int b = row * NB / GH, v = -1;
                 for (int i = i0; i <= i1; ++i)
                     if (sec[i].ok) v = std::max<int>(v, sec[i].db2[b]);
-                if (v >= 0) s_c.drawPixel(GX + c, GY + GH - 1 - b, g_heat(v * 0.5f));
+                if (v >= 0) s_c.drawPixel(GX + c, GY + GH - 1 - row, g_heat(v * 0.5f));
             }
         }
         g_axis(GX, GW);
         for (auto &f : F_) {
-            int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz));
+            int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz) * GH / NB);
             text(settings::en() ? f.en : f.ru, GX - 3, std::clamp(y - 9, GY - 4, GY + GH - 14), &F14, MUTED, textdatum_t::top_right);
         }
         g_row(L("красный: громко", "red: loud"), 236, MUTED, textdatum_t::top_right);
@@ -2028,8 +2029,7 @@ void page_g_snd() {
 }
 
 void page_g_tacho() {
-    status_bar("");
-    g_scale_row(3);
+    g_top(3);
     const int sc = s_gscale[3];
     tacho::State t = tacho::state(true);
     int n = sc == 0 ? 60 : sc == 1 ? tacho::BINS : tacho::HIST;
@@ -2078,7 +2078,7 @@ void render(const analysis::Result &r) {
     {   // entering a graph page: its button foot shows for a few seconds
         static int last = -1;
         int p = s_page;
-        if (p != last) { last = p; if (is_graph(p)) s_g_enter = esp_timer_get_time(); }
+        if (p != last) { last = p; if (is_graph(p)) s_g_enter = esp_timer_get_time(), s_g_bar_until = s_g_enter + 3000000; }
     }
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
@@ -2230,6 +2230,13 @@ void task(void *) {
         }
 #endif
         // Boot: the title for 2.5 s, then the key hint until a key (or half a minute).
+        {   // a test is shown only while the browser that started it is there; without one it ends by itself
+            static int64_t gone = 0;
+            if (is_test(page) && web::clients() == 0) {
+                if (!gone) gone = now;
+                if (now - gone > 8000000) { int b = s_test_back; s_page = page = (b > 0 && !is_test(b)) ? b : FUNCS_ALL[func_of(page)].pages[0]; ++s_rev; gone = 0; }
+            } else gone = 0;
+        }
         if (page == PAGE_TITLE && now - s_boot_us > 2500000) s_page = page = PAGE_KEYS, ++s_rev;
         if (page == PAGE_KEYS && now - s_boot_us > 32500000) s_page = page = PAGE_LINK, s_boot_link = true, ++s_rev;
         // Waveform: 8 fps. Others: on a new result, a change, or once a second.
@@ -2262,6 +2269,12 @@ void task(void *) {
 }  // namespace
 
 void page_step(int dir) {
+    if (is_test(s_page)) {   // a button leaves a test: back to where it was opened from
+        int b = s_test_back;
+        s_page = (b > 0 && !is_test(b)) ? b : FUNCS_ALL[func_of(s_page)].pages[0];
+        ++s_rev;
+        return;
+    }
     int page = s_page, f = func_of(page);
     const Func &fn = FUNCS_ALL[f];
     int i = (index_in(f, page) + dir + fn.n) % fn.n;
@@ -2338,6 +2351,7 @@ bool graph_hold() {
     if (!is_graph(p)) return false;
     int g = p - PAGE_G_MAG;
     s_gscale[g] = (s_gscale[g] + 1) % g_nscales(g);
+    s_g_bar_until = 0;   // the new scale shows at once
     ++s_rev;
     return true;
 }
@@ -2353,6 +2367,7 @@ void show_page(int page) {
     if (page == 2 || (board::CARDPUTER && page == PAGE_VTEST)) return;   // 2: the old live wave is gone, the vibration graph shows it; the test: not on the Cardputer
     if (!mag::AVAILABLE && page >= PAGE_MAG_REC) return;
     if (!history::AVAILABLE && is_graph(page)) return;
+    if (is_test(page) && !is_test(s_page)) s_test_back = s_page.load();
     s_page = page, s_boot_link = false;
     ++s_rev;
 }

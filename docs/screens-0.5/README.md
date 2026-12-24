@@ -3,7 +3,7 @@
 `ru/` and `en/`: the same file names in both. / Одинаковые имена файлов в обеих папках.
 
 - **Stick screens** (`meas-*`, `vib-*`, `mag-*`, `tacho-*`, `sound-*`): drawn from the firmware's own code with the stick's real fonts
-  (`python3 tools/render_site_screens.py OUTDIR`), 2x size (480x270; the unit's upright screens 270x480). Data are made up;
+  (`python3 tools/render_site_screens.py OUTDIR`), 2x size (480x270). Data are made up;
   the network password shown is the made-up `a1b2c3d4`.
   Экраны стика нарисованы кодом прошивки настоящими шрифтами, данные выдуманные, пароль на экране «Телефон» выдуманный.
 - **Phone screens** (`phone-*`): the device page, 390 px wide, opened locally on the simulator `tools/sim_stick.py` with made-up data

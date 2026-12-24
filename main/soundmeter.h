@@ -6,6 +6,7 @@
 //   bearings  share of the 3-8 kHz band in the sound (friction, bearing noise);
 //   impacts   kurtosis of the high-passed signal (knocks, rattling).
 // The engine-room background can be recorded with the front button and is then subtracted.
+#include <cstdint>
 namespace soundmeter {
 constexpr int NBANDS = 58;   // spectrum bands for the graph page: 50 Hz .. 8 kHz (half the 16 kHz sample rate), log scale
 float band_pos(float hz);    // where a frequency lies on that axis, 0..NBANDS (fractional)

@@ -1776,8 +1776,8 @@ void page_mag_rec() {
 // ---------------------------------------------------------------------------------------------------------
 // One layout for all four graphs: the top line, the scale row under it (right), a column of fixed axis letters on the
 // left (the lines never enter it), the plot, the time axis row, the foot line.
-constexpr int GLX = 4, GX = 28, GW = 208, GY = 40, GH = 58;   // letters column x, plot: x, width, top, height (bottom 98)
-constexpr int GROW = 100, GFOOT = 117;                        // the time axis row, the foot line (as the vibration test screens)
+constexpr int GLX = 4, GX = 28, GW = 208, GY = 40, GH = 74;   // letters column x, plot: x, width, top, height (bottom 113)
+constexpr int GROW = 115;                                      // the one line under the plot: the range and the like; the first seconds on a page it is the button foot
 constexpr int GLANE = GH / 3;                                 // the three axis letters stand where the lanes of the wave are
 constexpr int G_SPAN_S[4] = {0, 60, 180, 600};
 constexpr uint32_t AXIS_DIM[3] = {0x6D2400u, 0x246D00u, 0x2449AAu};
@@ -1796,16 +1796,12 @@ void g_scale_row(int g) {
     }
 }
 
-void g_foot() { text(L("синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GFOOT, &F14, MUTED, textdatum_t::top_center); }
-
-// The left label of the time axis: how far back the plot goes.
-void g_span_label(int g, const char *now_ru, const char *now_en) {
-    std::string t;
-    int sc = s_gscale[g];
-    if (sc == 0) t = settings::en() ? now_en : now_ru;
-    else t = std::string("-") + std::to_string(G_SPAN_S[sc] / 60) + L(" мин", " min");
-    if (!t.empty()) text(t, GLX, GROW, &F14, MUTED);
-}
+int64_t s_g_enter = 0;   // when the page was entered (the render sets it)
+bool g_foot_on() { return esp_timer_get_time() - s_g_enter < 4000000; }
+// The button foot, only for the first 4 seconds on a page; then the plot has the whole screen.
+void g_foot() { if (g_foot_on()) text(L("синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GROW, &F14, MUTED, textdatum_t::top_center); }
+// The line under the plot (not while the foot is shown).
+void g_row(const std::string &t, int x, uint32_t c, textdatum_t d = textdatum_t::top_left) { if (!g_foot_on()) text(t, x, GROW, &F14, c, d); }
 
 // Axis under the plot: a line and three ticks.
 void g_axis(int x, int w) {
@@ -1919,8 +1915,7 @@ void page_g_mag() {
         auto fill = [&](int a, GPt *out) { g_columns(n, GW, [&](int i) { return GPt{sec[i].mn[a], sec[i].mx[a], sec[i].av[a], sec[i].ok}; }, out); };
         if (n) g_lines(fill, vy, true);
     }
-    g_span_label(0, "-12 с", "-12 s");
-    text(std::string("±") + gs(span) + L(" Гс", " G"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+    g_row(std::string("±") + gs(span) + L(" Гс", " G"), 120, MUTED, textdatum_t::top_center);
     g_foot();
 }
 
@@ -1939,8 +1934,7 @@ void page_g_vib(const acq::Status &st, const analysis::Result &r) {
     const int sc = s_gscale[1];
     if (sc == 0) {
         float span = wave_lanes(r, GX, GW, GY, GLANE);
-        if (span > 0) text(fmt("±%.3f g", span), 120, GROW, &F14, MUTED, textdatum_t::top_center);
-        g_span_label(1, "-0,15 с", "-0.15 s");
+        if (span > 0) g_row(fmt("±%.3f g", span), 120, MUTED, textdatum_t::top_center);
     } else {
         const history::VibSec *sec = nullptr;
         int n = history::vib_sec(sec, G_SPAN_S[sc]);
@@ -1961,12 +1955,11 @@ void page_g_vib(const acq::Status &st, const analysis::Result &r) {
         g_axis(GX, GW);
         auto fill = [&](int a, GPt *out) { g_columns(n, GW, [&](int i) { return GPt{sec[i].v[a], sec[i].v[a], sec[i].v[a], sec[i].ok}; }, out); };
         if (n) g_lines(fill, vy, false);
-        g_span_label(1, "", "");
-        text(std::string("0-") + vfmt(top) + L(" мм/с", " mm/s"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+        g_row(std::string("0-") + vfmt(top) + L(" мм/с", " mm/s"), 120, MUTED, textdatum_t::top_center);
         if (zones) {
             const char *z = r.v_rms >= r.iso_cd ? L("ремонт", "repair") : r.v_rms >= r.iso_bc ? L("следить", "watch") : L("норма", "normal");
             uint32_t zc = r.v_rms >= r.iso_cd ? BAD : r.v_rms >= r.iso_bc ? WARN : 0x49DB55u;
-            text(z, 236, GROW, &F14, zc, textdatum_t::top_right);
+            g_row(z, 236, zc, textdatum_t::top_right);
         }
     }
     g_foot();
@@ -2007,9 +2000,9 @@ void page_g_snd() {
         for (auto &f : F_) {   // along the band axis (left to right): 100 Hz, 1 kHz, 8 kHz
             int x = GX + int(soundmeter::band_pos(f.hz) * GW / NB);
             const char *t = settings::en() ? f.en : f.ru;
-            if (f.hz == 8000) text(std::string(t) + L(" кГц", " kHz"), GX + GW, GROW, &F14, MUTED, textdatum_t::top_right);
-            else if (f.hz == 1000) text(t, x, GROW, &F14, MUTED, textdatum_t::top_center);
-            else text(std::string(t) + L(" Гц", " Hz"), GLX, GROW, &F14, MUTED);
+            if (f.hz == 8000) g_row(std::string(t) + L(" кГц", " kHz"), GX + GW, MUTED, textdatum_t::top_right);
+            else if (f.hz == 1000) g_row(t, x, MUTED, textdatum_t::top_center);
+            else g_row(std::string(t) + L(" Гц", " Hz"), GLX, MUTED);
         }
     } else {
         const history::SndSec *sec = nullptr;
@@ -2029,8 +2022,7 @@ void page_g_snd() {
             int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz));
             text(settings::en() ? f.en : f.ru, GX - 3, std::clamp(y - 9, GY - 4, GY + GH - 14), &F14, MUTED, textdatum_t::top_right);
         }
-        g_span_label(2, "", "");
-        text(L("красный: громко", "red: loud"), 236, GROW, &F14, MUTED, textdatum_t::top_right);
+        g_row(L("красный: громко", "red: loud"), 236, MUTED, textdatum_t::top_right);
     }
     g_foot();
 }
@@ -2050,7 +2042,6 @@ void page_g_tacho() {
         if (bins[i] > 0) sum += bins[i], ++cnt, lo = std::min(lo, bins[i]), hi = std::max(hi, bins[i]);
     if (!cnt) {
         text(t.echoes ? L("метка не видна", "no mark seen") : L("нет метки", "no mark"), 120, 60, &F18, MUTED, textdatum_t::top_center);
-        g_span_label(3, "-15 с", "-15 s");
         g_foot();
         return;
     }
@@ -2076,15 +2067,19 @@ void page_g_tacho() {
         else s_c.drawPixel(GX + c, y, ACCENT);
         px = GX + c, py = y;
     }
-    g_span_label(3, "-15 с", "-15 s");
-    text(fmt("%.0f", avg) + L(" об/мин", " rpm"), 120, GROW, &F14, TEXT, textdatum_t::top_center);
+    g_row(fmt("%.0f", avg) + L(" об/мин", " rpm"), 120, TEXT, textdatum_t::top_center);
     float pct = (hi - lo) / 2 / avg * 100.f;
-    text(std::string("±") + fmt("%.1f", pct) + " %", 236, GROW, &F14, pct <= 1.f ? ACCENT : WARN, textdatum_t::top_right);
+    g_row(std::string("±") + fmt("%.1f", pct) + " %", 236, pct <= 1.f ? ACCENT : WARN, textdatum_t::top_right);
     g_foot();
 }
 
 void render(const analysis::Result &r) {
     if (s_hold) return;
+    {   // entering a graph page: its button foot shows for a few seconds
+        static int last = -1;
+        int p = s_page;
+        if (p != last) { last = p; if (is_graph(p)) s_g_enter = esp_timer_get_time(); }
+    }
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
     s_c.fillScreen(BG);

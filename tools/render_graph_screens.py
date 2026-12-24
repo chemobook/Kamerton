@@ -9,7 +9,8 @@ import measure_text as mt
 import render_guide_screens as rg
 from render_guide_screens import Fb, TEXT, MUTED, DIM, ACCENT, WARN, BAD, SURF
 
-GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 40, 58, 100, 117
+GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 40, 74, 115, 115
+SHOW_FOOT = False   # the foot shows only for the first 4 s on a page; the bottom line (range) otherwise
 GLANE = GH // 3
 AX = [0xFF4955, 0x49DB55, 0x4992FF]
 AXD = [0x6D2400, 0x246D00, 0x2449AA]
@@ -20,6 +21,7 @@ def tr(en, ru, e): return e if en else ru
 
 
 def txt(f, s, x, y, size, color, datum="tl", what=""):
+    if y == GROW and SHOW_FOOT and not what.startswith("foot"): return
     wd = mt.width(size, s)
     xx = x - wd // 2 if datum == "tc" else x - wd if datum == "tr" else x
     asc, desc = mt.metrics(size)
@@ -62,6 +64,7 @@ def scale_row(f, en, n, cur):
 
 
 def foot(f, en):
+    if not SHOW_FOOT: return
     txt(f, tr(en, "синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GFOOT, 14, MUTED, "tc", what="foot")
 
 
@@ -71,6 +74,8 @@ def axis(f, x, w):
 
 
 def spanlabel(f, en, sc, now_ru="", now_en=""):
+    return   # gone: the active scale says it
+
     t = (now_en if en else now_ru) if sc == 0 else "-" + str([0, 1, 3, 10][sc]) + tr(en, " мин", " min")
     if t: txt(f, t, GLX, GROW, 14, MUTED, what="span " + t)
 
@@ -80,7 +85,7 @@ def letters(f, names):
 
 
 def mag(en, sc):
-    f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} s{sc}"
+    f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} s{sc}" + (" +foot" if SHOW_FOOT else "")
     top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1); scale_row(f, en, 4, sc); axis(f, GX, GW); letters(f, ["X", "Y", "Z"])
     span = 1.0 if sc == 0 else 2.0
     f.rect(GX, GY + GH // 2, GW, 1, SURF)
@@ -195,6 +200,10 @@ def main():
     for en in (False, True):
         for fn, scs in ((mag, range(4)), (vib, range(4)), (snd, range(4)), (tacho, range(3))):
             for sc in scs: shots.append(fn(en, sc))
+    global SHOW_FOOT
+    SHOW_FOOT = True
+    for en in (False, True): shots.append(mag(en, 0))
+    SHOW_FOOT = False
     cols, SC = 4, 2
     cw, ch = 240 * SC + 12, 135 * SC + 36
     W, H = cols * cw + 12, 12 + ((len(shots) + cols - 1) // cols) * ch

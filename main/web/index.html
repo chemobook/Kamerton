@@ -19,7 +19,7 @@
 --x:#ff5a66;--y:#4fdc6a;--z:#4c9bff;--A:#3ccf5a;--B:#a8d400;--C:#ffb300;--D:#ff3b30}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
-header{display:flex;align-items:center;gap:8px;padding:12px 14px 6px;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 6px;flex-wrap:wrap;max-width:980px;margin:0 auto}
 header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
 .chip{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 9px;white-space:nowrap}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:5px;vertical-align:1px}
@@ -86,8 +86,8 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .u-legend{font-size:12px}.u-legend .u-marker{border-radius:3px}
 .uplot,.u-wrap{color:var(--muted)}
 .hide{display:none!important}
-.ftabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 0;max-width:980px;margin:0 auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
-.ftabs button{flex:1 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
+.ftabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px 12px 4px;max-width:980px;margin:0 auto;position:sticky;top:0;background:var(--bg);z-index:5}
+.ftabs button{flex:1 1 auto;white-space:normal;line-height:1.15;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
 body:not(.ship) .shiponly{display:none!important}
 .ftabs button.on{background:var(--accent);border-color:var(--accent);color:#06261d}
 .nov>*:not(#vNo){display:none!important}
@@ -110,7 +110,7 @@ details.more{margin:8px 0 0}
 #p-hist summary{font-weight:600;cursor:pointer}
 .ls{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}.ls label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;cursor:pointer}.ls input{width:20px;height:20px;flex:none;margin:0}
 .ls .n{flex:1;min-width:0}.ls .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ls .n span{font-size:12px;color:var(--muted)}.ls .v{font-weight:600;white-space:nowrap}
-@media (max-width:620px){.ftabs{flex-wrap:wrap;overflow:visible}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
+@media (max-width:620px){.ftabs{position:static}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
  .three{grid-template-columns:1fr 1fr}.big{font-size:40px}.card{padding:12px}.wrap{padding:0 10px}}
 @media (max-width:360px){.ftabs button{flex-basis:45%}.two{grid-template-columns:1fr}}
 .bat{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:20px;border:2px solid var(--muted);border-radius:5px;margin-right:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -132,7 +132,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="8">Замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Тахометр</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Шумомер</button><button data-f="3">Инклинометр</button><button data-f="6" class="hide">Сеть Wi-Fi</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="8">Пошаговый замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Тахометр</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Шумомер</button><button data-f="3">Инклинометр</button><button data-f="6" class="hide">Сеть Wi-Fi</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="sbbar" id="sbBar" hidden><span>💤 Стик в ожидании: графики остановлены</span><button id="sbWake">Разбудить</button></div>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
@@ -340,20 +340,6 @@ details.more{margin:8px 0 0}
 </section>
 
 <section class="fsec" id="f8">
-<div class="card" id="pwCard">
-  <h3 style="margin-top:0">Замер вибрации</h3>
-  <div class="hint">Один замер из двух датчиков: вибрация и магнитное поле. Для каждой точки стик ставят отдельно, отсчёт и запись идут сами.</div>
-  <div class="pwrow">
-    <div class="pwi"><b>Вибрация</b><span>стик на подшипнике, обязательно</span></div>
-    <div class="pwi"><b>Магнитометр</b><span id="pwMagS">датчик на проводе, запись идёт сама</span></div>
-  </div>
-  <label class="chk" id="pwNoMagL"><input type="checkbox" id="pwNoMag"> <span>Запись магнитометра не нужна</span></label>
-  <label class="f" for="pwMt">Способ крепления стика</label>
-  <select id="pwMt"><option value="bolt">Магнит на головке болта</option><option value="wedge">Пластиковый клин между рёбрами (запасной)</option><option value="washer">Магнит на стальной шайбе</option><option value="hand">Рукой</option><option value="other">Другое</option></select>
-  <div id="pwPic"></div>
-  <div class="hint" id="pwMount"></div>
-  <div class="hint">Магнитное поле в отчёте только справка, без выводов. Звук в Замер вибрации не входит.</div>
-</div>
 <div class="card" id="gCard"><div id="gBody"></div>
   <div id="gPass" class="hide" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
     <h3 id="psTitle" style="margin:0 0 6px"></h3><div id="psList" class="gch"></div><div class="hint" id="psInfo"></div>
@@ -378,6 +364,20 @@ details.more{margin:8px 0 0}
   <details id="gHelp" style="margin-top:8px"><summary class="hint">Куда ставить стик?</summary><ul id="gHelpB" style="margin:8px 0 0;padding-left:18px;line-height:1.5"></ul></details>
   <details id="gSet" style="margin-top:6px"><summary class="hint">Стик стоит не вдоль вала?</summary>
     <select id="gShaft" style="margin-top:8px"><option value="0">длинной стороной вдоль вала</option><option value="1">поперёк вала</option><option value="2">экраном к торцу вала</option></select></details>
+</div>
+<div class="card" id="pwCard">
+  <h3 style="margin-top:0">Датчики и крепление стика</h3>
+  <div class="hint">Один замер из двух датчиков: вибрация и магнитное поле. Для каждой точки стик ставят отдельно, отсчёт и запись идут сами.</div>
+  <div class="pwrow">
+    <div class="pwi"><b>Вибрация</b><span>стик на подшипнике, обязательно</span></div>
+    <div class="pwi"><b>Магнитометр</b><span id="pwMagS">датчик на проводе, запись идёт сама</span></div>
+  </div>
+  <label class="chk" id="pwNoMagL"><input type="checkbox" id="pwNoMag"> <span>Запись магнитометра не нужна</span></label>
+  <label class="f" for="pwMt">Способ крепления стика</label>
+  <select id="pwMt"><option value="bolt">Магнит на головке болта</option><option value="wedge">Пластиковый клин между рёбрами (запасной)</option><option value="washer">Магнит на стальной шайбе</option><option value="hand">Рукой</option><option value="other">Другое</option></select>
+  <div id="pwPic"></div>
+  <div class="hint" id="pwMount"></div>
+  <div class="hint">Магнитное поле в отчёте только справка, без выводов. Звук в замер не входит.</div>
 </div>
 </section>
 
@@ -1041,12 +1041,16 @@ function gPic(k,vert,pt){const M='#9292aa',D='#494955',B='#242455';
   if(k===1)return`<svg viewBox="0 0 120 92">${gR(6,78,108,6,B)}<rect x="14" y="18" width="92" height="60" rx="6" fill="${M}"/>${[0,1,2,3,4].map(i=>gR(24,44+i*6,34,2,D)).join('')}<circle cx="84" cy="54" r="14" fill="${D}"/><rect x="50" y="24" width="22" height="44" rx="3" fill="#2ee6b0"/><rect x="53" y="27" width="16" height="27" rx="2" fill="#000"/></svg>`;
   const[x,y]=G_XY[pt]||G_XY[0],s=gMach()+`<rect x="${x-12}" y="${y-10}" width="24" height="10" rx="3" fill="#2ee6b0"/><circle cx="${x}" cy="${y-5}" r="4" fill="#ff3b30"/>`;
   return vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${s}</g>${gR(-40,120,80,6,B)}</svg>`:`<svg viewBox="0 -36 120 76">${gR(4,24,112,7,B)}${s}</svg>`}
+// Numbered red dot and the legend list under a picture: the names never go inside an SVG (they lay on the machine and on each other).
+const gDotN=(cx,cy,n,r)=>`<circle cx="${cx}" cy="${cy}" r="${r||6.5}" fill="#ff3b30"/><text class="gdp" x="${cx}" y="${cy+3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>`;
+const gBadge=(t,c)=>`<b style="display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:${c};color:#fff;text-align:center;margin-right:8px;font-size:12px">${t}</b>`;
+const gLeg=items=>`<ol class="gleg" style="list-style:none;margin:8px 0 0;padding:0">${items.map(([b,c,l])=>`<li style="margin:3px 0">${gBadge(b,c)}${esc(l)}</li>`).join('')}</ol>`;
 // What A and B mean, for someone new on board: the machine with all four points named.
 function gHelp(k,vert){if(k===1)return`<li>${T('Поставьте стик на корпус как можно ближе к подшипнику или опоре. Прижмите или привяжите его, чтобы не болтался. Как он лежит, не важно: прибор берёт наибольшее из трёх осей.')}</li><li>${T('Мощность в кВт нужна для оценки. Не знаете точно, выберите близкую: ошибка на 5 кВт обычно ничего не меняет.')}</li><li>${T('Полный замер юнита: по умолчанию одна точка. Выберите до четырёх, если можно поставить стик в разные места: так видно, какое хуже. В следующий раз мерьте в тех же местах. У закрытого компрессора подшипники внутри кожуха, точек «у муфты» и «с торца» снаружи нет.')}</li>`;
   // Numbers on the dots, the names in a list under the picture: a name inside the picture lay on the machine and on its neighbour (390 px wide, longer words in de/fil).
-  const dot=i=>{const[x,y]=G_XY[i],cx=vert?-y+2:x,cy=vert?x:y;return`<circle cx="${cx}" cy="${cy}" r="6.5" fill="#ff3b30"/><text class="gdp" x="${cx}" y="${cy+3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${i+1}</text>`};
+  const dot=i=>{const[x,y]=G_XY[i];return gDotN(vert?-y+2:x,vert?x:y,i+1)};
   const L=[T('мотор, у муфты'),T('мотор, с торца'),T('насос, у муфты'),T('насос, с торца')];
-  const leg=`<ol class="gleg" style="list-style:none;margin:8px 0 0;padding:0">${L.map((l,i)=>`<li style="margin:3px 0"><b style="display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:#ff3b30;color:#fff;text-align:center;margin-right:8px;font-size:12px">${i+1}</b>${esc(l)}</li>`).join('')}</ol>`;
+  const leg=gLeg(L.map((l,i)=>[i+1,'#ff3b30',l]));
   return`<div class="gd" style="margin-bottom:8px;display:block" id="gHelpPic">${vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${gMach()}</g>${gR(-40,120,80,6,'#242455')}${[0,1,2,3].map(dot).join('')}</svg>`:`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${[0,1,2,3].map(dot).join('')}</svg>`}${leg}</div>`+
     `<li>${T('<b>У муфты</b>: подшипник рядом с муфтой, там, где мотор соединён с насосом.')}</li><li>${T('<b>С торца</b>: подшипник с дальнего конца: у мотора со стороны вентилятора, у насоса с другой стороны.')}</li>`+
     `<li>${T('Лучше пройти все 4 точки: видно, что болит, мотор или насос. Нет доступа, хватит двух: «у муфты» и «с торца».')}</li><li>${T('Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист.')}</li>`}
@@ -1085,9 +1089,10 @@ function pwMagNote(s,g){const has=g.pts.some(q=>q.mb!=null);if(has)return`<div c
   return g.mag_skip?`<div class="hint" style="margin-bottom:8px">${T('Магнитометр в этом замере не нужен.')}</div>`:`<div class="hint" style="margin-bottom:8px">${T('Магнитометр не подключён: замер только по вибрации.')}</div>`}
 function pwDraw(force){const g=state&&state.guide;if(!g)return;const m=state.mag,skip=!!g.mag_skip,found=!!(m&&m.found),k=[skip,found,g.kind,g.vert,pwMt()].join();if(!force&&k===pwK)return;pwK=k;
   $('pwNoMag').checked=skip;$('pwNoMagL').classList.toggle('hide',!state.mag_hw);document.querySelector('#pwMagS').textContent=!state.mag_hw?T('нет на этом приборе'):skip?T('в этом замере не нужен'):found?T('подключён, запись идёт сама'):T('не найден: замер будет только по вибрации');
-  const mt=pwMt(),W='#e8a33d',bolt=x=>mt==='bolt'||mt==='washer'?`<circle cx="${x}" cy="-17" r="4" fill="#ddd"/><rect x="${x-3}" y="-22" width="6" height="4" fill="#2a5bd7"/>`:'',wedge=x=>mt==='wedge'?`<polygon points="${x-8},-20 ${x+8},-20 ${x+3},-6 ${x-3},-6" fill="${W}"/>`:'',B='#4ea1ff',dot=(x,y,l)=>`<circle cx="${x}" cy="${y}" r="5" fill="#ff3b30"/><text x="${x}" y="${y-8}" font-size="8" text-anchor="middle" fill="#fff">${l}</text>`;
+  const mt=pwMt(),W='#e8a33d',bolt=x=>mt==='bolt'||mt==='washer'?`<circle cx="${x}" cy="-17" r="4" fill="#ddd"/><rect x="${x-3}" y="-22" width="6" height="4" fill="#2a5bd7"/>`:'',wedge=x=>mt==='wedge'?`<polygon points="${x-8},-20 ${x+8},-20 ${x+3},-6 ${x-3},-6" fill="${W}"/>`:'',B='#4ea1ff';
   // The magnetometer sensor sits by the motor frame; the stick goes to the red dots one by one.
-  $('pwPic').innerHTML=g.kind===1?'':`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${wedge(50)}${wedge(14)}${bolt(50)}${bolt(14)}${dot(50,-20,T('у муфты'))}${dot(14,-20,T('с торца'))}${dot(74,-11,T('у муфты'))}${dot(113,-9,T('с торца'))}${state.mag_hw&&!skip?`<rect x="24" y="19" width="14" height="9" rx="2" fill="${B}"/><text x="31" y="36" font-size="7" text-anchor="middle" fill="${B}">${T('магнитометр')}</text>`:''}<text x="31" y="-31" font-size="7" text-anchor="middle" fill="#fff">${T('мотор')}</text><text x="93" y="-31" font-size="7" text-anchor="middle" fill="#fff">${T('насос')}</text></svg>`;
+  const L=[T('мотор, у муфты'),T('мотор, с торца'),T('насос, у муфты'),T('насос, с торца')],hasMag=state.mag_hw&&!skip;
+  $('pwPic').innerHTML=g.kind===1?'':`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${wedge(50)}${wedge(14)}${bolt(50)}${bolt(14)}${G_XY.map((q,i)=>gDotN(q[0],q[1],i+1,5.5)).join('')}${hasMag?`<rect x="24" y="19" width="14" height="9" rx="2" fill="${B}"/>`:''}</svg>`+gLeg(L.map((l,i)=>[i+1,'#ff3b30',l]).concat(hasMag?[['',B,T('магнитометр')]]:[]));
   $('pwMount').textContent=T(PW_MT[pwMt()]);$('pwMt').value=pwMt()}
 $('pwMt').onchange=e=>{try{localStorage.setItem('kam_mount',e.target.value)}catch(x){}pwDraw(true)};
 $('pwNoMag').onchange=e=>gAct('pump_mag',e.target.checked?1:0);

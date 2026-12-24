@@ -107,6 +107,16 @@ def mag(en, sc):
     foot(f, en); return f
 
 
+def mag_none(en):
+    f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} no sensor"
+    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1, 0)
+    for t, y, sz, c in [(tr(en, "Нет данных", "No data"), 20, 18, WARN), (tr(en, "Датчик не подключён", "Sensor not connected"), 42, 18, TEXT),
+                        (tr(en, "Проверьте провода:", "Check the wires:"), 68, 14, MUTED), ("SCL G1, SDA G2", 84, 14, MUTED),
+                        (tr(en, "питание: 3V3_L2 и GND", "power: 3V3_L2 and GND"), 100, 14, MUTED)]:
+        txt(f, t, 120, y, sz, c, "tc", what="nosensor " + t)
+    return f
+
+
 def vib(en, sc):
     f = Fb(240, 135); f.name = f"vib {'en' if en else 'ru'} s{sc}"
     top(f, en, tr(en, "Виброметр", "Vibration"), 3, 1, sc); scale_row(f, en, 4, sc)
@@ -140,6 +150,7 @@ def vib(en, sc):
 
 
 def snd(en, sc):
+    GX, GW = 4, 232   # no axis letters: the plot takes the whole width
     f = Fb(240, 135); f.name = f"snd {'en' if en else 'ru'} s{sc}"
     top(f, en, tr(en, "Звукометр", "Sound meter"), 3, 1, sc); scale_row(f, en, 4, sc)
     def pos(hz):   # same bands as soundmeter.cpp (N=1024)
@@ -168,13 +179,15 @@ def snd(en, sc):
             for row in range(GH): f.rect(MX + c, GY + GH - 1 - row, 1, 1, heat(level(row * 58 // GH, c * [0, 60, 180, 600][sc] / MW)))
         axis(f, MX, MW)
         for hz, r, e in [(8000, "8к", "8k"), (1000, "1к", "1k"), (100, "100", "100")]:
-            y = GY + GH - 1 - int(pos(hz) * GH / 58); txt(f, e if en else r, MX - 3, min(max(y - 9, GY - 4), GY + GH - 14), 14, MUTED, "tr", what="y " + r)
+            y = GY + GH - 1 - int(pos(hz) * GH / 58); ty = min(max(y - 9, GY), GY + GH - 14)
+            f.rect(MX, ty, 26, 14, 0); txt(f, e if en else r, MX + 1, ty, 14, MUTED, "tl", what="y " + r)
         spanlabel(f, en, sc)
         txt(f, tr(en, "красный: громко", "red: loud"), 236, GROW, 14, MUTED, "tr", what="legend")
     foot(f, en); return f
 
 
 def tacho(en, sc):
+    GX, GW = 4, 232   # no axis letters: the plot takes the whole width
     f = Fb(240, 135); f.name = f"tacho {'en' if en else 'ru'} s{sc}"
     top(f, en, tr(en, "Оборотомер", "Tachometer"), 3, 1, sc); scale_row(f, en, 3, sc)
     avg = 1480; span = 0.02 * avg; vy = lambda v: GY + GH // 2 - int(max(-1, min(1, (v - avg) / span)) * (GH // 2 - 1))
@@ -202,6 +215,8 @@ def main():
     global SHOW_FOOT, SHOW_BAR
     SHOW_FOOT = SHOW_BAR = True
     for en in (False, True): shots.append(mag(en, 0))
+    SHOW_FOOT = SHOW_BAR = False
+    for en in (False, True): shots.append(mag_none(en))
     SHOW_FOOT = SHOW_BAR = False
     cols, SC = 4, 2
     cw, ch = 240 * SC + 12, 135 * SC + 36

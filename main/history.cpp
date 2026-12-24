@@ -78,6 +78,10 @@ void task(void *) {
         }
         if (f == MAG) {
             mag::State m = mag::state();
+            if (!m.found) {   // the sensor is gone: the fast curve starts from nothing when it returns (no zeros are drawn)
+                std::lock_guard<std::mutex> l(s_mu);
+                s_live_n = 0;
+            }
             if (m.enabled && m.found && m.r.valid && !m.r.zeroing) {
                 const float v[3] = {m.r.x, m.r.y, m.r.z};
                 std::lock_guard<std::mutex> l(s_mu);

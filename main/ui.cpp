@@ -1684,11 +1684,11 @@ float mag_level(float g) {
 // No sensor on the wires (also while the zero point is being taken): says what to check.
 bool mag_wait(const mag::State &m) {
     if (!m.found) {
-        text(mt(MT_NO_SENSOR), 120, 24, &F18, WARN, textdatum_t::top_center);
-        text(mt(MT_WIRES_0), 120, 52, &F14, TEXT, textdatum_t::top_center);
-        text(mt(MT_WIRES_1), 120, 68, &F14, TEXT, textdatum_t::top_center);
-        text(mt(MT_WIRES_2), 120, 86, &F14, MUTED, textdatum_t::top_center);
-        text(mt(MT_WIRES_3), 120, 102, &F14, MUTED, textdatum_t::top_center);
+        text(mt(MT_NO_DATA), 120, 20, &F18, WARN, textdatum_t::top_center);
+        text(mt(MT_NOT_CONN), 120, 42, &F18, TEXT, textdatum_t::top_center);
+        text(mt(MT_WIRES_0), 120, 68, &F14, MUTED, textdatum_t::top_center);
+        text(mt(MT_WIRES_1), 120, 84, &F14, MUTED, textdatum_t::top_center);
+        text(mt(MT_WIRES_3), 120, 100, &F14, MUTED, textdatum_t::top_center);
         return true;
     }
     if (m.r.zeroing || !m.r.valid) {
@@ -1981,6 +1981,7 @@ uint32_t g_heat(float db) {
 }
 
 void page_g_snd() {
+    constexpr int GX = 4, GW = 232;   // no axis letters here: the plot takes the whole width
     g_top(2);
     soundmeter::State m = soundmeter::state();
     if (!m.running) {
@@ -2021,7 +2022,10 @@ void page_g_snd() {
         g_axis(GX, GW);
         for (auto &f : F_) {
             int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz) * GH / NB);
-            text(settings::en() ? f.en : f.ru, GX - 3, std::clamp(y - 9, GY - 4, GY + GH - 14), &F14, MUTED, textdatum_t::top_right);
+            const char *t = settings::en() ? f.en : f.ru;
+            int ty = std::clamp(y - 9, GY, GY + GH - 14);
+            s_c.fillRect(GX, ty, 26, 14, 0x000000u);   // a black tab so the digits read over the colours
+            text(t, GX + 1, ty, &F14, MUTED, textdatum_t::top_left);
         }
         g_row(L("красный: громко", "red: loud"), 236, MUTED, textdatum_t::top_right);
     }
@@ -2029,6 +2033,7 @@ void page_g_snd() {
 }
 
 void page_g_tacho() {
+    constexpr int GX = 4, GW = 232;   // no axis letters here: the plot takes the whole width
     g_top(3);
     const int sc = s_gscale[3];
     tacho::State t = tacho::state(true);

@@ -2393,7 +2393,7 @@ void task(void *) {
             bool typing; { std::lock_guard<std::mutex> l(s_mu); typing = s_entry; }
             bool graph_busy = is_graph(page) && idle::since_use_us() < 15LL * 60 * 1000000;   // a graph needs minutes: no standby for 15 minutes after the last press
             int pf = func_of(page);
-            bool on_page = !board::CARDPUTER && web::page_open() && (page == PAGE_GUIDE || pf == 0 || pf == 1 || pf == 2 || pf == FUNC_MAG);   // the work and the graphs go on in the page: no standby behind them (else the history stops)
+            bool on_page = !board::CARDPUTER && web::page_open() && (page == PAGE_GUIDE || ((pf == 0 || pf == 1 || pf == 2 || pf == FUNC_MAG) && idle::since_use_us() < 15LL * 60 * 1000000));   // the work and the graphs go on in the page: no standby for 15 minutes after the last press (the heat limit stays)
             bool busy = graph_busy || s_hold || measuring || on_page || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
             idle::tick(busy);
         }

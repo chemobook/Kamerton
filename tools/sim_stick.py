@@ -138,8 +138,8 @@ def audio(t0):
     (cavitation) now and then, knocks, and pink room noise. Not a recording, but shaped like one."""
     t = t0 + np.arange(SN) / SR
     x = np.zeros(SN)
-    for h in range(1, 40):
-        x += LOUD * TONE * 0.05 / h ** 0.8 * np.sin(2 * np.pi * 24.6 * h * t + h)
+    for h in range(1, 60):       # the pump's harmonics of 49.2 Hz (2950 rpm) fade out smoothly, no sudden end
+        x += HARM * LOUD / h ** 1.1 / (1 + (F0 * h / 1500) ** 2) * np.sin(2 * np.pi * F0 * h * t + h)
     x += TONE * 0.004 * np.sin(2 * np.pi * (4100 + 60 * math.sin(t0 / 9)) * t)                      # bearing whine, wanders
     x += TONE * 0.003 * np.sin(2 * np.pi * (1480 + 120 * math.sin(t0 / 4)) * t) * (0.5 + 0.5 * math.sin(t0 / 13))   # a slow chirpy tone
     rng = np.random.default_rng(int(t0 * 1000) % (2 ** 31))
@@ -154,8 +154,10 @@ def audio(t0):
         x += 0.25 * np.exp(-np.arange(SN) / 90.0) * rng.standard_normal(SN)
     return x * GAIN
 LOUD = 1.6 if os.environ.get('SIM_LOUD') else 1
-NOISE = 0.09 if os.environ.get('SIM_LOUD') else 0.01
+NOISE = 0.04 if os.environ.get('SIM_LOUD') else 0.01
 TONE = 5 if os.environ.get('SIM_LOUD') else 1
+F0 = 49.2
+HARM = 0.05 if os.environ.get('SIM_LOUD') else 0.03
 GAIN = 0.3 if os.environ.get('SIM_LOUD') else 0.012     # loud machine room (~100 dB per line) or a quiet one (~50 dB)
 _prev = [None]
 def fine_at(t):

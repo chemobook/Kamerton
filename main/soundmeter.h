@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 // Sound level meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
 // Runs only while its screen is shown. Every ~0.1 s a 1024-sample block at 16 kHz is analysed:
 //   level     A-weighted level, a guide only (the microphone is not calibrated: about ±5 dB);

@@ -129,9 +129,9 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .mode-k{font-size:13px;color:var(--ink);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin:0 0 6px}
 .sound{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
 .sound .frame{background:var(--bezel);border-radius:12px;padding:10px;max-width:480px}
-.sound img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
+.sound img{display:block;width:100%;border-radius:3px}
 @media (max-width:900px){.sound{grid-template-columns:1fr}}
-.botgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.botgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
 .botgrid>div{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
 .botgrid p,.botgrid li{color:var(--mut);font-size:15px}
 .botgrid .btn{margin-top:6px;font-size:14px;padding:8px 14px}
@@ -205,7 +205,7 @@ esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allow
 .hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
 .screens figure,.phones figure{margin:0}
 .screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
-.screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
+.screens img{display:block;width:100%;border-radius:2px}
 .phones{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .phones .frame{border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:390/700;background:#0f1115}
 .phones img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -242,7 +242,7 @@ footer a{color:var(--brass)}
 .fhero .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
 .ficon{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#133A60,#0A2038);border:3px solid var(--brass);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(201,162,75,.12)}
 .ficon svg{width:70px;height:70px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;image-rendering:pixelated;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:var(--on-navy)}
 .chip.on{background:rgba(201,162,75,.18);border-color:var(--brass);color:#fff}.chip.off{opacity:.55;text-decoration:line-through}
@@ -504,7 +504,6 @@ section{padding:26px 0}
       <a class="btn" href="#install">Install from the browser</a>
       <a class="btn ghost" href="#download">Download the firmware</a>
       <a class="btn ghost" href="#start">Getting started</a>
-      <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">News on Telegram</a>
     </div>
     <ul class="facts">
       <li><b data-ver>0.5.0</b>version</li>
@@ -513,7 +512,7 @@ section{padding:26px 0}
     </ul>
   </div>
   <figure class="device">
-    <div class="heroshot" style="width:420px"><img src="../img/s05-vib-main-en.png" alt="The stick screen: velocity, zone and speed (example)"></div>
+    <div class="heroshot" style="width:420px;max-width:100%"><img src="../img/s05-vib-main-en.png" alt="The stick screen: velocity, zone and speed (example)"></div>
     <figcaption>M5StickS3 screen, example</figcaption>
   </figure>
 </div></div>
@@ -562,23 +561,17 @@ section{padding:26px 0}
   </div>
 </div></section>
 
-<section id="bot"><div class="wrap">
-  <h2>Bot, device check and news</h2>
-  <p class="sub">The Telegram bot @vibrometer_bot complements the device: it takes readings for analysis and sends test files and news. Measuring does not need it: the device works without internet.</p>
+<section id="ai"><div class="wrap">
+  <h2>Analyse readings with your own AI</h2>
+  <p class="sub">The device sends nothing anywhere and works without internet. If you want a second opinion, you can have the readings analysed by any AI assistant you already use: ChatGPT, Claude or Gemini.</p>
   <div class="botgrid">
     <div>
-      <h3>PDF report</h3>
-      <p>Link the stick with the bot’s QR code, found in the device Settings. Saved pump readings can be sent to the bot from the “Data analysis” tab of the device page, and a PDF report with the assessment and likely causes arrives in the chat. In the next version the main route will be analysing readings with your own AI, and the bot stays for those who have none.</p>
-      <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener">Open the bot</a>
+      <h3>How to do it</h3>
+      <p>Copy the reading from the device page: the value, the zone, the speed, the peak frequency and where it was taken. Paste it into an AI chat and add a request such as: “You are helping a mechanic. Here is a vibration reading per ISO 10816. Explain in plain words what it means, name the likely causes and what to check first. Do not invent numbers that are not in the data.”</p>
     </div>
     <div>
-      <h3>Device check</h3>
-      <p>The “Device check” button in the bot sends test files: sound tests for the vibration meter and the sound level meter, and a printable disk for the tachometer. The result appears on the “Test” screen of the mode. More in the <a href="../Kamerton-FAQ.pdf">FAQ (PDF, Russian)</a>.</p>
-    </div>
-    <div>
-      <h3>News</h3>
-      <p>New firmware versions and changes are posted in the Telegram channel (in Russian). Joining is by request: the bot asks you to confirm you are not a bot.</p>
-      <a class="btn" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">News channel</a>
+      <h3>Worth remembering</h3>
+      <p>Data goes only to the AI you choose yourself. The answer is a hint, not a diagnosis: it does not replace an inspection or bench diagnostics. A ready-made “Analysis” button on the device page is planned for a later version.</p>
     </div>
   </div>
 </div></section>

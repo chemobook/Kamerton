@@ -171,7 +171,7 @@ PAGES["tachometer", "ru"] = compact(
   card("Замер оборотов", "ИК-светодиод стика светит на вал, приёмник ловит отражение от метки. Один ряд ответов — один оборот.",
        ["Наклейте светлую отражающую метку на вал или торец муфты.", "В меню выберите «Тахометр» и направьте ИК-конец стика на метку с 5–15 см.", "Читайте обороты: число появляется после 11 проходов метки. Без ровной серии меток экран пишет «нет устойчивого сигнала»."], "s05-tacho-graph-15s-ru.png"),
   card("График и проверка", "Рядом с оборотами по метке видны обороты из спектра вибрации: одно проверяет другое.",
-       ["График оборотов за 15 секунд, 1 и 3 минуты (масштаб — долгим нажатием синей кнопки).", "Зелёная полоса показывает ±1 % от среднего: видно, плавают ли обороты.", "Проверить прибор можно по диску из Telegram-бота: две метки через 120°."])],
+       ["График оборотов за 15 секунд, 1 и 3 минуты (масштаб — долгим нажатием синей кнопки).", "Зелёная полоса показывает ±1 % от среднего: видно, плавают ли обороты."])],
  notice("<b>Пока к стику подключён магнитометр, тахометром пользоваться нельзя:</b> ИК-порт и разъём находятся на одной стороне. На экране тахометра появится подсказка «Отключите магнитометр»."),
  ("Главные параметры", [
    ("Что показывает", "обороты вала (об/мин): текущие, среднее, разброс; график"),
@@ -190,7 +190,7 @@ PAGES["tachometer", "en"] = compact(
   card("Measuring speed", "The stick’s IR LED shines at the shaft and the receiver catches the reflection from the mark. One group of answers is one revolution.",
        ["Stick a light reflective mark on the shaft or the coupling face.", "Choose “Tachometer” in the menu and point the IR end of the stick at the mark from 5–15 cm.", "Read the speed: the number appears after 11 passes of the mark. Without a steady series of marks the screen says “no steady signal”."], "s05-tacho-graph-15s-en.png"),
   card("Graph and check", "Next to the speed from the mark you can see the speed found in the vibration spectrum: one checks the other.",
-       ["A graph of speed over 15 seconds, 1 and 3 minutes (change the scale with a long press of the blue button).", "The green band shows ±1 % of the mean: you can see whether the speed drifts.", "To check the device use the disk from the Telegram bot: two marks 120° apart."])],
+       ["A graph of speed over 15 seconds, 1 and 3 minutes (change the scale with a long press of the blue button).", "The green band shows ±1 % of the mean: you can see whether the speed drifts."])],
  notice("<b>While a magnetometer is connected to the stick, the tachometer cannot be used:</b> the IR port and the connector are on the same side. The tachometer screen then says “Unplug the magnetometer”."),
  ("Main parameters", [
    ("What it shows", "shaft speed (rpm): current, mean, spread; a graph"),
@@ -223,7 +223,7 @@ PAGES["sound", "ru"] = compact(
  detail("Подробно для специалистов", "расчёт, график, тест, код",
    tbl("Расчёт", [("Блок анализа", "стик: 1024 отсчёта, 64 мс, 15,6 Гц на линию; Cardputer: 512 отсчётов, 32 мс, 31 Гц на линию", "обновление около 10 раз в секунду"),
      ("Кавитация", "насколько широкополосен и ровен шум в полосе 1–7 кГц"), ("Подшипники", "доля полосы 3–8 кГц в звуке"), ("Удары", "эксцесс сигнала после высокочастотного фильтра"),
-     ("Фон", "ожидание 2 с, запись 3 с"), ("Тест", "файл из Telegram-бота, 5 проверок: микрофон, кавитация, подшипники, удары, ступенька уровня")])
+     ("Фон", "ожидание 2 с, запись 3 с")])
    + "<h3>График</h3><p>Масштаб времени меняется долгим нажатием синей кнопки: «сейчас» это столбики спектра, а за 1, 3 и 10 минут цветная карта (время по горизонтали, частота по вертикали, цвет по уровню 20–80 дБ от синего к красному).</p>"
    + "<h3>Пределы</h3>" + ul(["Признаки кавитации и износа подшипников — подсказка, их нужно подтверждать вибрацией и осмотром.", "У Cardputer усиление выше на 24 дБ, смещение шкалы учтено, но точность хуже."])
    + "<h3>Исходники</h3>" + srcs(["main/soundmeter.cpp", "main/soundmeter.h", "main/soundtest.cpp"])))
@@ -244,7 +244,7 @@ PAGES["sound", "en"] = compact(
  detail("In detail, for specialists", "calculation, graph, test, code",
    tbl("Calculation", [("Analysis block", "stick: 1024 samples, 64 ms, 15.6 Hz per line; Cardputer: 512 samples, 32 ms, 31 Hz per line", "updated about 10 times a second"),
      ("Cavitation", "how broadband and flat the noise is in the 1–7 kHz band"), ("Bearings", "share of the 3–8 kHz band in the sound"), ("Impacts", "kurtosis of the high-passed signal"),
-     ("Background", "wait 2 s, record 3 s"), ("Test", "a file from the Telegram bot, 5 checks: microphone, cavitation, bearings, impacts, level step")])
+     ("Background", "wait 2 s, record 3 s")])
    + "<h3>Graph</h3><p>The time scale changes with a long press of the blue button: “now” shows spectrum bars, and over 1, 3 and 10 minutes a coloured map (time across, frequency up, colour by level 20–80 dB from blue to red).</p>"
    + "<h3>Limits</h3>" + ul(["Signs of cavitation and bearing wear are hints; confirm them with vibration and inspection.", "The Cardputer has 24 dB more gain; the offset allows for it, but accuracy is worse."])
    + "<h3>Source</h3>" + srcs(["main/soundmeter.cpp", "main/soundmeter.h", "main/soundtest.cpp"])))
@@ -291,7 +291,7 @@ PAGES["bridge", "en"] = compact(
 
 # ================================================================= MEASUREMENT (manual)
 def _pic(names, l, alt):
-    ims = "".join(f'<img src="{{{{ROOT}}}}img/s05-{n}-{l}.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;image-rendering:pixelated">' for n in names)
+    ims = "".join(f'<img src="{{{{ROOT}}}}img/s05-{n}-{l}.png" alt="" loading="lazy" style="width:100%;border-radius:8px;border:4px solid #18222E;">' for n in names)
     return f'<figure style="margin:0" aria-label="{alt}"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">{ims}</div></figure>'
 def _phones(names, l, alt):
     ims = "".join(f'<img src="{{{{ROOT}}}}img/s05-{n}-{l}.png" alt="" loading="lazy" style="width:100%;border-radius:10px;border:1px solid #2a3a4c">' for n in names)

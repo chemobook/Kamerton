@@ -241,16 +241,6 @@ def unit_many(st): return not st.get("express", True) and st.get("units", 1) > 1
 def unit_caption(s, st): s.caption(s.gt("CAP_UNIT"), unit_count(s, st) if unit_many(st) else None)
 
 
-def unit_place(s, st):
-    many = unit_many(st)
-    s.art("U", True, -1)
-    s.title(s.gt("UNIT"))
-    if many: s.f.text(unit_count(s, st), RX, 28, 14, ACCENT, what="counter")
-    s.lines([s.gt("UNIT_1"), s.gt("UNIT_2")], 48 if many else 34, 24, 18, TEXT)
-    s.f.text(s.gt("START_P"), RX, 94 if many else 84, 14, MUTED, what="start on the page")
-    s.foot("F_EXIT")
-
-
 def tacho_stub(s, low):
     s.title(s.gt("TACHO"))
     s.f.text(s.gt("TACHO_1"), RX, 40, 18, WARN, what="stub 1"); s.f.text(s.gt("TACHO_2"), RX, 64, 18, WARN, what="stub 2")
@@ -293,16 +283,12 @@ def draw(lang, name, st, low=False):
     step = st["step"]
     if name == "tacho-stub":
         tacho_stub(s, low); return s
-    if step == "CHOOSE":   # the page has not chosen yet
-        s.art("H", True, -1)
+    if step in ("CHOOSE", "POINT", "SUMMARY"):   # the page sets the test up: one plain screen
+        s.art(kind_art(st), True, -1)
         s.title(s.gt("IDLE"))
-        f.text(s.gt("CONN_1"), RX, 30, 14, MUTED, what="idle 1"); f.text(s.gt("CONN_2"), RX, 46, 14, MUTED, what="idle 2")
+        f.text(s.gt("BR_1"), RX, 30, 18, TEXT, what="browser 1"); f.text(s.gt("BR_2"), RX, 54, 18, TEXT, what="browser 2")
+        f.text("192.168.4.1", RX, 92, 14, MUTED, what="address", limit=RX + 150)
         s.foot("F_EXIT")
-    elif step == "POINT":
-        if st["kind"] == "UNIT": unit_place(s, st)
-        else:
-            s.art(kind_art(st), False, st["point"]); s.point_caption(st["point"])
-            s.title(s.gt("WHERE")); f.text(s.gt("START_P"), RX, 34, 14, MUTED, what="start on the page"); s.foot("F_EXIT")
     elif step in ("COUNT", "MEASURE"):
         unit = st["kind"] == "UNIT"
         s.art(kind_art(st), False, -1 if unit else st["point"])
@@ -326,10 +312,6 @@ def draw(lang, name, st, low=False):
         if unit: unit_caption(s, st)
         else: s.point_caption(st["point"])
         s.title(s.gt("RESULT")); verdict(s, p); s.foot("F_EXIT")
-    else:   # SUMMARY: the page has it
-        s.art(kind_art(st), True, -1)
-        s.title(s.gt("DONE")); f.text(s.gt("DONE_1"), RX, 30, 14, MUTED, what="done 1"); f.text(s.gt("CONN_2"), RX, 46, 14, MUTED, what="done 2")
-        s.foot("F_EXIT")
     s.batt(low)
     return s
 
@@ -339,19 +321,14 @@ P_A_UNIT = dict(zone=1, v=0.6, dir=[-1, -1, -1])
 S1 = dict(kind="PUMP", express=True, vertical=False, point=0, sel=0)
 LIST_T6 = [
     ("choose", dict(S1, step="CHOOSE")),
-    ("point", dict(S1, step="POINT")),
     ("count", dict(S1, step="COUNT", left=7)),
     ("result", dict(S1, step="RESULT", p=P_B)),
-    ("done", dict(S1, step="SUMMARY")),
 ]
 LIST_REST = [
-    ("point-pump", dict(S1, step="POINT", point=3)),
-    ("point-vertical", dict(S1, step="POINT", vertical=True)),
     ("count-vertical", dict(S1, step="COUNT", vertical=True, left=7)),
+    ("count-unit", dict(S1, kind="UNIT", step="COUNT", left=7)),
     ("moved", dict(S1, step="COUNT", hint="MOVED", left=7)),
     ("measuring", dict(S1, step="MEASURE", progress=.55)),
-    ("unit-set", dict(S1, kind="UNIT", step="POINT")),
-    ("unit-2", dict(S1, kind="UNIT", express=False, units=3, step="POINT", point=1)),
     ("unit-result", dict(S1, kind="UNIT", step="RESULT", p=P_A_UNIT)),
     ("tacho-stub", dict(S1, step="POINT")),
 ]
@@ -362,8 +339,7 @@ EXTRA = [   # the other warnings, a zone C pump, no norm, overload, the low batt
     ("extra-zone-d", dict(S1, step="RESULT", p=dict(zone=4, v=12.4, dir=[12.4, 4.0, 1.0]))),
     ("extra-overload", dict(S1, step="RESULT", p=dict(zone=0, over=True, v=3.5, dir=[3.5, 2.0, 1.0]))),
     ("extra-nonorm", dict(S1, kind="UNIT", step="RESULT", p=dict(zone=0, v=3.4, dir=[-1, -1, -1]))),
-    ("extra-low-battery", dict(S1, step="POINT", point=2, low=True)),
-    ("extra-vertical-b", dict(S1, step="POINT", vertical=True, point=3)),
+    ("extra-low-battery", dict(S1, step="CHOOSE", low=True)),
 ]
 
 

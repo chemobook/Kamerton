@@ -19,9 +19,8 @@ def save(path, fb, w=None, h=None):
 
 def main():
     out = Path(sys.argv[1]); n = 0
-    meas = {"choose": "meas-idle", "point-pump": "meas-point-pump", "unit-set": "meas-point-unit", "count": "meas-countdown",
-            "measuring": "meas-running", "result": "meas-result", "moved": "meas-moved", "done": "meas-done",
-            "unit-result": "meas-result-unit", "unit-2": "meas-point-unit-3", "tacho-stub": "tacho-magplug"}
+    meas = {"choose": "meas-browser", "count": "meas-countdown", "measuring": "meas-running", "result": "meas-result", "moved": "meas-moved",
+            "unit-result": "meas-result-unit", "count-unit": "meas-countdown-unit", "tacho-stub": "tacho-magplug"}
     for lang in ("ru", "en"):
         d = out / lang; d.mkdir(parents=True, exist_ok=True)
         for scr in rm.build(lang, rm.LIST_T6 + rm.LIST_REST):

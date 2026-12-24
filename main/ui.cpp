@@ -25,6 +25,7 @@
 #include "mag.h"
 #include "mag_text.h"
 #include "mag_pages.h"
+#include "funcs.h"
 #include "names.h"
 #include "soundmeter.h"
 #include "soundtest.h"
@@ -98,7 +99,7 @@ constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // Cardputer: as it was, Vibration, Tachometer, Sound level meter, Bridge, Settings, Network (Magnetometer and Pump check are off there).
 constexpr bool CP = board::CARDPUTER;
 constexpr int FUNC_ORDER[NFUNCS] = {CP ? 0 : 4, CP ? 1 : FUNC_PUMP, CP ? 2 : 0, CP ? 3 : 1, CP ? 4 : FUNC_MAG, CP ? 5 : 2, CP ? FUNC_MAG : 3, CP ? FUNC_PUMP : 5};
-bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? false : true; }   // the step-by-step test is the page's: never on the buttons (show_func from the page only) }
+bool func_on(int f) { return funcs::on_buttons(f, board::CARDPUTER, board::HAS_VIBRO, tacho::AVAILABLE, netscan::AVAILABLE, mag::AVAILABLE); }   // see funcs.h
 int order_of(int f) {
     for (int i = 0; i < NFUNCS; ++i)
         if (FUNC_ORDER[i] == f) return i;
@@ -849,17 +850,6 @@ void gp_unit_caption(const guide::State &g) {   // under the picture: "Unit", an
     const std::string c = many ? gp_unit_count(g) : std::string();
     gp_caption(GT(CAP_UNIT), many ? c.c_str() : nullptr);
 }
-void gp_unit_place(const guide::State &g) {
-    const bool many = !g.express && guide::points(g) > 1;
-    gp_art(gart::ART_U, true, -1);
-    gp_title(GT(UNIT));
-    if (many) text(gp_unit_count(g), gart::RX, 28, &F14, ACCENT);
-    const char *l[2] = {GT(UNIT_1), GT(UNIT_2)};
-    gp_lines(l, 2, many ? 48 : 34, 24, &F18, TEXT);
-    text(GT(START_P), gart::RX, many ? 94 : 84, &F14, MUTED);
-    gp_foot(gtext::F_EXIT);
-}
-
 // The tachometer while the magnetometer sits on the header: it covers the IR port, so nothing is measured.
 void gp_tacho_stub() {
     gp_title(GT(TACHO));
@@ -869,25 +859,34 @@ void gp_tacho_stub() {
     gp_batt(236, 1);
 }
 
+// While the page sets the test up (the mode, the object, the point) the stick has ONE plain screen: the work is done in the browser.
+// The address at the bottom is for a page that was closed by mistake: the one the page was opened at, else the stick's own.
+// SHOW_STEPS: false puts this screen on the countdown, the measurement and the result too (one place to switch the stick's own steps off).
+constexpr bool SHOW_STEPS = true;
+std::string browser_addr() {
+    std::string a = web::page_addr();
+    if (a.empty()) a = net::ap_active() || net::ip().empty() ? "192.168.4.1" : net::ip();
+    return a;
+}
+void gp_browser(const guide::State &g) {
+    gp_art(gp_kind(g), true, -1);
+    gp_title(GT(IDLE));
+    text(GT(BR_1), gart::RX, 30, &F18, TEXT);
+    text(GT(BR_2), gart::RX, 54, &F18, TEXT);
+    const std::string addr = browser_addr();
+    text(ellipsize(addr, 150, &F14), gart::RX, 92, &F14, MUTED);
+    gp_foot(gtext::F_EXIT);
+}
+
 // The stick shows the step the page is at; it takes no choices (the top button leaves, and that ends a countdown too).
 void page_guide_screens(const guide::State &g) {
     using namespace guide;
+    if (!SHOW_STEPS || g.step == CHOOSE || g.step == POINT || g.step == SUMMARY) {
+        gp_browser(g);
+        gp_batt(236, 1);
+        return;
+    }
     switch (g.step) {
-    case CHOOSE:   // the page has not chosen yet
-        gp_art(gart::ART_H, true, -1);
-        gp_title(GT(IDLE));
-        text(GT(CONN_1), gart::RX, 30, &F14, MUTED);
-        text(GT(CONN_2), gart::RX, 46, &F14, MUTED);
-        gp_foot(gtext::F_EXIT);
-        break;
-    case POINT:
-        if (g.kind == UNIT) { gp_unit_place(g); break; }
-        gp_art(gp_kind(g), false, g.point);
-        gp_point_caption(g.point);
-        gp_title(GT(WHERE));
-        text(GT(START_P), gart::RX, 34, &F14, MUTED);
-        gp_foot(gtext::F_EXIT);
-        break;
     case COUNT:
     case MEASURE: {
         gp_art(gp_kind(g), false, g.kind == UNIT ? -1 : g.point);
@@ -910,7 +909,7 @@ void page_guide_screens(const guide::State &g) {
         gp_foot(gtext::F_CANCEL);
         break;
     }
-    case RESULT: {
+    default: {   // RESULT
         const Point &p = g.pts[g.point];
         gp_art(gp_kind(g), false, g.kind == UNIT ? -1 : g.point);
         if (g.kind == UNIT) gp_unit_caption(g);
@@ -920,13 +919,6 @@ void page_guide_screens(const guide::State &g) {
         gp_foot(gtext::F_EXIT);
         break;
     }
-    default:   // SUMMARY: the page has it
-        gp_art(gp_kind(g), true, -1);
-        gp_title(GT(DONE));
-        text(GT(DONE_1), gart::RX, 30, &F14, MUTED);
-        text(GT(CONN_2), gart::RX, 46, &F14, MUTED);
-        gp_foot(gtext::F_EXIT);
-        break;
     }
     gp_batt(236, 1);
 }

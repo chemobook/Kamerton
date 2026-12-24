@@ -4,12 +4,9 @@
 // measures every line with the screen's fonts. The grid is the same on every screen (see guide_art.h): the
 // text column is x 4..152, the picture and its caption stand to the right of it.
 #define GUIDE_TEXTS(X) \
-    X(UNIT,       18, "Юнит",                       "Unit") \
     X(IDLE,       18, "Замер вибрации",             "Vibration test") \
-    X(START_P,    14, "старт на странице",          "start on the page") \
-    X(DONE,       18, "Замер готов",                "Test done") \
-    X(DONE_1,     14, "Итог и отчёт",               "Summary and report") \
-    X(WHERE,      18, "Где ставим?",                "Where to place?") \
+    X(BR_1,       18, "Работа",                     "Controlled by") \
+    X(BR_2,       18, "с браузера",                 "the browser") \
     X(MOTOR,      14, "Мотор",                      "Motor") \
     X(PUMP,       14, "Насос",                      "Pump") \
     X(AT_COUPL,   14, "у муфты",                    "at coupling") \
@@ -35,8 +32,6 @@
     X(V_OVER,     18, "Перегрузка",                 "Overload") \
     X(V_OVER2,    14, "показание занижено",         "reading too low") \
     X(V_NONORM,   18, "Норма не задана",            "Norm not set") \
-    X(CONN_1,     14, "Шаги и старт замера",        "Steps and start") \
-    X(CONN_2,     14, "на странице прибора",        "on the device page") \
     X(UNIT_1,     18, "Поставьте стик",             "Put the stick") \
     X(UNIT_2,     18, "на корпус",                  "on the casing") \
     X(PT_N,       14, "точка ",                     "point ") \

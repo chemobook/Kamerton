@@ -470,8 +470,29 @@ static std::string refused_version() {
 }
 
 static std::atomic<int64_t> s_last_state{0};
+static std::mutex s_addr_mu;
+static std::string s_page_addr;   // the address this stick has on the network the page is open from (192.168.4.1 in its own one)
+// The local address of the connection a request came over: the one the page was opened at.
+static std::string local_ip(httpd_req_t *r) {
+    sockaddr_storage sa = {};
+    socklen_t sl = sizeof sa;
+    if (getsockname(httpd_req_to_sockfd(r), reinterpret_cast<sockaddr *>(&sa), &sl) != 0) return std::string();
+    const uint8_t *ip = nullptr;
+    if (sa.ss_family == AF_INET) ip = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in *>(&sa)->sin_addr);
+#if CONFIG_LWIP_IPV6
+    else if (sa.ss_family == AF_INET6) {
+        const uint8_t *a = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in6 *>(&sa)->sin6_addr);
+        if (a[10] == 0xFF && a[11] == 0xFF) ip = a + 12;
+    }
+#endif
+    if (!ip || !ip[0]) return std::string();
+    char b[20];
+    snprintf(b, sizeof b, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    return b;
+}
 esp_err_t h_state(httpd_req_t *r) {
     s_last_state = esp_timer_get_time();
+    if (std::string a = local_ip(r); !a.empty()) { std::lock_guard<std::mutex> l(s_addr_mu); s_page_addr = a; }
     analysis::Result res = analysis::latest(false);
     Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
@@ -1363,6 +1384,7 @@ int clients() {
 }
 
 int64_t state_seen_us() { return s_last_state.load(); }
+std::string page_addr() { std::lock_guard<std::mutex> l(s_addr_mu); return page_open() ? s_page_addr : std::string(); }
 
 bool page_open() {
     const int64_t t = s_last_state.load();

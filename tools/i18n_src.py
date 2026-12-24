@@ -74,6 +74,7 @@ TR = {
 'Замер добавлен в карточку': ('Measurement added to the card', 'Messung zur Karte hinzugefügt', 'Naidagdag ang sukat sa card'),
 'Датчик перегружен, уберите магнит дальше': ('The sensor is overloaded, move the magnet farther away', 'Der Sensor ist übersteuert, Magnet weiter entfernen', 'Overload ang sensor, ilayo ang magnet'),
 'Замеры, сохранённые в этом браузере. Анализ своим ИИ делается в карточке устройства.': ('Measurements saved in this browser. Analysis with your own AI is done in the device card.', 'In diesem Browser gespeicherte Messungen. Die Analyse mit Ihrer eigenen KI erfolgt in der Gerätekarte.', 'Mga sukat na naka-save sa browser na ito. Ang pagsusuri gamit ang sariling AI ay ginagawa sa card ng aparato.'),
+'Не закрывайте микрофон, тихо вокруг': ('Do not cover the microphone, keep it quiet around', 'Mikrofon nicht abdecken, es soll ringsum ruhig sein', 'Huwag takpan ang mikropono, tahimik sa paligid'),
 # Messages the device answers in English (DEVERR in index.html maps them to these keys)
 'Слишком большой запрос.': ('Request too large.', 'Anfrage zu groß.', 'Masyadong malaki ang hiling.'),
 'Прибор не принял данные.': ('The device did not accept the data.', 'Das Gerät hat die Daten nicht angenommen.', 'Hindi tinanggap ng aparato ang datos.'),

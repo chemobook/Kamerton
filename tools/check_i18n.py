@@ -44,6 +44,9 @@ for k, v in i18n_src.TR.items():
     for lang, t in zip(("en", "de", "fil"), v):
         if not t.strip(): bad.append((k, lang, "empty"))
         elif CYR.search(t): bad.append((k, lang, "Cyrillic left: " + t[:60]))
+# One Russian word must not stand for two different things: "Сеть" alone was "Mains" in the Wi-Fi settings. Say which network.
+AMBIGUOUS = {"Сеть"}
+for k in sorted((static | calls | set(i18n_src.TR)) & AMBIGUOUS): bad.append((k, "all", "ambiguous word, say which: «Сеть питания» or «Имя сети»"))
 for k in missing: print("MISSING:", k[:150])
 for k, lang, why in bad: print(f"BAD {lang}: {k[:60]!r}: {why}")
 print(len(static), "static texts,", len(calls), "T() strings,", len(i18n_src.TR), "table entries;", len(missing), "missing,", len(bad), "bad")

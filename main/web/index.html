@@ -132,7 +132,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="8">Замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Звукометр</button><button data-f="3">Наклон и качка</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="8">Замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Звукометр</button><button data-f="3">Наклон и качка</button><button data-f="6" class="hide">Сеть Wi-Fi</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="sbbar" id="sbBar" hidden><span>💤 Стик в ожидании: графики остановлены</span><button id="sbWake">Разбудить</button></div>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
@@ -250,7 +250,7 @@ details.more{margin:8px 0 0}
       <div><label class="f">Вал насоса</label><select id="pVs"><option value="0">горизонтальный</option><option value="1">вертикальный</option></select></div>
       <div><label class="f">Тип насоса</label><select id="pType"><option value="0">центробежный</option><option value="1">шестерённый</option><option value="2">винтовой</option><option value="3">другой</option></select></div>
       <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
-      <div><label class="f">Сеть</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+      <div><label class="f">Сеть питания</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
       <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
       <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
       <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
@@ -667,7 +667,7 @@ details.more{margin:8px 0 0}
   <select id="cSta"><option value="0">только своя сеть KAMERTON</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
   <div class="hint" id="wNow"></div>
   <table id="wList"></table>
-  <div class="two"><div><label class="f">Сеть</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
+  <div class="two"><div><label class="f">Имя сети</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
   <div class="row"><button class="btn pri" id="wAdd">Сохранить и подключить</button><button class="btn" id="wScanB">Найти сети</button></div>
   <table id="wFound"></table>
 
@@ -1740,7 +1740,7 @@ function netDraw(){const d=netData;if(!d)return;
     const load=c=>w.list.reduce((s,a)=>s+(a.c<=14&&Math.abs(a.c-c)<5?Math.pow(10,(a.r+100)/40)/(1+Math.abs(a.c-c)):0),0);
     const best=[1,6,11].sort((x,y)=>load(x)-load(y))[0];
     $('nCh').textContent=T('Найдено сетей: {0} ({1}). Занятость каналов 2,4 ГГц: {2}. Свободнее всего канал {3}.',w.list.length,w.t||'',Object.keys(ch).map(c=>c+': '+ch[c]).join(', ')||'—',best);
-    $('nWifiT').innerHTML=`<tr><th>${T('Сеть')}</th><th>${T('Канал')}</th><th>${T('дБм')}</th><th>${T('Защита')}</th><th>802.11</th><th>BSSID</th></tr>`+
+    $('nWifiT').innerHTML=`<tr><th>${T('Имя сети')}</th><th>${T('Канал')}</th><th>${T('дБм')}</th><th>${T('Защита')}</th><th>802.11</th><th>BSSID</th></tr>`+
       w.list.map(a=>`<tr><td>${a.s?esc(a.s):'<i>'+T('скрытая')+'</i>'}</td><td>${a.c}</td><td>${a.r}</td><td class="${a.a==='open'||a.a==='WEP'?'bad':''}">${esc(a.a==='open'?T('открытая'):a.a)}</td><td>${esc(a.p)}</td><td>${esc(a.b)}</td></tr>`).join('')}
   // devices
   const h=d.hosts;$('nHostsC').classList.toggle('hide',!h);

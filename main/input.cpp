@@ -109,7 +109,7 @@ void front_hold() {
     if (bridge::mode()) {   // a long press of the big button leaves the Bridge mode
         if (bridge::key_in_mode(true, true) == bridge::Key::EXIT) {
             ui::bridge_mode(false);
-            ui::toast(settings::en() ? "Bridge mode off" : "Режим «Мостик» выключен");
+            ui::toast(settings::en() ? "Tilt and motion mode off" : "Режим «Наклон и качка» выключен");
         }
         return;
     }

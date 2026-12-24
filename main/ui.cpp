@@ -83,7 +83,7 @@ const Func FUNCS_ALL[] = {
     {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : PAGE_G_VIB}, 2},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
     {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
     {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
-    {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
+    {"Наклон и качка", "Tilt and motion", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
@@ -205,7 +205,7 @@ std::string msg(const std::string &ru) {
     text(t, x, y, &F14, mode != SENSOR_BMI270 && !ext_ok ? WARN : DIM);
 }
 
-// Wi-Fi mark: three bars. Accent: a phone has the page open; white: on the ship's Wi-Fi; grey: own network only.
+// Wi-Fi mark: three bars. Accent: a phone has the page open; white: on a Wi-Fi network; grey: own network only.
 int wifi_mark(int right) {
     uint32_t c = web::clients() > 0 ? ACCENT : net::connected() ? TEXT : DIM;
     int x = right - 13;
@@ -1336,8 +1336,8 @@ void net_joining(const netscan::Summary &sm) {
     text(t, 120, j == net::Join::OK || j == net::Join::TRYING ? 24 : 30, j == net::Join::OK || j == net::Join::TRYING ? &F26 : &F18, j == net::Join::OK ? ACCENT : j == net::Join::TRYING ? TEXT : WARN, textdatum_t::top_center);
     text(name, 120, 54, &F14, TEXT, textdatum_t::top_center);
     if (j == net::Join::OK) {
-        wrap(L("Сеть мостика, ECDIS или управления машиной не сканируйте без разрешения.",
-               "Do not scan a bridge, ECDIS or engine control network without permission."), 10, 70, 220, &F14, WARN, 15);
+        wrap(L("Сканируйте только свою сеть: не чужие и не промышленные.",
+               "Scan your own network only: not other people's or industrial ones."), 10, 70, 220, &F14, WARN, 15);
         net_hint(L("Enter: дальше", "Enter: next"));
     } else if (j == net::Join::TRYING) {
         text(L("KAMERTON не выключается,", "KAMERTON stays on,"), 120, 80, &F14, MUTED, textdatum_t::top_center);
@@ -1350,8 +1350,8 @@ void net_joining(const netscan::Summary &sm) {
 void net_confirm(const netscan::Summary &sm) {
     bool ports = s_nact == NA_PORTS;
     text(ports ? L("Активный скан", "Active scan") : sm.ssid.c_str(), 120, 18, &F26, WARN, textdatum_t::top_center);
-    wrap(ports ? L("Только в своей сети: не на мостике, не в ECDIS, не в управлении машиной.", "Your own network only: never bridge, ECDIS or engine control.")
-                       : L("Прибор отправит запросы всем адресам. В сети мостика, ECDIS и машины нельзя.", "Requests go to every address. Never on bridge, ECDIS or engine control."), 8, 48, 226, &F14, TEXT, 17);
+    wrap(ports ? L("Только в своей сети: не в чужих и не в промышленных сетях.", "Your own network only: never other people's or industrial networks.")
+                       : L("Прибор отправит запросы всем адресам. В чужих и промышленных сетях нельзя.", "Requests go to every address. Never in other people's or industrial networks."), 8, 48, 226, &F14, TEXT, 17);
     net_hint(L("Enter: да     Esc: нет", "Enter: yes     Esc: no"));
 }
 void net_show(const netscan::Summary &sm) {
@@ -1412,8 +1412,8 @@ void page_net_wifi() {
 
 void page_net(const acq::Status &st) {
     status_bar(L("Сеть", "Network"));
-    // Own network first: on a ship it is the only way in. Three steps for the phone: the network, the password,
-    // the address to open; the address in the ship's network, when there is one, below.
+    // Own network first: where there is no other, it is the only way in. Three steps for the phone: the network, the password,
+    // the address to open; the address in the other network, when there is one, below.
     constexpr int VX = 90;   // the values start here, the labels (1. 2. 3.) end before it
     // One font size on the whole page (F14), rows 18 px apart.
     text(L("1. Wi-Fi", "1. Wi-Fi"), 4, 21, &F14, MUTED);
@@ -1424,12 +1424,12 @@ void page_net(const acq::Status &st) {
     text("192.168.4.1", VX, 57, &F14, TEXT);
     const int ys = 84, yv = 118;   // the Cardputer has one more line (SD) at 101
     if (net::connected()) {
-        // The address in the router's network is the one nobody can look up on a ship: its own rows, name then address.
+        // The address in the router's network is the one nobody can look up easily: its own rows, name then address.
         if (board::KEYBOARD)
             text(fit({net::ip(), net::rssi() ? std::to_string(net::rssi()) + L(" дБм", " dBm") : "", "Wi-Fi " + net::ssid()}, 232, &F14), 4, ys,
                  &F14, MUTED);
         else {
-            text(L("Wi-Fi судна", "Ship Wi-Fi"), 4, 79, &F14, MUTED);
+            text(L("Wi-Fi сети", "Wi-Fi network"), 4, 79, &F14, MUTED);
             std::string nm = net::ssid();   // a long name is cut to the width, not dropped
             while (nm.size() > 1 && s_c.textWidth(nm.c_str(), &F14) > 236 - VX) {
                 nm.pop_back();
@@ -1442,11 +1442,11 @@ void page_net(const acq::Status &st) {
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();
-        if (w.empty()) text(ellipsize(L("Wi-Fi судна: нет знакомой сети рядом", "Ship's Wi-Fi: no known network in range"), 232, &F14), 4, ys, &F14, DIM);
+        if (w.empty()) text(ellipsize(L("Wi-Fi: нет знакомой сети рядом", "Wi-Fi: no known network in range"), 232, &F14), 4, ys, &F14, DIM);
         else if (!board::KEYBOARD) {   // the stick: the name (up to 32 characters) goes on the free line under the sentence
-            text(L("Подключаюсь к сети судна", "Joining the ship's Wi-Fi"), 4, ys, &F14, DIM);
+            text(L("Подключаюсь к сети", "Joining the network"), 4, ys, &F14, DIM);
             text(ellipsize(w, 232, &F14), 4, ys + 18, &F14, DIM);
-        } else text(ellipsize(L("Подключаюсь к сети судна ", "Joining the ship's Wi-Fi ") + w, 232, &F14), 4, ys, &F14, DIM);   // the Cardputer has its SD line at 101
+        } else text(ellipsize(L("Подключаюсь к сети ", "Joining the network ") + w, 232, &F14), 4, ys, &F14, DIM);   // the Cardputer has its SD line at 101
     }
     text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, yv, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
@@ -1833,8 +1833,8 @@ void page_standby() {
 // ---------- Bridge ----------
 std::string deg(float v) { return fmt(std::fabs(v) < 10 ? "%.1f°" : "%.0f°", std::fabs(v)); }
 
-// The ship seen from above with the device on it. The bow on the picture points the way the real
-// bow does, as seen on the screen of the lying device.
+// The machine seen from above with the device on it. The front on the picture points the way the real
+// front does, as seen on the screen of the lying device.
 void ship_scheme(const bridge::Ship &sh, const bridge::State &b) {
     // Bow on the screen: 0 up, 1 right, 2 down, 3 left. The stick's front (IR end) is at the left
     // of its landscape screen, the Cardputer's is the top.
@@ -1843,35 +1843,32 @@ void ship_scheme(const bridge::Ship &sh, const bridge::State &b) {
     static const int UX[] = {0, 1, 0, -1}, UY[] = {-1, 0, 1, 0};
     const int ux = UX[d], uy = UY[d], vx = -uy, vy = ux;   // unit vectors: to the bow, to starboard
     const bool tall = d % 2 == 0;
-    const int cx = 188, cy = 76, half_len = tall ? 41 : 40, hw = tall ? 22 : 20;
+    const int cx = 196, cy = 76, half_len = tall ? 41 : 32, hw = tall ? 22 : 20;
     if (tall) {
-        text(vx > 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx - hw - 4, 67, &F14, MUTED, textdatum_t::top_right);
-        text(vx > 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx + hw + 4, 67, &F14, MUTED, textdatum_t::top_left);
+        text(vx > 0 ? L("Л", "L") : L("П", "R"), cx - hw - 4, 67, &F14, MUTED, textdatum_t::top_right);
+        text(vx > 0 ? L("П", "R") : L("Л", "L"), cx + hw + 4, 67, &F14, MUTED, textdatum_t::top_left);
     } else {
-        text(vy < 0 ? L("ПБ", "S") : L("ЛБ", "P"), cx, 37, &F14, MUTED, textdatum_t::top_center);
-        text(vy < 0 ? L("ЛБ", "P") : L("ПБ", "S"), cx, 98, &F14, MUTED, textdatum_t::top_center);
+        text(vy < 0 ? L("П", "R") : L("Л", "L"), cx, 37, &F14, MUTED, textdatum_t::top_center);
+        text(vy < 0 ? L("Л", "L") : L("П", "R"), cx, 98, &F14, MUTED, textdatum_t::top_center);
     }
     // A point of the ship (f to the bow, s to starboard of the middle) on the screen.
     auto X = [&](float f, float s) { return cx + f * ux + s * vx; };
     auto Y = [&](float f, float s) { return cy + f * uy + s * vy; };
-    // Hull, seen from above: a rounded bow, straight sides, a transom with rounded corners.
-    auto half = [&](float t) {   // half breadth at t = 0 (bow) .. 1 (stern)
-        float w = t < 0.45f ? std::sqrt(std::max(0.f, 1.f - (1.f - t / 0.45f) * (1.f - t / 0.45f))) : 1.f;
-        if (t > 0.9f) w *= 1.f - 0.22f * ((t - 0.9f) / 0.1f) * ((t - 0.9f) / 0.1f);
-        return w * hw;
-    };
+    // The body, seen from above.
+    auto half = [&](float) { return float(hw); };   // a plain body: straight sides
     for (int f = -half_len; f <= half_len; ++f) {   // fill
         int w = int(half(float(half_len - f) / (2 * half_len)) + 0.5f);
         if (w > 0) s_c.drawLine(int(X(f, -w)), int(Y(f, -w)), int(X(f, w)), int(Y(f, w)), 0x141C33u);
     }
-    float px = 0, pf = half_len;
+    float px = half(0.f), pf = half_len;
+    s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(pf, px), Y(pf, px), 0.8f, MUTED);   // the far end
     for (int i = 1; i <= 40; ++i) {   // outline, smooth
         float t = i / 40.f, x = half(t), f = half_len - t * 2 * half_len;
         s_c.drawWideLine(X(pf, px), Y(pf, px), X(f, x), Y(f, x), 0.8f, MUTED);
         s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(f, -x), Y(f, -x), 0.8f, MUTED);
         px = x, pf = f;
     }
-    s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(pf, px), Y(pf, px), 0.8f, MUTED);   // transom
+    s_c.drawWideLine(X(pf, -px), Y(pf, -px), X(pf, px), Y(pf, px), 0.8f, MUTED);   // the near end
     // The device: long fore and aft for the stick, across for the Cardputer; the bright edge is its front.
     static const int DF[] = {1, 0, -1, 0}, DS[] = {0, 1, 0, -1};   // the front in ship axes
     const int df = DF[sh.mount], ds = DS[sh.mount], a = board::CARDPUTER ? 6 : 10, w = board::CARDPUTER ? 10 : 6;
@@ -1897,23 +1894,23 @@ void page_bridge() {
     ship_scheme(sh, b);
     if (!b.ready) {
         wrap(board::CARDPUTER ? L("Положите прибор плашмя, как на схеме. Жду 10 с.", "Lay it flat as shown. Wait 10 s.")
-                              : L("Положите плашмя, как на схеме: USB к корме. Жду 10 с.", "Lay it flat as shown: USB to the stern. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
+                              : L("Положите плашмя, как на схеме. Жду 10 с.", "Lay it flat as shown. Wait 10 s."), 4, 24, 136, &F14, MUTED, 17);
         return;
     }
     // Big: this moment. The label line: the mean, free of the rolling.
     auto mean = [&](const char *name, float v, const char *plus, const char *minus) {
         return std::string(name) + L(", ср. ", ", avg ") + deg(v) + (std::fabs(v) < 0.1f ? "" : v > 0 ? plus : minus);
     };
-    text(mean(L("Крен", "Heel"), b.heel, L(" ПБ", " stb"), L(" ЛБ", " prt")), 4, 18, &F14, MUTED);
+    text(mean(L("Вбок", "Side"), b.heel, L(" вправо", " right"), L(" влево", " left")), 4, 18, &F14, MUTED);
     std::string h = deg(b.roll_now);
     text(h, 4, 32, &F26, TEXT);
     if (std::fabs(b.roll_now) >= 0.1f)
-        text(b.roll_now > 0 ? L("на ПБ", "to stbd") : L("на ЛБ", "to port"), 10 + (int)s_c.textWidth(h.c_str(), &F26), 42, &F14, MUTED);
-    text(mean(L("Дифф.", "Trim"), b.trim, L(" К", " st"), L(" Н", " bow")), 4, 62, &F14, MUTED);
+        text(b.roll_now > 0 ? L("вправо", "right") : L("влево", "left"), 10 + (int)s_c.textWidth(h.c_str(), &F26), 42, &F14, MUTED);
+    text(mean(L("Вдоль", "Along"), b.trim, L(" назад", " back"), L(" вперёд", " fwd")), 4, 62, &F14, MUTED);
     std::string t = deg(b.pitch_now);
     text(t, 4, 76, &F26, TEXT);
     if (std::fabs(b.pitch_now) >= 0.1f)
-        text(b.pitch_now > 0 ? L("на корму", "by stern") : L("на нос", "by bow"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
+        text(b.pitch_now > 0 ? L("назад", "back") : L("вперёд", "fwd"), 10 + (int)s_c.textWidth(t.c_str(), &F26), 86, &F14, MUTED);
     std::string roll = b.roll_t > 0 ? std::string(L("качка ", "roll ")) + fmt("%.1f", b.roll_t) + L(" с ±", " s ±") + deg(b.roll_amp)
                        : b.zeroing > 0 ? std::string(L("уточняю ноль: ", "refining 0: ")) + fmt("%.0f", b.zeroing) + L(" с", " s")
                        : sh.tied       ? std::string(L("качка: считаю период", "roll: finding period"))
@@ -1928,7 +1925,7 @@ void page_sea() {
     bridge::State b = bridge::state();
     bridge::Ship sh = bridge::ship();
     if (b.seconds < 40) {
-        text(L("Состояние моря", "Sea state"), 4, 22, &F18, ACCENT);
+        text(L("Качка", "Motion"), 4, 22, &F18, ACCENT);
         wrap(std::string(L("Собираю данные о качке: ", "Collecting motion data: ")) + fmt("%.0f", b.seconds) + L(" с из 128.", " s of 128."),
              4, 48, 232, &F14, MUTED, 17);
         return;
@@ -1940,13 +1937,15 @@ void page_sea() {
     auto per = [&](float t, float a) {
         return t > 0 ? fmt("%.1f", t) + L(" с  ±", " s  ±") + deg(a) : std::string(L("— ±", "— ±")) + deg(a);
     };
-    row(20, L("Бортовая", "Roll"), per(b.roll_t, b.roll_amp));
-    row(37, L("Килевая", "Pitch"), per(b.pitch_t, b.pitch_amp));
+    row(20, L("Боковая", "Side roll"), per(b.roll_t, b.roll_amp));
+    row(37, L("Продольная", "Fore-aft"), per(b.pitch_t, b.pitch_amp));
     row(54, L("Верт. ускор.", "Vert. accel."), fmt("%.2f g", b.az_rms) + L("  макс ", "  max ") + fmt("%.2f", b.az_max));
-    row(71, L("Удары", "Slams"), std::to_string(b.slams_h) + L(" за час", " per hour"), b.slams_h ? WARN : TEXT);
+    row(71, L("Удары", "Shocks"), std::to_string(b.slams_h) + L(" за час", " per hour"), b.slams_h ? WARN : TEXT);
     std::string gm = sh.beam <= 0 ? L("введите ширину в вебе", "enter beam on the web")
                      : b.gm > 0   ? std::string("~ ") + fmt("%.2f", b.gm) + L(" м (грубо)", " m (rough)")
                                   : L("нужен период качки", "needs a roll period");
+    // The ship calculations only when the ship data is entered (the "Ship" profile of the page).
+    if (sh.beam <= 0) return;
     row(88, "GM", gm, sh.beam > 0 && b.gm > 0 ? (b.gm < 0.15f ? BAD : TEXT) : DIM);
     if (b.resonance == 1) text(L("Резонанс: качка = 2× период волны", "Parametric resonance: roll = 2× wave"), 4, 112, &F14, BAD);
     else if (b.resonance == 2) text(L("Резонанс: качка = период волны", "Resonance: roll = wave period"), 4, 112, &F14, BAD);
@@ -1983,10 +1982,10 @@ void hull_load() {
 void page_hull(const analysis::Result &r) {
     status_bar("");
     hull_load();
-    text(L("Вибрация корпуса", "Hull vibration"), 4, 18, &F18, ACCENT);
+    text(L("Вибрация основания", "Base vibration"), 4, 18, &F18, ACCENT);
     if (s_hull.me_rpm <= 0 && s_hull.shaft_rpm <= 0) {
-        wrap(L("Введите обороты ГД, вал и число лопастей винта на веб-странице: Мостик → Судно.",
-               "Enter the main engine speed, the shaft and the propeller blades on the web page: Bridge → Ship."), 4, 44, 232, &F14, MUTED, 17);
+        wrap(L("Нужны обороты двигателя, вал и число лопастей: профиль «Судно» на веб-странице.",
+               "Needs the engine speed, the shaft and the blades: the \"Ship\" profile on the web page."), 4, 44, 232, &F14, MUTED, 17);
         return;
     }
     if (r.seq == 0 || analysis::line_velocity(10.f) < 0) {

@@ -42,10 +42,10 @@
       "The ISO 10816-3 limits depend on the power and the stiffness of the foundation: choose the group in the page settings") \
     X("На странице можно задать своё имя стика в сети (.local) и свой пароль для Wi-Fi KAMERTON", \
       "On the page you can set the stick's own network name (.local) and your own password for the KAMERTON Wi-Fi") \
-    X("Вибрацию судна можно записать как фон и вычесть из замера: настройка на странице", \
-      "The vibration of the ship can be recorded as a background and subtracted: a setting on the page") \
-    X("Мерьте на каждом рейсе: тренд по одному агрегату важнее одной цифры", \
-      "Measure on every voyage: the trend of one machine matters more than one number") \
+    X("Вибрацию основания можно записать как фон и вычесть из замера: настройка на странице", \
+      "The vibration of the base can be recorded as a background and subtracted: a setting on the page") \
+    X("Мерьте регулярно, в одном и том же месте: тренд по одному агрегату важнее одной цифры", \
+      "Measure regularly, at the same place: the trend of one machine matters more than one number") \
     X("Звукометр: сравнивайте шум с прошлым замером того же агрегата", \
       "Sound meter: compare the noise with the last check of the same machine") \
     X("Экран можно повернуть на 180° в настройках на странице стика", \
@@ -54,8 +54,8 @@
       "The screen brightness is set in the settings on the stick's page") \
     X("Прошивку можно обновить с телефона прямо со страницы стика", \
       "The firmware can be updated from the phone, right on the stick's page") \
-    X("Стик можно подключить к Wi-Fi судна: страница откроется и там", \
-      "The stick can join the ship's Wi-Fi: the page opens there too") \
+    X("Стик можно подключить к вашему Wi-Fi: страница откроется и там", \
+      "The stick can join your Wi-Fi: the page opens there too") \
     X("Записанный сигнал и спектр можно скачать со страницы файлом CSV", \
       "The recorded signal and the spectrum can be downloaded from the page as a CSV file") \
     X("Боковая кнопка листает режимы, большая листает экраны", \

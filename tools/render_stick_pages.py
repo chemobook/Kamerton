@@ -196,22 +196,21 @@ def sound(en, state="run"):
 def ship_scheme(f, en, mount=0):
     d = 3 - mount; UX = [0, 1, 0, -1]; UY = [-1, 0, 1, 0]
     ux, uy = UX[d], UY[d]; vx, vy = -uy, ux; tall = d % 2 == 0
-    cx, cy = 188, 76; half_len = 41 if tall else 40; hw = 22 if tall else 20
+    cx, cy = 196, 76; half_len = 41 if tall else 32; hw = 22 if tall else 20
     if tall:
-        f.text(lt(en, "ЛБ", "P") if vx > 0 else lt(en, "ПБ", "S"), cx - hw - 4, 67, 14, MUTED, "tr", what="side L")
-        f.text(lt(en, "ПБ", "S") if vx > 0 else lt(en, "ЛБ", "P"), cx + hw + 4, 67, 14, MUTED, what="side R")
+        f.text(lt(en, "Л", "L") if vx > 0 else lt(en, "П", "R"), cx - hw - 4, 67, 14, MUTED, "tr", what="side L")
+        f.text(lt(en, "П", "R") if vx > 0 else lt(en, "Л", "L"), cx + hw + 4, 67, 14, MUTED, what="side R")
     else:
-        f.text(lt(en, "ПБ", "S") if vy < 0 else lt(en, "ЛБ", "P"), cx, 37, 14, MUTED, "tc", what="side T")
-        f.text(lt(en, "ЛБ", "P") if vy < 0 else lt(en, "ПБ", "S"), cx, 98, 14, MUTED, "tc", what="side B")
+        f.text(lt(en, "П", "R") if vy < 0 else lt(en, "Л", "L"), cx, 37, 14, MUTED, "tc", what="side T")
+        f.text(lt(en, "Л", "L") if vy < 0 else lt(en, "П", "R"), cx, 98, 14, MUTED, "tc", what="side B")
     X = lambda ff, s: cx + ff * ux + s * vx; Y = lambda ff, s: cy + ff * uy + s * vy
     def half(t):
-        w = math.sqrt(max(0, 1 - (1 - t / .45) ** 2)) if t < .45 else 1.0
-        if t > .9: w *= 1 - .22 * ((t - .9) / .1) ** 2
-        return w * hw
+        return float(hw)
     for ff in range(-half_len, half_len + 1):
         w = int(half((half_len - ff) / (2 * half_len)) + .5)
         if w > 0: f.line(X(ff, -w), Y(ff, -w), X(ff, w), Y(ff, w), 0x141C33)
-    px, pf = 0.0, float(half_len)
+    px, pf = half(0), float(half_len)
+    f.line(X(pf, -px), Y(pf, -px), X(pf, px), Y(pf, px), MUTED)
     for i in range(1, 41):
         t = i / 40; x = half(t); ff = half_len - t * 2 * half_len
         f.line(X(pf, px), Y(pf, px), X(ff, x), Y(ff, x), MUTED); f.line(X(pf, -px), Y(pf, -px), X(ff, -x), Y(ff, -x), MUTED); px, pf = x, ff
@@ -227,13 +226,13 @@ def ship_scheme(f, en, mount=0):
 
 
 def bridge(en):
-    f = Fb(); status_bar(f, en, lt(en, "Мостик", "Bridge"), 3, 0); X, Y, hw = ship_scheme(f, en)
+    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 0); X, Y, hw = ship_scheme(f, en)
     heel, roll_now, trim, pitch_now = 1.2, 2.4, -0.6, 0.8
     deg = lambda v: (f"{abs(v):.1f}" if abs(v) < 10 else f"{abs(v):.0f}") + "°"
-    f.text(lt(en, "Крен", "Heel") + lt(en, ", ср. ", ", avg ") + deg(heel) + lt(en, " ПБ", " stb"), 4, 18, 14, MUTED, what="heel line")
-    h = deg(roll_now); f.text(h, 4, 32, 26, TEXT); f.text(lt(en, "на ПБ", "to stbd"), 10 + mt.width(26, h), 42, 14, MUTED)
-    f.text(lt(en, "Дифф.", "Trim") + lt(en, ", ср. ", ", avg ") + deg(trim) + lt(en, " Н", " bow"), 4, 62, 14, MUTED, what="trim line")
-    t = deg(pitch_now); f.text(t, 4, 76, 26, TEXT); f.text(lt(en, "на корму", "by stern"), 10 + mt.width(26, t), 86, 14, MUTED)
+    f.text(lt(en, "Вбок", "Side") + lt(en, ", ср. ", ", avg ") + deg(heel) + lt(en, " вправо", " right"), 4, 18, 14, MUTED, what="heel line")
+    h = deg(roll_now); f.text(h, 4, 32, 26, TEXT); f.text(lt(en, "вправо", "right"), 10 + mt.width(26, h), 42, 14, MUTED)
+    f.text(lt(en, "Вдоль", "Along") + lt(en, ", ср. ", ", avg ") + deg(trim) + lt(en, " вперёд", " fwd"), 4, 62, 14, MUTED, what="trim line")
+    t = deg(pitch_now); f.text(t, 4, 76, 26, TEXT); f.text(lt(en, "назад", "back"), 10 + mt.width(26, t), 86, 14, MUTED)
     f.text(lt(en, "качка ", "roll ") + "8.4" + lt(en, " с ±", " s ±") + deg(5.2), 4, 116, 14, MUTED, what="roll line")
     s = min(max(roll_now * 2, -hw + 4), hw - 4); ff = -min(max(pitch_now * 2, -30), 30)
     f.ring(int(X(ff, s)), int(Y(ff, s)), 4, WARN)
@@ -241,20 +240,18 @@ def bridge(en):
 
 
 def sea(en):
-    f = Fb(); status_bar(f, en, lt(en, "Мостик", "Bridge"), 3, 1)
+    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 1)
     row = lambda y, n, v, c=TEXT: (f.text(n, 4, y, 14, MUTED, what="row name"), f.text(v, 236, y, 14, c, "tr", what="row value"))
-    row(20, lt(en, "Бортовая", "Roll"), "8.4" + lt(en, " с  ±", " s  ±") + "5.2°")
-    row(37, lt(en, "Килевая", "Pitch"), "6.1" + lt(en, " с  ±", " s  ±") + "1.8°")
+    row(20, lt(en, "Боковая", "Side roll"), "8.4" + lt(en, " с  ±", " s  ±") + "5.2°")
+    row(37, lt(en, "Продольная", "Fore-aft"), "6.1" + lt(en, " с  ±", " s  ±") + "1.8°")
     row(54, lt(en, "Верт. ускор.", "Vert. accel."), "0.12 g" + lt(en, "  макс ", "  max ") + "0.38")
-    row(71, lt(en, "Удары", "Slams"), "2" + lt(en, " за час", " per hour"), WARN)
-    row(88, "GM", "~ 0.85" + lt(en, " м (грубо)", " m (rough)"))
-    f.text(lt(en, "Период встречи с волной ~ ", "Wave encounter period ~ ") + "9.2" + lt(en, " с", " s"), 4, 112, 14, DIM, what="encounter")
+    row(71, lt(en, "Удары", "Shocks"), "2" + lt(en, " за час", " per hour"), WARN)
     return f
 
 
 def hull(en):
-    f = Fb(); status_bar(f, en, lt(en, "Мостик", "Bridge"), 3, 2)
-    f.text(lt(en, "Вибрация корпуса", "Hull vibration"), 4, 18, 18, ACCENT, what="hull title")
+    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 2)
+    f.text(lt(en, "Вибрация основания", "Base vibration"), 4, 18, 18, ACCENT, what="hull title")
     y = 44
     for n, hz, v in ((lt(en, "ГД 1×", "ME 1×"), 10.0, "1.2"), (lt(en, "Зажигание ГД", "ME firing"), 30.0, "2.3"), (lt(en, "Лопастная", "Blade rate"), 40.0, "0.9")):
         f.text(n, 4, y, 14, MUTED); f.text(f"{hz:.1f}" + lt(en, " Гц", " Hz"), 130, y, 14, DIM, "tr"); f.text(v + lt(en, " мм/с", " mm/s"), 236, y, 14, TEXT, "tr"); y += 18

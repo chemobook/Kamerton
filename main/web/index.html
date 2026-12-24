@@ -88,6 +88,7 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .hide{display:none!important}
 .ftabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 0;max-width:980px;margin:0 auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
 .ftabs button{flex:1 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
+body:not(.ship) .shiponly{display:none!important}
 .ftabs button.on{background:var(--accent);border-color:var(--accent);color:#06261d}
 .nov>*:not(#vNo){display:none!important}
 .gd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gd svg{width:230px;max-width:100%;height:auto;flex:none;background:#000;border-radius:10px}.gd>div{flex:1;min-width:190px}
@@ -131,7 +132,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="8">Замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="8">Замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Звукометр</button><button data-f="3">Наклон и качка</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="sbbar" id="sbBar" hidden><span>💤 Стик в ожидании: графики остановлены</span><button id="sbWake">Разбудить</button></div>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
@@ -157,7 +158,7 @@ details.more{margin:8px 0 0}
 </div>
 
 <div class="grid">
-  <div class="m"><div class="l">Насос без чужих линий</div><div class="v" id="mPump">—</div><div class="s" id="mPumpS">виброскорость без ГД, ДГ, винта</div></div>
+  <div class="m"><div class="l">Насос без чужих линий</div><div class="v" id="mPump">—</div><div class="s" id="mPumpS">виброскорость без чужих линий</div></div>
   <div class="m"><div class="l">Главный пик насоса</div><div class="v" id="mPeak">—</div><div class="s" id="mPeakS">—</div></div>
   <div class="m"><div class="l">Эксцесс (удары)</div><div class="v" id="mKu">—</div><div class="s">≈3 норма, &gt;5 удары в подшипнике</div></div>
   <div class="m"><div class="l">ВЧ-энергия</div><div class="v" id="mHf">—</div><div class="s" id="mHfS">—</div></div>
@@ -201,9 +202,9 @@ details.more{margin:8px 0 0}
   </div>
   <div id="cSpec" class="chart"></div>
   <div class="hint" id="specInfo"></div>
-  <div class="hint">Цветные пунктиры — частоты насоса (1×, лопаточная, зубцовая, подшипник), полупрозрачные полосы — где искать дефект подшипника. Серые — чужие механизмы судна: они не входят в «насос без чужих линий» и в главный пик.</div>
+  <div class="hint">Цветные пунктиры — частоты насоса (1×, лопаточная, зубцовая, подшипник), полупрозрачные полосы — где искать дефект подшипника. Серые — чужие механизмы рядом: они не входят в «насос без чужих линий» и в главный пик.</div>
   <fieldset><legend>Фон</legend>
-    <div class="hint">Фон — вибрация, которая приходит от судна, а не от насоса. Запишите его, поставив стик на фундамент или палубу рядом (или на насос, пока он стоит), затем включите «вычитать фон». Вычитается мощность по каждой частоте, не ниже нуля.</div>
+    <div class="hint">Фон — вибрация, которая приходит от основания и соседних машин, а не от насоса. Запишите его, поставив стик на фундамент или пол рядом (или на насос, пока он стоит), затем включите «вычитать фон». Вычитается мощность по каждой частоте, не ниже нуля.</div>
     <div class="row"><select id="bgSecs" style="width:auto"><option value="10">10 с</option><option value="20" selected>20 с</option><option value="30">30 с</option><option value="60">60 с</option></select>
       <button class="btn" id="bgRec">Записать фон</button>
       <label class="hint"><input type="checkbox" id="bgSub"> вычитать фон</label>
@@ -242,14 +243,14 @@ details.more{margin:8px 0 0}
     <option value="g1r">ISO 10816-3, больше 300 кВт, жёсткий фундамент</option>
     <option value="g1f">ISO 10816-3, больше 300 кВт, податливый фундамент</option>
     <option value="set">как в настройках</option></select>
-  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, балластный, топливный, охлаждения ГД. Сейчас: <b id="pIsoNow"></b></div>
+  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, топливный, охлаждения двигателя. Сейчас: <b id="pIsoNow"></b></div>
   <div id="pFields">
     <div class="hint">Все поля необязательные: пустое поле просто не используется.</div>
     <div class="two">
       <div><label class="f">Вал насоса</label><select id="pVs"><option value="0">горизонтальный</option><option value="1">вертикальный</option></select></div>
       <div><label class="f">Тип насоса</label><select id="pType"><option value="0">центробежный</option><option value="1">шестерённый</option><option value="2">винтовой</option><option value="3">другой</option></select></div>
       <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
-      <div><label class="f">Сеть</label><select id="pMains"><option value="0">авто (с судна или по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+      <div><label class="f">Сеть</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
       <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
       <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
       <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
@@ -282,7 +283,7 @@ details.more{margin:8px 0 0}
         <div><label class="f">FTF — сепаратор</label><input id="pFTF" type="number" step="0.001" inputmode="decimal"></div>
       </div>
     </div>
-    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (судовые компактнее — берётся и размер меньше). На спектре — полосы, где искать дефект.</div>
+    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (берётся и размер меньше, у компактных агрегатов). На спектре — полосы, где искать дефект.</div>
   </div>
   <div class="row"><button class="btn pri" id="pSave">Сохранить на стике</button><span class="hint" id="pMsg"></span></div>
   <div class="hint" id="pLive"></div>
@@ -296,7 +297,7 @@ details.more{margin:8px 0 0}
     <div><label class="f">Датчик</label><select id="cSensor"><option value="0">встроенный (BMI270)</option><option value="1">внешний LIS3DSH</option><option value="2">оба: внешний + встроенный опорный</option></select></div>
     <div><label class="f">Диапазон</label><select id="cRange"><option>2</option><option>4</option><option>6</option><option>8</option><option>16</option></select></div>
   </div>
-  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или палубу рядом (опорный). Всё, что одинаково приходит на оба (вибрация судна), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
+  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или пол рядом (опорный). Всё, что одинаково приходит на оба (вибрация основания), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
   <div class="hint" id="sensInfo"></div>
   <details><summary class="hint" id="extPins">Пины внешнего датчика (разъём Hat2)</summary>
     <div class="hint" id="hatPins">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
@@ -408,46 +409,49 @@ details.more{margin:8px 0 0}
   <canvas class="live" id="lSound"></canvas>
   <div class="hint hide" id="sQuiet">Тихо: полосы загораются, когда шум громче 42 дБ(A).</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="sSave">Сохранить запись</button><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
-  <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум машинного отделения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
+  <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум помещения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
 </div>
 </section>
 
 <section class="fsec" id="f3">
 <div class="card hide" id="bMode">
-  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" id="bModeBtn">Включить режим «Мостик»</button><span class="l unit" id="bModeSt"></span></div>
-  <div class="hint">Замер на мостике длительный и идёт непрерывно. Подключите прибор к зарядке или повербанку, на одной батарее его надолго не хватит. Автовыключение в этом режиме отключено.</div>
+  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" id="bModeBtn">Включить режим «Наклон и качка»</button><span class="l unit" id="bModeSt"></span></div>
+  <div class="hint">Замер наклона и качки длительный и идёт непрерывно. Подключите прибор к зарядке или повербанку, на одной батарее его надолго не хватит. Автовыключение в этом режиме отключено.</div>
 </div>
 <div class="card">
   <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
     <div style="flex:1;min-width:200px">
-      <div class="l unit">Крен</div><div><span class="big" id="bHeel">—</span> <span class="unit" id="bHeelS"></span></div>
-      <div class="l unit" style="margin-top:8px">Дифферент</div><div><span class="big" id="bTrim">—</span> <span class="unit" id="bTrimS"></span></div>
+      <div class="l unit">Наклон вбок</div><div><span class="big" id="bHeel">—</span> <span class="unit" id="bHeelS"></span></div>
+      <div class="l unit" style="margin-top:8px">Наклон вперёд-назад</div><div><span class="big" id="bTrim">—</span> <span class="unit" id="bTrimS"></span></div>
       <div class="hint" id="bNow"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="bHere">Принять положение за 0</button></div>
     </div>
-    <svg class="scheme" id="bScheme" viewBox="0 0 150 200"></svg>
+    <svg class="scheme" id="bScheme" viewBox="-10 0 180 200"></svg>
   </div>
   <canvas class="live" id="lBridge"></canvas>
-  <div class="alarm hide" id="bRes"></div>
+  <div class="alarm hide shiponly" id="bRes"></div>
   <div class="grid" style="margin-top:10px">
-    <div class="m"><div class="l">Бортовая качка</div><div class="v" id="bRoll">—</div><div class="s" id="bRollS">период, амплитуда</div></div>
-    <div class="m"><div class="l">Килевая качка</div><div class="v" id="bPitch">—</div><div class="s">период, амплитуда</div></div>
-    <div class="m"><div class="l">Период встречи с волной</div><div class="v" id="bHeave">—</div><div class="s">по вертикальной качке</div></div>
+    <div class="m"><div class="l">Боковая качка</div><div class="v" id="bRoll">—</div><div class="s" id="bRollS">период, амплитуда</div></div>
+    <div class="m"><div class="l">Продольная качка</div><div class="v" id="bPitch">—</div><div class="s">период, амплитуда</div></div>
+    <div class="m shiponly"><div class="l">Период встречи с волной</div><div class="v" id="bHeave">—</div><div class="s">по вертикальной качке</div></div>
     <div class="m"><div class="l">Вертикальное ускорение</div><div class="v" id="bAz">—</div><div class="s" id="bAzS">RMS, максимум</div></div>
-    <div class="m"><div class="l">Удары о волну</div><div class="v" id="bSlam">—</div><div class="s">за последний час (больше 0,3 g)</div></div>
-    <div class="m"><div class="l">GM, грубая оценка</div><div class="v" id="bGm">—</div><div class="s" id="bGmS">по периоду качки</div></div>
-    <div class="m"><div class="l">Ускорение в носу</div><div class="v" id="bBow">—</div><div class="s">от килевой качки</div></div>
+    <div class="m"><div class="l">Удары</div><div class="v" id="bSlam">—</div><div class="s">за последний час (больше 0,3 g)</div></div>
+    <div class="m shiponly"><div class="l">GM, грубая оценка</div><div class="v" id="bGm">—</div><div class="s" id="bGmS">по периоду качки</div></div>
+    <div class="m shiponly"><div class="l">Ускорение в носу</div><div class="v" id="bBow">—</div><div class="s">от килевой качки</div></div>
   </div>
-  <div class="hint">GM ≈ (2·C·B / T)², где B — ширина судна, T — период бортовой качки, C ≈ 0,37–0,5 по формуле ИМО (из ширины, длины и осадки). Это грубая оценка, ошибка 20–30 % и больше: она показывает тенденцию (остойчивость падает, когда период качки растёт), но не заменяет расчёт остойчивости по информации капитану. Качка считается за последние 2 минуты.</div>
-  <div class="hint">Параметрический резонанс: опасен, когда период бортовой качки примерно вдвое больше периода встречи с волной (особенно на встречной и попутной волне). Совпадение периодов — обычный резонанс. При предупреждении меняйте курс или скорость.</div>
-  <div class="hint">Вибрация корпуса от ГД и винта (лопастная частота) — на третьем экране Мостика на приборе и на спектре в Виброметре, когда ниже заданы обороты и число лопастей.</div>
+  <div class="hint shiponly">GM ≈ (2·C·B / T)², где B — ширина судна, T — период бортовой качки, C ≈ 0,37–0,5 по формуле ИМО (из ширины, длины и осадки). Это грубая оценка, ошибка 20–30 % и больше: она показывает тенденцию (остойчивость падает, когда период качки растёт), но не заменяет расчёт остойчивости по информации капитану. Качка считается за последние 2 минуты.</div>
+  <div class="hint shiponly">Параметрический резонанс: опасен, когда период бортовой качки примерно вдвое больше периода встречи с волной (особенно на встречной и попутной волне). Совпадение периодов — обычный резонанс. При предупреждении меняйте курс или скорость.</div>
+  <div class="hint shiponly">Вибрация основания от двигателя и винта (лопастная частота) — на третьем экране раздела «Наклон и качка» на приборе и на спектре в Виброметре, когда ниже заданы обороты и число лопастей.</div>
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">Судно и установка прибора</h3>
-  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, палубу) в рубке, ближе к диаметральной плоскости, экраном вверх. Яркая кромка на схеме — перед прибора: у стика торец с ИК-передатчиком (напротив USB), у Cardputer верх экрана. Выберите, куда он смотрит. Обычно стик кладут USB к корме.</div>
+  <h3 style="margin-top:0">Установка прибора</h3>
+  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, пол, платформу), экраном вверх. Яркая кромка на схеме — перед прибора: у стика торец с ИК-передатчиком (напротив USB), у Cardputer верх экрана. Выберите, куда он смотрит.</div>
   <div class="two">
-    <div><label class="f">Перед прибора смотрит</label><select id="vMount"><option value="0">в нос</option><option value="1">на правый борт</option><option value="2">в корму</option><option value="3">на левый борт</option></select></div>
+    <div><label class="f">Перед прибора смотрит</label><select id="vMount"><option value="0">вперёд</option><option value="1">вправо</option><option value="2">назад</option><option value="3">влево</option></select></div>
+    <div><label class="f">Сеть питания</label><select id="vMains"><option value="0">не знаю (найти по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+  </div>
+  <div class="two shiponly">
     <div><label class="f">Ширина судна B, м</label><input id="vBeam" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Длина L, м</label><input id="vLen" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Осадка средняя, м</label><input id="vDraught" type="number" step="0.01" inputmode="decimal" placeholder="—"></div>
@@ -456,7 +460,8 @@ details.more{margin:8px 0 0}
     <div><label class="f">От прибора до носа, м</label><input id="vToBow" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">От прибора до кормы, м</label><input id="vToStern" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
   </div>
-  <div class="hint">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу.</div>
+  <div class="hint shiponly">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу.</div>
+  <div class="shiponly">
   <h3>Крен и дифферент: привязка к судну</h3>
   <div class="hint">Качка, её период, GM, резонанс и удары считаются от среднего положения и привязки не требуют. Привязка нужна только для статического крена и дифферента. Без неё они показываются относительно поверхности, на которой стоит прибор.</div>
   <div class="hint">Один раз на стоянке введите крен по судовому креномеру и осадки носом и кормой, затем нажмите «Привязать». Прибор возьмёт своё среднее положение за последние 30 секунд и запомнит поправку места установки. Переставили прибор — привяжите заново.</div>
@@ -468,20 +473,18 @@ details.more{margin:8px 0 0}
   <div class="hint" id="zTrimInfo">Дифферент считается по осадкам и длине L. Без осадок — 0°.</div>
   <div class="row"><button class="btn pri" id="bZero">Привязать</button><button class="btn" id="bUnzero">Отвязать</button></div>
   <div class="hint" id="bZeroInfo"></div>
+  </div>
   <details><summary class="hint">Калибровка датчика (один раз для прибора)</summary>
-    <div class="hint">У датчика есть собственный небольшой наклон (до 1–2°). Его убирают один раз, на берегу или у причала, одним из двух способов. Прибор должен лежать неподвижно 30 секунд перед каждым нажатием.</div>
+    <div class="hint">У датчика есть собственный небольшой наклон (до 1–2°). Его убирают один раз, на ровном месте, одним из двух способов. Прибор должен лежать неподвижно 30 секунд перед каждым нажатием.</div>
     <div class="hint"><b>По уровню:</b> положите прибор на поверхность, выставленную по уровню в 0°, и нажмите кнопку.</div>
     <div class="row"><button class="btn" id="cLevel">Прибор лежит ровно по уровню</button></div>
     <div class="hint"><b>Разворотом на 180°:</b> на любой ровной неподвижной поверхности. Отметьте место, нажмите «Шаг 1», разверните прибор на 180° на том же месте, подождите 30 секунд и нажмите «Шаг 2». Потом верните прибор как было.</div>
     <div class="row"><button class="btn" id="cTurn1">Шаг 1</button><button class="btn" id="cTurn2">Шаг 2</button></div>
     <div class="hint" id="cCalInfo"></div>
   </details>
-<div id="p-ship">
+<div id="p-ship" class="shiponly">
   <h3 style="margin-top:0">Механизмы судна</h3>
   <div class="hint">Механизмы, чья вибрация идёт по корпусу. В Виброметре их линии на спектре серые и не входят в оценку насоса; в Мостике по ним считается вибрация корпуса от ГД и винта. Пустое поле — механизм не учитывается.</div>
-  <div class="two">
-    <div><label class="f">Сеть судна</label><select id="vMains"><option value="0">не знаю (найти по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
-  </div>
   <fieldset><legend>Главный двигатель (ГД)</legend><div class="three">
     <div><label class="f">об/мин</label><input id="vMeRpm" type="number" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">цилиндров</label><input id="vMeCyl" type="number" inputmode="numeric" placeholder="—"></div>
@@ -547,14 +550,14 @@ details.more{margin:8px 0 0}
   <div id="aiForm">
     <div class="unit" id="aiSelTxt" style="margin:8px 0 2px"></div>
     <div class="two">
-      <div><label class="f">Судно</label><input id="aiVessel" placeholder="Т/х «Северная звезда»"></div>
-      <div><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
+      <div><label class="f">Объект</label><input id="aiVessel" placeholder="Насосная станция, цех 2"></div>
+      <div class="shiponly"><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
     </div>
     <label class="f">Заметка для ИИ</label><input id="aiNote" maxlength="1000" placeholder="что беспокоит, что меняли, где стоял стик">
     <details class="more"><summary class="hint">Механизм, фото таблички, язык отчёта</summary>
       <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
       <div class="two">
-        <div><label class="f">Система</label><input id="aiSystem" placeholder="Охлаждение ВТ"></div>
+        <div><label class="f">Система</label><input id="aiSystem" placeholder="Охлаждение"></div>
         <div><label class="f">Агрегат</label><input id="aiUnit" placeholder="Насос охлаждения ВТ"></div>
         <div><label class="f">Номер</label><input id="aiNo" placeholder="1"></div>
         <div><label class="f">Язык отчёта</label><select id="aiLang"></select></div>
@@ -625,7 +628,7 @@ details.more{margin:8px 0 0}
     <button class="btn" id="nMon">Следить за связью…</button>
     <button class="btn hide" id="nStop">Остановить</button>
   </div>
-  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: не запускайте их в сети мостика, ECDIS и управления машиной без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
+  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: запускайте их только в своей сети, не в чужих и не в промышленных (управление оборудованием), без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
 </div>
 <div class="card hide" id="nMonC"><h3>Связь со шлюзом</h3><div id="nMonT" class="unit"></div><svg id="nSpark" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div id="nDayT" class="unit" style="margin-top:8px"></div><svg id="nDay" viewBox="0 0 288 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div style="overflow-x:auto"><table id="nOut"></table></div>
   <div class="two" style="margin-top:8px"><div><label class="f">Спутниковый терминал, IP</label><input id="nSat" placeholder="192.168.100.1" inputmode="decimal"></div><div><label class="f">Проверять интернет каждые, с</label><input id="nEvery" type="number" min="15" max="3600"></div></div>
@@ -648,6 +651,9 @@ details.more{margin:8px 0 0}
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="kamerton"></div>
     <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = случайный, он на экране прибора"></div>
   </div>
+  <h3 style="margin:18px 0 4px">Профиль «Судно»</h3>
+  <label class="hint"><input type="checkbox" id="cShip"> включить профиль «Судно»</label>
+  <div class="hint">Добавляет судовые расчёты: GM, параметрический резонанс, период встречи с волной, ускорение в носу, данные судна, механизмы судна (главный двигатель, дизель-генераторы, валопровод, винт), IMO и судовые системы в паспорте. Выключен по умолчанию. Введённые данные сохраняются и снова появятся при включении; если они уже были введены, профиль включится сам.</div>
   <h3 style="margin:18px 0 4px">Ожидание стика</h3>
   <div class="two">
     <div><label class="f">На экране ожидания</label><select id="cITips"><option value="1">советы и время</option><option value="0">только время</option></select></div>
@@ -656,8 +662,7 @@ details.more{margin:8px 0 0}
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
   <h3 style="margin:18px 0 4px">Wi-Fi</h3>
-  <div class="hint">Своя сеть <b>KAMERTON</b> (http://192.168.4.1) работает всегда: на судне другой нет.
-    Подключение к Wi-Fi из списка — по желанию (дома, в порту): тогда стик доступен и по адресу из этой сети.</div>
+  <div class="hint">Своя сеть <b>KAMERTON</b> (http://192.168.4.1) работает всегда, даже там, где другой сети нет. Подключение к Wi-Fi из списка — по желанию (дома, в мастерской): тогда стик доступен и по адресу из этой сети.</div>
   <label class="f">Режим</label>
   <select id="cSta"><option value="0">только своя сеть KAMERTON</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
   <div class="hint" id="wNow"></div>
@@ -667,7 +672,7 @@ details.more{margin:8px 0 0}
   <table id="wFound"></table>
 
   <h3 style="margin:18px 0 4px">Ярлык на экран «Домой»</h3>
-  <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в Wi-Fi судна, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
+  <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в вашей сети Wi-Fi, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
   <h3 style="margin:18px 0 4px">Прошивка</h3>
   <div class="row"><button class="btn pri" id="upChk">Проверить обновление</button><button class="btn pri hide" id="upGo">Обновить</button></div>
   <div class="hint" id="upMsg">Телефон берёт новую прошивку с сайта Камертона и сам загружает её в прибор. Нужен интернет на телефоне (мобильные данные), прибор при этом остаётся в своей сети.</div>
@@ -680,7 +685,7 @@ details.more{margin:8px 0 0}
 
 </section>
 
-<footer class="foot">Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
+<footer class="foot">Сделано бесплатно и безвозмездно для всех, кто чинит и обслуживает механизмы.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
 </div>
 <div class="toast" id="toast"></div>
 <script src="/uplot.js"></script>
@@ -874,7 +879,7 @@ function drawSpec(){
       ys[3+a].push(st.axes[a]&&sub?lg(v*w):null);
       ys[6+a].push(st.axes[a]&&showBg?lg(b*w):null)}}
   uSpec.setData([x,...ys.slice(0,3),...(sub?ys.slice(3,6):[]),...(showBg?ys.slice(6,9):[])]);
-  if(m)$('specInfo').textContent=(coh?T('Когерентность γ²: 1 — этот тон целиком приходит с фундамента (судна), 0 — свой у насоса.')+' ':st.view==='clean'?T('Очищенный = исходный × (1 − γ²).')+' ':'')+
+  if(m)$('specInfo').textContent=(coh?T('Когерентность γ²: 1 — этот тон целиком приходит с фундамента (основания), 0 — свой у насоса.')+' ':st.view==='clean'?T('Очищенный = исходный × (1 − γ²).')+' ':'')+
     T('Разрешение {0} Гц · БПФ {1} · усреднено {2} · полоса {3}–{4} Гц · опрос {5} Гц · высота линии = RMS',df.toFixed(2),m.n,m.avg,m.f_lo,Math.round(m.f_hi),m.rate.toFixed(1))+(sub?' · '+T('фон вычтен (бледно — до вычитания)'):'')}
 
 // waveform ring (last 4 s)
@@ -950,7 +955,7 @@ function showMetrics(m){
   $('mPump').textContent=vf(a.vp)+' '+T('мм/с');
   let ps=[];if(Math.abs(a.vp-a.v)>0.005)ps.push(T('общая {0}',vf(a.v)));
   if(m.bg&&m.bg.sub)ps.push(T('без фона {0} (было {1})',vf(a.ve),vf(a.v)));else if(m.dual)ps.push(T('очищено {0} (было {1})',vf(a.ve),vf(a.v)));
-  $('mPumpS').textContent=ps.length?ps.join(' · '):T('чужих линий нет или судно не задано');
+  $('mPumpS').textContent=ps.length?ps.join(' · '):T('чужих линий нет или они не заданы');
   const pk=m.peak||{};$('mPeak').textContent=pk.hz>0?f(pk.hz,1)+' '+T('Гц'):'—';
   let s=pk.hz>0?vf(pk.v)+' '+T('мм/с'):T('нет явного пика: только шум');if(r.hz>0&&pk.hz>0)s+=' · '+T('{0}× оборотной',(pk.hz/r.hz).toFixed(2));$('mPeakS').textContent=s;
   $('mOrd').textContent=r.hz>0?`${vf(m.o1)} / ${vf(m.o2)}`:'—';
@@ -970,7 +975,7 @@ function showMetrics(m){
   if(state&&state.notice)notes.push(['',FW(state.notice)]);
   if(m.over)notes.push(['',T('Перегрузка датчика: значение занижено')+'. '+T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')]);
   if(g&&g.above)notes.push(['',T('Зубцовая частота выше полосы датчика — оценка по боковым и эксцессу.')]);
-  if(m.dual&&m.coh1x>0.5)notes.push(['',T('На 1× насоса когерентность с фундаментом высокая (γ² = {0}): эта вибрация во многом приходит с судна, очищенный спектр её занижает.',f(m.coh1x,2))]);
+  if(m.dual&&m.coh1x>0.5)notes.push(['',T('На 1× насоса когерентность с фундаментом высокая (γ² = {0}): эта вибрация во многом приходит с основания, очищенный спектр её занижает.',f(m.coh1x,2))]);
   if(m.dual&&m.cohN<16)notes.push(['info',T('Подавление по второму датчику набирает статистику: {0} из 16 блоков.',m.cohN)]);
   if(m.bg&&m.bg.have&&!m.bg.match)notes.push(['',T('Записанный фон снят с другим числом точек БПФ — не вычитается. Запишите заново.')]);
   if(r.src==='none')notes.push(['info',T('Обороты не найдены: нет чёткой линии 1× с гармониками около синхронных скоростей. Задайте номинал или обороты на вкладке «Насос».')]);
@@ -1063,7 +1068,7 @@ function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(
     b+=kept?`<div class="good" style="font-weight:600;margin-bottom:6px">✓ ${T(g.pt+1<g.n?'Сохранено. Дальше: следующая точка, «Итог» или отправка на анализ.':'Сохранено. Дальше: «Итог» или отправка на анализ.')}</div>`:`<button class="btn pri" data-keep="1">${T('Сохранить замер')}</button>`;
     b+=gBtn(7,kept)+gBtn(8)+(g.pt+1<g.n?gBtn(6):'')+(kept?ai():'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`}
   else{const w=gWorst(g);p='';b=`<h3>${T('Итог замера')}</h3><table>${g.pts.map((q,i)=>`<tr class="${i===w?'w':''}"><td>${esc(gPt(g.kind,i,g.n))}</td><td style="text-align:right">${q.v!=null?vf(q.v)+' '+T('мм/с'):'—'}</td>${g.pts.some(x=>x.mb!=null)?`<td class="hint" style="text-align:right">${q.mb!=null?String(q.mb).replace('.',',')+' '+T('Гс'):''}</td>`:''}<td>${q.z?`<span class="gdz" style="background:${ZC[G_ZONE[q.z]]}">${G_ZONE[q.z]}</span>`:''}</td></tr>`).join('')}</table>`+
-    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать судно и IMO.')}</div>`+(g.kind===0?pwMagNote(s,g):'')+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на анализ')}</button><button class="btn" data-file="1">${T('Сохранить в файл')}</button>`;gSave(s,w)}
+    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать объект.')}</div>`+(g.kind===0?pwMagNote(s,g):'')+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на анализ')}</button><button class="btn" data-file="1">${T('Сохранить в файл')}</button>`;gSave(s,w)}
   const html=`<div class="gd">${p}<div>${b}</div></div>`;if(html!==gHtml){gHtml=html;$('gBody').innerHTML=html}
   $('gSet').classList.toggle('hide',g.kind!==0||g.step!==1);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0;
   $('gHelp').classList.toggle('hide',g.step!==1);const hk=g.kind+'/'+g.vert;if(hk!==gHelpK){gHelpK=hk;$('gHelpB').innerHTML=gHelp(g.kind,g.vert)}
@@ -1125,7 +1130,7 @@ $('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b
   if(d.un)gAct('guide_units',+d.un);else if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.keep)gKeep(state);else if(d.ai){aiSel.clear();fShow(5)}else if(d.file)pwFile(state);else gAct('guide_take',+d.g)};
 
 // ---------- the passport of the machine in the guide: an ordinary pump profile, filled in with a few taps ----------
-const PS_SYS=['HT','LT','SW','Fuel','Oil','Ballast','Sewage','Hydraulic','Cooling','Other'],PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Fuel:2,Oil:2,Hydraulic:1};
+const PS_SYS=['Cooling','Fuel','Oil','Hydraulic','Water','Ventilation','Other'],PS_SYS_SHIP=['HT','LT','SW','Ballast','Sewage'],PS_SYS_RU={Cooling:'Охлаждение',Fuel:'Топливо',Oil:'Масло',Hydraulic:'Гидравлика',Water:'Вода',Ventilation:'Вентиляция',Other:'Другое'},PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Water:0,Ventilation:0,Fuel:2,Oil:2,Hydraulic:1};
 const PS_KW=[5,10,15,20,25,30,35,40,45,50,60,75,100,150,200,300,500];
 let psEdit=-1,psOpen=false,psKey='',psKind=0,psTyped=false;   // psEdit: the profile in the form, -1 = a new one
 function passOf(p,kind){return p&&!!p.unit===(kind===1)}
@@ -1138,12 +1143,12 @@ function passShow(g){const on=g.step===1||g.step>=4;$('gPass').classList.toggle(
   $('psList').innerHTML=list.map(([p,i])=>`<button class="btn${p.active?' on':''}" data-p="${i}">${esc(p.name)}</button>`).join('')+`<button class="btn" data-p="new">+ ${T('Новый')}</button>`+(cur?`<button class="btn" data-p="edit">${T('Изменить')}</button><button class="btn" data-p="none">${T('Без паспорта')}</button>`:'');
   $('psInfo').textContent=cur?[cur.kw?cur.kw+' '+T('кВт'):'',cur.nom?cur.nom+' '+T('об/мин'):'',!cur.unit&&cur.sys?T(['центробежный','шестерённый','винтовой','тип неизвестен'][cur.type||0]):''].filter(x=>x).join(' · '):T('Можно пропустить и мерить сразу. С паспортом оценка и отчёт точнее.');
   $('psForm').classList.toggle('hide',!psOpen);document.querySelectorAll('.psP').forEach(x=>x.classList.toggle('hide',g.kind===1))}
-function psOpts(id,list,none){const s=$(id);s.innerHTML=`<option value="">${none}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('')+`<option value="*">${T('Ввести вручную')}</option>`}
+function psOpts(id,list,none,lab){const s=$(id);s.innerHTML=`<option value="">${none}</option>`+list.map(v=>`<option value="${v}">${lab?lab(v):v}</option>`).join('')+`<option value="*">${T('Ввести вручную')}</option>`}
 function psSet(id,v){const s=$(id),m=$(id+'M');v=v==null?'':String(v);if(v===''||[...s.options].some(o=>o.value===v&&v!=='*')){s.value=v;m.value=''}else{s.value='*';m.value=v}m.classList.toggle('hide',s.value!=='*')}
 function psGet(id){return($(id).value==='*'?$(id+'M').value:$(id).value).trim()}
 function psNum(id){const v=parseFloat(psGet(id).replace(',','.'));return v>0&&isFinite(v)?v:null}
 function psFill(p,kind){p=p||{};psTyped=p.type!=null;
-  psOpts('psSys',PS_SYS,T('не выбрана'));psOpts('psNo',[1,2,3,4,5,6].map(i=>(kind===1?'Unit ':'Pump ')+i),T('не выбран'));
+  psOpts('psSys',PS_SYS.slice(0,-1).concat(shipOn()||PS_SYS_SHIP.includes(p.sys)?PS_SYS_SHIP:[],['Other']),T('не выбрана'),v=>PS_SYS_RU[v]?T(PS_SYS_RU[v]):v);psOpts('psNo',[1,2,3,4,5,6].map(i=>(kind===1?'Unit ':'Pump ')+i),T('не выбран'));
   psOpts('psKw',PS_KW,T('не знаю'));const hz=(vessel&&vessel.mains)||(metrics&&metrics.mains&&Math.round(metrics.mains.hz/10)*10)||0;
   psOpts('psRpm',hz===60?[3550,1750,1180,880]:hz===50?[2950,1450,980,730]:[2950,1450,980,730,3550,1750,1180,880],T('не знаю'));
   psSet('psSys',p.sys);psSet('psNo',p.no||(p.name&&!p.sys?p.name:''));psSet('psKw',p.kw);psSet('psRpm',p.nom);$('psType').value=p.type==null?3:p.type;psPic()}
@@ -1323,6 +1328,14 @@ $('pSave').onclick=()=>{const p=profRead();p.active=true;const i=+$('pSel').valu
   const was=i>=0&&profiles[i]?!!profiles[i].vshaft:null;
   if(i>=0&&profiles[i])profiles[i]=p;else profiles.push(p);activeProf=p;saveProfiles();profList();if(was!==p.vshaft)shaftAuto()};
 
+// ---------- the "Ship" profile: off by default, on by itself when ship data was entered before ----------
+const SHIP_KEYS=['beam','length','draught','speed','height','to_bow','to_stern','me','dg','sh_rpm','sh_ratio','prop','z_tied'];
+function shipOn(){try{return localStorage.getItem('vibro_prof_ship')==='1'}catch(e){return false}}
+function shipApply(on){document.body.classList.toggle('ship',!!on);$('cShip').checked=!!on}
+function shipAuto(v){let s=null;try{s=localStorage.getItem('vibro_prof_ship')}catch(e){}
+  if(s==null&&(SHIP_KEYS.some(k=>v&&v[k])||localStorage.getItem('vibro_ship'))){try{localStorage.setItem('vibro_prof_ship','1')}catch(e){}}
+  shipApply(shipOn())}
+$('cShip').onchange=e=>{try{localStorage.setItem('vibro_prof_ship',e.target.checked?'1':'0')}catch(err){}shipApply(e.target.checked)};
 // ---------- the ship ----------
 $('vDg').innerHTML=[0,1,2].map(i=>`<div class="three"><div><label class="f">${T('ДГ{0}, об/мин',i+1)}</label><input id="vDg${i}Rpm" type="number" inputmode="decimal" placeholder="—"></div>
   <div><label class="f">${T('цилиндров')}</label><input id="vDg${i}Cyl" type="number" inputmode="numeric" placeholder="—"></div>
@@ -1627,7 +1640,7 @@ Live.prototype.draw=function(now){const c=this.c;if(!c||!c.offsetParent)return;c
 const LV={1:new Live('lTacho',60,[{name:T('об/мин'),color:'#2ee6b0'}],{min:0,minSpan:10,unit:T('об/мин')}),
   2:new Live('lSound',60,[{name:T('дБ(A)'),color:'#2ee6b0'}],{minSpan:10,unit:T('дБ(A)')}),
   7:new Live('lMag',10,[{name:T('Гс'),color:'#2ee6b0'}],{min:0,minSpan:0.2,unit:T('Гс')}),
-  3:new Live('lBridge',120,[{name:T('Крен'),color:'#2ee6b0'},{name:T('Дифферент'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
+  3:new Live('lBridge',120,[{name:T('Наклон вбок'),color:'#2ee6b0'},{name:T('Наклон вперёд-назад'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
 let liveAt=0;
 function liveReset(){for(const k in LV)LV[k].clear()}
 function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=LV[m.f];
@@ -1759,12 +1772,12 @@ $('nSet').onclick=async()=>{const ip=$('nSat').value.trim();if(ip&&!(/^\d+(\.\d+
 $('nHostsT').onclick=e=>{const d=e.target.dataset||{};if(d.known)netDo('known',0,d.known);if(d.forget)netDo('forget',0,d.forget)};
 $('nAll').onclick=()=>netDo('known');
 async function netDo(action,on,mac){try{const j=await api('/api/net',{action,on,mac});if(j&&j.busy)toast(T('Прибор занят, подождите'));setTimeout(netPoll,400)}catch(e){toast(T('Ошибка')+': '+e.message)}}
-const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в сети мостика, ECDIS и управления машиной без разрешения. Продолжить?';
+const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в чужой или промышленной сети без разрешения. Продолжить?';
 const NPORT={21:'FTP',22:'SSH',23:'Telnet',25:'SMTP',53:'DNS',80:'HTTP',102:'S7',139:'NetBIOS',143:'IMAP',443:'HTTPS',445:'SMB',502:'Modbus',515:'LPD',548:'AFP',554:'RTSP',631:'IPP',1433:'MSSQL',1883:'MQTT',2404:'IEC 104',3306:'MySQL',3389:'RDP',5000:'UPnP',5060:'SIP',5432:'PostgreSQL',5900:'VNC',8080:'HTTP',8291:'MikroTik',8443:'HTTPS',9100:'JetDirect',10110:'NMEA',20000:'DNP3',44818:'EtherNet/IP'};
 $('nWifi').onclick=()=>netDo('wifi');
 $('nLink').onclick=()=>netDo('link');
 $('nStop').onclick=()=>netDo('stop');
-$('nPorts').onclick=()=>{if(confirm(T('Активный скан, только в своей сети. Прибор попробует подключиться к портам всех найденных устройств. В сети мостика, ECDIS и управления машиной этого делать нельзя. Продолжить?')))netDo('ports')};
+$('nPorts').onclick=()=>{if(confirm(T('Активный скан, только в своей сети. Прибор попробует подключиться к портам всех найденных устройств. В чужих и промышленных сетях этого делать нельзя. Продолжить?')))netDo('ports')};
 $('nHosts').onclick=()=>{if(confirm(T(NWARN,netData&&netData.joined?netData.ssid:'KAMERTON')))netDo('hosts')};
 $('nSub').onclick=()=>{if(confirm(T('Прибор пропингует адреса .1 соседних и типовых частных подсетей через шлюз. Продолжить?')))netDo('subnets')};
 $('nMon').onclick=()=>{const on=!(netData&&netData.mon&&netData.mon.on);if(!on||confirm(T('Прибор будет пинговать шлюз каждые 2 с и записывать обрывы на карту. Продолжить?')))netDo('monitor',on)};
@@ -1853,10 +1866,10 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,stick=!
   if(key!==schemeKey){schemeKey=key;
     const dw=m%2===(stick?0:1)?22:36,dh=dw===22?36:22,dx=cx-dw/2,dy=105-dh/2;
     const edge=[[dx,dy,dw,4],[dx+dw-4,dy,4,dh],[dx,dy+dh-4,dw,4],[dx,dy,4,dh]][m]||[dx,dy,dw,4];
-    $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('НОС')}</text>
-     <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('КОРМА')}</text>
-     <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛБ')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПБ')}</text>
-     <path d="${hullPath(cx,top,bot,hw)}" fill="#141c33" stroke="#8a93a6" stroke-width="1.5" stroke-linejoin="round"/>
+    $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('ПЕРЕД')}</text>
+     <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('ЗАД')}</text>
+     <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛЕВО')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПРАВО')}</text>
+     <rect x="${cx-hw}" y="${top}" width="${2*hw}" height="${bot-top}" rx="14" fill="#141c33" stroke="#8a93a6" stroke-width="1.5"/>
      <line x1="${cx}" y1="${top+6}" x2="${cx}" y2="${bot-4}" stroke="#2a3040" stroke-dasharray="3 4"/>
      <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="3" fill="#242455"/><rect x="${edge[0]}" y="${edge[1]}" width="${edge[2]}" height="${edge[3]}" fill="#2ee6b0"/>
      <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .12s linear;opacity:0"/>`}
@@ -1864,13 +1877,13 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,stick=!
   if(b&&b.ready&&Date.now()-liveAt<1500)return;
   if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
   else c.style.opacity=0}
-function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('на правый борт'):T('на левый борт');
-  $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('на корму'):T('на нос')}
+function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('вправо'):T('влево');
+  $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('назад'):T('вперёд')}
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
-  bridgeMode=!!b.mode;$('bModeBtn').textContent=T(bridgeMode?'Выключить режим «Мостик»':'Включить режим «Мостик»');$('bModeSt').textContent=bridgeMode?T('Режим включён: экран ожидания и автовыключение отключены'):'';
+  bridgeMode=!!b.mode;$('bModeBtn').textContent=T(bridgeMode?'Выключить режим «Наклон и качка»':'Включить режим «Наклон и качка»');$('bModeSt').textContent=bridgeMode?T('Режим включён: экран ожидания и автовыключение отключены'):'';
   if(!b.ready){$('bHeel').textContent=$('bTrim').textContent='—';$('bNow').textContent=T('Прибор успокаивается: положите его неподвижно, 10 с.');return}
   if(Date.now()-liveAt>1500)bridgeNow(b.roll_now,b.pitch_now);   // else the live stream shows them
-  $('bNow').textContent=T('Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('на правый борт'):T('на левый борт'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('на корму'):T('на нос'))))+(b.zeroing?' '+T('Уточняю ноль по качке: {0} с.',b.zeroing):'');
+  $('bNow').textContent=T('Среднее без качки: вбок {0}, вперёд-назад {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('вправо'):T('влево'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('назад'):T('вперёд'))))+(b.zeroing?' '+T('Уточняю ноль по качке: {0} с.',b.zeroing):'');
   const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):'—')+' · ±'+deg(a);
   $('bRoll').textContent=per(b.roll_t,b.roll_amp);$('bPitch').textContent=per(b.pitch_t,b.pitch_amp);
   $('bHeave').textContent=b.heave_t>0?f(b.heave_t,1)+' '+T('с'):'—';
@@ -1897,7 +1910,7 @@ $('bZero').onclick=()=>{if(!still30())return;
   bridgeCmd({action:'bridge_zero',heel:num('zHeel'),trim:zTrim()},T('Привязано к судну'))};
 $('bHere').onclick=()=>bridgeCmd({action:'bridge_here'},T('Это положение принято за 0'));
 $('bUnzero').onclick=()=>bridgeCmd({action:'bridge_unzero'},T('Привязка снята'));
-$('cLevel').onclick=()=>{if(still30()&&confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
+$('cLevel').onclick=()=>{if(still30()&&confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
 $('cTurn1').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));
 $('cTurn2').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:2},T('Датчик откалиброван: верните прибор как было'));
 $('cSave2').onclick=()=>$('cSave').click();
@@ -1908,7 +1921,7 @@ $('cSave2').onclick=()=>$('cSave').click();
     const sl=LANG==='ru'?'ru':'en';if(cfg.lang!==sl){await api('/api/config',{lang:sl},0,true);cfg.lang=sl}}catch(e){}
   try{profiles=await api('/api/profiles')}catch(e){profiles=[]}
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
-  profList();shipForm(vessel);
+  shipAuto(vessel);profList();shipForm(vessel);
   buildSpec();buildWave();buildTrend();
   connect();poll().then(()=>{
     // The device has just started and shows its address: the phone is here, both go to the vibration meter.

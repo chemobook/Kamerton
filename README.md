@@ -10,7 +10,7 @@ Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues
 
 **Install from the browser:** https://chemobook.github.io/Kamerton/ (Chrome or Edge, USB cable, no software). Manuals, schemes and screenshots are on the same site. Short FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
-<img src="docs/img/stick-en-0.png" width="48%" alt="Vibration meter screen"> <img src="docs/img/stick-en-12.png" width="48%" alt="Bridge screen: heel and trim">
+<img src="docs/screens-0.5/en/meas-choose.png" width="48%" alt="Vibration test: what to test"> <img src="docs/screens-0.5/en/vib-trend-3min.png" width="48%" alt="Vibration chart, 3 minutes">
 
 ## The idea
 
@@ -40,14 +40,14 @@ The stick goes round in a circle: **Settings → Vibration measurement → Vibro
 
 | Mode | What it does |
 |---|---|
-| **Vibration measurement** | a guided measurement with a 10-second countdown: choose horizontal pump, vertical pump or a unit, put the stick on the point shown in the picture (motor at the coupling, pump at the end), wait. Express on the stick alone; Full with the phone, where the stick shows only the network QR code, the timer and the readings. Result: velocity RMS and the ISO 10816 zone. |
-| **Vibrometer** | live vibration without a guide: figures per axis, spectrum, signal. |
+| **Vibration measurement** | a guided measurement with a 10-second countdown: choose horizontal pump, vertical pump or a unit, put the stick on the point shown in the picture (motor at the coupling, pump at the end), wait. Express on the stick alone, one point. Full with the phone: a pump at four points (motor and pump, at the coupling and at the far end), a unit at two (vertical and horizontal); the stick shows only the network QR code, the timer and the readings. Result: velocity RMS and the ISO 10816 zone. |
+| **Vibrometer** | live vibration without a guide: figures per axis, spectrum, signal, then a chart page. |
 | **Tachometer** | speed without contact: IR beam and a light mark on the shaft, with a graph, an average line and a ±1 % band. |
-| **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field and checks a solenoid or coil (field present, weak, none). |
+| **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field checks a solenoid or coil (field present, weak, none) and records the raw data to CSV. |
 | **Sound meter** | noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. |
-| **Bridge** | heel, trim, roll period, a rough GM estimate, a parametric-resonance warning, hull vibration. It starts only from the phone page (the buttons do not lead there), runs for long measurements and does not go to sleep: plug the stick into the mains or a power bank. |
+| **Bridge** | heel, trim, roll period, a rough GM estimate, a parametric-resonance warning, hull vibration. On the stick it starts only from the phone page (the buttons do not lead there), runs for long measurements and does not switch off: plug the stick into the mains or a power bank. On the Cardputer it is in the menu as before. |
 
-Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes of rest the screen shows tips and the clock, after 10 minutes the stick switches itself off to save the battery.
+Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes without action the screen goes dark, the radio is off and the processor slows down; after 10 minutes the stick switches itself off to save the battery (on USB it shows a quiet screen with the clock and tips). Neither happens during a measurement.
 
 The magnetometer and the tachometer **cannot work together**: the sensor plug and the IR window are on the same side of the stick. For slip, measure one after the other.
 
@@ -69,7 +69,7 @@ The magnetometer and the tachometer **cannot work together**: the sensor plug an
 | KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
 | Controls | two buttons | keyboard |
 
-The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the ship’s network and for the Bridge; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet.
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the ship’s network and for the Bridge; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.0 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 The phone page speaks Russian, English, German and Filipino (picked from the browser language). The stick screen is in Russian or English.
 

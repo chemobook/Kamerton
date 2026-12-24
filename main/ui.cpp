@@ -906,11 +906,13 @@ void page_meas() {
         s_c.fillRect(40, 90, std::max(2, int(160 * m.progress)), 12, ACCENT);
         gp_foot(gtext::F_CANCEL);
         break;
-    case meas::FAILED:
-        text(GT(M_NODATA), 120, 36, &F26, WARN, textdatum_t::top_center);
-        text(GT(M_NODATA2), 120, 76, &F14, MUTED, textdatum_t::top_center);
+    case meas::FAILED: {
+        const bool un = m.hint == meas::H_UNSTEADY;
+        text(un ? GT(M_UNST) : GT(M_NODATA), 120, 36, &F26, WARN, textdatum_t::top_center);
+        text(un ? GT(M_UNST2) : GT(M_NODATA2), 120, 76, &F14, MUTED, textdatum_t::top_center);
         gp_foot(gtext::F_EXIT);
         break;
+    }
     default: {   // DONE
         std::string v;
         const char *u;

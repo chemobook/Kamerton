@@ -1252,6 +1252,7 @@ TR = {
 'Не удалось открыть фото': ('Could not open the photo', 'Foto konnte nicht geöffnet werden', 'Hindi mabuksan ang litrato'),
 'Не удалось скопировать само. Текст выделен: нажмите, подержите и выберите «Копировать».': ('Could not copy automatically. The text is selected: tap, hold and choose "Copy".', 'Automatisches Kopieren ging nicht. Der Text ist markiert: antippen, halten und „Kopieren“ wählen.', 'Hindi nakopya nang kusa. Napili na ang teksto: i-tap, pindutin nang matagal at piliin ang "Copy".'),
 'Уберите руку… {0} с': ('Hands off… {0} s', 'Hand weg… {0} s', 'Alisin ang kamay… {0} s'),
+'Стик двигали. Положите его и повторите.': ('The stick was moved. Put it down and try again.', 'Der Stick wurde bewegt. Legen Sie ihn ab und versuchen Sie es erneut.', 'Ginalaw ang stick. Ilapag ito at subukan muli.'),
 'Замер отменён': ('Measurement cancelled', 'Messung abgebrochen', 'Kinansela ang sukat'),
 'Нет данных с датчика': ('No data from the sensor', 'Keine Daten vom Sensor', 'Walang datos mula sa sensor'),
 'Низ, у фланца': ('Bottom, at the flange', 'Unten, am Flansch', 'Ibaba, sa flange'),

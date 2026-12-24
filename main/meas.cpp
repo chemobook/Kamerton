@@ -8,7 +8,8 @@ namespace meas {
 namespace {
 std::mutex s_mu;
 State s;
-int64_t s_t0 = 0, s_last = 0, s_done_us = 0, s_lost = 0;
+int64_t s_t0 = 0, s_last = 0, s_done_us = 0, s_lost = 0, s_start = 0;
+int s_moves = 0;                      // restarts caused by movement since the start
 float s_ref[3];
 bool s_have_ref = false;
 uint32_t s_seq0 = 0;
@@ -113,7 +114,7 @@ bool start(Sensor sensor, Kind k, int count_s, int seconds, int64_t now) {
     if (seconds == 0) seconds = WINDOW_S;
     if (count_s < MIN_COUNT_S || count_s > MAX_COUNT_S || seconds < MIN_WINDOW_S || seconds > MAX_WINDOW_S) return false;
     ++s.seq;
-    s_lost = 0;
+    s_lost = 0, s_start = now, s_moves = 0;
     s.sensor = sensor, s.kind = k, s.count_s = count_s, s.seconds = seconds, s.shown = true;
     count(now, H_NONE);
     return true;
@@ -157,10 +158,17 @@ bool tick(const Input &in) {
                 s_have_ref = true;
             }
             if (moved) {
+                ++s_moves;
                 count(now, H_MOVED);
                 return false;
             }
         }
+    }
+    // Never calm (the stick in a hand, a table that is hit again and again): an answer, not an endless wait.
+    // Only a moved stick counts: the vibration of a running machine does not turn the gravity vector.
+    if (now - s_start > int64_t(s.count_s + MAX_WAIT_S) * 1000000) {
+        finish(FAILED, s_moves > 0 ? H_UNSTEADY : H_NO_DATA, now);
+        return false;
     }
     const float t = float(now - s_t0) * 1e-6f;
     if (s.step == COUNT) {

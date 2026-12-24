@@ -46,6 +46,8 @@
     X(M_QUIET,    14, "Тихо вокруг",                "Keep quiet") \
     X(M_NODATA,   18, "Нет данных",                 "No data") \
     X(M_NODATA2,  14, "проверьте датчик",           "check the sensor") \
+    X(M_UNST,     18, "Стик не стоял",              "Not steady") \
+    X(M_UNST2,    14, "положите и повторите",       "put it down, retry") \
     X(M_SD,       14, "разброс",                    "spread") \
     X(M_DB,       14, "дБ(А)",                      "dB(A)") \
     X(M_RPMU,     14, "об/мин",                     "rpm") \

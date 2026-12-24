@@ -135,3 +135,26 @@ TEST("Meas: vibration: the analysis restarts at the window; an old result is not
         NEAR(s.r.axis[0].v_rms_mms, 2, 0.001); NEAR(s.r.axis[1].v_rms_mms, 6, 0.001); NEAR(s.r.axis[2].v_rms_mms, 3, 0.001);   // all three are kept
     }
 }
+TEST("Meas: a stick that is never still ends with an answer; a shaking machine (steady gravity) does not") {
+    cancel();
+    start(SND, K_UNIT, 3, 5, s_now);
+    const float a[3] = {0, 0, 1}, b[3] = {0, 0.5f, 0.87f};
+    for (int i = 0; i < 700; ++i) {                       // moved again and again
+        s_now += 200000;
+        Input in = mk(50);
+        const float *g = (i / 8) % 2 ? a : b;
+        in.grav_ok = true, in.grav[0] = g[0], in.grav[1] = g[1], in.grav[2] = g[2];
+        tick(in);
+        if (state().step == FAILED) break;
+    }
+    CHECK(state().step == FAILED && state().hint == H_UNSTEADY && shown());
+    cancel();
+    start(SND, K_UNIT, 3, 5, s_now);                      // the casing shakes (the level jumps), the direction of gravity stays
+    for (int i = 0; i < 80; ++i) {
+        s_now += 200000;
+        Input in = mk(i % 2 ? 80.f : 40.f);
+        in.grav_ok = true, in.grav[2] = 1.f + (i % 2 ? 0.1f : -0.1f);
+        tick(in);
+    }
+    CHECK(state().step == DONE);
+}

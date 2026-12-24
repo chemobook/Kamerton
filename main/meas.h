@@ -12,7 +12,7 @@ namespace meas {
 
 enum Sensor : uint8_t { VIB, RPM, SND, MAG, SENSORS };
 enum Step : uint8_t { IDLE, COUNT, RUN, DONE, CANCELLED, FAILED };   // the numbers the page knows (0..5)
-enum Hint : uint8_t { H_NONE, H_MOVED, H_NO_SENSOR, H_NO_DATA };
+enum Hint : uint8_t { H_NONE, H_MOVED, H_NO_SENSOR, H_NO_DATA, H_UNSTEADY };   // unsteady: it was moved again and again, no calm came in MAX_WAIT_S
 enum Kind : uint8_t { K_UNIT, K_MOTOR };   // vibration only: a unit = the largest of the three axes, no zone; a motor = the worst radial axis, with a zone
 
 constexpr int COUNT_S = 5;         // "hands off" for the sound, the speed and the field
@@ -21,6 +21,7 @@ constexpr int WINDOW_S = 10;       // the window of the averages
 constexpr int SKIP_S = 2;          // the first seconds of the window are not counted (the touch of the button, the hand leaving)
 constexpr int MIN_COUNT_S = 3, MAX_COUNT_S = 120, MIN_WINDOW_S = 3, MAX_WINDOW_S = 60;
 constexpr int64_t SHOWN_US = 90LL * 1000000;   // a finished result stays on the stick this long (or until a button)
+constexpr int MAX_WAIT_S = 120;    // from the start: a stick that is never still (held in a hand) ends with "unsteady", it does not wait for ever
 constexpr int CH = 6;
 
 struct Input {

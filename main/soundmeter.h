@@ -21,9 +21,17 @@ struct State {
     int waiting = 0;             // s before the background recording starts (the click of the button must not get into it)
     bool learning = false;       // the background is being recorded now
     bool quiet = false;          // too quiet for the bars to mean anything
+    bool over = false;           // the signal clips (converter, or the microphone itself): the figures read too low
+    bool too_loud = false;       // it clips at the lowest gain: nothing more can be done, the level cannot be measured
+    bool probing = false;        // the first ~1.5 s after opening: the gain is being chosen
+    bool gain_auto = true;
+    int gain_db = 0;             // analog gain of the microphone now
+    int gain_max_db = 0;         // ... up to which the slider goes (the calibrated setting); 0 = nothing to adjust
+    float peak_db = -120.f;      // block peak, dB below full scale
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
+void set_gain(int db);   // -1 automatic, else the analog gain in dB (0 .. gain_max_db); changing it drops a recorded background
 // Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.

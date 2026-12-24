@@ -706,6 +706,12 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "bearings", std::round(sm.bear * 100) / 100);
             cJSON_AddNumberToObject(so, "impacts", std::round(sm.imp * 100) / 100);
             cJSON_AddBoolToObject(so, "background", sm.bg);
+            cJSON_AddBoolToObject(so, "over", sm.over);
+            cJSON_AddBoolToObject(so, "too_loud", sm.too_loud);
+            cJSON_AddBoolToObject(so, "gain_auto", sm.gain_auto);
+            cJSON_AddNumberToObject(so, "gain_db", sm.gain_db);
+            cJSON_AddNumberToObject(so, "gain_max_db", sm.gain_max_db);
+            cJSON_AddNumberToObject(so, "peak_db", std::round(sm.peak_db * 10) / 10);
             if (sm.waiting) cJSON_AddNumberToObject(so, "bg_wait", sm.waiting);
             if (sm.learning) cJSON_AddTrueToObject(so, "learning");
         }
@@ -905,6 +911,7 @@ esp_err_t h_control(httpd_req_t *r) {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
     }
     else if (act == "sound_bg") soundmeter::background_toggle();
+    else if (act == "sound_gain") soundmeter::set_gain(seconds < 0 ? -1 : int(seconds));   // "seconds": dB, -1 = automatic
     else if (act == "mag_zero" || act == "mag_rec") {
         if (!mag::AVAILABLE || !mag::enabled()) return bad(r, "not on this device");
         if (act == "mag_zero") mag::zero();

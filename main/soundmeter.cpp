@@ -70,6 +70,49 @@ std::atomic<int> s_bg_cmd{0};           // 1 start learning, 2 forget
 bool s_have_bg = false;
 int s_learning = 0;                     // blocks left to learn
 
+// ---- microphone gain (ES8311 register 0x14, low nibble: analog gain, 3 dB a step, 0..10) and overload
+constexpr uint8_t ES_ADDR = 0x18, ES_PGA_REG = 0x14;
+constexpr int PGA_MAX = 10;
+int s_pga = 0, s_pga_ref = 0;           // now, and the setting the level offset was worked out at
+std::atomic<int> s_gain_cmd{-1};        // manual setting from the browser (index), -1 = automatic
+int s_quiet_blocks = 0, s_over_hold = 0, s_probe = 0, s_settle = 0;
+bool s_reseed = false;                  // the smoothed spectrum starts again from the next block
+float s_peak_db = -120.f;
+bool s_over = false, s_too_loud = false;
+constexpr int OVER_HOLD_BLOCKS = 20;    // ~2 s: the warning stays after the last clipped block
+constexpr int PROBE_BLOCKS = 15;        // ~1.5 s of listening when the screen opens, before the level is trusted
+
+void set_pga(int idx) {
+    idx = std::clamp(idx, 0, PGA_MAX);
+    std::lock_guard<std::recursive_mutex> l(bus::i2c);
+    uint8_t r = M5.In_I2C.readRegister8(ES_ADDR, ES_PGA_REG, 400000);
+    M5.In_I2C.writeRegister8(ES_ADDR, ES_PGA_REG, uint8_t((r & 0xF0) | idx), 400000);
+    ESP_LOGI(TAG, "mic gain %d dB (reg 0x14 was 0x%02X)", idx * 3, r);
+    s_pga = idx;
+    s_reseed = true;
+    s_settle = 2;   // the first blocks after a step are not trusted
+}
+
+// Overload from the signal itself: converter rails, or a flat top (the microphone clips before the converter):
+// at least 8 samples in a row within 4 steps of the block's extreme, and the extreme above a quarter of full scale.
+bool overloaded(const int16_t *x, int n, int &peak) {
+    int mx = -32768, mn = 32767, rail = 0;
+    for (int i = 0; i < n; ++i) {
+        mx = std::max<int>(mx, x[i]), mn = std::min<int>(mn, x[i]);
+        if (x[i] >= 32700 || x[i] <= -32700) ++rail;
+    }
+    peak = std::max(mx, -mn);
+    if (rail >= 2) return true;
+    if (peak < 8000) return false;
+    int run_hi = 0, run_lo = 0;
+    for (int i = 0; i < n; ++i) {
+        run_hi = x[i] >= mx - 4 ? run_hi + 1 : 0;
+        run_lo = x[i] <= mn + 4 ? run_lo + 1 : 0;
+        if ((run_hi >= 8 && mx > 8000) || (run_lo >= 8 && mn < -8000)) return true;
+    }
+    return false;
+}
+
 // Band edges as FFT lines: 50 Hz .. 8 kHz on a log scale, every band at least one line wide.
 struct Edges {
     int e[NBANDS + 1];
@@ -213,10 +256,55 @@ bool mic(bool on) {
     if (!board::HAS_PSRAM) M5.In_I2C.writeRegister8(0x18, 0x14, 0x18, 400000);
     // The stick's codec is set to +32 dB digital gain by M5Unified: an engine room would clip.
     M5.In_I2C.writeRegister8(0x18, 0x17, 0xBF, 400000);   // ES8311 ADC volume 0 dB
+    // The level offset below belongs to the gain the codec has now (the stick: whatever M5Unified left, logged;
+    // the Cardputer: the +24 dB set above). Every step away from it is taken out of the dB figures.
+    s_pga_ref = M5.In_I2C.readRegister8(ES_ADDR, ES_PGA_REG, 400000) & 0x0F;
+    s_pga = s_pga_ref;
+    ESP_LOGI(TAG, "mic gain at start: %d dB (index %d)", s_pga * 3, s_pga);
+    s_quiet_blocks = 0, s_over_hold = 0, s_probe = PROBE_BLOCKS, s_settle = 0, s_over = s_too_loud = false;
+    s_peak_db = -120.f;
     return true;
 }
 
+// Gain: automatic unless the browser holds a value. Never changes while a background is being recorded or is set:
+// that background belongs to this gain.
+void gain_step(bool over) {
+    int want = s_gain_cmd;
+    bool bg_fixed = s_have_bg || s_learning || s_wait_until;
+    if (want >= 0) {   // manual: the slider of the page
+        want = std::min(want, s_pga_ref);
+        if (want != s_pga) {
+            if (bg_fixed) s_bg_cmd = 2, s_wait_until = 0;   // another gain: the old background no longer fits
+            set_pga(want);
+        }
+        return;
+    }
+    if (bg_fixed) return;
+    if (over && s_pga > 0) {            // down 6 dB at once, as far as it goes
+        set_pga(s_pga - 2);
+        s_quiet_blocks = 0;
+    } else if (!over && s_peak_db < -30.f && s_pga < s_pga_ref) {   // too quiet: back up, at most to the calibrated setting
+        if (++s_quiet_blocks >= 20) set_pga(s_pga + 1), s_quiet_blocks = 0;
+    } else {
+        s_quiet_blocks = 0;
+    }
+}
+
 void process() {
+    {
+        int peak = 0;
+        bool over = overloaded(s_raw, N, peak);
+        s_peak_db = 20.f * std::log10(std::max(peak, 1) / 32768.f);
+        if (s_settle > 0) --s_settle;   // after a gain step: no verdict yet
+        else {
+            if (over) s_over_hold = OVER_HOLD_BLOCKS;
+            else if (s_over_hold) --s_over_hold;
+            gain_step(over);
+        }
+        if (s_probe > 0) --s_probe;
+        s_over = s_over_hold > 0;
+        s_too_loud = s_over && s_pga == 0;   // clips at the lowest gain: nothing left to lower
+    }
     // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
     double mean = 0;
     for (int i = 0; i < N; ++i) mean += s_raw[i];
@@ -244,7 +332,8 @@ void process() {
     }
     for (int k = 1; k < H; ++k) {
         float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
-        s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
+        if (s_reseed) s_spec[k] = p;
+        else s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
         if (s_learning) s_bg[k] += p;
     }
     if (s_learning) {
@@ -266,6 +355,7 @@ void process() {
         if (k >= b3 && k <= b4) phf += p;
         if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14), asum += p;
     }
+    s_reseed = false;
     int nb = b2 - b1 + 1;
     // Raw block figures for the test: no background, no smoothing.
     {
@@ -289,9 +379,9 @@ void process() {
         int k0 = edges().e[b], k1 = std::max(k0 + 1, edges().e[b + 1]);
         for (int k = k0; k < k1 && k < H; ++k) sum += net(k);
         float p = float(sum / (k1 - k0)) * H;
-        bands[b] = std::max(0.f, 10.f * std::log10(p + 1e-14f) + 3.01f + SPL_OFFSET);
+        bands[b] = std::max(0.f, 10.f * std::log10(p + 1e-14f) + 3.01f + SPL_OFFSET - 3.f * (s_pga - s_pga_ref));
     }
-    float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET;   // +3 dB: re a full-scale sine
+    float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET - 3.f * (s_pga - s_pga_ref);   // +3 dB: re a full-scale sine
     float flat = asum > 0 ? float(std::exp(lsum / nb) / (asum / nb)) : 0.f;        // 1 = white noise
     float hf_db = ptot > 0 ? 10.f * std::log10(float(phf / ptot) + 1e-9f) : -60.f;
     std::lock_guard<std::mutex> l(s_mu);
@@ -305,6 +395,8 @@ void process() {
     float imp = gate * imp_of(kurt);
     s.imp = std::max(imp, s.imp * 0.9f);   // a knock shows at once and fades in about a second
     s.bg = s_have_bg;
+    s.over = s_over, s.too_loud = s_too_loud, s.peak_db = s_peak_db;
+    s.gain_db = 3 * s_pga, s.gain_max_db = 3 * s_pga_ref, s.gain_auto = s_gain_cmd < 0, s.probing = s_probe > 0;
     std::copy(bands, bands + NBANDS, s.band);
     s.learning = s_learning > 0;
     int64_t w = s_wait_until;
@@ -396,6 +488,10 @@ void test_enable(bool on) {
 Test test() {
     std::lock_guard<std::mutex> l(s_mu);
     return s_test;
+}
+
+void set_gain(int db) {   // browser: -1 = automatic, else 0..max in dB (rounded to 3 dB)
+    s_gain_cmd = db < 0 ? -1 : std::clamp((db + 1) / 3, 0, PGA_MAX);
 }
 
 bool background_toggle() {

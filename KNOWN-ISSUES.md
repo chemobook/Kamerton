@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.4.0**. Обновляется при каждом релизе. / Current for **0.4.0**. Updated with every release.
+Актуально для **0.5.0**. Обновляется при каждом релизе. / Current for **0.5.0**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -17,6 +17,16 @@
 - **Долговременная работа 24–72 часа** на обоих приборах ещё не проверена. Тест под нагрузкой дольше часа был только на 0.3.5.
 - Веб-интерфейс: защита от перебора пароля есть (5 неверных попыток — блокировка на 30 с, тесты в tests/test_server.cpp). Отладочная сборка (`sdkconfig.debug`) в релизы не входит.
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
+
+## Новое в 0.5.0, не проверено на железе / New in 0.5.0, not yet checked on hardware
+- **QR-код сети в полном замере:** нарисован с модулем 4 px (раньше 2); читает ли его камера телефона, на приборе ещё не проверено. Пароль и имя сети написаны рядом строкой.
+  *The Wi-Fi QR code of the full walk is drawn with 4 px modules; a phone camera reading it has not been checked on the device yet. The network name and password are also written next to it.*
+- **Магнитометр:** на настоящем насосе (поле от двигателя, шум от питания) не проверялся. Частота выборки около 260 Гц (по замеру), а не 200 Гц.
+  *Magnetometer: not yet checked on a real pump (motor field, supply noise). The sample rate is about 260 Hz (measured), not 200 Hz.*
+- **Cardputer ADV:** сборка проходит тесты на компьютере, но эту версию на самом приборе не запускали; экраны «Замера вибрации» для него остаются прежними (старый вид).
+  *Cardputer ADV: this version builds and passes the computer tests, but it has not been run on the device; its Vibration test screens keep the old layout.*
+- **Ожидание и выключение** (5 и 10 минут) и глубокий сон с выключенным радио: долговременная работа (часы и сутки) не проверялась.
+- Если рядом нет датчика, экраны графиков магнитометра пишут «Датчик не подключён»; оборотомер при подключённом магнитометре показывает заглушку, потому что магнитометр закрывает ИК-порт.
 
 ## Сеть и безопасность / Network and security
 - Пароль собственной сети генерируется при первом запуске каждой прошивки и показывается на экране (см. 0.3.5 в CHANGELOG).

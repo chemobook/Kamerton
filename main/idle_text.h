@@ -10,8 +10,8 @@
       "Express check: one point of your choice, the answer right on the screen, no phone needed") \
     X("Полный замер: паспорт на телефоне, все точки и итог по агрегату", \
       "Full test: the passport on the phone, all points and a summary of the unit") \
-    X("Точка A: подшипник у муфты. Точка B: дальний конец мотора", \
-      "Point A: the bearing at the coupling. Point B: the far end of the motor") \
+    X("Точки замера: у муфты (подшипник рядом с муфтой) и с торца (дальний конец мотора)", \
+      "Points: at the coupling (the bearing next to it) and at the far end of the motor") \
     X("Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист", \
       "Put the stick on solid metal by the bearing, along the shaft. Not on the fan cover or thin sheet metal") \
     X("Лучше всего держит неодимовый магнит на головке болта крышки подшипника", \

@@ -163,7 +163,7 @@ State state() {
     return s;
 }
 
-int points(Kind k) { return k == PUMP ? 4 : 2; }   // a pump: motor A, B, pump A, B. A unit (full walk): two readings at the same place, vertical and horizontal; the express check is one point
+int points(Kind k) { return k == PUMP ? 4 : 2; }   // a pump: motor and pump, each at the coupling and at the far end. A unit (full walk): two readings at the same place, vertical and horizontal; the express check is one point
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 

@@ -50,7 +50,7 @@ struct State {
 };
 
 State state();
-int points(Kind k);                    // 4 on a pump (motor A, motor B, pump A, pump B; A = at the coupling), 1 on a unit
+int points(Kind k);                    // 4 on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end), 1 on a unit
 int options(const State &s, Opt out[3]);
 // A full walk (a pump or a unit) on the stick is run from the phone: the stick's buttons then only cancel a running measurement or go back.
 bool phone_only(const State &s);

@@ -52,7 +52,7 @@
     X(AX_A,       14, "Вдоль вала",                 "Along shaft") \
     X(NEXT,       18, "Что дальше?",                "What next?") \
     X(AGAIN,      18, "Ещё раз",                    "Once more") \
-    X(RESTART,    18, "Заново",                     "Start over") \
+    X(RESTART,    18, "Заново",                     "Restart") \
     X(PHONE,      18, "Телефон",                    "Phone") \
     X(NET,        14, "Сеть",                       "Network") \
     X(QR_CAM,     14, "Камеру на QR",               "Camera on QR") \

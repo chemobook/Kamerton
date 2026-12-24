@@ -1,7 +1,7 @@
 #pragma once
 // The grid of the measurement screens («Замер вибрации», the tachometer plug) and the pictures of the machines.
 // ONE grid on every screen (240x135): a text column on the left (x 4..154: the heading in 18 px at y 3, the choices
-// in 18 px from y 30 every 26 px, the lit one in a bar x 2..156, 24 px high), a plate with the picture on the right
+// in 18 px from y 30 every 26 px, the lit one in a bar x 2..154, 24 px high), a plate with the picture on the right
 // (x 158..236, y 12..74; y 12..106 where there is no caption), under the plate two lines of the caption in 14 px grey
 // (y 78 and 94), and at the bottom ONE line of the buttons in 14 px grey (y 116, centred).
 // Pictures are drawn from these tables by ui.cpp, and read from here by tools/render_guide_screens.py (that is how the
@@ -10,8 +10,8 @@
 #include <cstdint>
 
 namespace gart {
-constexpr int RX = 4, RW = 150;                 // the text column (to x 154: the lit bar ends at 156, the plate starts at 158)
-constexpr int BAR_X0 = 2, BAR_X1 = 156, BAR_H = 24;
+constexpr int RX = 4, RW = 150;                 // the text column (to x 154: the lit bar ends at 154, the plate starts at 158)
+constexpr int BAR_X0 = 2, BAR_X1 = 154, BAR_H = 24;
 constexpr int TITLE_Y = 3, ITEM_Y = 30, ITEM_STEP = 26;
 constexpr int PX0 = 158, PY0 = 12, PX1 = 236, PY1_CAP = 74, PY1_TALL = 106;   // the plate
 constexpr int CAP_Y0 = 78, CAP_Y1 = 94;         // the caption lines (centred under the plate)
@@ -53,7 +53,7 @@ constexpr ArtDef ARTS[3] = {{H, int(sizeof(H) / sizeof(H[0])), 1.0f, 1.0f},
                             {U, int(sizeof(U) / sizeof(U[0])), 1.0f, 1.0f}};
 
 // The red dot: where the stick stands, by the point (0 motor at the coupling, 1 motor far end, 2 pump at the coupling, 3 pump far end).
-constexpr int8_t DOT_H[4][2] = {{-10, -12}, {-33, -12}, {9, -11}, {31, 0}};
+constexpr int8_t DOT_H[4][2] = {{-12, -12}, {-33, -12}, {9, -11}, {31, 0}};
 constexpr int8_t DOT_V[4][2] = {{0, -4}, {0, -26}, {0, 7}, {0, 31}};
 constexpr int DOT_R = 5;
 // The stick on a unit (green): upright with the USB port down, or on its side with the USB to the motor; the middle of the grille.

@@ -585,18 +585,20 @@ void guide_pic(const guide::State &g, int point, int ox, int oy) {
     s_c.fillRect(ox + 59, oy + 67, 8, 5, BAD);                            // the USB port down
 }
 
-const char *guide_point(const guide::State &g, int i) {
-    static const char *const RU[] = {"Мотор A", "Мотор B", "Насос A", "Насос B"};
-    static const char *const EN[] = {"Motor A", "Motor B", "Pump A", "Pump B"};
+// The name of a point: "Мотор" / "Насос" and where on it: "у муфты" / "с торца" (the stick's phone screens say it the same way).
+std::string guide_name(const guide::State &g, int i) {
     if (g.kind == guide::UNIT) return g.express ? L("Юнит", "Unit") : i == 0 ? L("Вертикально", "Vertical") : L("Горизонтально", "Horizontal");   // a full walk: two readings at the same place
-    return settings::en() ? EN[i & 3] : RU[i & 3];
+    return (i & 3) < 2 ? L("Мотор", "Motor") : L("Насос", "Pump");
+}
+const char *guide_where(int i) { return (i & 1) ? L("с торца", "far end") : L("у муфты", "at coupling"); }
+std::string guide_point(const guide::State &g, int i) {
+    return g.kind == guide::UNIT ? guide_name(g, i) : guide_name(g, i) + ", " + guide_where(i);
 }
 
-// Which of the two is it: A at the coupling, B at the far end (on the motor and on the pump alike). On the picture's corner.
+// Where on the machine, in the picture's corner (on the motor and on the pump alike).
 void guide_ab(const guide::State &g, int point) {
     if (g.kind != guide::PUMP) return;
-    const bool b = point & 1;
-    text(b ? L("B: дальний конец", "B: far end") : L("A: у муфты", "A: at coupling"), 4, 18, &F14, b ? WARN : ACCENT);
+    text(guide_where(point), 4, 18, &F14, (point & 1) ? WARN : ACCENT);
 }
 
 const char *guide_opt(guide::Opt o, bool express = false) {
@@ -611,7 +613,7 @@ const char *guide_opt(guide::Opt o, bool express = false) {
     case O_FINISH: return L("Итог", "Summary");
     case O_NEXT: return L("Дальше", "Next");
     case O_AGAIN: return L("Ещё раз", "Again");
-    case O_NEW: return express ? L("Заново", "Start over") : L("Новый замер", "New one");
+    case O_NEW: return express ? L("Заново", "Restart") : L("Новый замер", "New one");
     case O_EXPRESS: return L("Экспресс", "Express");
     case O_FULL: return L("Полный", "Full");
     default: return "";
@@ -680,7 +682,7 @@ void page_guide_tall(const guide::State &g) {
         foot();
     } else if (g.step == COUNT) {
         mid(gt(gtext::HANDS), 6, &F18, TEXT);
-        if (!g.express) mid(guide_point(g, g.point), 30, &F14, ACCENT);   // under the heading, which of the two readings
+        if (!g.express) mid(guide_point(g, g.point).c_str(), 30, &F14, ACCENT);   // under the heading, which of the two readings
         mid(std::to_string(g.left).c_str(), 60, &F44, ACCENT);
         if (g.hint != H_NONE) {   // the amber lines (18 px, 14 px where 18 does not fit 135)
             const char *l1 = g.hint == H_UPRIGHT ? gt(gtext::UNIT_1) : g.hint == H_MOVED ? gt(gtext::MOVED) : gt(gtext::NOSENS);
@@ -1117,13 +1119,13 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         for (auto &p : g.pts) any |= p.done;
         guide_pic(g, g.point, 0, 17);
         guide_ab(g, g.point);
-        text(guide_point(g, g.point), 236, 16, &F18, TEXT, textdatum_t::top_right);
+        text(guide_name(g, g.point), 236, 16, &F18, TEXT, textdatum_t::top_right);
         if (g.express && g.kind == UNIT) {   // a unit: one place, the stick upright, the USB port down
             text(L("Установите стик", "Place stick with"), 236, 37, &F14, ACCENT, textdatum_t::top_right);
             text(L("USB-портом вниз", "USB port down"), 236, 51, &F14, ACCENT, textdatum_t::top_right);
         } else if (g.express) {   // one point, the one that can be reached: a few words on how to put the stick
             text(L("Любая точка", "Any point"), 236, 37, &F14, ACCENT, textdatum_t::top_right);
-        } else {   // a full measure: always say there are FOUR points (motor A, B, pump A, B), the first time also where the report is
+        } else {   // a full measure: always say there are FOUR points (motor and pump, each at the coupling and at the far end), the first time also where the report is
             text(std::string(L("Точка ", "Point ")) + std::to_string(g.point + 1) + L(" из ", " of ") + std::to_string(points(g.kind)), 236, 38, &F14, ACCENT,
                  textdatum_t::top_right);
             if (!any) text((settings::hostname() + ".local").c_str(), 236, 52, &F14, MUTED, textdatum_t::top_right);   // the name the stick answers to now
@@ -1136,7 +1138,7 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
     case COUNT:
         guide_pic(g, g.point, 0, 17);
         guide_ab(g, g.point);
-        text(guide_point(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
+        text(guide_name(g, g.point), 236, 20, &F18, TEXT, textdatum_t::top_right);
         if (g.hint != H_NONE) {
             s_c.fillRect(0, 117, 240, 18, BAD);
             text(g.hint == H_ALONG ? L("Стик вдоль вала по рисунку", "Along the shaft, as in the picture")
@@ -1163,9 +1165,11 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         int n = options(g, o);
         const Point &p = g.pts[g.point];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
-        text(guide_point(g, g.point), 4, 1, &F18, TEXT);   // the heading, as on the other screens; the caption beside it
-        const int hw = (int)s_c.textWidth(guide_point(g, g.point), &F18);
-        text(g.express ? L("экспресс, 1 из 4", "express, 1 of 4") : L("замер завершён", "done"), 4 + hw + 8, 6, &F14, ACCENT);
+        const std::string head = guide_name(g, g.point);
+        text(head, 4, 1, &F18, TEXT);   // the heading, as on the other screens; the caption beside it
+        const int hw = (int)s_c.textWidth(head.c_str(), &F18);
+        text((g.kind == guide::UNIT ? std::string() : std::string(guide_where(g.point)) + ", ") + (g.express ? L("экспресс", "express") : L("готово", "done")),
+             4 + hw + 8, 6, &F14, ACCENT);
         int x = 4;
         if (p.zone) {
             s_c.fillRoundRect(4, 24, 32, 32, 5, c);

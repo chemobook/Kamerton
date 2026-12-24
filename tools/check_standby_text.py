@@ -53,7 +53,7 @@ def wrap(adv, text, lim):
 def main():
     txt = open(os.path.join(ROOT, 'idle_text.h'), encoding='utf-8').read().replace('\\\n', ' ')
     cfg = open(os.path.join(ROOT, 'config.h'), encoding='utf-8').read()
-    ver = re.findall(r'define\s+VIBRO_VERSION\s+"([^"]+)"', cfg)[-1]   # the last is the release; the first is the test build
+    ver = re.findall(r'define\s+VIBRO_VERSION\s+"([^"]+)"', cfg)[0]   # the first is the release; the others are the test and the candidate builds
     q = r'"((?:[^"\\]|\\.)*)"'
     tips = re.findall(r'X\(\s*' + q + r'\s*,\s*' + q + r'\s*\)', txt)
     lab = {k: re.search(r'define\s+IDLE_' + k + r'\s+' + q + r',\s*' + q, txt).groups() for k in ('TITLE', 'WAKE')}

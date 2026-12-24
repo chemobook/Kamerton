@@ -163,7 +163,7 @@ def screens(en):
     f.text(tr(en, "синяя: дальше", "blue: next"), 120, 117, 14, MUTED, "tc", what="foot")
     f = new("5c Что дальше?")
     title(f, en, tr(en, "Что дальше?", "What next?"))
-    big_opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Другая точка", "Other point"), tr(en, "Заново", "Start over")], 0, 4, 28, 232, 23)
+    big_opts(f, [tr(en, "Ещё раз", "Again"), tr(en, "Другая точка", "Other point"), tr(en, "Заново", "Restart")], 0, 4, 28, 232, 23)
     foot2(f, en)
 
     # ---- 6. the full test, from the phone ------------------------------------------------------------------

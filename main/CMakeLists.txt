@@ -60,6 +60,9 @@ if(VIBRO_BOARD STREQUAL "cardputer")
 endif()
 
 # Test build that walks through the Magnetometer screens by itself: idf.py -DKMTN_MAG_BOOT_TEST=ON ...
+if(KMTN_BUILD_TAG)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE KMTN_BUILD_TAG="${KMTN_BUILD_TAG}")
+endif()
 if(KMTN_MAG_BOOT_TEST)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE KMTN_MAG_BOOT_TEST=1)
 endif()

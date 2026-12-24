@@ -8,7 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 old = [a for a, _ in OLD_TO_NEW if a not in ("Наклон и качка", "наклон и качка")] + ["Наклон и качка", "наклон и качка", "Наклона и качки", "Замер наклона и качки"]
 skip = {"tools/names.py", "tools/check_names.py", "main/web/i18n.js"}
 n = 0
-for f in subprocess.check_output(["git", "ls-files", "main", "tools", "tests", "CHANGELOG.md", "KNOWN-ISSUES.md", "docs/history.md", "docs/history.ru.md"], cwd=ROOT, text=True).split():
+files = [str(p.relative_to(ROOT)) for d in ("main", "tools", "tests") for p in (ROOT / d).rglob("*") if p.is_file() and "vendor" not in p.parts and "__pycache__" not in p.parts]
+files += ["CHANGELOG.md", "KNOWN-ISSUES.md", "docs/history.md", "docs/history.ru.md"]
+for f in files:
     if f in skip or f.endswith((".png", ".bin", ".woff2", ".ttf", ".vlw")): continue
     try: t = (ROOT / f).read_text(encoding="utf-8")
     except Exception: continue

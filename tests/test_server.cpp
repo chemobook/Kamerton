@@ -89,10 +89,27 @@ namespace mag {
 bool enabled() { return false; }
 State state() { return {}; }
 void zero() {}
+bool zeroed() { return false; }
 bool rec_toggle() { return false; }
 bool rec_running() { return false; }
 std::string rec_csv_head() { return ""; }
 int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
+}
+#include "records.h"
+namespace records {   // in memory, with the real choice of the record that makes room (records_core.h)
+static std::vector<Rec> s_kept;
+void begin() {}
+uint32_t boot_id() { return 777; }
+int list(Rec *out, int max) { int n = 0; for (auto it = s_kept.rbegin(); it != s_kept.rend() && n < max; ++it) out[n++] = *it; return n; }
+bool save(const meas::State &m, bool zeroed) {
+    if (m.step != meas::DONE) return false;
+    Rec r; r.id = s_kept.empty() ? 1 : s_kept.back().id + 1; r.sensor = uint8_t(m.sensor); r.value = m.value; r.flags = zeroed ? F_ZEROED : 0;
+    if (int(s_kept.size()) >= MAX) s_kept.erase(s_kept.begin() + victim(s_kept.data(), int(s_kept.size())));
+    s_kept.push_back(r);
+    return true;
+}
+bool remove(uint32_t id) { for (size_t i = 0; i < s_kept.size(); ++i) if (s_kept[i].id == id) { s_kept.erase(s_kept.begin() + i); return true; } return false; }
+bool mark_added(uint32_t id) { for (auto &r : s_kept) if (r.id == id) { r.flags |= F_ADDED; return true; } return false; }
 }
 namespace power { State state() { return {}; } }
 namespace idle { static int64_t g_time = 0; void set_time(int64_t t) { g_time = t; } void touch() {} void keepalive() {} bool active() { return false; } float chip_c() { return 41.5f; } }
@@ -173,6 +190,33 @@ static std::string image(size_t n, const std::string &mark, size_t at = 5000) {
 static const std::string OWN = BOARD_MARK, OTHER = "KMTN-BOARD=SomethingElse;";
 
 // ---------- network server ----------
+struct TJ { cJSON *p; explicit TJ(cJSON *q) : p(q) {} ~TJ() { cJSON_Delete(p); } operator cJSON *() const { return p; } };
+TEST("server: the manual measurements of the stick: list, mark added, delete; the full ten replace one already added first, then the oldest") {
+    using namespace records;
+    s_kept.clear();
+    meas::State m; m.step = meas::DONE; m.sensor = meas::SND; m.value = 41.5f;
+    for (int i = 0; i < MAX; ++i) { m.value = 40.0f + i; CHECK(save(m, false)); }
+    CHECK(get("/api/records") == 200);
+    TJ j(cJSON_Parse(http.out.c_str()));
+    cJSON *l = cJSON_GetObjectItem(j, "list");
+    CHECK(cJSON_GetArraySize(l) == MAX && cJSON_GetObjectItem(cJSON_GetArrayItem(l, 0), "id")->valueint == MAX);   // newest first
+    CHECK(cJSON_GetObjectItem(j, "boot")->valueint == 777 && !strcmp(cJSON_GetObjectItem(cJSON_GetArrayItem(l, 0), "unit")->valuestring, "dB(A)"));
+    CHECK(post("/api/control", "{\"action\":\"rec_added\",\"id\":5}") == 200);
+    CHECK(post("/api/control", "{\"action\":\"rec_delete\",\"id\":99}") == 400 && post("/api/control", "{\"action\":\"rec_delete\"}") == 400);
+    m.value = 99; CHECK(save(m, true));            // eleven: the added one (id 5) goes, not the oldest (id 1)
+    get("/api/records"); TJ j2(cJSON_Parse(http.out.c_str()));
+    bool has1 = false, has5 = false;
+    cJSON *e; cJSON_ArrayForEach(e, cJSON_GetObjectItem(j2, "list")) { int id = cJSON_GetObjectItem(e, "id")->valueint; has1 |= id == 1; has5 |= id == 5; }
+    CHECK(has1 && !has5);
+    m.value = 100; CHECK(save(m, false));          // none added now: the oldest goes
+    get("/api/records"); TJ j3(cJSON_Parse(http.out.c_str()));
+    has1 = false; cJSON_ArrayForEach(e, cJSON_GetObjectItem(j3, "list")) has1 |= cJSON_GetObjectItem(e, "id")->valueint == 1;
+    CHECK(!has1);
+    CHECK(post("/api/control", "{\"action\":\"rec_delete\",\"id\":2}") == 200 && s_kept.size() == size_t(MAX - 1));
+    Rec a, b; uint8_t raw[sizeof(Rec)]; a.value = 3.5f; a.id = 4; memcpy(raw, &a, sizeof raw);
+    CHECK(decode(raw, sizeof raw, b) && b.value == 3.5f && !decode(raw, sizeof raw - 1, b));
+    raw[0] = 0; CHECK(!decode(raw, sizeof raw, b));   // another layout is dropped
+}
 TEST("server: /api/history sends the seconds for the graphs in pieces, with a header the page reads") {
     CHECK(get("/api/history?f=2&n=100") == 200);
     CHECK(http.out.size() == 8 + 100 * 60 && http.out[0] == 'H' && http.out[1] == 2);

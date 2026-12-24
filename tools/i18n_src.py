@@ -64,6 +64,7 @@ TR = {
 'Слишком большой запрос.': ('Request too large.', 'Anfrage zu groß.', 'Masyadong malaki ang hiling.'),
 'Прибор не принял данные.': ('The device did not accept the data.', 'Das Gerät hat die Daten nicht angenommen.', 'Hindi tinanggap ng aparato ang datos.'),
 'Этого нет на этом приборе.': ('Not available on this device.', 'Auf diesem Gerät nicht verfügbar.', 'Wala ito sa aparatong ito.'),
+'Такого замера на стике уже нет.': ('That measurement is no longer on the stick.', 'Diese Messung ist nicht mehr auf dem Stick.', 'Wala na ang pagsukat na iyon sa stick.'),
 'Прибор не знает такого датчика.': ('The device does not know this sensor.', 'Das Gerät kennt diesen Sensor nicht.', 'Hindi alam ng aparato ang sensor na ito.'),
 'Прибор не знает такого действия.': ('The device does not know this action.', 'Das Gerät kennt diese Aktion nicht.', 'Hindi alam ng aparato ang aksyong ito.'),
 'Идёт замер: подождите.': ('A measurement is running: wait.', 'Messung läuft: bitte warten.', 'May sinusukat: maghintay.'),

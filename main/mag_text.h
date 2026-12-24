@@ -10,7 +10,7 @@
     X(V_HZ,        18, "%s Гц",                     "%s Hz") \
     X(V_XYZ,       14, "X %s  Y %s  Z %s",          "X %s  Y %s  Z %s") \
     X(V_FULL,      14, "память записи полна",       "recording memory full") \
-    X(HINT_VIEW,   14, "держать: ноль",             "hold: zero") \
+    X(HINT_VIEW,   14, "держать: замер, 2 клика: ноль", "hold: measure, 2 clicks: zero") \
     X(ZERO,        18, "Берём ноль…",               "Zeroing…") \
     X(ZERO_S,      14, "катушку пока не подносите", "keep the coil away for now") \
     X(TOO_STRONG,  18, "Поле слишком сильное",      "Field too strong") \

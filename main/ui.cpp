@@ -36,6 +36,7 @@
 #include "net.h"
 #include "guide.h"
 #include "meas.h"
+#include "records.h"
 #include "guide_art.h"
 #include "guide_text.h"
 #include "history.h"
@@ -130,6 +131,7 @@ lgfx::VLWfont F14, F18, F26, F44;
 std::atomic<int> s_gscale[4];                // graph scale per graph page: 0 now, 1 1 min, 2 3 min, 3 10 min (tachometer: up to 3 min)
 bool is_graph(int p) { return p >= PAGE_G_MAG && p <= PAGE_G_TACHO; }
 int g_nscales(int g) { return g == 3 ? 3 : 4; }
+std::atomic<uint32_t> s_manual_seq{0};      // the measurement the stick started itself (hold of the blue button): kept when it is done
 std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
 // The magnetometer on the header covers the IR port: while it is there the tachometer shows only a plug (gp_tacho_stub) and measures nothing.
 bool tacho_blocked() { return tacho::AVAILABLE && mag::AVAILABLE && func_of(s_page.load()) == 1 && mag::plugged(); }
@@ -888,7 +890,7 @@ void page_meas() {
     switch (m.step) {
     case meas::COUNT:
         if (m.hint == meas::H_NONE) {
-            text(GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
+            text(m.sensor == meas::RPM ? GT(M_ONMARK) : GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
             text(std::to_string(m.left), 120, 52, &F44, ACCENT, textdatum_t::top_center);
             if (m.sensor == meas::SND) text(GT(M_QUIET), 120, 100, &F14, MUTED, textdatum_t::top_center);
         } else {
@@ -2588,6 +2590,14 @@ void task(void *) {
                 break;
             }
             if (meas::tick(in)) analysis::restart();   // every measurement is averaged from scratch
+            if (const uint32_t ms = s_manual_seq.load()) {   // one that the stick's own button started: kept when it is done
+                const meas::State st = meas::state();
+                if (st.seq != ms || st.step == meas::CANCELLED || st.step == meas::FAILED) s_manual_seq = 0;
+                else if (st.step == meas::DONE) {
+                    s_manual_seq = 0;
+                    toast(records::save(st, st.sensor == meas::MAG && mag::zeroed()) ? L("Замер сохранён", "Measurement saved") : L("Нет места, замер не сохранён", "No room, not saved"));
+                }
+            }
             if (was != meas::shown()) ++s_rev;
         }
         render(r);
@@ -2678,7 +2688,7 @@ void mag_hold() {
     if (meas::shown()) return;
     if (!mag::AVAILABLE || func_of(s_page) != FUNC_MAG || mag_stub()) return;
     switch (s_page) {
-    case PAGE_MAG_VIEW: mag::zero(); toast(mt(MT_TOAST_ZERO)); break;
+    case PAGE_MAG_VIEW: break;   // the stick: a hold is a measurement (manual_measure), the zero is two clicks
     case PAGE_MAG_SOL: toast(mt(mag::ref_set_now() ? MT_TOAST_REF : MT_TOAST_NOREF)); break;
     case PAGE_MAG_REC: {
         bool was = mag::rec_running();
@@ -2688,6 +2698,31 @@ void mag_hold() {
     }
     default: break;
     }
+    ++s_rev;
+}
+
+// ---- A measurement from the stick's own button ----
+bool manual_measure() {
+    if (board::CARDPUTER || !board::HAS_VIBRO || bridge::mode() || meas::shown() || meas::active()) return false;
+    const int p = s_page, f = func_of(p);
+    if (f != 0 && f != 1 && f != 2 && f != FUNC_MAG) return false;
+    if (p != FUNCS_ALL[f].pages[0]) return false;
+    if (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE) return false;
+    if (f == 1 && tacho_blocked()) return false;
+    if (f == FUNC_MAG && mag_stub()) return false;
+    static const meas::Sensor SENS[] = {meas::VIB, meas::RPM, meas::SND, meas::SENSORS, meas::SENSORS, meas::SENSORS, meas::MAG};
+    if (!meas::start(SENS[f], meas::K_UNIT, 0, 0, esp_timer_get_time())) return false;
+    s_manual_seq = meas::state().seq;
+    ++s_rev;
+    return true;
+}
+
+bool mag_first_page() { return mag::AVAILABLE && !board::CARDPUTER && s_page == PAGE_MAG_VIEW && !mag_stub() && !meas::shown(); }
+
+void mag_zero_now() {
+    if (!mag_first_page()) return;
+    mag::zero();
+    toast(mt(MT_TOAST_ZERO));
     ++s_rev;
 }
 

@@ -21,6 +21,7 @@
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
+#include "records.h"
 #include "settings.h"
 #include "history.h"
 #include "ui.h"
@@ -56,6 +57,7 @@ extern "C" void app_main(void) {
     }
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     settings::load();
+    records::begin();                // the manual measurements kept in the NVS
     setenv("TZ", settings::tz().c_str(), 1);
     tzset();
 

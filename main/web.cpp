@@ -38,6 +38,7 @@
 #include "net.h"
 #include "guide.h"
 #include "meas.h"
+#include "records.h"
 #include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -581,6 +582,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(sd, "rec_s", sdcard::rec_seconds());
     }
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "rboot", records::boot_id());   // which start of the stick this is (records: "boot")
     cJSON_AddNumberToObject(o, "chip_c", idle::chip_c());
     cJSON_AddBoolToObject(o, "standby", idle::active());
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
@@ -909,6 +911,63 @@ esp_err_t h_profiles_post(httpd_req_t *r) {
 
 // Bridge voyage log: oldest first.
 
+// GET /api/records: the manual measurements of the stick (hold the blue button on the first page of an instrument), newest first.
+// "ts" is the unix time when the stick knew it, else 0: then the page works it out from "up" (seconds since the start of the stick that took it)
+// and "boot" (which start): when "boot" equals the answer's "boot", the stick has not been switched off since, and ts = now - (answer.up - up).
+esp_err_t h_records(httpd_req_t *r) {
+    static const char *const SN[] = {"vib", "rpm", "snd", "mag"};
+    static const char *const UN[] = {"mm/s", "rpm", "dB(A)", "G"};
+    records::Rec *rs = new (std::nothrow) records::Rec[records::MAX];
+    if (!rs) return bad(r, "no memory");
+    int n = records::list(rs, records::MAX);
+    Json o(cJSON_CreateObject());
+    cJSON_AddNumberToObject(o, "boot", records::boot_id());
+    cJSON_AddNumberToObject(o, "up", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "max", records::MAX);
+    cJSON *arr = cJSON_AddArrayToObject(o, "list");
+    for (int i = 0; i < n; ++i) {
+        const records::Rec &c = rs[i];
+        if (c.sensor > 3) continue;
+        cJSON *e = cJSON_CreateObject();
+        cJSON_AddNumberToObject(e, "id", c.id);
+        cJSON_AddNumberToObject(e, "boot", c.boot);
+        cJSON_AddNumberToObject(e, "up", c.up_s);
+        cJSON_AddNumberToObject(e, "ts", double(c.epoch));
+        cJSON_AddStringToObject(e, "sensor", SN[c.sensor]);
+        cJSON_AddStringToObject(e, "unit", UN[c.sensor]);
+        cJSON_AddNumberToObject(e, "n", c.n);
+        cJSON_AddNumberToObject(e, "seconds", c.seconds);
+        cJSON_AddNumberToObject(e, "value", c.value);
+        if (c.sensor == 3) cJSON_AddNumberToObject(e, "value_ut", c.value * 100.0);
+        cJSON_AddNumberToObject(e, "sd", c.sd);
+        cJSON_AddNumberToObject(e, "min", c.vmin);
+        cJSON_AddNumberToObject(e, "max", c.vmax);
+        cJSON_AddBoolToObject(e, "added", c.flags & records::F_ADDED);
+        cJSON_AddBoolToObject(e, "zeroed", c.flags & records::F_ZEROED);
+        if (c.sensor == 0) {
+            cJSON *ax = cJSON_AddArrayToObject(e, "axes");
+            for (int a = 0; a < 3; ++a) cJSON_AddItemToArray(ax, cJSON_CreateNumber(c.axes[a]));
+            if (c.axis_used < 3) cJSON_AddNumberToObject(e, "axis_used", c.axis_used);
+        } else if (c.sensor == 2) {
+            cJSON *s = cJSON_AddObjectToObject(e, "snd");
+            cJSON_AddNumberToObject(s, "cavitation", c.mean[1]), cJSON_AddNumberToObject(s, "bearings", c.mean[2]), cJSON_AddNumberToObject(s, "impacts", c.mean[3]);
+        } else if (c.sensor == 1) {
+            cJSON *s = cJSON_AddObjectToObject(e, "rpm");
+            cJSON_AddNumberToObject(s, "revs", c.extra[0]), cJSON_AddNumberToObject(s, "spread", c.extra[1]);
+            cJSON_AddBoolToObject(s, "echo", c.flags & records::F_ECHO);
+        } else {
+            cJSON *s = cJSON_AddObjectToObject(e, "mag");
+            cJSON_AddNumberToObject(s, "b", c.mean[0]), cJSON_AddNumberToObject(s, "x", c.mean[1]), cJSON_AddNumberToObject(s, "y", c.mean[2]), cJSON_AddNumberToObject(s, "z", c.mean[3]);
+            cJSON_AddNumberToObject(s, "ac", c.mean[4]), cJSON_AddNumberToObject(s, "hz", c.mean[5]);
+            cJSON_AddBoolToObject(s, "ac_type", c.flags & records::F_AC);
+            cJSON_AddBoolToObject(s, "sat", c.flags & records::F_SAT);
+        }
+        cJSON_AddItemToArray(arr, e);
+    }
+    delete[] rs;
+    return send_json(r, to_str(o));
+}
+
 esp_err_t h_control(httpd_req_t *r) {
     std::string body;
     if (!read_body(r, body, 256)) return bad(r, "too big");
@@ -942,6 +1001,12 @@ esp_err_t h_control(httpd_req_t *r) {
         ui::show_func(FN[ms], true);
     }
     else if (act == "meas_cancel") meas::cancel();
+    else if (act == "rec_delete" || act == "rec_added") {   // a manual measurement of the stick: {id}
+        cJSON *ji = cJSON_GetObjectItem(o, "id");
+        if (!cJSON_IsNumber(ji) || ji->valuedouble < 1) return bad(r, "no such record");
+        const uint32_t id = uint32_t(ji->valuedouble);
+        if (!(act == "rec_delete" ? records::remove(id) : records::mark_added(id))) return bad(r, "no such record");
+    }
     else if (act == "func" || act == "page") {   // "seconds" carries the number
         if (meas::active()) return bad(r, "measuring");
         // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
@@ -1570,6 +1635,7 @@ void start() {
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
         {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
         {"/api/history", HTTP_GET, h_history, false, false},
+        {"/api/records", HTTP_GET, h_records, false, false},
 #ifdef KMTN_MAG_BOOT_TEST
         {"/api/screen.bmp", HTTP_GET, h_screen, false, false},   // test build: no password, to look at the screens
 #else

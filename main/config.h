@@ -6,13 +6,13 @@
 
 // The FIRST definition is the release version: CMakeLists.txt (esp_app_desc), site/build.py and the release workflow read it.
 // Builds that must be told apart from the release override it below (the number in the image header stays the release's).
-#define VIBRO_VERSION     "0.5.1"
+#define VIBRO_VERSION     "0.5.0"
 #ifdef KMTN_MAG_BOOT_TEST
 #undef VIBRO_VERSION
 #define VIBRO_VERSION     "0.5.0-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
 #elif defined(KMTN_BUILD_TAG)
 #undef VIBRO_VERSION
-#define VIBRO_VERSION     "0.5.1" KMTN_BUILD_TAG   // a candidate for a release: idf.py -DKMTN_BUILD_TAG=-c1 ... shows "0.5.0-c1" on the screen and in /api/state
+#define VIBRO_VERSION     "0.5.0" KMTN_BUILD_TAG   // a candidate for a release: idf.py -DKMTN_BUILD_TAG=-c1 ... shows "0.5.0-c1" on the screen and in /api/state
 #endif
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local

@@ -145,6 +145,7 @@ void start() {
 }
 
 bool ready() { return s_ready; }
+bool tracking(int f) { return s_ready && s_func.load() == f; }
 void set_func(int f) { s_func = f; }
 
 int mag_sec(const MagSec *&out, int n) {

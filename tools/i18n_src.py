@@ -1138,6 +1138,7 @@ TR = {
 'Настройки измерений': ('Measurement settings', 'Messeinstellungen', 'Mga setting ng pagsukat'),
 'Профиль насоса: норма, обороты, подшипники': ('Pump profile: norm, speed, bearings', 'Pumpenprofil: Norm, Drehzahl, Lager', 'Profile ng bomba: norm, bilis, bearings'),
 'Датчик и анализ: диапазон, БПФ, нормы ISO': ('Sensor and analysis: range, FFT, ISO norms', 'Sensor und Analyse: Bereich, FFT, ISO-Normen', 'Sensor at pagsusuri: range, FFT, ISO norms'),
+'Прибор не на этой функции: история копится, пока она открыта на приборе': ('The stick is not on this function: the history is kept only while it is open on the stick', 'Das Gerät ist nicht in dieser Funktion: der Verlauf wird nur gespeichert, solange sie am Gerät geöffnet ist', 'Wala ang stick sa function na ito: naitatala lang ang history habang bukas ito sa stick'),
 }
 
 if __name__ == '__main__':

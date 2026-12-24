@@ -1633,7 +1633,7 @@ function gxVib(m){if(!m.axes)return;const sec=Math.floor(nowS());HS.vib[sec]={n:
 const backAt={};
 async function gxBack(k,force){const now=Date.now();if(!force&&now-(backAt[k]||0)<15000)return;backAt[k]=now;
   try{const r=await fetch('/api/history?f='+GXK[k]+'&n=600',{cache:'no-store'});if(r.status!==200)return;const dv=new DataView(await r.arrayBuffer());
-    if(dv.byteLength<8||dv.getUint8(0)!==72)return;const n=dv.getUint16(2,true),rs=dv.getUint16(4,true),sec0=Math.floor(nowS())-1,h=HS[k],u=dv.getUint8(6);
+    if(dv.byteLength<8||dv.getUint8(0)!==72)return;const n=dv.getUint16(2,true),rs=dv.getUint16(4,true),sec0=Math.floor(nowS())-1,h=HS[k];GXC[k]&&(GXC[k].off=dv.getUint8(6)===0);
     for(let i=0;i<n;i++){const o=8+i*rs,sec=sec0-(n-1-i);if(h[sec]&&h[sec].n>=5)continue;
       if(k==='tac'){const v=dv.getUint16(o,true)/10;if(v>0)h[sec]={n:1,s:v};else if(h[sec]&&h[sec].n<5)delete h[sec];continue}
       if(!dv.getUint8(o)){if(h[sec]&&h[sec].n<5)delete h[sec];continue}
@@ -1791,7 +1791,8 @@ function gxLegend(c){const k=c.k;
   else c.leg.innerHTML=`<span id="gxTacLeg"></span>`}
 function gxDraw(k){const c=GXC[k];if(!c||!c.cv.offsetParent)return;if(k==='vib')gxAxBtn(c);const dpr=devicePixelRatio||1,w=c.cv.clientWidth,h=c.cv.clientHeight;if(!w||!h)return;
   if(c.cv.width!==Math.round(w*dpr)||c.cv.height!==Math.round(h*dpr)){c.cv.width=Math.round(w*dpr);c.cv.height=Math.round(h*dpr)}
-  const g=c.g;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);c.tip='';GXD[k](c,g,w,h);
+  const g=c.g;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);c.tip='';
+  if(c.off&&!Object.keys(HS[k]).length&&!(RING[k]&&RING[k].length)&&!(k==='vib'&&wFill>64))gxNone(g,w,h,T('Прибор не на этой функции: история копится, пока она открыта на приборе'));else GXD[k](c,g,w,h);
   c.tipEl.classList.toggle('hide',!(c.hv&&c.tip));if(c.hv&&c.tip){c.tipEl.textContent=c.tip;c.tipEl.style.left=Math.max(0,Math.min(w-c.tipEl.offsetWidth,c.hv.x-c.tipEl.offsetWidth/2))+'px'}
   if(k==='tac'){const e=$('gxTacLeg');if(e)e.textContent=c.avg?T('среднее {0} об/мин, разброс ±{1} %',f(c.avg,c.avg<100?1:0),f(c.spr,1))+' · '+T('зелёная полоса ±1 %'):''}}
 const GXF={0:'vib',1:'tac',2:'snd',7:'mag'};   // function number of the page -> graph

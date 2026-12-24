@@ -25,6 +25,9 @@ void toast(const std::string &text);
 void mag_hold();
 // Long press of the big button on a graph page (stick): the next time scale. false = this is not a graph page.
 bool graph_hold();
+// The blue button / a long press of it on the measurement screens (page 18); click: false = go on to the next page of the function.
+bool guide_click();
+void guide_hold();
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
 // The same, one row at a time (RGB332), with the screen held; stop by returning false.

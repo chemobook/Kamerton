@@ -33,6 +33,12 @@ State state();
 
 void zero();                  // take the zero point again (the next second)
 
+// Is a magnetometer on the header? Asked by the tachometer's screens (the sensor covers the IR port): while probe(true) is on
+// and the Magnetometer screens are not, the task raises the bus on G1/G2 for a moment every 1.5 s, reads the ID registers of the known
+// chips (nothing is written to them) and lets the bus go. No sensor: no answer, the bus is free again at once. Off: plugged() is false.
+void probe(bool on);
+bool plugged();
+
 // Reference ("a good solenoid"): one value in its own NVS namespace, set from the field now.
 float ref();
 bool ref_set_now();           // false: no field to take

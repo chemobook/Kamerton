@@ -22,7 +22,7 @@
 namespace tacho {
 void enable(bool) {}
 bool enabled() { return false; }
-State state() { return {}; }
+State state(bool) { return {}; }
 void reset() {}
 void test_enable(bool) {}
 Test test() { return {}; }

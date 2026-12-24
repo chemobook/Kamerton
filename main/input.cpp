@@ -99,7 +99,7 @@ void front_click() {
         if (bridge::key_in_mode(true, false) == bridge::Key::NEXT_PAGE) ui::page_step(1);
         return;
     }
-    if (ui::page() == 18 && guide::click(esp_timer_get_time())) ui::show_page(18);   // the step-by-step measurement: the next choice
+    if (ui::page() == 18 && ui::guide_click()) ui::show_page(18);   // the step-by-step measurement: the next choice
     else ui::page_step(1);
 }
 
@@ -123,7 +123,7 @@ void front_hold() {
         return;
     }
     if (ui::page() == 18) {   // the step-by-step measurement: take the choice
-        guide::hold(esp_timer_get_time());
+        ui::guide_hold();
         ui::show_page(18);
         return;
     }

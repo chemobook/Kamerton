@@ -32,6 +32,8 @@
 #include "fonts/font_44.h"
 #include "net.h"
 #include "guide.h"
+#include "guide_art.h"
+#include "guide_text.h"
 #include "history.h"
 #include "idle.h"
 #include "idle_text.h"
@@ -125,6 +127,8 @@ std::atomic<int> s_gscale[4];                // graph scale per graph page: 0 no
 bool is_graph(int p) { return p >= PAGE_G_MAG && p <= PAGE_G_TACHO; }
 int g_nscales(int g) { return g == 3 ? 3 : 4; }
 std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
+// The magnetometer on the header covers the IR port: while it is there the tachometer shows only a plug (gp_tacho_stub) and measures nothing.
+bool tacho_blocked() { return tacho::AVAILABLE && mag::AVAILABLE && func_of(s_page.load()) == 1 && mag::plugged(); }
 std::atomic<bool> s_boot_link{false};       // that address still shows, nobody has changed the page
 int64_t s_boot_us = 0;
 std::atomic<uint32_t> s_rev{1};
@@ -634,6 +638,8 @@ void guide_foot() {
     text(L("верхняя: выход", "top: exit"), 120, 117, &F14, MUTED, textdatum_t::top_center);
 }
 
+void gp_batt(int right, int y);
+
 // On a unit the stick hangs upright, the USB port down: these screens are drawn upright too.
 void page_guide_tall(const guide::State &g) {
     using namespace guide;
@@ -681,6 +687,7 @@ void page_guide_tall(const guide::State &g) {
             mid(L("верхняя: выход", "top: exit"), 220, &F14, MUTED);
         }
     }
+    if (!board::CARDPUTER) gp_batt(W - 2, 4);
     s_c.setRotation(0);
 }
 
@@ -740,7 +747,312 @@ void page_guide_phone(bool tall = false) {
     text(settings::ap_pass(), 122, 110, &F14, TEXT);
 }
 
-void page_guide(const acq::Status &, const analysis::Result &) {
+// ---------- The stick's measurement screens: one grid (main/guide_art.h), texts in main/guide_text.h ----------
+// No status bar (no Wi-Fi, no battery): a low battery shows as a red battery in the corner of the heading line.
+const char *gt(gtext::Id id) {
+    static const char *const RU[] = {
+#define X(id, size, ru, en) ru,
+        GUIDE_TEXTS(X)
+#undef X
+    };
+    static const char *const EN[] = {
+#define X(id, size, ru, en) en,
+        GUIDE_TEXTS(X)
+#undef X
+    };
+    return (settings::en() ? EN : RU)[id];
+}
+#define GT(id) gt(gtext::id)
+
+std::atomic<int> s_rview{0};   // the result of an express check: 0 the verdict, 1 the axes (a pump), 2 "What next?"
+
+void gp_batt(int right, int y) {
+    if (!power::state().low) return;
+    const int w = 20, h = 10;
+    const int x = right - 2 - w;
+    s_c.drawRoundRect(x, y, w, h, 2, BAD);
+    s_c.fillRect(x + w, y + 3, 2, h - 6, BAD);
+    s_c.fillRect(x + 2, y + 2, 3, h - 4, BAD);
+}
+
+// A velocity on these screens: one decimal (none from 100 up), a comma in Russian.
+std::string gp_num(float v) {
+    std::string r = fmt(v < 100 ? "%.1f" : "%.0f", v);
+    if (!settings::en())
+        for (char &c : r)
+            if (c == '.') c = ',';
+    return r;
+}
+
+void gp_title(const char *t) { text(t, gart::RX, gart::TITLE_Y, &F18, TEXT); }
+void gp_foot(gtext::Id id) { text(gt(id), 120, gart::FOOT_Y, &F14, MUTED, textdatum_t::top_center); }
+
+void gp_items(const char *const *rows, int n, int sel) {
+    for (int i = 0; i < n; ++i) {
+        const int y = gart::ITEM_Y + i * gart::ITEM_STEP;
+        if (i == sel) s_c.fillRoundRect(gart::BAR_X0, y, gart::BAR_X1 - gart::BAR_X0, gart::BAR_H, 4, ACCENT);
+        text(rows[i], gart::RX, y, &F18, i == sel ? BG : MUTED);
+    }
+}
+
+const char *gp_opt(guide::Opt o) {
+    using namespace guide;
+    switch (o) {
+    case O_HORIZ: return GT(HORIZ);
+    case O_VERT: return GT(VERT);
+    case O_UNIT: return GT(UNIT);
+    case O_BACK: return GT(BACK);
+    case O_GO: return GT(GO);
+    case O_SKIP: return GT(OTHER);
+    case O_AGAIN: return GT(AGAIN);
+    case O_NEW: return GT(RESTART);
+    case O_EXPRESS: return GT(EXPRESS);
+    case O_FULL: return GT(FULL);
+    default: return "";
+    }
+}
+
+void gp_options(const guide::State &g) {
+    guide::Opt o[3];
+    const int n = guide::options(g, o);
+    const char *rows[3] = {"", "", ""};
+    for (int i = 0; i < n; ++i) rows[i] = gp_opt(o[i]);
+    gp_items(rows, n, g.sel);
+}
+
+// The plate with the machine on it. dot: the point (0..3) of the red dot, -1 none; stick: 1 a unit's stick upright (USB down), 2 on its side.
+void gp_plate(bool tall, uint32_t col = SURF) {
+    s_c.fillRoundRect(gart::PX0, gart::PY0, gart::PX1 - gart::PX0, (tall ? gart::PY1_TALL : gart::PY1_CAP) - gart::PY0, 6, col);
+}
+void gp_art(gart::Art a, bool tall, int dot, int stick = 0) {
+    gp_plate(tall);
+    const gart::ArtDef &d = gart::ARTS[a];
+    const float k = tall ? d.k_tall : d.k_cap;
+    const float cx = (gart::PX0 + gart::PX1) / 2.0f, cy = (gart::PY0 + (tall ? gart::PY1_TALL : gart::PY1_CAP)) / 2.0f + (tall ? 1 : 0);
+    auto X = [&](float u) { return int(lroundf(cx + u * k)); };
+    auto Y = [&](float v) { return int(lroundf(cy + v * k)); };
+    for (int i = 0; i < d.n; ++i) {
+        const gart::Prim &p = d.p[i];
+        if (p.op == 'C') {
+            const int r = int(lroundf(p.c * k));
+            s_c.fillCircle(X(p.a), Y(p.b), r, MUTED);
+            s_c.fillCircle(X(p.a), Y(p.b), r - 2, SURF);
+        } else if (p.op == 'R') {
+            const int x0 = X(p.a), y0 = Y(p.b), x1 = X(p.c), y1 = Y(p.d);
+            s_c.fillRect(x0, y0, x1 - x0 + 1, 2, MUTED);
+            s_c.fillRect(x0, y1 - 1, x1 - x0 + 1, 2, MUTED);
+            s_c.fillRect(x0, y0, 2, y1 - y0 + 1, MUTED);
+            s_c.fillRect(x1 - 1, y0, 2, y1 - y0 + 1, MUTED);
+        } else if (p.a == p.c) {
+            s_c.fillRect(X(p.a) - 1, Y(p.b), 2, Y(p.d) - Y(p.b) + 1, MUTED);
+        } else {
+            s_c.fillRect(X(p.a), Y(p.b) - 1, X(p.c) - X(p.a) + 1, 2, MUTED);
+        }
+    }
+    if (stick) {
+        const float sw = stick == 1 ? 9 : 17, sh = stick == 1 ? 17 : 9;
+        const int x0 = X(gart::STICK_X - sw / 2), y0 = Y(gart::STICK_Y - sh / 2);
+        s_c.fillRect(x0, y0, int(sw), int(sh), ACCENT);
+        s_c.drawRect(x0, y0, int(sw), int(sh), BG);
+        if (stick == 1) s_c.fillRect(X(gart::STICK_X - 2.5f), y0 + int(sh), 5, 4, MUTED);
+        else s_c.fillRect(x0 - 4, Y(gart::STICK_Y - 2.5f), 4, 5, MUTED);
+    }
+    if (dot >= 0 && dot < 4) {
+        const int8_t *q = a == gart::ART_V ? gart::DOT_V[dot] : gart::DOT_H[dot];
+        s_c.fillCircle(X(q[0]), Y(q[1]), gart::DOT_R, BAD);
+    }
+}
+
+// The caption under the plate: two lines. Motor / Pump by the point, "at coupling" / "far end" by A or B.
+void gp_caption(const char *l1, const char *l2) {
+    const int cx = (gart::PX0 + gart::PX1) / 2;
+    if (l1) text(l1, cx, gart::CAP_Y0, &F14, MUTED, textdatum_t::top_center);
+    if (l2) text(l2, cx, gart::CAP_Y1, &F14, MUTED, textdatum_t::top_center);
+}
+void gp_point_caption(int point) {
+    gp_caption(point < 2 ? GT(MOTOR) : GT(PUMP), (point & 1) ? GT(FAR_END) : GT(AT_COUPL));
+}
+gart::Art gp_kind(const guide::State &g) { return g.kind == guide::UNIT ? gart::ART_U : g.vertical ? gart::ART_V : gart::ART_H; }
+
+void gp_lines(const char *const *l, int n, int y, int step, const lgfx::IFont *f, uint32_t c) {
+    for (int i = 0; i < n; ++i) text(l[i], gart::RX, y + i * step, f, c);
+}
+
+// A big badge with the zone, the figure, the verdict (the verdict: the ISO zone of the point, or why there is none).
+void gp_verdict(const guide::Point &p) {
+    uint32_t c = p.zone ? ZONE_COL[p.zone == 2 ? 1 : p.zone] : TEXT;   // A and B are both "fit to run": the same green
+    const char *l1, *l2 = nullptr;
+    if (p.over && p.zone != 4) l1 = GT(V_OVER), l2 = GT(V_OVER2), c = WARN;
+    else if (p.zone == 1 || p.zone == 2) l1 = GT(V_OK);
+    else if (p.zone == 3) l1 = GT(V_WATCH), l2 = GT(V_WATCH2);
+    else if (p.zone == 4) l1 = GT(V_BAD);
+    else l1 = GT(V_NONORM), c = MUTED;
+    const std::string v = gp_num(p.v);
+    if (p.zone) {
+        s_c.fillRoundRect(gart::RX, 34, 30, 30, 4, c);
+        text(analysis::zone_name(analysis::Zone(p.zone)), gart::RX + 15, 49, &F26, BG, textdatum_t::middle_center);
+        text(v, gart::RX + 40, 34, &F18, TEXT);
+        text(GT(MMS), gart::RX + 40, 54, &F14, MUTED);
+    } else {
+        text(v, gart::RX, 34, &F18, TEXT);
+        text(GT(MMS), gart::RX + (int)s_c.textWidth(v.c_str(), &F18) + 6, 38, &F14, MUTED);
+    }
+    text(l1, gart::RX, 80, &F18, c);
+    if (l2) text(l2, gart::RX, 102, &F14, MUTED);
+}
+
+void gp_axes(const guide::State &g, const guide::Point &p) {
+    const char *w[3] = {g.vertical ? GT(AX_X1) : GT(AX_V), g.vertical ? GT(AX_X2) : GT(AX_X), GT(AX_A)};
+    const int big = p.dir[1] > p.dir[0] ? 1 : 0;   // the headline: the larger of the two radial ones
+    for (int i = 0; i < 3; ++i) {
+        const bool hi = i == big;
+        text(w[i], gart::RX, 38 + i * 26, &F14, hi ? TEXT : MUTED);
+        text(gp_num(std::max(0.f, p.dir[i])), 150, 34 + i * 26, &F18, hi ? ACCENT : MUTED, textdatum_t::top_right);
+    }
+}
+
+// A unit: where to put the stick. The first reading: upright, USB down; the second one of a full walk: on its side.
+void gp_unit_place(const guide::State &g) {
+    const bool second = !g.express && g.point == 1;
+    gp_art(gart::ART_U, true, -1, second ? 2 : 1);
+    gp_title(GT(UNIT));
+    if (second) {
+        text(GT(UNIT2_N), gart::RX, 28, &F14, ACCENT);
+        const char *l[3] = {GT(UNIT2_1), GT(UNIT2_2), GT(UNIT2_3)};
+        gp_lines(l, 3, 48, 22, &F18, TEXT);
+    } else {
+        const char *l[2] = {GT(UNIT_1), GT(UNIT_2)};
+        gp_lines(l, 2, 34, 24, &F18, TEXT);
+    }
+    gp_foot(gtext::F_GO);
+}
+
+// The phone: the QR code of the network while no phone is here, then "Connected".
+void gp_phone(const guide::State &g) {
+    if (web::clients() > 0) {
+        gp_art(gp_kind(g), true, -1);
+        gp_title(GT(CONN));
+        text(GT(CONN_1), gart::RX, 34, &F14, MUTED);
+        text(GT(CONN_2), gart::RX, 54, &F14, MUTED);
+        gp_foot(gtext::F_EXIT);
+        return;
+    }
+    gp_plate(true, TEXT);
+    auto esc = [](const std::string &v) {
+        std::string o;
+        for (char c : v) {
+            if (strchr("\\;,:\"", c)) o += '\\';
+            o += c;
+        }
+        return o;
+    };
+    const std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
+    const int qw = gart::PX1 - gart::PX0;
+    s_c.qrcode(url.c_str(), gart::PX0, gart::PY0 + (gart::PY1_TALL - gart::PY0 - qw) / 2, qw, 3);
+    gp_title(GT(PHONE));
+    text(std::string(GT(NET)) + " " + SETUP_AP_SSID, gart::RX, 34, &F14, MUTED);
+    text(GT(QR_CAM), gart::RX, 54, &F14, MUTED);
+    text(std::string(GT(PASS)) + " " + settings::ap_pass(), gart::RX, 74, &F14, TEXT);
+    gp_foot(gtext::F_EXIT);
+}
+
+// The tachometer while the magnetometer sits on the header: it covers the IR port, so nothing is measured.
+void gp_tacho_stub() {
+    gp_title(GT(TACHO));
+    text(GT(TACHO_1), gart::RX, 40, &F18, WARN);
+    text(GT(TACHO_2), gart::RX, 64, &F18, WARN);
+    gp_foot(gtext::F_FUNC);
+    gp_batt(236, 1);
+}
+
+void page_guide_screens(const guide::State &g) {
+    using namespace guide;
+    if (g.step != RESULT) s_rview = 0;
+    if (phone_only(g)) {
+        if (g.kind == UNIT && g.step == POINT && web::clients() > 0) gp_unit_place(g);   // the phone is here: the stick says where to put itself
+        else gp_phone(g);
+        gp_batt(236, 1);
+        return;
+    }
+    if (g.kind == UNIT && (g.step == COUNT || g.step == MEASURE)) {   // the stick hangs upright on the unit: these two are drawn upright
+        page_guide_tall(g);
+        return;
+    }
+    switch (g.step) {
+    case CHOOSE: {
+        const int s = g.sel;
+        gp_art(s == 2 ? gart::ART_U : s == 1 ? gart::ART_V : gart::ART_H, true, -1);
+        gp_title(GT(CHOOSE));
+        gp_options(g);
+        gp_foot(gtext::F_SEL);
+        break;
+    }
+    case HOW: {
+        gp_art(gp_kind(g), false, -1);
+        if (g.sel == 0) gp_caption(GT(CAP_1PT), GT(CAP_10S));
+        else if (g.sel == 1) gp_caption(g.kind == UNIT ? GT(CAP_2T) : GT(CAP_4PT), GT(CAP_REPORT));
+        gp_title(GT(HOW));
+        gp_options(g);
+        gp_foot(gtext::F_SEL);
+        break;
+    }
+    case POINT:
+        if (g.kind == UNIT) { gp_unit_place(g); break; }
+        gp_art(gp_kind(g), false, g.point);
+        gp_point_caption(g.point);
+        gp_title(GT(WHERE));
+        gp_options(g);
+        gp_foot(gtext::F_SEL);
+        break;
+    case COUNT:
+    case MEASURE: {
+        gp_art(gp_kind(g), false, g.point);
+        gp_point_caption(g.point);
+        if (g.step == COUNT && g.hint == H_NONE) {
+            gp_title(GT(HANDS));
+            text(std::to_string(g.left), gart::RX + 72, 44, &F44, ACCENT, textdatum_t::top_center);
+        } else if (g.step == COUNT) {
+            const bool moved = g.hint == H_MOVED, along = g.hint == H_ALONG;
+            gp_title(moved ? GT(MOVED) : along ? GT(ALONG) : GT(NOSENS));
+            const char *l[2] = {moved ? GT(MOVED_1) : along ? GT(ALONG_1) : GT(NOSENS_2), moved ? GT(MOVED_2) : along ? GT(ALONG_2) : ""};
+            gp_lines(l, l[1][0] ? 2 : 1, 34, 24, &F18, WARN);
+        } else {
+            gp_title(GT(MEASURING));
+            text(GT(STILL), gart::RX, 36, &F14, MUTED);
+            s_c.drawRect(gart::RX, 64, 138, 9, MUTED);
+            s_c.fillRect(gart::RX, 64, std::max(2, int(138 * g.progress)), 9, ACCENT);
+        }
+        gp_foot(gtext::F_CANCEL);
+        break;
+    }
+    case RESULT: {
+        const Point &p = g.pts[g.point];
+        const int v = s_rview;
+        const bool unit = g.kind == UNIT;
+        gp_art(gp_kind(g), false, unit ? -1 : g.point);
+        if (unit) gp_caption(GT(CAP_UNIT), nullptr);
+        else gp_point_caption(g.point);
+        if (v == 2) {
+            gp_title(GT(NEXT));
+            gp_options(g);
+            gp_foot(gtext::F_SEL);
+        } else {
+            gp_title(GT(RESULT));
+            if (v == 1 && !unit && p.dir[2] >= 0) gp_axes(g, p);
+            else gp_verdict(p);
+            gp_foot(gtext::F_NEXT);
+        }
+        break;
+    }
+    default:   // SUMMARY: the phone has it
+        gp_phone(g);
+        break;
+    }
+    gp_batt(236, 1);
+}
+
+// The old screens: the Cardputer ADV keeps them (its keyboard drives the whole walk, with the status bar on top).
+void page_guide_legacy(const acq::Status &, const analysis::Result &) {
     guide::State g = guide::state();
     using namespace guide;
     if (phone_only(g)) {
@@ -864,6 +1176,11 @@ void page_guide(const acq::Status &, const analysis::Result &) {
         break;
     }
     }
+}
+
+void page_guide(const acq::Status &st, const analysis::Result &r) {
+    if (board::CARDPUTER) page_guide_legacy(st, r);
+    else page_guide_screens(guide::state());
 }
 
 // ---------- Network (Cardputer) ----------
@@ -2114,11 +2431,11 @@ void render(const analysis::Result &r) {
     case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
     case 4: page_tg(); break;
-    case PAGE_TACHO: page_tacho(r); break;
+    case PAGE_TACHO: if (tacho_blocked()) gp_tacho_stub(); else page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
     case PAGE_VTEST: if constexpr (!board::CARDPUTER) page_vtest(); break;
     case PAGE_STEST: page_stest(); break;
-    case PAGE_TTEST: page_ttest(); break;
+    case PAGE_TTEST: if (tacho_blocked()) gp_tacho_stub(); else page_ttest(); break;
     case PAGE_WIFI_QR: page_wifi_qr(); break;
     case PAGE_TITLE: page_title(); break;
     case PAGE_KEYS: case PAGE_HELP: page_keys(); break;
@@ -2131,7 +2448,7 @@ void render(const analysis::Result &r) {
     case PAGE_G_MAG: if constexpr (history::AVAILABLE) page_g_mag(); break;
     case PAGE_G_VIB: if constexpr (history::AVAILABLE) page_g_vib(st, r); break;
     case PAGE_G_SND: if constexpr (history::AVAILABLE) page_g_snd(); break;
-    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) page_g_tacho(); break;
+    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) { if (tacho_blocked()) gp_tacho_stub(); else page_g_tacho(); } break;
     default: page_net(st); break;
     }
     std::string toast;
@@ -2210,9 +2527,14 @@ void task(void *) {
             }
         }
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
-        bool ir = (page == PAGE_TACHO || page == PAGE_G_TACHO || page == PAGE_TTEST) && !s_hold && !standby, mic = (page == PAGE_SOUND || page == PAGE_G_SND || page == PAGE_STEST) && !s_hold && !standby;
+        bool ir = (page == PAGE_TACHO || page == PAGE_G_TACHO || page == PAGE_TTEST) && !s_hold && !standby && !tacho_blocked(), mic = (page == PAGE_SOUND || page == PAGE_G_SND || page == PAGE_STEST) && !s_hold && !standby;
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
-        if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
+        if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST && !tacho_blocked());
+        if (mag::AVAILABLE) {   // the tachometer's screens look every second or two if the magnetometer is on the header; not while the IR receiver sees the mark (then the port is free and the bus is left alone)
+            bool look = func_of(page) == 1 && tacho::AVAILABLE && !s_hold && !standby;
+            if (look && tacho::enabled()) look = !tacho::state().echo_now;
+            mag::probe(look);
+        }
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
         if (mag::AVAILABLE) { bool on = (func_of(page) == FUNC_MAG || (func_of(page) == FUNC_PUMP && !guide::mag_skipped())) && !s_hold && !standby; if (mag::enabled() != on) mag::enable(on); }
@@ -2274,6 +2596,7 @@ void task(void *) {
 }  // namespace
 
 void page_step(int dir) {
+    if (tacho_blocked()) return;   // the plug has no pages: the blue button does nothing, the top one changes the function
     if (is_test(s_page)) {   // a button leaves a test: back to where it was opened from
         int b = s_test_back;
         s_page = (b > 0 && !is_test(b)) ? b : FUNCS_ALL[func_of(s_page)].pages[0];
@@ -2359,6 +2682,33 @@ bool graph_hold() {
     s_g_bar_until = 0;   // the new scale shows at once
     ++s_rev;
     return true;
+}
+
+// The blue button on the measurement screens. true = used (the screen is drawn again); false = the first step is past its last choice.
+bool guide_click() {
+    using namespace guide;
+    const int64_t now = esp_timer_get_time();
+    if (board::CARDPUTER) return click(now);
+    State g = state();
+    if (g.step != RESULT) s_rview = 0;
+    if (g.step == RESULT && g.express && s_rview < 2) {   // the verdict, the axes (a pump), then "What next?"
+        s_rview = (s_rview == 0 && g.kind == PUMP && g.pts[g.point].dir[2] >= 0) ? 1 : 2;
+        return true;
+    }
+    if (g.kind == UNIT && g.step == POINT && (g.express || web::clients() > 0)) return choose(O_GO, now);   // "blue: measure"
+    return click(now);
+}
+
+// A long press: takes the choice under the cursor. On the verdict screens there is none; a unit's "where to put it" goes back.
+void guide_hold() {
+    using namespace guide;
+    const int64_t now = esp_timer_get_time();
+    if (!board::CARDPUTER) {
+        State g = state();
+        if (g.step == RESULT && g.express && s_rview < 2) return;
+        if (g.kind == UNIT && g.step == POINT && choose(O_BACK, now)) return;
+    }
+    hold(now);
 }
 
 void show_page(int page) {

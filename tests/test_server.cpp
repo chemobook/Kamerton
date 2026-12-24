@@ -71,7 +71,7 @@ void zero(float, float) { called = "zero"; }
 void unzero() {}
 void zero_here() {}
 }  // namespace bridge
-namespace tacho { bool enabled() { return false; } State state() { return {}; } Test test() { return {}; } }
+namespace tacho { bool enabled() { return false; } State state(bool) { return {}; } Test test() { return {}; } }
 namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } }
 namespace soundtest { State state() { return {}; } }
 namespace mag {

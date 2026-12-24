@@ -26,6 +26,8 @@ void enable(bool) {}
 bool enabled() { return false; }
 State state() { return {}; }
 void zero() {}
+void probe(bool) {}
+bool plugged() { return false; }
 float ref() { return 0; }
 bool ref_set_now() { return false; }
 void ref_clear() {}
@@ -76,6 +78,7 @@ constexpr int NCHIPS = sizeof(CHIPS) / sizeof(CHIPS[0]);
 // ---------- shared state ----------
 std::atomic<bool> s_want{false};
 std::atomic<bool> s_rezero{false};
+std::atomic<bool> s_probe{false}, s_plugged{false};   // see probe() in mag.h
 #ifdef KMTN_MAG_BOOT_TEST
 std::atomic<int> s_stack_free{-1}, s_sim{0};
 #endif
@@ -157,7 +160,7 @@ void task(void *) {
     const Chip *chip = nullptr;
     uint32_t hz = cfg::MAG_I2C_HZ;
     static magcalc::Analyzer an;   // 5 KB of buffers: not on the task's stack
-    int64_t last_scan = 0, last_pub = 0, sat_until = 0;
+    int64_t last_scan = 0, last_pub = 0, sat_until = 0, last_probe = 0;
     int fails = 0;
     while (true) {
         if (!s_want) {
@@ -169,9 +172,26 @@ void task(void *) {
                 std::lock_guard<std::mutex> l(s_mu);
                 s_state = State();
             }
+            if (s_probe) {   // only asking whether a chip is there: the bus is up for a moment, then free again
+                const int64_t t = esp_timer_get_time();
+                if (t - last_probe >= 1500000) {
+                    last_probe = t;
+                    bool found = false;
+                    if (bus.begin(I2C_NUM_0, cfg::MAG_SDA, cfg::MAG_SCL)) {
+                        uint32_t h = cfg::MAG_I2C_HZ;
+                        found = find_chip(bus, h) != nullptr;
+                        bus.release();
+                    }
+                    s_plugged = found;
+                }
+            } else {
+                s_plugged = false;
+                last_probe = 0;
+            }
             vTaskDelay(pdMS_TO_TICKS(50));
             continue;
         }
+        s_plugged = false;
         if (!up) {
             up = bus.begin(I2C_NUM_0, cfg::MAG_SDA, cfg::MAG_SCL);
             an.reset();
@@ -261,6 +281,14 @@ void enable(bool on) {
     s_want = on;
 }
 bool enabled() { return s_want; }
+void probe(bool on) {
+    if (on && !s_task) {
+        s_task = xTaskCreatePinnedToCore(task, "mag", 5120, nullptr, 4, nullptr, 1) == pdPASS;
+        if (!s_task) ESP_LOGE(TAG, "No memory for the magnetometer task");
+    }
+    s_probe = on;
+}
+bool plugged() { return s_probe && s_plugged; }
 
 State state() {
     State s;

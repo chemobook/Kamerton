@@ -106,6 +106,7 @@ void front_click() {
 // Long press (Enter on the Cardputer): pause, or a new reading; on the sound level meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (ui::manual_measure()) return;   // the stick: held on the first page of an instrument = a measurement, kept on the stick
     if (bridge::mode()) {   // a long press of the big button leaves the Bridge mode
         if (bridge::key_in_mode(true, true) == bridge::Key::EXIT) {
             ui::bridge_mode(false);
@@ -262,7 +263,22 @@ void task(void *) {
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
         if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;
-        if (a_click) front_click();
+        // The magnetometer's first page: two clicks zero, one goes on to the next page once no second click came (only here the page waits).
+        static int64_t s_click_at = 0;
+        const int64_t tnow = esp_timer_get_time();
+        if (a_click) {
+            if (ui::mag_first_page()) {
+                if (s_click_at && tnow - s_click_at < 450000) s_click_at = 0, ui::mag_zero_now();
+                else s_click_at = tnow;
+            } else {
+                s_click_at = 0;
+                front_click();
+            }
+        }
+        if (s_click_at && tnow - s_click_at >= 450000) {
+            s_click_at = 0;
+            if (ui::mag_first_page()) front_click();
+        }
         if (a_hold) front_hold();
         if (a_down) soundmeter::background_hold();
         if (b_click && bridge::key_in_mode(false, false) == bridge::Key::NONE && !bridge::mode()) ui::func_step(1);

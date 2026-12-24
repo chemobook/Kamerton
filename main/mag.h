@@ -32,6 +32,7 @@ struct State {
 State state();
 
 void zero();                  // take the zero point again (the next second)
+bool zeroed();                // it was zeroed since the start (a reading is then relative to that point)
 
 // Is a magnetometer on the header? Asked by the tachometer's screens (the sensor covers the IR port): while probe(true) is on
 // and the Magnetometer screens are not, the task raises the bus on G1/G2 for a moment every 1.5 s, reads the ID registers of the known

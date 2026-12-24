@@ -26,6 +26,7 @@ void enable(bool) {}
 bool enabled() { return false; }
 State state() { return {}; }
 void zero() {}
+bool zeroed() { return false; }
 void probe(bool) {}
 bool plugged() { return false; }
 float ref() { return 0; }
@@ -77,7 +78,7 @@ constexpr int NCHIPS = sizeof(CHIPS) / sizeof(CHIPS[0]);
 
 // ---------- shared state ----------
 std::atomic<bool> s_want{false};
-std::atomic<bool> s_rezero{false};
+std::atomic<bool> s_rezero{false}, s_zeroed{false};
 std::atomic<bool> s_probe{false}, s_plugged{false};   // see probe() in mag.h
 #ifdef KMTN_MAG_BOOT_TEST
 std::atomic<int> s_stack_free{-1}, s_sim{0};
@@ -318,7 +319,8 @@ State state() {
     return s;
 }
 
-void zero() { s_rezero = true; }
+void zero() { s_rezero = true; s_zeroed = true; }
+bool zeroed() { return s_zeroed; }
 
 float ref() {
     if (s_ref < 0) s_ref = ref_load();

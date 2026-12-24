@@ -23,6 +23,12 @@ void page_step(int dir);        // next/previous page inside the current functio
 void toast(const std::string &text);
 // Long press of the big button on a Magnetometer page (stick): zero / save the reference / start or stop the recording.
 void mag_hold();
+// Stick: the big button held on the first page of an instrument (vibration, tachometer, sound level, magnetometer) takes a measurement
+// that is kept on the stick (records.h). false: not on such a page (or not the stick): the caller does what it did before.
+bool manual_measure();
+// The magnetometer's first page: a click waits there for a second one (two clicks zero, one goes on to the next page).
+bool mag_first_page();
+void mag_zero_now();
 // Long press of the big button on a graph page (stick): the next time scale. false = this is not a graph page.
 bool graph_hold();
 // The blue button / a long press of it on the measurement screens (page 18); click: false = go on to the next page of the function.
@@ -32,7 +38,7 @@ void guide_hold();
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
 // The same, one row at a time (RGB332), with the screen held; stop by returning false.
 void snapshot_rows(const std::function<bool(const uint8_t *row, int w, int h, int y)> &fn);
-// Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick), 6 sound.
+// Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 (free), 5 IR tachometer (stick), 6 sound.
 void show_page(int page);
 void bridge_mode(bool on);      // the Bridge mode: the Bridge screens on (the browser asked) or back to where the stick was
 int page();

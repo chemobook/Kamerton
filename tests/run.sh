@@ -10,10 +10,12 @@ F="-g -O1 -Wall -Wno-unused-function -Wno-unused-const-variable -fsanitize=addre
 ${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
 echo "== page: firmware update check"
 node tests/ota_check.js
+echo "== page: device card"
+node tests/card_check.js
 for board in "" "-DBOARD_CARDPUTER=1"; do
     echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
     ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \
-        tests/*.cpp main/web.cpp main/webauth.cpp main/settings.cpp main/orient.cpp main/guide.cpp main/oui.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
+        tests/*.cpp main/web.cpp main/webauth.cpp main/settings.cpp main/orient.cpp main/guide.cpp main/meas.cpp main/oui.cpp main/sensor_bmi270.cpp main/sensor_lis3dsh.cpp "$T/cjson.o" -o "$T/tests"
     ASAN_OPTIONS=detect_leaks=$([ "$(uname)" = Linux ] && echo 1 || echo 0) "$T/tests"
 done
 echo "== standby screen texts (real font widths)"
@@ -21,6 +23,9 @@ python3 tools/check_standby_text.py
 echo "== function names (old names left in the sources)"
 python3 tools/check_names.py
 python3 tools/check_tabs.py
+echo "== big number font (glyphs the stick draws in it)"
+python3 tools/check_big_glyphs.py
+python3 tools/render_meas_screens.py "$T/meas" | tail -1
 echo "== web page translations (en, de, fil)"
 python3 tools/check_i18n.py
 echo "== maths"

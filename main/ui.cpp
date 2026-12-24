@@ -35,6 +35,8 @@
 #include "fonts/font_44.h"
 #include "net.h"
 #include "guide.h"
+#include "meas.h"
+#include "records.h"
 #include "guide_art.h"
 #include "guide_text.h"
 #include "history.h"
@@ -60,7 +62,7 @@ constexpr uint32_t ACCENT = 0x00DBAAu, WARN = 0xFFB600u, BAD = 0xFF2400u;
 constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0xFF2400u};
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
-// Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
+// Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 (was the Telegram QR, gone),
 // 5 IR tachometer (stick only), 6 sound level meter.
 // 7, 8, 9: tests of the vibration meter, the sound level meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
@@ -87,7 +89,7 @@ const Func FUNCS_ALL[] = {
     {KMTN_FUNC_TACHO_RU, KMTN_FUNC_TACHO_EN, {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
     {KMTN_FUNC_SOUND_RU, KMTN_FUNC_SOUND_EN, {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
     {KMTN_FUNC_TILT_RU, KMTN_FUNC_TILT_EN, {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
-    {KMTN_FUNC_SET_RU, KMTN_FUNC_SET_EN, {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
+    {KMTN_FUNC_SET_RU, KMTN_FUNC_SET_EN, {PAGE_LINK, PAGE_WIFI_QR, PAGE_HELP}, 3},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {KMTN_FUNC_MAG_RU, KMTN_FUNC_MAG_EN, {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
     {"Замер вибрации", "Vibration test", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
@@ -129,6 +131,7 @@ lgfx::VLWfont F14, F18, F26, F44;
 std::atomic<int> s_gscale[4];                // graph scale per graph page: 0 now, 1 1 min, 2 3 min, 3 10 min (tachometer: up to 3 min)
 bool is_graph(int p) { return p >= PAGE_G_MAG && p <= PAGE_G_TACHO; }
 int g_nscales(int g) { return g == 3 ? 3 : 4; }
+std::atomic<uint32_t> s_manual_seq{0};      // the measurement the stick started itself (hold of the blue button): kept when it is done
 std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
 // The magnetometer on the header covers the IR port: while it is there the tachometer shows only a plug (gp_tacho_stub) and measures nothing.
 bool tacho_blocked() { return tacho::AVAILABLE && mag::AVAILABLE && func_of(s_page.load()) == 1 && mag::plugged(); }
@@ -878,6 +881,73 @@ void gp_browser(const guide::State &g) {
     gp_foot(gtext::F_EXIT);
 }
 
+// The measurement of the device card (meas.h): the same screen for every sensor, drawn over the sensor's own page while the browser measures.
+// Hands off + the countdown, the measurement with a bar, the result; the top button leaves (and stops a running one).
+void page_meas() {
+    const meas::State m = meas::state();
+    const char *name = m.sensor == meas::VIB ? GT(M_VIB) : m.sensor == meas::SND ? GT(M_SND) : m.sensor == meas::RPM ? GT(M_RPM) : GT(M_MAG);
+    text(name, gart::RX, gart::TITLE_Y, &F18, MUTED);
+    switch (m.step) {
+    case meas::COUNT:
+        if (m.hint == meas::H_NONE) {
+            text(m.sensor == meas::RPM ? GT(M_ONMARK) : m.sensor == meas::SND ? GT(M_MIC) : GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
+            text(std::to_string(m.left), 120, 52, &F44, ACCENT, textdatum_t::top_center);
+            if (m.sensor == meas::SND) text(GT(M_QUIET), 120, 100, &F14, MUTED, textdatum_t::top_center);
+        } else {
+            const bool moved = m.hint == meas::H_MOVED;
+            text(moved ? GT(MOVED) : GT(NOSENS), 120, 34, &F18, WARN, textdatum_t::top_center);
+            text(moved ? GT(MOVED_1) : GT(NOSENS_2), 120, 62, &F18, WARN, textdatum_t::top_center);
+            if (moved) text(GT(MOVED_2), 120, 86, &F18, WARN, textdatum_t::top_center);
+        }
+        gp_foot(gtext::F_CANCEL);
+        break;
+    case meas::RUN:
+        text(GT(MEASURING), 120, 30, &F26, ACCENT, textdatum_t::top_center);
+        text(GT(STILL), 120, 66, &F14, MUTED, textdatum_t::top_center);
+        s_c.drawRect(40, 90, 160, 12, MUTED);
+        s_c.fillRect(40, 90, std::max(2, int(160 * m.progress)), 12, ACCENT);
+        gp_foot(gtext::F_CANCEL);
+        break;
+    case meas::FAILED: {
+        const bool un = m.hint == meas::H_UNSTEADY, sat = m.hint == meas::H_SAT;
+        text(sat ? GT(M_SAT) : un ? GT(M_UNST) : GT(M_NODATA), 120, 36, &F26, WARN, textdatum_t::top_center);
+        text(sat ? GT(M_SAT2) : un ? GT(M_UNST2) : GT(M_NODATA2), 120, 76, &F14, MUTED, textdatum_t::top_center);
+        gp_foot(gtext::F_EXIT);
+        break;
+    }
+    default: {   // DONE
+        // The comma and the figures are all in the big font (tools/check_big_glyphs.py keeps it so).
+        auto dec = [](std::string s) {
+            if (!settings::en())
+                for (char &c : s)
+                    if (c == '.') c = ',';
+            return s;
+        };
+        auto vel = [&](float x) { return dec(fmt(x < 10 ? "%.2f" : x < 100 ? "%.1f" : "%.0f", x)); };
+        std::string v;
+        const char *u;
+        if (m.sensor == meas::SND) v = dec(fmt("%.1f", m.value)), u = GT(M_DB);
+        else if (m.sensor == meas::RPM) v = fmt("%.0f", m.value), u = GT(M_RPMU);
+        else if (m.sensor == meas::MAG) v = dec(fmt("%.2f", m.value)), u = GT(M_GAUSS);
+        else v = vel(m.value), u = GT(MMS);
+        const int w = (int)s_c.textWidth(v.c_str(), &F44);
+        const int x = std::max(4, (240 - w - 56) / 2);
+        text(v, x, 30, &F44, TEXT);
+        text(u, x + w + 6, 52, &F14, MUTED);
+        if (m.sensor == meas::VIB) {
+            std::string a = std::string("X ") + vel(m.r.axis[0].v_rms_mms) + "   Y " + vel(m.r.axis[1].v_rms_mms) + "   Z " + vel(m.r.axis[2].v_rms_mms);
+            text(a, 120, 92, &F14, MUTED, textdatum_t::top_center);
+        } else {
+            std::string a = std::string(GT(M_SD)) + " ±" + dec(fmt(m.sensor == meas::MAG ? "%.3f" : m.sensor == meas::RPM ? "%.0f" : "%.1f", m.sd));
+            text(a, 120, 92, &F14, MUTED, textdatum_t::top_center);
+        }
+        gp_foot(gtext::F_EXIT);
+        break;
+    }
+    }
+    gp_batt(236, 1);
+}
+
 // The stick shows the step the page is at; it takes no choices (the top button leaves, and that ends a countdown too).
 void page_guide_screens(const guide::State &g) {
     using namespace guide;
@@ -1277,20 +1347,6 @@ void page_wifi_qr() {
         text(en ? EN[i] : RU[i], 122, Y[i], &F14, i == (en ? 1 : 2) || i == 4 ? ACCENT : i < 3 ? TEXT : MUTED);
 }
 
-// Telegram: a QR code that opens the bot and links this stick to the chat.
-void page_tg() {
-    status_bar("Telegram");
-    std::string url = std::string("https://t.me/") + TG_BOT + "?start=" + settings::device_id() + "_" + settings::device_key();
-    // 33 modules at 3 px = 99 px and a 9 px white frame in the 117 px square.
-    s_c.qrcode(url.c_str(), 0, 18, 117, 4);
-    // Hand-split lines, whole phrases each.
-    static const char *const RU[] = {"Подключение", "к Telegram-боту", "для отправки", "отчётов"};
-    static const char *const EN[] = {"Connect to the", "Telegram bot", "to send reports"};
-    const int n = settings::en() ? 3 : 4;
-    for (int i = 0; i < n; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, TEXT);
-}
-
-
 // Synchronous speeds for the mains frequency; the nearest one above `rpm` within 10 % slip.
 float sync_rpm(float rpm, float mains) {
     for (int pp = 1; pp <= 8; ++pp) {
@@ -1348,13 +1404,21 @@ void page_sound() {
         text(L("Микрофон запускается…", "Starting the microphone…"), 120, 56, &F18, MUTED, textdatum_t::top_center);
         return;
     }
+    if (m.too_loud) {   // clips even at the lowest gain: no figure is worth showing
+        text(L("Слишком громко", "Too loud"), 120, 22, &F26, BAD, textdatum_t::top_center);
+        text(L("Измерить уровень нельзя.", "The level cannot be measured."), 120, 62, &F14, TEXT, textdatum_t::top_center);
+        text(L("Меряйте вибрацию.", "Measure vibration instead."), 120, 82, &F14, TEXT, textdatum_t::top_center);
+        return;
+    }
     std::string v = fmt("%.0f", m.dba);
-    text(v, 4, 16, &F44, m.quiet ? MUTED : TEXT);
+    text(v, 4, 16, &F44, m.quiet || m.probing ? MUTED : TEXT);
     text(L("дБ(A)", "dB(A)"), 8 + (int)s_c.textWidth(v.c_str(), &F44), 38, &F18, MUTED);
     // Right of the level: what the bars mean now, or how to record the background.
     const char *l1, *l2;
     uint32_t c1 = MUTED;
-    if (m.learning) l1 = L("запись", "recording"), l2 = L("фона…", "bg…"), c1 = WARN;
+    if (m.over) l1 = L("перегруз:", "overload:"), l2 = L("занижено", "reads low"), c1 = BAD;
+    else if (m.probing) l1 = L("подбор", "setting"), l2 = L("уровня…", "level…"), c1 = WARN;
+    else if (m.learning) l1 = L("запись", "recording"), l2 = L("фона…", "bg…"), c1 = WARN;
     else if (m.quiet) l1 = L("тихо:", "quiet:"), l2 = L("< 42 дБ(A)", "< 42 dB(A)");
     else if (m.bg) l1 = L("фон", "bg"), l2 = L("вычтен", "removed"), c1 = ACCENT;
     else l1 = board::CARDPUTER ? "Enter:" : L("держать:", "hold:"), l2 = L("запись фона", "record bg");
@@ -1988,6 +2052,18 @@ void g_foot() { if (g_foot_on()) text(L("синяя: дальше, держат�
 // The line under the plot (not while the foot is shown).
 void g_row(const std::string &t, int x, uint32_t c, textdatum_t d = textdatum_t::top_left) { if (!g_foot_on()) text(t, x, GROW, &F14, c, d); }
 
+// A graph page while a page in a browser is open and looking: the browser draws the same graphs larger and over the same ten minutes
+// (the history is kept in any case), the stick draws none of its own and says so. The big screen of the function (the figure) is not
+// touched. When the page is closed or the phone sleeps (6 s without a request) the graph comes back by itself.
+bool g_in_browser() { return !board::CARDPUTER && web::page_open(); }
+void g_browser() {
+    const Func &fn = FUNCS_ALL[func_of(s_page)];
+    text(settings::en() ? fn.en : fn.ru, 4, 2, &F14, TEXT);
+    text(L("Открыто в браузере", "Open in the browser"), 120, 46, &F18, ACCENT, textdatum_t::top_center);
+    text(L("графики на странице", "the graphs are on the page"), 120, 74, &F14, MUTED, textdatum_t::top_center);
+    text(L("синяя: дальше, верхняя: выход", "blue: next, top: exit"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+}
+
 // Axis under the plot: a line and three ticks.
 void g_axis(int x, int w) {
     s_c.drawFastHLine(x, GY + GH, w, DIM);
@@ -2291,13 +2367,14 @@ void render(const analysis::Result &r) {
         s_c.pushSprite(0, 0);
         return;
     }
-    switch (s_page.load()) {
+    if (meas::shown()) {
+        page_meas();
+    } else switch (s_page.load()) {
     case 0: page_overview(st, r); break;
     case 1: page_spectrum(r); break;
     case PAGE_AXES: page_axes(st, r); break;
     case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
-    case 4: page_tg(); break;
     case PAGE_TACHO: if (tacho_blocked()) gp_tacho_stub(); else page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
     case PAGE_VTEST: if constexpr (!board::CARDPUTER) page_vtest(); break;
@@ -2312,10 +2389,10 @@ void render(const analysis::Result &r) {
     case PAGE_MAG_REC: if constexpr (mag::AVAILABLE) page_mag_rec(); break;
     case PAGE_MAG_VIEW: if constexpr (mag::AVAILABLE) page_mag_view(); break;
     case PAGE_MAG_SOL: if constexpr (mag::AVAILABLE) page_mag_sol(); break;
-    case PAGE_G_MAG: if constexpr (history::AVAILABLE) page_g_mag(); break;
-    case PAGE_G_VIB: if constexpr (history::AVAILABLE) page_g_vib(st, r); break;
-    case PAGE_G_SND: if constexpr (history::AVAILABLE) page_g_snd(); break;
-    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) { if (tacho_blocked()) gp_tacho_stub(); else page_g_tacho(); } break;
+    case PAGE_G_MAG: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_mag(); } break;
+    case PAGE_G_VIB: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_vib(st, r); } break;
+    case PAGE_G_SND: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_snd(); } break;
+    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) { if (tacho_blocked()) gp_tacho_stub(); else if (g_in_browser()) g_browser(); else page_g_tacho(); } break;
     default: page_net(st); break;
     }
     std::string toast;
@@ -2380,8 +2457,9 @@ void task(void *) {
             bool measuring = page == PAGE_GUIDE && (gs == guide::COUNT || gs == guide::MEASURE);
             bool typing; { std::lock_guard<std::mutex> l(s_mu); typing = s_entry; }
             bool graph_busy = is_graph(page) && idle::since_use_us() < 15LL * 60 * 1000000;   // a graph needs minutes: no standby for 15 minutes after the last press
-            bool on_page = page == PAGE_GUIDE && !board::CARDPUTER && web::page_open();   // the work goes on from the page: no standby behind it
-            bool busy = graph_busy || s_hold || measuring || on_page || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
+            int pf = func_of(page);
+            bool on_page = !board::CARDPUTER && web::page_open() && (page == PAGE_GUIDE || ((pf == 0 || pf == 1 || pf == 2 || pf == FUNC_MAG) && idle::since_use_us() < 15LL * 60 * 1000000));   // the work and the graphs go on in the page: no standby for 15 minutes after the last press (the heat limit stays)
+            bool busy = graph_busy || s_hold || measuring || meas::shown() || on_page || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
             idle::tick(busy);
         }
         {   // the graphs' history belongs to a function: leaving it drops it (and the scales start from "now")
@@ -2456,6 +2534,7 @@ void task(void *) {
         }
         if (board::HAS_VIBRO && page != PAGE_GUIDE) guide::cancel();   // another screen: no countdown behind it
         bool due = standby ? now - last_draw > 5000000 || idle::tip_seq() != s_tip_seen : is_graph(page) ? now - last_draw > (s_gscale[page - PAGE_G_MAG] == 0 ? 125000 : 500000) : page == 2 ? now - last_draw > 125000 : page == PAGE_MAG_VIEW || page == PAGE_MAG_SOL ? now - last_draw > 100000 : page >= PAGE_TACHO ? now - last_draw > 250000 : now - last_draw > 1000000;
+        if (meas::shown()) due = due || now - last_draw > 200000;
         if (!due && analysis::seq() == last_seq && s_rev == last_rev) continue;
         bool fresh = analysis::seq() != last_seq;
         last_seq = analysis::seq();
@@ -2468,12 +2547,60 @@ void task(void *) {
             if (st == guide::COUNT || st == guide::MEASURE) analysis::freeze(false);   // frozen figures are no measurement
             if (guide::tick(now, r, acq::status(acq::main_ch()).running, std::min<int>(c.averages, 8), c.shaft)) analysis::restart();   // every measurement is averaged from scratch
         }
+        if (meas::shown() || meas::active()) {   // the browser's measurement (the device card): feed it from the sensor it asked for
+            const bool was = meas::shown();
+            meas::Input in;
+            in.now_us = now, in.r = &r, in.need = std::min<int>(c.averages, 8), in.shaft = c.shaft;
+            const bool run_ok = board::HAS_VIBRO && acq::status(acq::main_ch()).running && r.seq;
+            if (run_ok) in.grav_ok = true, in.grav[0] = r.grav[0], in.grav[1] = r.grav[1], in.grav[2] = r.grav[2];
+            switch (meas::state().sensor) {
+            case meas::VIB:
+                in.sensor_ok = run_ok;
+                analysis::freeze(false);   // frozen figures are no measurement
+                break;
+            case meas::SND: {
+                soundmeter::State sm = soundmeter::state();
+                in.sensor_ok = sm.running;
+                in.valid = sm.running && !sm.learning && !sm.waiting && sm.dba > 0;
+                in.ch[0] = sm.dba, in.ch[1] = sm.cav, in.ch[2] = sm.bear, in.ch[3] = sm.imp;
+                break;
+            }
+            case meas::RPM:
+                if (tacho::AVAILABLE) {
+                    in.sensor_ok = tacho::enabled() && !tacho_blocked();
+                    tacho::State ts = tacho::state();
+                    in.valid = in.sensor_ok && ts.steady && ts.rpm > 0;
+                    in.ch[0] = ts.rpm, in.extra0 = float(ts.revs), in.extra1 = ts.spread, in.flag_a = ts.echo_now;
+                }
+                break;
+            default:
+                if (mag::AVAILABLE) {
+                    mag::State ms = mag::state();
+                    in.sensor_ok = ms.enabled && ms.found;
+                    in.valid = in.sensor_ok && ms.r.valid && !ms.r.zeroing && !ms.saturated;
+                    in.ch[0] = ms.r.field, in.ch[1] = ms.r.x, in.ch[2] = ms.r.y, in.ch[3] = ms.r.z, in.ch[4] = ms.r.ac, in.ch[5] = ms.r.hz;
+                    in.flag_a = ms.r.ac_type, in.flag_b = ms.saturated;
+                }
+                break;
+            }
+            if (meas::tick(in)) analysis::restart();   // every measurement is averaged from scratch
+            if (const uint32_t ms = s_manual_seq.load()) {   // one that the stick's own button started: kept when it is done
+                const meas::State st = meas::state();
+                if (st.seq != ms || st.step == meas::CANCELLED || st.step == meas::FAILED) s_manual_seq = 0;
+                else if (st.step == meas::DONE) {
+                    s_manual_seq = 0;
+                    toast(records::save(st, st.sensor == meas::MAG && mag::zeroed()) ? L("Замер сохранён", "Measurement saved") : L("Нет места, замер не сохранён", "No room, not saved"));
+                }
+            }
+            if (was != meas::shown()) ++s_rev;
+        }
         render(r);
     }
 }
 }  // namespace
 
 void page_step(int dir) {
+    if (meas::shown()) { meas::dismiss(); ++s_rev; return; }   // a button leaves the browser's measurement
     if (tacho_blocked() || mag_stub()) return;   // a plug has no pages: the blue button does nothing, the top one changes the function
     if (is_test(s_page)) {   // a button leaves a test: back to where it was opened from
         int b = s_test_back;
@@ -2490,6 +2617,7 @@ void page_step(int dir) {
 }
 
 void func_step(int dir) {
+    if (meas::shown()) { meas::dismiss(); ++s_rev; return; }
     if (bridge::mode()) return;
     int f = func_of(s_page);
     do f = FUNC_ORDER[(order_of(f) + dir + NFUNCS) % NFUNCS];
@@ -2551,9 +2679,10 @@ int pages_in_func() { return magpages::count(!mag_stub(), FUNCS_ALL[func_of(s_pa
 
 // Long press of the big button on a Magnetometer page: the page's action (zero / reference / recording).
 void mag_hold() {
+    if (meas::shown()) return;
     if (!mag::AVAILABLE || func_of(s_page) != FUNC_MAG || mag_stub()) return;
     switch (s_page) {
-    case PAGE_MAG_VIEW: mag::zero(); toast(mt(MT_TOAST_ZERO)); break;
+    case PAGE_MAG_VIEW: break;   // the stick: a hold is a measurement (manual_measure), the zero is two clicks
     case PAGE_MAG_SOL: toast(mt(mag::ref_set_now() ? MT_TOAST_REF : MT_TOAST_NOREF)); break;
     case PAGE_MAG_REC: {
         bool was = mag::rec_running();
@@ -2566,8 +2695,34 @@ void mag_hold() {
     ++s_rev;
 }
 
+// ---- A measurement from the stick's own button ----
+bool manual_measure() {
+    if (board::CARDPUTER || !board::HAS_VIBRO || bridge::mode() || meas::shown() || meas::active()) return false;
+    const int p = s_page, f = func_of(p);
+    if (f != 0 && f != 1 && f != 2 && f != FUNC_MAG) return false;
+    if (p != FUNCS_ALL[f].pages[0]) return false;
+    if (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE) return false;
+    if (f == 1 && tacho_blocked()) return false;
+    if (f == FUNC_MAG && mag_stub()) return false;
+    static const meas::Sensor SENS[] = {meas::VIB, meas::RPM, meas::SND, meas::SENSORS, meas::SENSORS, meas::SENSORS, meas::MAG};
+    if (!meas::start(SENS[f], meas::K_UNIT, 0, 0, esp_timer_get_time())) return false;
+    s_manual_seq = meas::state().seq;
+    ++s_rev;
+    return true;
+}
+
+bool mag_first_page() { return mag::AVAILABLE && !board::CARDPUTER && s_page == PAGE_MAG_VIEW && !mag_stub() && !meas::shown(); }
+
+void mag_zero_now() {
+    if (!mag_first_page()) return;
+    mag::zero();
+    toast(mt(MT_TOAST_ZERO));
+    ++s_rev;
+}
+
 // Long press of the big button on a graph page: the next scale (now, 1, 3, 10 min). false = not a graph page.
 bool graph_hold() {
+    if (meas::shown()) return true;   // nothing to do behind the measurement screen
     int p = s_page;
     if (!is_graph(p)) return false;
     int g = p - PAGE_G_MAG;

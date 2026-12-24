@@ -8,7 +8,7 @@ TABS = {   # tab (data-f) -> (name on the page, function number sent to the stic
     0: ('Виброметр', 0, 'Vibration meter'), 1: ('Тахометр', 1, 'Tachometer'), 2: ('Шумомер', 2, 'Sound level meter'),
     3: ('Инклинометр', 3, 'Inclinometer (opens from the page only)'), 4: ('Настройки', 4, 'Settings'),
     5: ('Анализ данных', None, 'unchanged: the analysis is on the page only'), 6: ('Сеть Wi-Fi', 5, 'Network (Cardputer only)'),
-    7: ('Магнитометр', 6, 'Magnetometer'), 8: ('Пошаговый замер вибрации', 7, 'Controlled by the browser (the step-by-step test)')}
+    7: ('Магнитометр', 6, 'Magnetometer'), 9: ('Карточка устройства', 0, 'Vibration meter (the card measures with it)'), 8: ('Пошаговый замер вибрации', 7, 'Controlled by the browser (the step-by-step test)')}
 nav = re.search(r'<nav class="ftabs" id="ftabs">(.*?)</nav>', html, re.S).group(1)
 found = {int(n): t for n, t in re.findall(r'<button data-f="(\d+)"[^>]*>(.*?)</button>', nav)}
 bad = []

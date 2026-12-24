@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.5.0**. Обновляется при каждом релизе. / Current for **0.5.0**. Updated with every release.
+Актуально для **0.5.1**. Обновляется при каждом релизе. / Current for **0.5.1**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -17,6 +17,22 @@
 - **Долговременная работа 24–72 часа** на обоих приборах ещё не проверена. Тест под нагрузкой дольше часа был только на 0.3.5.
 - Веб-интерфейс: защита от перебора пароля есть (5 неверных попыток — блокировка на 30 с, тесты в tests/test_server.cpp). Отладочная сборка (`sdkconfig.debug`) в релизы не входит.
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
+
+## Новое в 0.5.1, не проверено / New in 0.5.1, not yet checked
+- **Проверено владельцем на стике:** графики страницы (сборка 0.5.1-c12). Остальное ниже на живом приборе не проверялось или проверялось не до конца.
+  *Checked by the owner on the stick: the page graphs (build 0.5.1-c12). The rest below was not checked, or not fully.*
+- **График вибрации** в части секунд повторяет предыдущее значение (поток приходит неровно; самая длинная пауза в проверке 216 мс).
+  *The vibration graph repeats the previous value in some seconds (the stream arrives unevenly; the longest gap in the check was 216 ms).*
+- **Предупреждение о перегрузе микрофона** не проверено на громком звуке; пороги перегруза подобраны по сигналу, не по поверенному источнику.
+  *The microphone overload warning has not been tried on a loud sound.*
+- **Ручной замер со стика** (долгое нажатие синей кнопки), хранение десяти замеров и переход в карточку: на вибрации, магнитометре и звуке пробован владельцем на ранних сборках (c4–c5), на тахометре не пробовался, после c5 не повторялся.
+  *The manual measurement from the stick and its path into the card were tried by the owner on vibration, magnetometer and sound in early builds (c4–c5), not on the tachometer, and not repeated since c5.*
+- **Карточка:** файл ZIP формата 3 проверен тестами на компьютере и браузером; на телефонах разных марок и с большими фотографиями (до 10 штук по 400 КБ) не пробовалась.
+  *The device card was tested on a computer and in a browser; not on phones of several makes or with ten photos.*
+- **Cardputer ADV:** 0.5.1 на приборе не запускали: прошивка собирается и проходит тесты на компьютере; карточка и графики есть в странице, ручного замера на нём нет.
+  *Cardputer ADV: 0.5.1 has not been run on the device.*
+- **Карта частот шумомера** показывает до 26 кадров в секунду (по умолчанию; на стике на деле около 23); если страница на вашем телефоне тормозит, переключите на 10.
+  *The sound map shows up to 26 frames a second (the default; about 23 on the stick in practice); if the page is slow on your phone, switch to 10.*
 
 ## Новое в 0.5.0, не проверено на железе / New in 0.5.0, not yet checked on hardware
 - **QR-код сети** (в «Настройках», модуль 4 px) читается камерой телефона: проверено владельцем на стике.
@@ -42,6 +58,7 @@
 - Пароль собственной сети генерируется при первом запуске каждой прошивки и показывается на экране (см. 0.3.5 в CHANGELOG).
 
 ## Анализ и отчёт / Analysis and report
-- Отчёт ИИ — помощник, а не гарантия качества: разделяйте измерения, вывод автоматики и рекомендацию специалиста.
-- Отправка на анализ требует связи с сервером. Повторная отправка при обрыве связи не списывает второй отчёт (с 0.3.8: сервер возвращает уже принятый); на реальном приборе при обрыве связи это ещё не проверялось руками.
-  *A resend after a dropped link is not charged twice (since 0.3.8); not yet checked by hand on a real device with a real dropped link.*
+- Бот и сервер разбора из прибора убраны (0.5.1). Разбор делает ваш ИИ по файлу карточки; ИИ — помощник, а не гарантия: разделяйте измерения, вывод ИИ и рекомендацию специалиста.
+  *The bot and the analysis server are gone from the device (0.5.1). Your own AI analyses the card file; an AI is a helper, not a guarantee.*
+- **Текст-инструкция для ИИ проверен не во всех чатах:** разные ассистенты читают файл по-разному (некоторые не открывают ZIP; тогда вставьте card.json текстом).
+  *The AI instruction text has not been tried in every assistant; some do not open a ZIP, then paste card.json as text.*

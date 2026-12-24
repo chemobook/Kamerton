@@ -37,11 +37,14 @@
 #include "bridge_mode.h"
 #include "net.h"
 #include "guide.h"
+#include "meas.h"
+#include "records.h"
 #include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "mag.h"
+#include "history.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "settings.h"
@@ -136,6 +139,64 @@ void num(cJSON *o, const char *k, double v, int dec = 4) {
     if (!std::isfinite(v)) v = 0;
     double p = std::pow(10.0, dec);
     cJSON_AddNumberToObject(o, k, std::round(v * p) / p);
+}
+
+void add_metrics(cJSON *o, const analysis::Result &r, bool full);
+
+// The measurement of the device card (meas.h): the page takes its figure only from here. Codes, not texts: the page translates.
+void add_meas(cJSON *o) {
+    static const char *const SENS[] = {"vib", "rpm", "snd", "mag"};
+    static const char *const STEPS[] = {"idle", "count", "run", "done", "cancelled", "failed"};
+    meas::State m = meas::state();
+    cJSON *mo = cJSON_AddObjectToObject(o, "meas");
+    cJSON_AddNumberToObject(mo, "seq", m.seq);
+    cJSON_AddStringToObject(mo, "sensor", SENS[m.sensor]);
+    cJSON_AddNumberToObject(mo, "step", m.step);
+    cJSON_AddStringToObject(mo, "state", STEPS[m.step]);
+    if (m.step == meas::COUNT || m.step == meas::RUN) {
+        cJSON_AddNumberToObject(mo, "left", m.left);
+        num(mo, "pr", m.progress, 2);
+    }
+    if (m.sensor == meas::SND && (m.step == meas::COUNT || m.step == meas::RUN)) cJSON_AddStringToObject(mo, "note", "mic");   // sound: no need to keep still, only keep the microphone open
+    cJSON_AddNumberToObject(mo, "count", m.count_s);
+    num(mo, "turn", m.turn_max, 1);   // the largest turn against the resting vector (degrees), and how many times it counted "moved"
+    cJSON_AddNumberToObject(mo, "moves", m.moves);
+    cJSON_AddNumberToObject(mo, "seconds", m.seconds);
+    if (m.hint != meas::H_NONE) cJSON_AddStringToObject(mo, "hint", m.hint == meas::H_MOVED ? "moved" : m.hint == meas::H_NO_SENSOR ? "no_sensor" : m.hint == meas::H_UNSTEADY ? "unsteady" : m.hint == meas::H_SAT ? "sat" : "no_data");
+    if (m.step != meas::DONE) return;
+    cJSON_AddNumberToObject(mo, "n", m.n);
+    const char *unit = m.sensor == meas::VIB ? "mm/s" : m.sensor == meas::SND ? "dB(A)" : m.sensor == meas::RPM ? "rpm" : "G";   // the field: gauss (1 G = 100 uT)
+    cJSON_AddStringToObject(mo, "unit", unit);
+    num(mo, "value", m.value, m.sensor == meas::VIB ? 3 : m.sensor == meas::MAG ? 3 : 1);
+    if (m.sensor == meas::MAG) num(mo, "value_ut", m.value * 100, 1);
+    if (m.sensor != meas::VIB) {
+        num(mo, "sd", m.sd, m.sensor == meas::MAG ? 4 : 2);
+        num(mo, "min", m.vmin, 3);
+        num(mo, "max", m.vmax, 3);
+    }
+    if (m.sensor == meas::VIB) {
+        cJSON_AddNumberToObject(mo, "axis_used", m.axis_used);
+        cJSON_AddStringToObject(mo, "kind", m.kind == meas::K_MOTOR ? "motor" : "unit");
+        if (m.over) cJSON_AddTrueToObject(mo, "over");
+        cJSON *vo = cJSON_AddObjectToObject(mo, "vib");
+        add_metrics(vo, m.r, false);
+        if (m.kind == meas::K_UNIT) cJSON_DeleteItemFromObject(vo, "zone");   // a unit: the shaft is not known, no zone
+    } else if (m.sensor == meas::SND) {
+        cJSON *so = cJSON_AddObjectToObject(mo, "snd");
+        num(so, "cavitation", m.mean[1], 2), num(so, "bearings", m.mean[2], 2), num(so, "impacts", m.mean[3], 2);
+        cJSON_AddBoolToObject(so, "background", soundmeter::state().bg);
+    } else if (m.sensor == meas::RPM) {
+        cJSON *ro = cJSON_AddObjectToObject(mo, "rpm");
+        num(ro, "avg", m.value, 1), num(ro, "spread", m.extra1, 1);
+        cJSON_AddNumberToObject(ro, "revs", m.extra0);
+        cJSON_AddBoolToObject(ro, "echo", m.flag_a);
+    } else {
+        cJSON *go = cJSON_AddObjectToObject(mo, "mag");
+        num(go, "b", m.mean[0], 3), num(go, "x", m.mean[1], 3), num(go, "y", m.mean[2], 3), num(go, "z", m.mean[3], 3);
+        num(go, "ac", m.mean[4], 3), num(go, "hz", m.mean[5], 1);
+        cJSON_AddBoolToObject(go, "ac_type", m.flag_a);
+        cJSON_AddBoolToObject(go, "sat", m.flag_b);
+    }
 }
 
 const char *rpm_src(machine::RpmSource s) {
@@ -312,15 +373,23 @@ void stream_task(void *) {
         if (int fn = ui::func(); fn != 0 && fn != 7) {   // 7 = the pump measurement: it needs the vibration like function 0
             wave_next = acq::head(mch);
             if (s_pending >= 2 || (fn > 3 && fn != 6)) continue;
-            char js[200];
+            char js[560];   // the sound line carries the 58 bands too
             int len = 0;
             if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
                 tacho::State t = tacho::state();
                 len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d,\"ok\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs, t.steady ? 1 : 0);
             } else if (fn == 2) {
                 soundmeter::State m = soundmeter::state();
-                if (m.running)
-                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f}", m.dba, m.cav, m.bear, m.imp);
+                if (m.running) {
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f", m.dba, m.cav, m.bear, m.imp);
+                    if (len > 0 && len < 120) {   // the spectrum for the page, with every figure: 10 a second, dB x 2
+                        len += snprintf(js + len, sizeof js - len, ",\"bd\":[");
+                        for (int i = 0; i < soundmeter::NBANDS && len < int(sizeof js) - 12; ++i)
+                            len += snprintf(js + len, sizeof js - len, "%s%d", i ? "," : "", int(std::lround(std::clamp(m.band[i], 0.f, 127.f) * 2)));
+                        if (len < int(sizeof js) - 4) len += snprintf(js + len, sizeof js - len, "]");
+                    }
+                    if (len < int(sizeof js) - 2) len += snprintf(js + len, sizeof js - len, "}");
+                }
             } else if (fn == 6 && mag::AVAILABLE && mag::enabled()) {
                 mag::State m = mag::state();
                 if (m.found && m.r.valid)
@@ -332,6 +401,23 @@ void stream_task(void *) {
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":3,\"r\":%.2f,\"p\":%.2f}", b.roll_now, b.pitch_now);
             }
             if (len > 0 && len < int(sizeof js) && room_for(size_t(len))) push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js, js + len));
+            if (fn == 2) {   // the fine spectrum, every frame (~30 a second) in batches: 'F', 2, u16 frames, u16 lines, u16 h (line k at k*8000/h Hz), then per frame [u16 age ms][lines bytes]
+                static uint32_t fseq = 0;
+                soundmeter::fine_want();
+                int nf = soundmeter::fine_pending(fseq), lines = soundmeter::fine_lines();
+                if (nf > 0 && s_pending < 3 && room_for(size_t(8 + nf * (2 + lines)))) {
+                    std::vector<uint8_t> b(size_t(8 + nf * (2 + lines)));
+                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h);
+                    if (n > 0 && n <= nf) {
+                        b.resize(size_t(8 + n * (2 + lines)));
+                        b[0] = 'F', b[1] = 2;
+                        put<uint16_t>(b, 2, uint16_t(n));
+                        put<uint16_t>(b, 4, uint16_t(lines));
+                        put<uint16_t>(b, 6, uint16_t(h));
+                        push(HTTPD_WS_TYPE_BINARY, std::move(b));
+                    }
+                }
+            }
             continue;
         }
         // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
@@ -451,6 +537,7 @@ esp_err_t h_ws(httpd_req_t *r) {
         if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
         int fd = httpd_req_to_sockfd(r);
         bool local = f.len == 5 && !memcmp(buf, "spec0", 5), dev = f.len == 5 && !memcmp(buf, "spec1", 5);
+        if (f.len == 5 && !memcmp(buf, "fps", 3) && buf[3] >= '0' && buf[3] <= '9' && buf[4] >= '0' && buf[4] <= '9') soundmeter::fine_rate((buf[3] - '0') * 10 + (buf[4] - '0'));   // "fps10".."fps30" (the page sends 10 or 26): the page's wish for the sound map
         if (local || dev) {
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());
@@ -516,6 +603,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(sd, "rec_s", sdcard::rec_seconds());
     }
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "rboot", records::boot_id());   // which start of the stick this is (records: "boot")
     cJSON_AddNumberToObject(o, "chip_c", idle::chip_c());
     cJSON_AddBoolToObject(o, "standby", idle::active());
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
@@ -607,6 +695,7 @@ esp_err_t h_state(httpd_req_t *r) {
             add(pa, p);   // frees it if there is no memory
         }
     }
+    add_meas(o);
     cJSON_AddNumberToObject(o, "func", ui::func());
     if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
@@ -697,6 +786,20 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "bearings", std::round(sm.bear * 100) / 100);
             cJSON_AddNumberToObject(so, "impacts", std::round(sm.imp * 100) / 100);
             cJSON_AddBoolToObject(so, "background", sm.bg);
+            cJSON_AddBoolToObject(so, "over", sm.over);
+            cJSON_AddBoolToObject(so, "too_loud", sm.too_loud);
+            cJSON_AddBoolToObject(so, "gain_auto", sm.gain_auto);
+            cJSON_AddNumberToObject(so, "gain_db", sm.gain_db);
+            cJSON_AddNumberToObject(so, "gain_max_db", sm.gain_max_db);
+            cJSON_AddNumberToObject(so, "peak_db", std::round(sm.peak_db * 10) / 10);
+            cJSON_AddNumberToObject(so, "proc_us", sm.proc_us);   // process() per block, EMA: total and by parts
+            cJSON_AddNumberToObject(so, "proc_fft_us", sm.proc_fft_us);
+            cJSON_AddNumberToObject(so, "proc_fine_us", sm.proc_fine_us);
+            cJSON_AddNumberToObject(so, "proc_bands_us", sm.proc_bands_us);
+            cJSON_AddNumberToObject(so, "proc_max_us", sm.proc_max_us);
+            cJSON_AddNumberToObject(so, "blocks", sm.blocks);
+            cJSON_AddNumberToObject(so, "frames", sm.frames);
+            cJSON_AddNumberToObject(so, "late", sm.late);
             if (sm.waiting) cJSON_AddNumberToObject(so, "bg_wait", sm.waiting);
             if (sm.learning) cJSON_AddTrueToObject(so, "learning");
         }
@@ -843,6 +946,67 @@ esp_err_t h_profiles_post(httpd_req_t *r) {
 
 // Bridge voyage log: oldest first.
 
+// GET /api/records: the manual measurements of the stick (hold the blue button on the first page of an instrument), newest first.
+// "ts" is the unix time when the stick knew it, else 0: then the page works it out from "up" (seconds since the start of the stick that took it)
+// and "boot" (which start): when "boot" equals the answer's "boot", the stick has not been switched off since, and ts = now - (answer.up - up).
+esp_err_t h_records(httpd_req_t *r) {
+    static const char *const SN[] = {"vib", "rpm", "snd", "mag"};
+    static const char *const UN[] = {"mm/s", "rpm", "dB(A)", "G"};
+    records::Rec *rs = new (std::nothrow) records::Rec[records::MAX];
+    if (!rs) return bad(r, "no memory");
+    int n = records::list(rs, records::MAX);
+    Json o(cJSON_CreateObject());
+    cJSON_AddNumberToObject(o, "boot", records::boot_id());
+    cJSON_AddNumberToObject(o, "up", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "max", records::MAX);
+    cJSON *arr = cJSON_AddArrayToObject(o, "list");
+    for (int i = 0; i < n; ++i) {
+        const records::Rec &c = rs[i];
+        if (c.sensor > 3) continue;
+        cJSON *e = cJSON_CreateObject();
+        cJSON_AddNumberToObject(e, "id", c.id);
+        cJSON_AddNumberToObject(e, "boot", c.boot);
+        cJSON_AddNumberToObject(e, "up", c.up_s);
+        cJSON_AddNumberToObject(e, "ts", double(c.epoch));
+        cJSON_AddStringToObject(e, "sensor", SN[c.sensor]);
+        cJSON_AddStringToObject(e, "unit", UN[c.sensor]);
+        cJSON_AddNumberToObject(e, "n", c.n);
+        cJSON_AddNumberToObject(e, "seconds", c.seconds);
+        cJSON_AddNumberToObject(e, "value", c.value);
+        if (c.sensor == 3) cJSON_AddNumberToObject(e, "value_ut", c.value * 100.0);
+        cJSON_AddNumberToObject(e, "sd", c.sd);
+        cJSON_AddNumberToObject(e, "min", c.vmin);
+        cJSON_AddNumberToObject(e, "max", c.vmax);
+        cJSON_AddBoolToObject(e, "added", c.flags & records::F_ADDED);
+        cJSON_AddBoolToObject(e, "zeroed", c.flags & records::F_ZEROED);
+        if (c.sensor == 0) {
+            cJSON *ax = cJSON_AddArrayToObject(e, "axes");
+            for (int a = 0; a < 3; ++a) {   // objects like the measurement's own axes (the page reads .v): the mm/s RMS of the axis
+                cJSON *q = cJSON_CreateObject();
+                cJSON_AddNumberToObject(q, "v", c.axes[a]);
+                cJSON_AddItemToArray(ax, q);
+            }
+            if (c.axis_used < 3) cJSON_AddNumberToObject(e, "axis_used", c.axis_used);
+        } else if (c.sensor == 2) {
+            cJSON *s = cJSON_AddObjectToObject(e, "snd");
+            cJSON_AddNumberToObject(s, "cavitation", c.mean[1]), cJSON_AddNumberToObject(s, "bearings", c.mean[2]), cJSON_AddNumberToObject(s, "impacts", c.mean[3]);
+        } else if (c.sensor == 1) {
+            cJSON *s = cJSON_AddObjectToObject(e, "rpm");
+            cJSON_AddNumberToObject(s, "revs", c.extra[0]), cJSON_AddNumberToObject(s, "spread", c.extra[1]);
+            cJSON_AddBoolToObject(s, "echo", c.flags & records::F_ECHO);
+        } else {
+            cJSON *s = cJSON_AddObjectToObject(e, "mag");
+            cJSON_AddNumberToObject(s, "b", c.mean[0]), cJSON_AddNumberToObject(s, "x", c.mean[1]), cJSON_AddNumberToObject(s, "y", c.mean[2]), cJSON_AddNumberToObject(s, "z", c.mean[3]);
+            cJSON_AddNumberToObject(s, "ac", c.mean[4]), cJSON_AddNumberToObject(s, "hz", c.mean[5]);
+            cJSON_AddBoolToObject(s, "ac_type", c.flags & records::F_AC);
+            cJSON_AddBoolToObject(s, "sat", c.flags & records::F_SAT);
+        }
+        cJSON_AddItemToArray(arr, e);
+    }
+    delete[] rs;
+    return send_json(r, to_str(o));
+}
+
 esp_err_t h_control(httpd_req_t *r) {
     std::string body;
     if (!read_body(r, body, 256)) return bad(r, "too big");
@@ -863,7 +1027,27 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();
     else if (act == "bg_sub") analysis::bg_subtract(on);
+    else if (act == "meas_start") {   // the card's measurement: {sensor: vib|rpm|snd|mag, kind: unit|motor, count: s, window: s}
+        cJSON *js = cJSON_GetObjectItem(o, "sensor"), *jk = cJSON_GetObjectItem(o, "kind"), *jc = cJSON_GetObjectItem(o, "count"), *jw = cJSON_GetObjectItem(o, "window");
+        std::string sn = cJSON_IsString(js) ? js->valuestring : "";
+        meas::Sensor ms = sn == "vib" ? meas::VIB : sn == "rpm" ? meas::RPM : sn == "snd" ? meas::SND : sn == "mag" ? meas::MAG : meas::SENSORS;
+        if (ms == meas::SENSORS) return bad(r, "no such sensor");
+        if ((ms == meas::VIB && !board::HAS_VIBRO) || (ms == meas::RPM && !tacho::AVAILABLE) || (ms == meas::MAG && !mag::AVAILABLE)) return bad(r, "not on this device");
+        if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        const bool motor = cJSON_IsString(jk) && !strcmp(jk->valuestring, "motor");
+        if (!meas::start(ms, motor ? meas::K_MOTOR : meas::K_UNIT, cJSON_IsNumber(jc) ? jc->valueint : 0, cJSON_IsNumber(jw) ? jw->valueint : 0, esp_timer_get_time())) return bad(r, "not now");
+        static const int FN[] = {0, 1, 2, 6};   // the function of the sensor: its screen turns the sensor on
+        ui::show_func(FN[ms], true);
+    }
+    else if (act == "meas_cancel") meas::cancel();
+    else if (act == "rec_delete" || act == "rec_added") {   // a manual measurement of the stick: {id}
+        cJSON *ji = cJSON_GetObjectItem(o, "id");
+        if (!cJSON_IsNumber(ji) || ji->valuedouble < 1) return bad(r, "no such record");
+        const uint32_t id = uint32_t(ji->valuedouble);
+        if (!(act == "rec_delete" ? records::remove(id) : records::mark_added(id))) return bad(r, "no such record");
+    }
     else if (act == "func" || act == "page") {   // "seconds" carries the number
+        if (meas::active()) return bad(r, "measuring");
         // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
         // it ends by itself, or by the stick'"'"'s own buttons, or by "guide_cancel".
         if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
@@ -896,6 +1080,7 @@ esp_err_t h_control(httpd_req_t *r) {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
     }
     else if (act == "sound_bg") soundmeter::background_toggle();
+    else if (act == "sound_gain") soundmeter::set_gain(seconds < 0 ? -1 : int(seconds));   // "seconds": dB, -1 = automatic
     else if (act == "mag_zero" || act == "mag_rec") {
         if (!mag::AVAILABLE || !mag::enabled()) return bad(r, "not on this device");
         if (act == "mag_zero") mag::zero();
@@ -925,6 +1110,61 @@ esp_err_t h_bg_get(httpd_req_t *r) {
     httpd_resp_set_type(r, "application/octet-stream");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
     return httpd_resp_send(r, reinterpret_cast<const char *>(b.data()), b.size());
+}
+
+// GET /api/history?f=0..3&n=600: the last seconds of one function for the graphs (0 magnetometer, 1 vibration, 2 sound, 3 tachometer).
+// Answer: 'H', f, u16 n, u16 record size, 2 spare bytes, then n records, oldest first, the last one is the last full second.
+// Record formats: history.h; the tachometer: u16 rpm x 10 (0 = no data), at most 180 seconds. 204: nothing kept for that function.
+esp_err_t h_history(httpd_req_t *r) {
+    char q[48] = {}, v[8];
+    int f = -1, n = history::SECS;
+    if (httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK) {
+        if (httpd_query_key_value(q, "f", v, sizeof v) == ESP_OK) f = atoi(v);
+        if (httpd_query_key_value(q, "n", v, sizeof v) == ESP_OK) n = atoi(v);
+    }
+    n = std::clamp(n, 1, history::SECS);
+    std::vector<uint8_t> tac;   // the tachometer's seconds
+    size_t rs = 0;
+    if (f == 3 && tacho::AVAILABLE) {
+        std::vector<float> h = tacho::state(true).hist;   // 250 ms means, oldest first, 0 = no data
+        n = std::min<int>(n, int(h.size() / 4));
+        rs = 2;
+        tac.assign(size_t(n) * 2, 0);
+        for (int i = 0; i < n; ++i) {
+            size_t b0 = h.size() - size_t(n - i) * 4;
+            float sum = 0;
+            int c = 0;
+            for (int k = 0; k < 4; ++k) if (h[b0 + k] > 0) sum += h[b0 + k], ++c;
+            int val = c ? std::clamp(int(sum / c * 10), 0, 65535) : 0;
+            tac[size_t(i) * 2] = uint8_t(val & 255);
+            tac[size_t(i) * 2 + 1] = uint8_t(val >> 8);
+        }
+    } else if (f >= 0 && f <= 2 && history::ready()) {
+        rs = history::record_size(f);
+    }
+    if (!rs || n < 1) {
+        httpd_resp_set_status(r, "204 No Content");
+        return httpd_resp_send(r, nullptr, 0);
+    }
+    struct Busy { Busy() { ++s_big_sends; } ~Busy() { --s_big_sends; } } busy;   // the live pictures wait meanwhile
+    httpd_resp_set_type(r, "application/octet-stream");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    // byte 6: 1 = the stick is on this function now and keeps its seconds; 0 = it is not, the history is empty and fills only after the function is opened on the stick
+    const uint8_t tracked = f == 3 ? uint8_t(tacho::enabled()) : uint8_t(history::tracking(f));
+    const uint8_t hdr[8] = {'H', uint8_t(f), uint8_t(n & 255), uint8_t(n >> 8), uint8_t(rs & 255), uint8_t(rs >> 8), tracked, 0};
+    if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(hdr), sizeof hdr) != ESP_OK) return ESP_FAIL;
+    if (f == 3) {
+        if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(tac.data()), tac.size()) != ESP_OK) return ESP_FAIL;
+    } else {
+        constexpr int PART = 40;   // records per piece: 2.4 KB at most, nothing big is held
+        std::vector<uint8_t> buf(size_t(PART) * rs);
+        for (int first = 0; first < n; first += PART) {
+            int cnt = std::min(PART, n - first);
+            if (!history::pack(f, n, first, cnt, buf.data())) return ESP_FAIL;
+            if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(buf.data()), size_t(cnt) * rs) != ESP_OK) return ESP_FAIL;
+        }
+    }
+    return httpd_resp_send_chunk(r, nullptr, 0);
 }
 
 // Restore a background kept in the browser (the stick keeps it in RAM only).
@@ -1394,7 +1634,7 @@ bool page_open() {
 void start() {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.stack_size = 8192;
-    c.max_uri_handlers = 40;
+    c.max_uri_handlers = 44;
     c.max_open_sockets = std::min(board::HAS_PSRAM ? 10 : 8, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 15;
@@ -1434,6 +1674,8 @@ void start() {
         {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
         {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
+        {"/api/history", HTTP_GET, h_history, false, false},
+        {"/api/records", HTTP_GET, h_records, false, false},
 #ifdef KMTN_MAG_BOOT_TEST
         {"/api/screen.bmp", HTTP_GET, h_screen, false, false},   // test build: no password, to look at the screens
 #else

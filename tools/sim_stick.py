@@ -112,12 +112,115 @@ def metrics():
              bg=dict(have=bg['data'] is not None, sub=bg['sub'] and bg['data'] is not None, match=True),
              ori=ori(), coh1x=0.62 if ARGS.dual else 0, cohN=20 if ARGS.dual else 0, corr=corr,
              note='≈ 6209 / 6309, вал ≈ 45 мм или меньше', lines=sorted(lines), frozen=False)
+    vv = vib_at(time.time())
+    for a in range(3): m['axes'][a]['v'] = m['axes'][a]['ve'] = round(vv[a], 3)
+    m['v'] = round(max(vv), 3)
     if ARGS.gear:
         m['gear'] = dict(hz=10 * FR, a=0.1, sb=0.4, h2=0.3, above=False)
         m['lines'] += [[round(10 * FR, 2), 0, 'GMF'], [round(10 * FR - FR, 2), 0, '−1×'], [round(10 * FR + FR, 2), 0, '+1×'], [round(20 * FR, 2), 0, '2GMF']]
         m['lines'].sort()
     return m
 
+
+# ---- made-up live figures and the same figures as a one-second history (the stick keeps 10 minutes of it, main/history.cpp)
+NBND = 58
+FUNC = [0]
+ENTER = time.time() - (0 if os.environ.get('SIM_FRESH') else 1200)      # the function was entered long ago: the whole history exists (SIM_FRESH=1: just now)
+def nz(t, k):
+    return (math.sin(t * 12.9898 * k + 78.233) * 43758.5453) % 1 - 0.5
+def band_hz(i): return 50 * 160 ** (i / NBND)
+import numpy as np
+SR, SN, SH = 16000, 1024, 512
+_WIN = np.hanning(SN)
+_PINK = 1 / np.sqrt(np.maximum(1, np.arange(SN // 2 + 1)))
+def audio(t0):
+    """1024 samples of a made-up machine room starting at t0 (s): a pump with harmonics of 24.6 Hz, a bearing whine, a whistle, a hiss
+    (cavitation) now and then, knocks, and pink room noise. Not a recording, but shaped like one."""
+    t = t0 + np.arange(SN) / SR
+    x = np.zeros(SN)
+    for h in range(1, 60):       # the pump's harmonics of 49.2 Hz (2950 rpm) fade out smoothly, no sudden end
+        x += HARM * LOUD / h ** 1.1 / (1 + (F0 * h / 1500) ** 2) * np.sin(2 * np.pi * F0 * h * t + h)
+    x += TONE * 0.004 * np.sin(2 * np.pi * (4100 + 60 * math.sin(t0 / 9)) * t)                      # bearing whine, wanders
+    x += TONE * 0.003 * np.sin(2 * np.pi * (1480 + 120 * math.sin(t0 / 4)) * t) * (0.5 + 0.5 * math.sin(t0 / 13))   # a slow chirpy tone
+    rng = np.random.default_rng(int(t0 * 1000) % (2 ** 31))
+    sp = (rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)) * _PINK
+    x += NOISE * np.fft.irfft(sp, SN) / np.std(np.fft.irfft(sp, SN))
+    if 150 < t0 % 240 < 200:                                                                   # hiss, 1..7 kHz
+        sp = rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)
+        f = np.arange(SN // 2 + 1) * SR / SN
+        sp *= np.clip((f - 700) / 600, 0, 1) * np.clip((7600 - f) / 600, 0, 1) * (0.5 + 0.5 * math.sin(t0 / 3) ** 2)
+        x += 0.03 * np.fft.irfft(sp, SN)
+    if t0 % 7 < 0.07:                                                                          # a knock every 7 s
+        x += 0.25 * np.exp(-np.arange(SN) / 90.0) * rng.standard_normal(SN)
+    return x * GAIN
+LOUD = 1.6 if os.environ.get('SIM_LOUD') else 1
+NOISE = 0.04 if os.environ.get('SIM_LOUD') else 0.01
+TONE = 5 if os.environ.get('SIM_LOUD') else 1
+F0 = 49.2
+HARM = 0.05 if os.environ.get('SIM_LOUD') else 0.03
+GAIN = 0.3 if os.environ.get('SIM_LOUD') else 0.012     # loud machine room (~100 dB per line) or a quiet one (~50 dB)
+_prev = [None]
+def fine_at(t):
+    """dB x 2 for lines 1..511 as the stick sends them (two blocks averaged), and the same as dB floats."""
+    p = []
+    for off in (-SN / SR, 0):
+        X = np.fft.rfft(audio(t + off) * _WIN)
+        p.append((X.real ** 2 + X.imag ** 2) * 2.0 / (SN * 3.0 * SN / 8.0))
+    pn = 0.5 * (p[0] + p[1])
+    db = 10 * np.log10(pn[1:SH] * SH + 1e-14) + 3.01 + 132
+    db = np.clip(db, 0, 127)
+    return db
+def band_edges():
+    e = []
+    for i in range(NBND + 1):
+        k = int(round(band_hz(i) * SN / SR)); e.append(max(1, k) if i == 0 else max(e[-1] + 1, k))
+    e[-1] = SH
+    return e
+_E = None
+def snd_at(t):
+    global _E
+    if _E is None: _E = band_edges()
+    d = fine_at(t); pw = 10 ** (d / 10)
+    b = []
+    for i in range(NBND):
+        k0, k1 = _E[i], max(_E[i] + 1, _E[i + 1])
+        b.append(float(10 * np.log10(pw[k0 - 1:k1 - 1].mean() + 1e-14)))
+    dba = 10 * math.log10(sum(10 ** (x / 10) for x in b) / NBND) - 8
+    return dba, b
+def mag_at(t):
+    return (2.0 * math.sin(2 * math.pi * t / 7) + 0.05 * nz(t, 3), 1.5 * math.sin(2 * math.pi * t / 5 + 1) + 0.05 * nz(t, 4), 0.7 * math.sin(2 * math.pi * t / 11) + 0.04 * nz(t, 5))
+def rpm_at(t):
+    r = 1480 + 5 * math.sin(t / 20) + 3 * nz(t, 6)
+    if 40 < t % 200 < 43: r -= 38
+    return r
+def vib_at(t):
+    k = 1 + 0.12 * math.sin(t / 37) + 0.05 * nz(t // 1, 7) + (0.5 if 100 < t % 400 < 190 else 0)
+    return [2.9 * k, 2.1 * k * (1 + .1 * math.sin(t / 23)), 1.2 * k]
+def history(f, n):
+    """The binary answer of /api/history (format: main/history.h). The newest record is the last full second."""
+    sec0 = int(time.time()) - 1
+    out = bytearray(b'H' + bytes([f]) + struct.pack('<H', n))
+    rs = {0: 19, 1: 7, 2: 60, 3: 2}[f]
+    out += struct.pack('<HBB', rs, 0 if os.environ.get('SIM_UNTRACKED') else 1, 0)
+    for i in range(n):
+        sec = sec0 - (n - 1 - i)
+        have = sec >= ENTER
+        ts = [sec + j / 10 for j in range(10)]
+        if f == 0:
+            xs = [mag_at(t) for t in ts]
+            av = [sum(x[a] for x in xs) / 10 for a in range(3)]; mn = [min(x[a] for x in xs) for a in range(3)]; mx = [max(x[a] for x in xs) for a in range(3)]
+            out += bytes([1 if have else 0]) + struct.pack('<9h', *[int(round(v * 1000)) if have else 0 for v in av + mn + mx])
+        elif f == 1:
+            v = vib_at(sec + .5)
+            out += bytes([1 if have else 0]) + struct.pack('<3H', *[int(v[a] * 1000) if have else 0 for a in range(3)])
+        elif f == 2:
+            xs = [snd_at(t) for t in ts[::2]]
+            d = sum(x[0] for x in xs) / len(xs); bs = [sum(x[1][j] for x in xs) / len(xs) for j in range(NBND)]
+            out += bytes([1 if have else 0, int(d * 2) if have else 0]) + bytes([int(b * 2) if have else 0 for b in bs])
+        else:
+            r = sum(rpm_at(t) for t in ts) / 10 if sec >= time.time() - 190 else 0
+            out += struct.pack('<H', int(r * 10))
+    return bytes(out)
 
 MAG = dict(rec=False, n=0)
 def magsim():
@@ -132,7 +235,7 @@ def state():
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version=SIM_VERSION, device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version=SIM_VERSION, device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', func=FUNC[0], model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
@@ -262,6 +365,9 @@ class H(BaseHTTPRequestHandler):
             c = dict(cfg, ap_own=bool(cfg['ap_pass']))
             if not self.trusted(): del c['ap_pass']
             return self.js(c)
+        if p == '/api/history':
+            q = dict(x.split('=') for x in self.path.split('?')[1].split('&')) if '?' in self.path else {}
+            return self.send(200, history(int(q.get('f', 0)), min(600, int(q.get('n', 600)))), 'application/octet-stream')
         if p == '/api/profiles': return self.js(profiles)
         if p == '/api/vessel': return self.js(vessel)
         if p == '/api/wifi': return self.js([dict(ssid='sim', has_pass=True)])
@@ -297,7 +403,8 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/control':
             o = json.loads(b)
             a = o.get('action')
-            if a == 'bridge_mode': BRIDGE['mode'] = bool(o.get('on', o.get('seconds', 0)))
+            if a == 'func': FUNC[0] = int(o.get('seconds', 0))
+            elif a == 'bridge_mode': BRIDGE['mode'] = bool(o.get('on', o.get('seconds', 0)))
             elif a == 'bg_record':
                 bg['secs'] = o.get('seconds', 10)
                 bg['rec_until'] = time.time() + min(4, bg['secs'])
@@ -329,6 +436,7 @@ class H(BaseHTTPRequestHandler):
         sock = self.connection
         sock.settimeout(0.05)
         t_next, ph = 0, 0.0
+        live_next, tick, w_next = 0, 0, 0
         try:
             while True:
                 try:
@@ -337,21 +445,38 @@ class H(BaseHTTPRequestHandler):
                 except socket.timeout:
                     pass
                 now = time.time()
-                n = 160
-                wave = []
-                for i in range(n):
-                    t = ph + i / RATE
-                    wave += [0.03 * math.sin(2 * math.pi * FR * t) + 0.002 * random.gauss(0, 1),
-                             0.02 * math.sin(2 * math.pi * 10 * t), 1 + 0.002 * random.gauss(0, 1)]
-                ph += n / RATE
-                sock.sendall(ws_frame(b'W\x00' + struct.pack('<HfI', n, 1597.2, 0) + struct.pack('<%df' % len(wave), *wave), False))
+                w_gate = now >= w_next
+                if w_gate:
+                    w_next = now + 0.1
+                    n = 160
+                    wave = []
+                    for i in range(n):
+                        t = ph + i / RATE
+                        wave += [0.03 * math.sin(2 * math.pi * FR * t) + 0.002 * random.gauss(0, 1),
+                                 0.02 * math.sin(2 * math.pi * 10 * t), 1 + 0.002 * random.gauss(0, 1)]
+                    ph += n / RATE
+                    sock.sendall(ws_frame(b'W\x00' + struct.pack('<HfI', n, 1597.2, int(round((ph - n / RATE) * RATE))) + struct.pack('<%df' % len(wave), *wave), False))
                 if now >= t_next:
                     t_next = now + 1.28
                     sock.sendall(ws_frame(json.dumps(metrics(), ensure_ascii=False).encode(), True))
                     arrs = spectra()
                     sock.sendall(ws_frame(b'S' + bytes([len(arrs)]) + struct.pack('<HffI', BINS, DF, 1597.2, seq) +
                                           b''.join(struct.pack('<%df' % BINS, *a) for a in arrs), False))
-                time.sleep(0.1)
+                if now >= live_next:
+                    live_next = now + 0.1
+                    fn = FUNC[0]
+                    if fn == 1: m = dict(t='l', f=1, rpm=round(rpm_at(now), 1), echo=1, revs=int(now) % 9999, ok=1)
+                    elif fn == 2:
+                        d, b = snd_at(now); m = dict(t='l', f=2, dba=round(d, 1), cav=.3, bear=.55, imp=.2)
+                        m['bd'] = [int(x * 2) for x in b]
+                        fine_frame = bytes([ord('F'), 2]) + struct.pack('<HHH', 3, SH - 1, SH) + b''.join(struct.pack('<H', age) + bytes(int(round(v * 2)) for v in fine_at(now - age / 1000)) for age in (64, 32, 0))
+                    elif fn == 6:
+                        x, y, z = mag_at(now); m = dict(t='l', f=7, b=round(math.sqrt(x * x + y * y + z * z), 3), x=round(x, 3), y=round(y, 3), z=round(z, 3), ac=0, hz=0, ty=0, sat=0)
+                    else: m = None
+                    tick += 1
+                    if m: sock.sendall(ws_frame(json.dumps(m).encode(), True))
+                    if fn == 2 and m: sock.sendall(ws_frame(fine_frame, False))
+                time.sleep(0.05)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
 

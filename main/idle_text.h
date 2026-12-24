@@ -36,8 +36,8 @@
       "Phone: join the KAMERTON network and open the stick's page") \
     X("Графики и замеры на странице идут без интернета: нужен только Wi-Fi самого стика", \
       "Charts and checks on the page run without the internet: only the stick's own Wi-Fi is needed") \
-    X("Отчёт: отметьте замеры на странице и отправьте на анализ, Telegram-бот пришлёт PDF", \
-      "Report: tick the checks on the page and send them for analysis, the Telegram bot sends a PDF") \
+    X("Отчёт: соберите замеры в карточке устройства и сохраните файл на телефон", \
+      "Report: collect the checks in the device card and save the file to the phone") \
     X("Нормы ISO 10816-3 зависят от мощности и жёсткости фундамента: группу выберите в настройках страницы", \
       "The ISO 10816-3 limits depend on the power and the stiffness of the foundation: choose the group in the page settings") \
     X("На странице можно задать своё имя стика в сети (.local) и свой пароль для Wi-Fi KAMERTON", \

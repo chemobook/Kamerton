@@ -36,7 +36,8 @@ def chars_text():
 
 def chars_digits():
     # Digits for big numbers, ° for angles, the letters of the boot title «Камертон» / Kamerton.
-    return sorted(set(map(ord, "0123456789%:/-+ .°КамертонKamerton")) | {0x2013, 0x2212})
+    # "," for the Russian decimal comma and U+2014 for "no figure" (tools/check_big_glyphs.py keeps ui.cpp to this set).
+    return sorted(set(map(ord, "0123456789%:/-+ .,°КамертонKamerton")) | {0x2013, 0x2014, 0x2212})
 
 
 def build(ttf, size, weight, cps):

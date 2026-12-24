@@ -378,8 +378,7 @@ void stream_task(void *) {
                 soundmeter::State m = soundmeter::state();
                 if (m.running) {
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f", m.dba, m.cav, m.bear, m.imp);
-                    static uint8_t band_tick = 0;
-                    if ((band_tick++ & 1) == 0 && len > 0 && len < 120) {   // the spectrum for the page: 5 a second, dB x 2
+                    if (len > 0 && len < 120) {   // the spectrum for the page, with every figure: 10 a second, dB x 2
                         len += snprintf(js + len, sizeof js - len, ",\"bd\":[");
                         for (int i = 0; i < soundmeter::NBANDS && len < int(sizeof js) - 12; ++i)
                             len += snprintf(js + len, sizeof js - len, "%s%d", i ? "," : "", int(std::lround(std::clamp(m.band[i], 0.f, 127.f) * 2)));

@@ -527,7 +527,12 @@ esp_err_t ws_post_handshake(httpd_req_t *r) {
 }
 
 esp_err_t h_ws(httpd_req_t *r) {
-    if (r->method == HTTP_GET) return ws_add(httpd_req_to_sockfd(r)) ? ESP_OK : ESP_FAIL;   // FAIL closes it
+    if (r->method == HTTP_GET) {
+        int fd = httpd_req_to_sockfd(r);
+        int one = 1;   // the live stream sends packets of 1-2 KB ten times a second: without this the second segment of each waits for the page's delayed ACK (bursts of 0 / 100 / 200 ms)
+        setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+        return ws_add(fd) ? ESP_OK : ESP_FAIL;   // FAIL closes it
+    }
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
     if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border

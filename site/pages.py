@@ -195,7 +195,7 @@ def build_pages(src, docs, keep_lang):
                 avail, other = "", ""
                 crumb = f'<a href="../">{t["home"]}</a> / <a href="../vibration/">{FUNCS[0][lang]["name"]}</a> / {name}'
             hero = (f'<section class="hero fhero"><div class="wrap"><div><p class="crumbs">{crumb}</p><h1>{name}</h1>{model}<p class="lead">{line}</p>{avail}</div>{side}</div></section>')
-            html = page_shell(lang, root, name, line, slug + "/", hero + frag + other, fid, src, keep_lang,
+            html = page_shell(lang, root, name, line, slug + "/", hero + frag + other, "vibration" if fid == "measurement" else fid, src, keep_lang,
                               re.sub(r"@font-face.*\n", "", style).replace("{{ROOT}}", root), keep_lang(symbols, lang))
             html = ('<style>@font-face{font-family:"Golos Text";src:url({{ROOT}}fonts/golos-text.woff2) format("woff2");font-weight:400 900;font-display:swap}</style>' if False else "") + html
             html = html.replace("<style>", '<style>@font-face{font-family:"Golos Text";src:url(' + root + 'fonts/golos-text.woff2) format("woff2");font-weight:400 900;font-display:swap}', 1)

@@ -213,6 +213,11 @@ TEST("server: the manual measurements of the stick: list, mark added, delete; th
     has1 = false; cJSON_ArrayForEach(e, cJSON_GetObjectItem(j3, "list")) has1 |= cJSON_GetObjectItem(e, "id")->valueint == 1;
     CHECK(!has1);
     CHECK(post("/api/control", "{\"action\":\"rec_delete\",\"id\":2}") == 200 && s_kept.size() == size_t(MAX - 1));
+    s_kept.clear(); m.sensor = meas::VIB; m.value = 0.07f; CHECK(save(m, false));
+    get("/api/records"); TJ j4(cJSON_Parse(http.out.c_str()));
+    cJSON *ax = cJSON_GetObjectItem(cJSON_GetArrayItem(cJSON_GetObjectItem(j4, "list"), 0), "axes");
+    CHECK(cJSON_GetArraySize(ax) == 3 && cJSON_IsObject(cJSON_GetArrayItem(ax, 0)) && cJSON_GetObjectItem(cJSON_GetArrayItem(ax, 0), "v"));   // the page reads axes[i].v
+    s_kept.resize(MAX - 1);
     Rec a, b; uint8_t raw[sizeof(Rec)]; a.value = 3.5f; a.id = 4; memcpy(raw, &a, sizeof raw);
     CHECK(decode(raw, sizeof raw, b) && b.value == 3.5f && !decode(raw, sizeof raw - 1, b));
     raw[0] = 0; CHECK(!decode(raw, sizeof raw, b));   // another layout is dropped

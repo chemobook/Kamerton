@@ -949,7 +949,11 @@ esp_err_t h_records(httpd_req_t *r) {
         cJSON_AddBoolToObject(e, "zeroed", c.flags & records::F_ZEROED);
         if (c.sensor == 0) {
             cJSON *ax = cJSON_AddArrayToObject(e, "axes");
-            for (int a = 0; a < 3; ++a) cJSON_AddItemToArray(ax, cJSON_CreateNumber(c.axes[a]));
+            for (int a = 0; a < 3; ++a) {   // objects like the measurement's own axes (the page reads .v): the mm/s RMS of the axis
+                cJSON *q = cJSON_CreateObject();
+                cJSON_AddNumberToObject(q, "v", c.axes[a]);
+                cJSON_AddItemToArray(ax, q);
+            }
             if (c.axis_used < 3) cJSON_AddNumberToObject(e, "axis_used", c.axis_used);
         } else if (c.sensor == 2) {
             cJSON *s = cJSON_AddObjectToObject(e, "snd");

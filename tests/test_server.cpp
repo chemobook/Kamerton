@@ -83,7 +83,7 @@ bool pack(int f, int n, int first, int count, uint8_t *out) {
 }
 }
 namespace tacho { bool enabled() { return false; } State state(bool) { return {}; } Test test() { return {}; } }
-namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } }
+namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } void set_gain(int) {} void hold_gain(bool) {} }
 namespace soundtest { State state() { return {}; } }
 namespace mag {
 bool enabled() { return false; }

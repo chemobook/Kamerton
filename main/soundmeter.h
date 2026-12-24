@@ -31,6 +31,7 @@ struct State {
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
+void hold_gain(bool on);  // a measurement starts (true) or ends (false): the gain stays put in between, even if it clips
 void set_gain(int db);   // -1 automatic, else the analog gain in dB (0 .. gain_max_db); changing it drops a recorded background
 // Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,

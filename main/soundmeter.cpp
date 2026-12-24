@@ -17,6 +17,7 @@
 #include "board.h"
 #include "bus.h"
 #include "dsp.h"
+#include "gain_logic.h"
 
 namespace soundmeter {
 namespace {
@@ -72,8 +73,9 @@ int s_learning = 0;                     // blocks left to learn
 
 // ---- microphone gain (ES8311 register 0x14, low nibble: analog gain, 3 dB a step, 0..10) and overload
 constexpr uint8_t ES_ADDR = 0x18, ES_PGA_REG = 0x14;
-constexpr int PGA_MAX = 10;
+constexpr int PGA_MAX = gain::MAX;
 int s_pga = 0, s_pga_ref = 0;           // now, and the setting the level offset was worked out at
+std::atomic<bool> s_hold{false};        // a measurement runs: the gain stays as it is until its result
 std::atomic<int> s_gain_cmd{-1};        // manual setting from the browser (index), -1 = automatic
 int s_quiet_blocks = 0, s_over_hold = 0, s_probe = 0, s_settle = 0;
 bool s_reseed = false;                  // the smoothed spectrum starts again from the next block
@@ -141,6 +143,7 @@ int64_t s_mark_since = 0, s_t0 = 0;
 struct Acc { double p = 0, flat = 0, hf = 0, kurt = 0; int n = 0; } s_acc[6];
 
 void test_reset_locked() {
+    s_hold = false;
     s_test = Test();
     s_mark_since = 0;
     for (auto &a : s_acc) a = Acc();
@@ -173,6 +176,7 @@ void test_finish_locked() {
     t.passed = true;
     for (bool o : t.ok) t.passed = t.passed && o;
     t.phase = T_DONE;
+    s_hold = false;
     ESP_LOGI(TAG, "test: %.1f dB, cav %.2f, bear %.2f, imp %.2f, step %.1f dB -> %d", t.val[0], t.val[1], t.val[2], t.val[3],
              t.val[4], t.passed);
 }
@@ -191,6 +195,7 @@ void test_feed(float ms, float flat, float hf_db, float kurt, bool mark) {
             if (s_mark_since && (now - s_mark_since) / 1e6f >= MARK_MIN_S) {
                 test_reset_locked();
                 t.phase = T_RUN;
+                s_hold = true;   // the level step of the test must not meet a changed gain
                 s_t0 = now;
                 ESP_LOGI(TAG, "test marker heard");
             }
@@ -269,25 +274,14 @@ bool mic(bool on) {
 // Gain: automatic unless the browser holds a value. Never changes while a background is being recorded or is set:
 // that background belongs to this gain.
 void gain_step(bool over) {
-    int want = s_gain_cmd;
+    gain::Ctl c{s_pga, s_pga_ref, s_quiet_blocks};
+    int manual = s_gain_cmd;
     bool bg_fixed = s_have_bg || s_learning || s_wait_until;
-    if (want >= 0) {   // manual: the slider of the page
-        want = std::min(want, s_pga_ref);
-        if (want != s_pga) {
-            if (bg_fixed) s_bg_cmd = 2, s_wait_until = 0;   // another gain: the old background no longer fits
-            set_pga(want);
-        }
-        return;
-    }
-    if (bg_fixed) return;
-    if (over && s_pga > 0) {            // down 6 dB at once, as far as it goes
-        set_pga(s_pga - 2);
-        s_quiet_blocks = 0;
-    } else if (!over && s_peak_db < -30.f && s_pga < s_pga_ref) {   // too quiet: back up, at most to the calibrated setting
-        if (++s_quiet_blocks >= 20) set_pga(s_pga + 1), s_quiet_blocks = 0;
-    } else {
-        s_quiet_blocks = 0;
-    }
+    // A manual value on top of a background: that background no longer fits this gain.
+    if (manual >= 0 && bg_fixed && !s_hold && std::min(manual, s_pga_ref) != s_pga) s_bg_cmd = 2, s_wait_until = 0, bg_fixed = false;
+    int want = gain::next(c, over, s_peak_db, bg_fixed || s_hold, manual);
+    s_quiet_blocks = c.quiet_blocks;
+    if (want != s_pga) set_pga(want);
 }
 
 void process() {
@@ -489,6 +483,8 @@ Test test() {
     std::lock_guard<std::mutex> l(s_mu);
     return s_test;
 }
+
+void hold_gain(bool on) { s_hold = on; }
 
 void set_gain(int db) {   // browser: -1 = automatic, else 0..max in dB (rounded to 3 dB)
     s_gain_cmd = db < 0 ? -1 : std::clamp((db + 1) / 3, 0, PGA_MAX);

@@ -129,9 +129,9 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .mode-k{font-size:13px;color:var(--ink);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin:0 0 6px}
 .sound{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
 .sound .frame{background:var(--bezel);border-radius:12px;padding:10px;max-width:480px}
-.sound img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
+.sound img{display:block;width:100%;border-radius:3px}
 @media (max-width:900px){.sound{grid-template-columns:1fr}}
-.botgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.botgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
 .botgrid>div{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
 .botgrid p,.botgrid li{color:var(--mut);font-size:15px}
 .botgrid .btn{margin-top:6px;font-size:14px;padding:8px 14px}
@@ -205,7 +205,7 @@ esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allow
 .hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
 .screens figure,.phones figure{margin:0}
 .screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
-.screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
+.screens img{display:block;width:100%;border-radius:2px}
 .phones{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .phones .frame{border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:390/700;background:#0f1115}
 .phones img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -242,7 +242,7 @@ footer a{color:var(--brass)}
 .fhero .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
 .ficon{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#133A60,#0A2038);border:3px solid var(--brass);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(201,162,75,.12)}
 .ficon svg{width:70px;height:70px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;image-rendering:pixelated;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:var(--on-navy)}
 .chip.on{background:rgba(201,162,75,.18);border-color:var(--brass);color:#fff}.chip.off{opacity:.55;text-decoration:line-through}
@@ -497,14 +497,13 @@ section{padding:26px 0}
     <p class="eyebrow">Камертон</p>
     <h1>Карманный диагност механизмов</h1>
     <p class="lead">
-      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Вибрация по ISO 10816, магнитное поле, обороты и звук: стик приложили, и результат на экране. Без интернета и регистрации, данные остаются у вас.
+      Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Вибрация по ISO 10816, магнитное поле, обороты и звук: стик приложили, и результат на экране. Без интернета и регистрации. Замеры остаются у вас, пока вы сами не отправите их на анализ.
 
     </p>
     <div class="cta">
       <a class="btn" href="#install">Установить из браузера</a>
       <a class="btn ghost" href="#download">Скачать прошивку</a>
       <a class="btn ghost" href="#start">С чего начать</a>
-      <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Новости в Telegram</a>
     </div>
     <ul class="facts">
       <li><b data-ver>0.5.0</b>версия</li>
@@ -513,7 +512,7 @@ section{padding:26px 0}
     </ul>
   </div>
   <figure class="device">
-    <div class="heroshot" style="width:420px"><img src="img/s05-vib-main-ru.png" alt="Экран стика: виброскорость, зона и обороты (пример)"></div>
+    <div class="heroshot" style="width:420px;max-width:100%"><img src="img/s05-vib-main-ru.png" alt="Экран стика: виброскорость, зона и обороты (пример)"></div>
     <figcaption>Экран M5StickS3, пример</figcaption>
   </figure>
 </div></div>
@@ -526,7 +525,7 @@ section{padding:26px 0}
 
 <section id="functions"><div class="wrap"><h2>Что умеет Камертон</h2><p class="sub">Каждая функция описана на отдельной странице: как пользоваться, главные параметры, на каких приборах работает, документация и код. Новые датчики добавятся в этот же список.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Вибрация</h3><p>Живой виброметр и пошаговый замер агрегата: ISO 10816, спектр, обороты.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Магнитометр</h3><p>Внешний датчик на проводе: магнитное поле у двигателя, соленоида, катушки.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Тахометр</h3><p>Бесконтактный замер оборотов по отражающей метке, ИК-лучом.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Шумомер</h3><p>Уровень шума, признаки кавитации, шума подшипников и ударов.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Инклинометр</h3><p>Наклон по двум осям, период и размах качки. Для судов, в профиле «Судно», ещё GM и риск резонанса.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a></div></div></section>
 
-<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols six"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни чужого Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Инклинометр» в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.</p></div></section>
+<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols six"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни чужого Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете, и уходят дальше, только если вы сами их отправите. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Инклинометр» в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас).</p></div></section>
 
 <section id="devices"><div class="wrap">
   <h2>Два прибора — разные задачи</h2>
@@ -558,27 +557,6 @@ section{padding:26px 0}
         <li>По желанию: <b>внешний датчик LIS3DSH</b> на подшипник — для отделения вибрации насоса от вибрации фундамента. <a href="https://github.com/chemobook/Kamerton/blob/main/README.ru.md">Как подключить</a>.</li>
       </ul>
 
-    </div>
-  </div>
-</div></section>
-
-<section id="bot"><div class="wrap">
-  <h2>Бот, проверка прибора и новости</h2>
-  <p class="sub">Telegram-бот @vibrometer_bot дополняет прибор: принимает замеры на разбор, присылает файлы для проверки и новости. Для замеров он не нужен: прибор работает без интернета.</p>
-  <div class="botgrid">
-    <div>
-      <h3>Отчёт в PDF</h3>
-      <p>Привяжите стик по QR-коду бота: он в «Настройках» прибора. Сохранённые замеры насоса можно отправить боту со вкладки «Анализ данных» на странице прибора, и в чат приходит отчёт PDF с оценкой и вероятными причинами. В следующей версии основным путём станет разбор замеров своим ИИ, а бот останется для тех, у кого его нет.</p>
-      <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener">Открыть бота</a>
-    </div>
-    <div>
-      <h3>Проверка устройства</h3>
-      <p>Кнопка «Проверка устройства» в боте присылает файлы для проверки: звуковые тесты виброметра и шумомера и диск для печати для тахометра. Результат показывает экран «Тест» нужного режима. Подробнее — <a href="Kamerton-FAQ.pdf">в FAQ</a>.</p>
-    </div>
-    <div>
-      <h3>Новости</h3>
-      <p>Новые версии прошивки и изменения публикуются в Telegram-канале. Вступление по заявке: бот попросит подтвердить, что вы не бот.</p>
-      <a class="btn" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Канал новостей</a>
     </div>
   </div>
 </div></section>

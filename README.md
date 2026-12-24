@@ -29,7 +29,6 @@ Kamerton is built on a few rules. Every new feature has to agree with them.
 These are plans for the next versions, they are **not in this firmware** yet:
 
 * a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor, which the phone page opens, edits and compares over time;
-* **analysis with your own AI**: the card file carries an instruction, so any AI assistant you already use can read it and write the report. No server of ours is needed and nothing is paid for;
 * more sensors, found by the stick itself.
 
 ## Modes of the stick
@@ -84,11 +83,10 @@ The phone page speaks Russian, English, German and Filipino (picked from the bro
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
 | **Phone** | the page follows the device menu: tabs Step-by-step vibration test, Vibrometer, Tachometer, Magnetometer (when connected), Sound level meter, Inclinometer, Network Wi-Fi (Cardputer), Data analysis, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
-| **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
+| **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. |
 | **Sound level meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. Stick and Cardputer. |
 | **Inclinometer** | the device lies flat: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, for ships base vibration (on the stick). The screen shows only the essentials; the details are in the “Inclinometer” tab in the browser. In the “Ship” profile: a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine and propeller, the ship data. One button sets the zero (Enter, a long press on the stick); on a ship the tie to the hull comes from the clinometer and the draughts. |
 | **Network** (Cardputer) | the Wi-Fi networks around with the channel load, the devices and subnets of your own network, a watch over the link to the router; what is found goes to the microSD card. The device search sends requests into the network and starts only by hand: ask before doing it in someone else’s network. |
-| **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound level meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
 ### Sensors and their limits

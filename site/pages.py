@@ -67,12 +67,12 @@ def home_blocks():
     pr = [("Простой и быстрый стик", "Simple, quick stick", "Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.", "Two or three presses and the result is on the screen. The caption at the bottom always says what the buttons do."),
           ("Сложное в браузере телефона", "The complex part in the phone browser", "Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.", "The machine’s passport, graphs, settings, reports: on the big phone screen, not on the stick."),
           ("Без интернета и регистрации", "No internet, no sign-up", "Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни чужого Wi-Fi не нужно.", "The device raises its own KAMERTON Wi-Fi. No account, no cloud, no other Wi-Fi needed."),
-          ("Данные у вас", "Your data stays with you", "Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.", "Readings are kept on your phone and in files you save yourself. The source code is open, MIT license."),
+          ("Данные у вас", "Your data stays with you", "Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете, и уходят дальше, только если вы сами их отправите. Исходный код открыт, лицензия MIT.", "Readings are kept on your phone and in files you save yourself, and go anywhere else only if you send them. The source code is open, MIT license."),
           ("Бережёт батарею и стик", "Spares the battery and the stick", "Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Инклинометр» в ожидание не уходит.", "After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. Inclinometer never goes idle."),
           ("Бесплатно", "Free", "Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.", "For anyone who fixes machines, no subscriptions. You can help with a bug report or your own reading.")]
     cols = "".join(f'<div><h3>{both(a, b)}</h3><p>{both(c, d)}</p></div>' for a, b, c, d in pr)
     principles = ('<section class="alt" id="how"><div class="wrap"><h2>' + both("Как устроен Камертон", "How Kamerton is built") + '</h2><div class="cols six">' + cols + '</div>'
-                  '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.", "In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.") + '</p></div></section>')
+                  '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас).", "In the next version: a card for each machine (a file you keep).") + '</p></div></section>')
     return {"FUNCTIONS": functions, "PRINCIPLES": principles, "MATRIX": matrix}
 
 
@@ -84,7 +84,7 @@ EXTRA_CSS = """
 .fhero .wrap{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
 .ficon{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#133A60,#0A2038);border:3px solid var(--brass);display:grid;place-items:center;box-shadow:0 0 0 8px rgba(201,162,75,.12)}
 .ficon svg{width:70px;height:70px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;image-rendering:pixelated;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
+.heroshot{width:380px;max-width:100%}.heroshot img{display:block;width:100%;border-radius:10px;border:8px solid #18222E;box-shadow:0 20px 40px rgba(0,0,0,.45)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:var(--on-navy)}
 .chip.on{background:rgba(201,162,75,.18);border-color:var(--brass);color:#fff}.chip.off{opacity:.55;text-decoration:line-through}

@@ -1,26 +1,66 @@
 <img src="docs/img/logo.svg" width="72" align="right" alt="Kamerton logo">
 
-# Kamerton — pocket vibration meter and tachometer for marine engineers
+# Kamerton — a pocket diagnostic tool for the ship's engineer
 
 **English** · [Русский](README.ru.md)
 
-Free firmware for the M5StickS3 and the Cardputer ADV. These are two different devices: the stick checks pumps and machinery (vibration, speed), the Cardputer watches the ship’s Wi-Fi network. Both have the sound meter and the Bridge. The stick is fixed to the bearing housing,
-measures vibration and computes the spectrum and the figures. Charts are shown on a phone in the browser, no app needed.
+Free open firmware for the **M5StickS3** and the **Cardputer ADV**. A small device that gives a ship's engineer a quick first answer: is this pump all right, is the bearing getting worse, what is that noise, how does the ship roll. The stick is the simple part; everything that needs a keyboard, a big screen or a record goes to the phone, in an ordinary browser, with no app.
 
 Made free of charge, as a gift to marine engineers. Questions and ideas: [Issues](../../issues).
 
-**Install from the browser:** https://chemobook.github.io/Kamerton/ (Chrome or Edge, USB cable, no software).
-Short FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
+**Install from the browser:** https://chemobook.github.io/Kamerton/ (Chrome or Edge, USB cable, no software). Manuals, schemes and screenshots are on the same site. Short FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 
 <img src="docs/img/stick-en-0.png" width="48%" alt="Vibration meter screen"> <img src="docs/img/stick-en-12.png" width="48%" alt="Bridge screen: heel and trim">
+
+## The idea
+
+Kamerton is built on a few rules. Every new feature has to agree with them.
+
+1. **A hint for the engineer, not a calibrated instrument.** It answers “is it worth a closer look, and where?” and shows how a machine changes from one measurement to the next. It does not replace a calibrated meter and has not yet been compared with one (see [accuracy and limits](https://chemobook.github.io/Kamerton/en/accuracy.html)). Where the device is unsure, it says so instead of showing a nice green figure.
+2. **A simple stick, a capable browser.** The stick has two buttons and a small screen, so it only does what is easy to do with them: measure, show the essentials, count down. Choosing, typing, charts, comparison and saving happen on the phone page that the stick serves itself. When in doubt, the stick gets simpler and the browser gets richer.
+3. **Two kinds of measurement.**
+   * **Express**: the stick alone, one point of your choice, a short on-screen guide, no phone, no internet. Enough to send a motorman to look at a pump.
+   * **Full**: with the phone. The machine’s passport (power, speed, bearings, hours), two points (vertical and horizontal), a longer record and a full report.
+4. **Works on board.** No internet, no registration, no account. The stick makes its own Wi-Fi network **KAMERTON** at once; the phone joins it. Another Wi-Fi is optional.
+5. **The data stay with you.** Measurements are kept on the stick and on your phone, not on somebody’s server. Nothing is sent anywhere unless you send it yourself.
+6. **Free and open.** MIT licence, source code here, support is voluntary. No subscriptions, no ads, no paywall.
+7. **Honest about limits.** The built-in sensor sees up to about 740 Hz. Early bearing damage at several kilohertz is out of its reach. The limits are written down in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+
+### Where it goes next
+
+These are plans for the next versions, they are **not in this firmware** yet:
+
+* a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor, which the phone page opens, edits and compares over time;
+* **analysis with your own AI**: the card file carries an instruction, so any AI assistant you already use can read it and write the report. No server of ours is needed and nothing is paid for;
+* more sensors, found by the stick itself.
+
+## Modes of the stick
+
+The stick goes round in a circle: **Settings → Vibration measurement → Vibrometer → Tachometer → Magnetometer → Sound meter**. Side button: next mode (hold: previous). Big button: next screen (hold: choose, or change the time scale on a chart).
+
+| Mode | What it does |
+|---|---|
+| **Vibration measurement** | a guided measurement with a 10-second countdown: choose horizontal pump, vertical pump or a unit, put the stick on the point shown in the picture (motor at the coupling, pump at the end), wait. Express on the stick alone; Full with the phone, where the stick shows only the network QR code, the timer and the readings. Result: velocity RMS and the ISO 10816 zone. |
+| **Vibrometer** | live vibration without a guide: figures per axis, spectrum, signal. |
+| **Tachometer** | speed without contact: IR beam and a light mark on the shaft, with a graph, an average line and a ±1 % band. |
+| **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field and checks a solenoid or coil (field present, weak, none). |
+| **Sound meter** | noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the engine-room background is recorded with a long press and subtracted. |
+| **Bridge** | heel, trim, roll period, a rough GM estimate, a parametric-resonance warning, hull vibration. It starts only from the phone page (the buttons do not lead there), runs for long measurements and does not go to sleep: plug the stick into the mains or a power bank. |
+
+Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes of rest the screen shows tips and the clock, after 10 minutes the stick switches itself off to save the battery.
+
+The magnetometer and the tachometer **cannot work together**: the sensor plug and the IR window are on the same side of the stick. For slip, measure one after the other.
+
+**How to fix it.** The best way is a neodymium magnet on the head of a bearing-cover bolt or a foot bolt (not on a fan cover). The housings of marine motors and pumps are often aluminium, so the magnet goes on the bolt, not on the housing. A plastic wedge between the fins is the spare way. Always measure at the same marked point.
 
 ## What works on which
 
 | | M5StickS3 | Cardputer ADV |
 |---|:---:|:---:|
-| Vibration meter: ISO 10816, spectrum, three axes | ✓ | — |
+| Vibration measurement (Express / Full), vibrometer | ✓ | — |
 | Tachometer with an IR mark | ✓ | — |
-| AI report on the vibration readings | ✓ | — |
+| Magnetometer (external sensor) | ✓ | not yet |
+| Charts with a time scale | ✓ | — |
 | Sound meter | ✓ | ✓ |
 | Bridge: heel, trim, ship motion | ✓ | ✓ |
 | Bridge: hull vibration | ✓ | — |
@@ -29,7 +69,9 @@ Short FAQ (Russian): [docs/Kamerton-FAQ.pdf](docs/Kamerton-FAQ.pdf).
 | KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
 | Controls | two buttons | keyboard |
 
-The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It will come back later with an external sensor on a wire.
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the ship’s network and for the Bridge; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet.
+
+The phone page speaks Russian, English, German and Filipino (picked from the browser language). The stick screen is in Russian or English.
 
 ## Features
 
@@ -117,9 +159,9 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 
 ### Stick buttons
 
-* At power-on: a splash with the firmware version, then a key hint (any button to start).
-* **Side button**: click for the next mode, hold for the previous one. Modes: Vibration · Tachometer · Sound meter · Bridge · Settings.
-* **Big button**: click for the next screen of the mode (vibration: Overview · Axes · Signal · Test); hold to freeze the readings, hold again to release them. On the sound meter a long press records the background.
+* At power-on: a splash with the firmware version, then a key hint (any button to start). The hint can be opened again on the last screen of Settings.
+* **Side button**: click for the next mode, hold for the previous one. Modes in a circle: Settings · Vibration measurement · Vibrometer · Tachometer · Magnetometer · Sound meter.
+* **Big button**: click for the next screen of the mode; hold to choose the highlighted item (on a chart page: to change the time scale). The line at the bottom of the screen always says which button does what; the upper button leaves.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
 ### External LIS3DSH

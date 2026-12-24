@@ -1133,7 +1133,7 @@ TR = {
 'кавитация': ('cavitation', 'Kavitation', 'cavitation'),
 'подшипники': ('bearings', 'Lager', 'bearings'),
 'до открытия страницы — грубее': ('before the page was opened: coarser', 'vor dem Öffnen der Seite: gröber', 'bago buksan ang pahina: mas magaspang'),
-'Ещё настройки графика': ('More graph settings', 'Weitere Diagrammeinstellungen', 'Iba pang setting ng graph'),
+'кадров/с': ('fps', 'B/s', 'frame/s'),
 'Кадров в секунду': ('Frames per second', 'Bilder pro Sekunde', 'Frame bawat segundo'),
 'мин': ('min', 'Min', 'min'),
 '1 мин': ('1 min', '1 Min', '1 min'),

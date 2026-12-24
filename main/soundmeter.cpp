@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <mutex>
 
 #include "analysis.h"
@@ -63,6 +64,19 @@ void drop_bufs() {
     heap_caps_free(s_re);
     s_re = s_im = s_spec = s_bg = nullptr, s_raw = nullptr;
 }
+// Fine spectrum for the page (see soundmeter.h)
+std::atomic<int64_t> s_fine_until{0};
+std::atomic<int> s_fine_fps{10};
+float s_bacc = 0;            // the share of blocks that also give the half-shifted frame
+// Two frames per block: the block's own window and one shifted by half a block (50 % overlap), ~30 a second.
+constexpr int FQ = 16;       // frames kept for the reader
+float s_prevp[H];            // line power (before the background is taken out) of the previous frame
+float s_pA[H], s_pB[H];      // this block's frame and the half-shifted one before it
+int16_t s_praw[N];           // the previous block's samples
+bool s_have_praw = false;
+uint8_t s_fq[FQ][H];         // frames, lines 1..H-1 at 0..H-2
+int64_t s_ft[FQ];            // when each frame is centred (us)
+uint32_t s_fq_n = 0;         // frames written so far
 int s_learn_n = 0;
 constexpr int64_t BG_WAIT_US = 2000000;
 constexpr int BG_SECONDS = 3;
@@ -310,6 +324,22 @@ void process() {
     }
     m2 /= (N - 1), m4 /= (N - 1);
     float kurt = m2 > 1e-9 ? float(m4 / (m2 * m2)) : 3.f;
+    const bool want_fine = esp_timer_get_time() < s_fine_until;
+    bool use_b = false;
+    if (want_fine && s_have_praw) {   // 15 frames a second need no second window; 30 need it in every block
+        s_bacc += std::clamp((s_fine_fps.load() - 15) / 15.f, 0.f, 1.f);
+        if (s_bacc >= 1.f) s_bacc -= 1.f, use_b = true;
+    }
+    if (use_b) {   // the window shifted by half a block: the second half of the last block and the first of this
+        for (int i = 0; i < N; ++i) {
+            int16_t v = i < N / 2 ? s_praw[N / 2 + i] : s_raw[i - N / 2];
+            s_re[i] = float((v - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+            s_im[i] = 0;
+        }
+        dsp::fft(s_re, s_im, N);
+        const float nf = 2.f / (float(N) * (3.f * N / 8.f));
+        for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * eq(k);
+    }
     for (int i = 0; i < N; ++i) {
         s_re[i] = float((s_raw[i] - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
         s_im[i] = 0;
@@ -367,6 +397,26 @@ void process() {
         bool mark = r_all > 1e-9 && r_mark > 0.7 * r_all;
         test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
     }
+    // The fine spectrum for the page: each frame averaged with the one before it, the background out, dB x 2 in a byte.
+    static uint8_t ft2[2][H];
+    int nfr = 0;
+    if (want_fine) {
+        for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        auto frame = [&](uint8_t *o, const float *cur, const float *prev) {
+            for (int k = 1; k < H; ++k) {
+                float pn = 0.5f * (cur[k] + prev[k]);
+                if (s_have_bg) pn = std::max(0.f, pn - 1.1f * s_bg[k]);
+                float db = 10.f * std::log10(pn * float(H) + 1e-14f) + 3.01f + SPL_OFFSET;
+                o[k - 1] = uint8_t(std::lround(std::clamp(db, 0.f, 127.f) * 2));
+            }
+        };
+        const bool had_b = use_b;
+        if (had_b) frame(ft2[nfr++], s_pB, s_prevp);
+        frame(ft2[nfr++], s_pA, had_b ? s_pB : s_prevp);
+        std::copy(s_pA + 1, s_pA + H, s_prevp + 1);
+    }
+    std::copy(s_raw, s_raw + N, s_praw);
+    s_have_praw = true;
     float bands[NBANDS];   // dB per band: the mean power of its lines times the line count of the whole range (white noise reads flat)
     for (int b = 0; b < NBANDS; ++b) {
         double sum = 0;
@@ -392,6 +442,14 @@ void process() {
     s.over = s_over, s.too_loud = s_too_loud, s.peak_db = s_peak_db;
     s.gain_db = 3 * s_pga, s.gain_max_db = 3 * s_pga_ref, s.gain_auto = s_gain_cmd < 0, s.probing = s_probe > 0;
     std::copy(bands, bands + NBANDS, s.band);
+    if (nfr) {
+        int64_t tend = esp_timer_get_time(), blk = int64_t(N) * 1000000 / RATE;
+        for (int i = 0; i < nfr; ++i) {
+            memcpy(s_fq[s_fq_n % FQ], ft2[i], H - 1);
+            s_ft[s_fq_n % FQ] = tend - (nfr - i) * blk / 2;   // B at the start of the block, A at its middle
+            ++s_fq_n;
+        }
+    }
     s.learning = s_learning > 0;
     int64_t w = s_wait_until;
     s.waiting = w ? std::max(1, int((w - esp_timer_get_time() + 999999) / 1000000)) : 0;
@@ -466,6 +524,37 @@ void enable(bool on) {
 
 bool enabled() { return s_on; }
 bool active() { return s_active || s_on; }
+
+void fine_rate(int fps) { s_fine_fps = std::clamp(fps, 10, 30); }
+
+void fine_want() { s_fine_until = esp_timer_get_time() + 2000000; }
+
+int fine_lines() { return H - 1; }
+
+int fine_pending(uint32_t seq) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (!s_state.running) return 0;
+    uint32_t n = s_fq_n - seq;
+    return int(std::min<uint32_t>(n, FQ));
+}
+
+int fine(uint8_t *out, uint32_t &seq, int &h) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (!s_state.running) return 0;
+    int n = int(std::min<uint32_t>(s_fq_n - seq, FQ));
+    int64_t now = esp_timer_get_time();
+    for (int i = 0; i < n; ++i) {
+        uint32_t idx = (s_fq_n - n + i) % FQ;
+        int64_t age = (now - s_ft[idx]) / 1000;
+        uint16_t a = uint16_t(std::clamp<int64_t>(age, 0, 65535));
+        memcpy(out, &a, 2);
+        memcpy(out + 2, s_fq[idx], H - 1);
+        out += 2 + H - 1;
+    }
+    seq = s_fq_n;
+    h = H;
+    return n;
+}
 
 State state() {
     std::lock_guard<std::mutex> l(s_mu);

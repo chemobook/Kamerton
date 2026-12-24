@@ -129,16 +129,59 @@ ENTER = time.time() - (0 if os.environ.get('SIM_FRESH') else 1200)      # the fu
 def nz(t, k):
     return (math.sin(t * 12.9898 * k + 78.233) * 43758.5453) % 1 - 0.5
 def band_hz(i): return 50 * 160 ** (i / NBND)
+import numpy as np
+SR, SN, SH = 16000, 1024, 512
+_WIN = np.hanning(SN)
+_PINK = 1 / np.sqrt(np.maximum(1, np.arange(SN // 2 + 1)))
+def audio(t0):
+    """1024 samples of a made-up machine room starting at t0 (s): a pump with harmonics of 24.6 Hz, a bearing whine, a whistle, a hiss
+    (cavitation) now and then, knocks, and pink room noise. Not a recording, but shaped like one."""
+    t = t0 + np.arange(SN) / SR
+    x = np.zeros(SN)
+    for h in range(1, 40):
+        x += LOUD * 0.05 / h ** 0.8 * np.sin(2 * np.pi * 24.6 * h * t + h)
+    x += 0.004 * np.sin(2 * np.pi * (4100 + 60 * math.sin(t0 / 9)) * t)                      # bearing whine, wanders
+    x += 0.003 * np.sin(2 * np.pi * (1480 + 120 * math.sin(t0 / 4)) * t) * (0.5 + 0.5 * math.sin(t0 / 13))   # a slow chirpy tone
+    rng = np.random.default_rng(int(t0 * 1000) % (2 ** 31))
+    sp = (rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)) * _PINK
+    x += NOISE * np.fft.irfft(sp, SN) / np.std(np.fft.irfft(sp, SN))
+    if 150 < t0 % 240 < 200:                                                                   # hiss, 1..7 kHz
+        sp = rng.standard_normal(SN // 2 + 1) + 1j * rng.standard_normal(SN // 2 + 1)
+        f = np.arange(SN // 2 + 1) * SR / SN
+        sp *= ((f > 1000) & (f < 7000)) * (0.5 + 0.5 * math.sin(t0 / 3) ** 2)
+        x += 0.03 * np.fft.irfft(sp, SN)
+    if t0 % 7 < 0.07:                                                                          # a knock every 7 s
+        x += 0.25 * np.exp(-np.arange(SN) / 90.0) * rng.standard_normal(SN)
+    return x
+LOUD = 1.6 if os.environ.get('SIM_LOUD') else 1
+NOISE = 0.09 if os.environ.get('SIM_LOUD') else 0.01
+_prev = [None]
+def fine_at(t):
+    """dB x 2 for lines 1..511 as the stick sends them (two blocks averaged), and the same as dB floats."""
+    p = []
+    for off in (-SN / SR, 0):
+        X = np.fft.rfft(audio(t + off) * _WIN)
+        p.append((X.real ** 2 + X.imag ** 2) * 2.0 / (SN * 3.0 * SN / 8.0))
+    pn = 0.5 * (p[0] + p[1])
+    db = 10 * np.log10(pn[1:SH] * SH + 1e-14) + 3.01 + 132
+    db = np.clip(db, 0, 127)
+    return db
+def band_edges():
+    e = []
+    for i in range(NBND + 1):
+        k = int(round(band_hz(i) * SN / SR)); e.append(max(1, k) if i == 0 else max(e[-1] + 1, k))
+    e[-1] = SH
+    return e
+_E = None
 def snd_at(t):
+    global _E
+    if _E is None: _E = band_edges()
+    d = fine_at(t); pw = 10 ** (d / 10)
     b = []
     for i in range(NBND):
-        f = band_hz(i)
-        v = 58 - 9 * math.log10(f / 50) * 1.6 + 2.5 * nz(t, 1 + i * 0.37)
-        v += 15 * math.exp(-((i - 24) / 1.6) ** 2) + 9 * math.exp(-((i - 33) / 2.2) ** 2)           # pump tone and its harmonic
-        if 60 < t % 180 < 100 and abs(i - 40) < 2: v += 24 - 6 * abs(i - 40)                       # a whistle
-        if 150 < t % 240 < 200 and 25 < i < 55: v += 11 * (1 - abs(i - 40) / 20)                   # a hiss (cavitation)
-        b.append(max(20, min(110, v)))
-    dba = 10 * math.log10(sum(10 ** (x / 10) for x in b) / NBND) + 9
+        k0, k1 = _E[i], max(_E[i] + 1, _E[i + 1])
+        b.append(float(10 * np.log10(pw[k0 - 1:k1 - 1].mean() + 1e-14)))
+    dba = 10 * math.log10(sum(10 ** (x / 10) for x in b) / NBND) - 8
     return dba, b
 def mag_at(t):
     return (2.0 * math.sin(2 * math.pi * t / 7) + 0.05 * nz(t, 3), 1.5 * math.sin(2 * math.pi * t / 5 + 1) + 0.05 * nz(t, 4), 0.7 * math.sin(2 * math.pi * t / 11) + 0.04 * nz(t, 5))
@@ -422,11 +465,13 @@ class H(BaseHTTPRequestHandler):
                     elif fn == 2:
                         d, b = snd_at(now); m = dict(t='l', f=2, dba=round(d, 1), cav=.3, bear=.55, imp=.2)
                         m['bd'] = [int(x * 2) for x in b]
+                        fine_frame = bytes([ord('F'), 2]) + struct.pack('<HHH', 3, SH - 1, SH) + b''.join(struct.pack('<H', age) + bytes(int(round(v * 2)) for v in fine_at(now - age / 1000)) for age in (64, 32, 0))
                     elif fn == 6:
                         x, y, z = mag_at(now); m = dict(t='l', f=7, b=round(math.sqrt(x * x + y * y + z * z), 3), x=round(x, 3), y=round(y, 3), z=round(z, 3), ac=0, hz=0, ty=0, sat=0)
                     else: m = None
                     tick += 1
                     if m: sock.sendall(ws_frame(json.dumps(m).encode(), True))
+                    if fn == 2 and m: sock.sendall(ws_frame(fine_frame, False))
                 time.sleep(0.05)
         except (BrokenPipeError, ConnectionResetError, OSError):
             return

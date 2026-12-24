@@ -2415,8 +2415,10 @@ void page_g_snd() {
             int y = GY + GH - 1 - int(soundmeter::band_pos(f.hz) * GH / NB);
             const char *t = settings::en() ? f.en : f.ru;
             int ty = std::clamp(y - 9, GY, GY + GH - 14);
-            s_c.fillRect(GX, ty, 26, 14, 0x000000u);   // a black tab so the digits read over the colours
-            text(t, GX + 1, ty, &F14, MUTED, textdatum_t::top_left);
+            for (int dy = -1; dy <= 1; ++dy)   // a thin dark outline round the letters so they read over the colours (no plate)
+                for (int dx = -1; dx <= 1; ++dx)
+                    if (dx || dy) text(t, GX + 2 + dx, ty + dy, &F14, 0x000000u, textdatum_t::top_left);
+            text(t, GX + 2, ty, &F14, TEXT, textdatum_t::top_left);
         }
         g_row(L("красный: громко", "red: loud"), 236, MUTED, textdatum_t::top_right);
     }

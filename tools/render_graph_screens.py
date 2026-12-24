@@ -9,6 +9,8 @@ import measure_text as mt
 import render_guide_screens as rg
 from render_guide_screens import Fb, TEXT, MUTED, DIM, ACCENT, WARN, BAD, SURF
 
+import os
+SND_VAR = os.environ.get("SND_VAR", "B")
 GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 22, 92, 115, 115
 SHOW_BAR = False    # the first 3 s on a page: dots, Wi-Fi, battery; after that the current scale takes their place
 SHOW_FOOT = False   # the foot shows only for the first 4 s on a page; the bottom line (range) otherwise
@@ -175,13 +177,21 @@ def snd(en, sc):
             elif d == 1: txt(f, t, x, GROW, 14, MUTED, "tc", what="f " + t)
             else: txt(f, t, GLX, GROW, 14, MUTED, what="f " + t)
     else:
-        MX, MW = GX, GW
+        # Sound map labels: A = a narrow column left of the map, plain letters; B = over the map, a thin dark outline round the letters.
+        MX, MW = (GLX + 24, GW - 20 + 0) if SND_VAR == "A" else (GX, GW)
+        if SND_VAR == "A": MX, MW = 28, 208
         for c in range(MW):
             for row in range(GH): f.rect(MX + c, GY + GH - 1 - row, 1, 1, heat(level(row * 58 // GH, c * [0, 60, 180, 600][sc] / MW)))
         axis(f, MX, MW)
         for hz, r, e in [(8000, "8к", "8k"), (1000, "1к", "1k"), (100, "100", "100")]:
             y = GY + GH - 1 - int(pos(hz) * GH / 58); ty = min(max(y - 9, GY), GY + GH - 14)
-            f.rect(MX, ty, 26, 14, 0); txt(f, e if en else r, MX + 1, ty, 14, MUTED, "tl", what="y " + r)
+            lab = e if en else r
+            if SND_VAR == "A": txt(f, lab, GLX + 22, ty, 14, MUTED, "tr", what="y " + r)
+            else:
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if dx or dy: f.text(lab, MX + 2 + dx, ty + dy, 14, 0, "tl", what="outline")
+                txt(f, lab, MX + 2, ty, 14, TEXT, "tl", what="y " + r)
         spanlabel(f, en, sc)
         txt(f, tr(en, "красный: громко", "red: loud"), 236, GROW, 14, MUTED, "tr", what="legend")
     foot(f, en); return f

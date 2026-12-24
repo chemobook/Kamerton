@@ -23,6 +23,8 @@ A.add_argument('--cardputer', action='store_true', help='Cardputer ADV: режи
 A.add_argument('--password', default='', help='как через чужую сеть Wi-Fi: изменения только после входа с этим паролем')
 ARGS = A.parse_args()
 
+import re
+SIM_VERSION = re.search(r'VIBRO_VERSION\s+"([0-9.]+)"', open(os.path.join(ROOT, '..', 'config.h')).read()).group(1)   # the firmware's own version
 RATE, N = 1600.0, 4096
 DF = RATE / N
 BINS = N // 2 + 1
@@ -130,7 +132,7 @@ def state():
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version=SIM_VERSION, device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,

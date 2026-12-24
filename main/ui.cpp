@@ -98,7 +98,7 @@ constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
 // Cardputer: as it was, Vibration, Tachometer, Sound level meter, Bridge, Settings, Network (Magnetometer and Pump check are off there).
 constexpr bool CP = board::CARDPUTER;
 constexpr int FUNC_ORDER[NFUNCS] = {CP ? 0 : 4, CP ? 1 : FUNC_PUMP, CP ? 2 : 0, CP ? 3 : 1, CP ? 4 : FUNC_MAG, CP ? 5 : 2, CP ? FUNC_MAG : 3, CP ? FUNC_PUMP : 5};
-bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? false : true;   // the step-by-step test is the page's: never on the buttons (show_func from the page only) }
+bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? false : true; }   // the step-by-step test is the page's: never on the buttons (show_func from the page only) }
 int order_of(int f) {
     for (int i = 0; i < NFUNCS; ++i)
         if (FUNC_ORDER[i] == f) return i;

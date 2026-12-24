@@ -953,6 +953,7 @@ function connect(){
       if(!wBuf||Math.abs(rate-wRate)>5)waveInit(rate);wRate=rate;
       const d=new Float32Array(e.data,12,n*3);
       for(let i=0;i<n;i++){for(let a=0;a<3;a++)wBuf[a][wPos]=d[i*3+a];wPos=(wPos+1)%wLen}
+      vfIn(d,n,rate,dv.getUint32(8,true));
       wFill=Math.min(wLen,wFill+n);wTot+=n;wArr=performance.now();waveDirty=true;
       fftIn(d,n,rate,dv.getUint32(8,true))}
     else if(t==='F')fsIn(e.data,dv);
@@ -1474,7 +1475,7 @@ function fftIn(d,cnt,rate,first){const m=metrics;if(!specLocal||!m||!(m.n>=64))r
 // (GET /api/history), so a phone that was asleep or a page opened late shows the whole last 10 minutes.
 const GXS=[[0,'сейчас'],[60,'1 мин'],[180,'3 мин'],[600,'10 мин']];   // their translations are in i18n_src.py (not found by the T('…') check)
 const NB=58,BAND_HZ=i=>50*Math.pow(160,i/NB);   // sound bands: 50 Hz .. 8 kHz, log scale (soundmeter.h)
-const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[]},GXC={},GXK={mag:0,vib:1,snd:2,tac:3};
+const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[],vib:[]},GXC={},GXK={mag:0,vib:1,snd:2,tac:3};
 const nowS=()=>Date.now()/1000;
 const gxFps=()=>{let v=26;try{v=+localStorage.getItem('kam_gx_fps')||26}catch(e){}return v>=20?26:10};
 // the fine sound spectrum the stick sends while the page is open (every FFT line, ~10 a second): the page keeps the last 10 minutes of it
@@ -1498,7 +1499,24 @@ function gxLive(m){const t=nowS(),sec=Math.floor(t);
   else if(m.f===7){ringIn('mag',t,{v:[m.x,m.y,m.z]},20);let r=HS.mag[sec];if(!r)r=HS.mag[sec]={n:0,s:[0,0,0],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};
     r.n++;[m.x,m.y,m.z].forEach((v,a)=>{r.s[a]+=v;r.mn[a]=Math.min(r.mn[a],v);r.mx[a]=Math.max(r.mx[a],v)});hsPrune('mag',sec);gxKick('mag')}
   else if(m.f===1&&m.rpm>0){ringIn('tac',t,{v:m.rpm},70);let r=HS.tac[sec];if(!r)r=HS.tac[sec]={n:0,s:0};r.n++;r.s+=m.rpm;hsPrune('tac',sec);gxKick('tac')}}
-function gxVib(m){if(!m.axes)return;const sec=Math.floor(nowS());HS.vib[sec]={n:1,v:m.axes.map(a=>a.ve!=null?a.ve:a.v)};hsPrune('vib',sec)}
+// The vibration minute: the stick gives one velocity a second, which is 60 points for a minute. The page also gets the signal itself
+// (10 packets a second), so it cuts it into slots of 0.2 s, takes the RMS of each and scales it to mm/s with the stick's own velocity
+// (ratio of the last seconds). The slot is stamped by its sample count, not by the time the packet came, so pairs of packets and
+// pauses neither bunch the points nor leave holes; if samples really are missing the line is broken, never drawn down to zero.
+const VF={n:0,slot:0,s1:[0,0,0],s2:[0,0,0],nx:-1,anchor:null,kv:[0,0,0],acc:[0,0,0],an:0,sec:0};
+function vfIn(d,n,rate,idx){const SL=Math.round(rate*.2),t=nowS();
+  if(VF.nx>=0&&idx!==VF.nx){VF.n=0;VF.s1=[0,0,0];VF.s2=[0,0,0];VF.anchor=null;VF.brk=1}   // samples skipped on the stick: start over
+  VF.nx=idx+n;if(VF.base==null||VF.anchor==null){VF.base=idx;VF.anchor=t}
+  for(let i=0;i<n;i++){const ix=idx+i,rel=ix-VF.base;
+    for(let a=0;a<3;a++){const v=d[i*3+a];VF.s1[a]+=v;VF.s2[a]+=v*v}
+    if(++VF.n>=SL){const x=t-(n-1-i)/rate,tt=rel/rate;   // the arrival time of this sample, if the packet came without delay
+      const an=x-tt;VF.anchor=VF.anchor==null||an<VF.anchor?an:VF.anchor+.005*(an-VF.anchor);   // the earliest arrival is the true clock
+      const rms=[0,1,2].map(a=>Math.sqrt(Math.max(0,VF.s2[a]/VF.n-Math.pow(VF.s1[a]/VF.n,2))));
+      for(let a=0;a<3;a++)VF.acc[a]+=rms[a]*rms[a];VF.an++;
+      if(VF.kv[0]>0||VF.kv[1]>0||VF.kv[2]>0){const q={v:rms.map((r,a)=>r*VF.kv[a])};if(VF.brk){q.b=1;VF.brk=0}ringIn('vib',VF.anchor+tt-SL/rate/2,q,620)}
+      VF.n=0;VF.s1=[0,0,0];VF.s2=[0,0,0]}}}
+function gxVib(m){if(!m.axes)return;const sec=Math.floor(nowS()),v=m.axes.map(a=>a.ve!=null?a.ve:a.v);HS.vib[sec]={n:1,v};hsPrune('vib',sec);
+  if(VF.an>=3){for(let a=0;a<3;a++){const r=Math.sqrt(VF.acc[a]/VF.an);if(r>1e-5&&v[a]>0)VF.kv[a]=VF.kv[a]?VF.kv[a]+.3*(v[a]/r-VF.kv[a]):v[a]/r}VF.acc=[0,0,0];VF.an=0}}
 const backAt={};
 async function gxBack(k,force){const now=Date.now();if(!force&&now-(backAt[k]||0)<15000)return;backAt[k]=now;
   try{const r=await fetch('/api/history?f='+GXK[k]+'&n=600',{cache:'no-store'});if(r.status!==200)return;const dv=new DataView(await r.arrayBuffer());
@@ -1668,13 +1686,22 @@ function gxVibG(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=6,B=h-20;
     g.fillStyle='#8a93a6';g.textBaseline='alphabetic';g.font='11px system-ui';g.textAlign='left';g.fillText(T('−0,8 с'),L,h-4);g.textAlign='right';g.fillText(T('сейчас'),R,h-4);return}
   const Z=isoZ(),span=sp,t0=now-span;let mx=(Z.cd||4.5)*1.15;
   for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.vib[s];if(r)for(let a=0;a<3;a++)if(c.ax[a]&&r.v[a]>0)mx=Math.max(mx,r.v[a]*1.1)}
+  const fine=RING.vib.filter(q=>q.t>=t0-1),f0=fine.length?fine[0].t:now+1;for(const q of fine)for(let a=0;a<3;a++)if(c.ax[a]&&q.v[a]>0)mx=Math.max(mx,q.v[a]*1.1);
   if(!Object.keys(HS.vib).length){gxNone(g,w,h);return}
   const Y=v=>B-v/mx*(B-T0),zs=[[0,Z.ab,'60,207,90','A'],[Z.ab,Z.bc,'168,212,0','B'],[Z.bc,Z.cd,'255,179,0','C'],[Z.cd,mx,'255,59,48','D']];
   for(const[a,b,col,n]of zs){if(a==null||b==null||!(b>a))continue;const y1=Y(Math.min(b,mx)),y0=Y(a);g.fillStyle=`rgba(${col},.1)`;g.fillRect(L,y1,R-L,y0-y1);g.fillStyle=`rgba(${col},.8)`;g.font='bold 11px system-ui';g.textAlign='right';g.textBaseline='top';g.fillText(n,R-3,y1+3)}
   gxGrid(g,L,R,T0,B,0,mx,4);gxTimeGrid(g,L,R,T0,B,span);gxTimeAxis(g,L,R,h-4,span,now);gxUnit(g,L,T0,T('мм/с'));
   const X=t=>R-(now-t)/span*(R-L);g.save();g.beginPath();g.rect(L,T0-2,R-L,B-T0+4);g.clip();g.lineWidth=2;g.lineJoin='round';
   for(let a=0;a<3;a++){if(!c.ax[a])continue;g.strokeStyle=AXC[a];g.beginPath();let pen=false,last=0;
-    for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.vib[s];if(!r||!(r.v[a]>=0)){pen=false;continue}const x=X(s+.5),y=Y(r.v[a]);if(pen&&s-last>3)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;last=s}g.stroke()}
+    // before the page had the signal: the stick's one-second values, fainter and joined smoothly
+    g.globalAlpha=fine.length?.55:1;
+    for(let s=Math.floor(t0);s<=Math.floor(now)&&s+.5<f0+1.2;s++){const r=HS.vib[s];if(!r||!(r.v[a]>=0)){pen=false;continue}const x=X(s+.5),y=Y(r.v[a]);if(pen&&s-last>3)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;last=s}g.stroke();g.globalAlpha=1;
+    // from then on: a point every 0.2 s; where several fall on one pixel the largest is drawn, so a peak is never lost
+    if(fine.length){g.beginPath();let px=-1e9,mxv=0,lt=0,open=false;const W=R-L,flush=()=>{if(px>-1e9){const x=L+px+.5,y=Y(mxv);open?g.lineTo(x,y):g.moveTo(x,y);open=true}};
+      for(const q of fine){const v=q.v[a];if(!(v>=0))continue;if(open&&(q.b||q.t-lt>1.2)){flush();px=-1e9;open=false;g.stroke();g.beginPath()}
+        const pxi=Math.floor(W-(now-q.t)/span*W);if(pxi<-2)continue;lt=q.t;
+        if(pxi!==px){flush();px=pxi;mxv=v}else mxv=Math.max(mxv,v)}
+      flush();g.stroke()}}
   g.restore();
   if(c.hv&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*span,r=HS.vib[Math.floor(now-ago)];g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,B);g.stroke();
     c.tip='−'+gxAgo(ago)+(r?' · '+[0,1,2].map(a=>axN(a)+' '+r.v[a].toFixed(2)).join('  ')+' '+T('мм/с'):'')}}

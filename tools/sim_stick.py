@@ -455,7 +455,7 @@ class H(BaseHTTPRequestHandler):
                         wave += [0.03 * math.sin(2 * math.pi * FR * t) + 0.002 * random.gauss(0, 1),
                                  0.02 * math.sin(2 * math.pi * 10 * t), 1 + 0.002 * random.gauss(0, 1)]
                     ph += n / RATE
-                    sock.sendall(ws_frame(b'W\x00' + struct.pack('<HfI', n, 1597.2, 0) + struct.pack('<%df' % len(wave), *wave), False))
+                    sock.sendall(ws_frame(b'W\x00' + struct.pack('<HfI', n, 1597.2, int(round((ph - n / RATE) * RATE))) + struct.pack('<%df' % len(wave), *wave), False))
                 if now >= t_next:
                     t_next = now + 1.28
                     sock.sendall(ws_frame(json.dumps(metrics(), ensure_ascii=False).encode(), True))

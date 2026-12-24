@@ -1988,6 +1988,18 @@ void g_foot() { if (g_foot_on()) text(L("синяя: дальше, держат�
 // The line under the plot (not while the foot is shown).
 void g_row(const std::string &t, int x, uint32_t c, textdatum_t d = textdatum_t::top_left) { if (!g_foot_on()) text(t, x, GROW, &F14, c, d); }
 
+// A graph page while a page in a browser is open and looking: the browser draws the same graphs larger and over the same ten minutes
+// (the history is kept in any case), the stick draws none of its own and says so. The big screen of the function (the figure) is not
+// touched. When the page is closed or the phone sleeps (6 s without a request) the graph comes back by itself.
+bool g_in_browser() { return !board::CARDPUTER && web::page_open(); }
+void g_browser() {
+    const Func &fn = FUNCS_ALL[func_of(s_page)];
+    text(settings::en() ? fn.en : fn.ru, 4, 2, &F14, TEXT);
+    text(L("Открыто в браузере", "Open in the browser"), 120, 46, &F18, ACCENT, textdatum_t::top_center);
+    text(L("графики на странице", "the graphs are on the page"), 120, 74, &F14, MUTED, textdatum_t::top_center);
+    text(L("синяя: дальше, верхняя: выход", "blue: next, top: exit"), 120, GROW, &F14, MUTED, textdatum_t::top_center);
+}
+
 // Axis under the plot: a line and three ticks.
 void g_axis(int x, int w) {
     s_c.drawFastHLine(x, GY + GH, w, DIM);
@@ -2312,10 +2324,10 @@ void render(const analysis::Result &r) {
     case PAGE_MAG_REC: if constexpr (mag::AVAILABLE) page_mag_rec(); break;
     case PAGE_MAG_VIEW: if constexpr (mag::AVAILABLE) page_mag_view(); break;
     case PAGE_MAG_SOL: if constexpr (mag::AVAILABLE) page_mag_sol(); break;
-    case PAGE_G_MAG: if constexpr (history::AVAILABLE) page_g_mag(); break;
-    case PAGE_G_VIB: if constexpr (history::AVAILABLE) page_g_vib(st, r); break;
-    case PAGE_G_SND: if constexpr (history::AVAILABLE) page_g_snd(); break;
-    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) { if (tacho_blocked()) gp_tacho_stub(); else page_g_tacho(); } break;
+    case PAGE_G_MAG: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_mag(); } break;
+    case PAGE_G_VIB: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_vib(st, r); } break;
+    case PAGE_G_SND: if constexpr (history::AVAILABLE) { if (g_in_browser()) g_browser(); else page_g_snd(); } break;
+    case PAGE_G_TACHO: if constexpr (history::AVAILABLE) { if (tacho_blocked()) gp_tacho_stub(); else if (g_in_browser()) g_browser(); else page_g_tacho(); } break;
     default: page_net(st); break;
     }
     std::string toast;

@@ -1118,6 +1118,22 @@ TR = {
 'Гидравлика': ('Hydraulics', 'Hydraulik', 'Hydraulics'),
 'Вода': ('Water', 'Wasser', 'Tubig'),
 'Вентиляция': ('Ventilation', 'Lüftung', 'Bentilasyon'),
+# ---- graphs with a time scale (0.5.1)
+'Белая черта: пик за последние секунды': ('White tick: peak of the last seconds', 'Weiße Marke: Spitze der letzten Sekunden', 'Puting guhit: peak ng huling ilang segundo'),
+'Нет устойчивого сигнала': ('No steady signal', 'Kein stabiles Signal', 'Walang matatag na signal'),
+'По времени': ('Over time', 'Zeitverlauf', 'Sa paglipas ng oras'),
+'Полоса: от минимума до максимума за секунду, линия: среднее': ('Band: smallest to largest value of each second, line: mean', 'Band: kleinster bis größter Wert je Sekunde, Linie: Mittelwert', 'Banda: pinakamababa hanggang pinakamataas bawat segundo, guhit: average'),
+'Последние 12 секунд': ('The last 12 seconds', 'Die letzten 12 Sekunden', 'Ang huling 12 segundo'),
+'Сигнал по осям за 0,8 секунды, у каждой оси свой масштаб': ('Signal of each axis for 0.8 s, every axis has its own scale', 'Signal je Achse für 0,8 s, jede Achse hat ihren eigenen Maßstab', 'Signal ng bawat axis sa loob ng 0.8 s, may sariling scale ang bawat axis'),
+'−0,8 с': ('−0.8 s', '−0,8 s', '−0.8 s'),
+'Скорость вибрации по осям; фон: зоны A, B, C, D по ISO': ('Vibration velocity by axis; background: ISO zones A, B, C, D', 'Schwinggeschwindigkeit je Achse; Hintergrund: ISO-Zonen A, B, C, D', 'Bilis ng vibration bawat axis; background: ISO zones A, B, C, D'),
+'дБ': ('dB', 'dB', 'dB'),
+'зелёная полоса ±1 %': ('green band ±1 %', 'grünes Band ±1 %', 'berdeng banda ±1 %'),
+'кГц': ('kHz', 'kHz', 'kHz'),
+'кавитация': ('cavitation', 'Kavitation', 'cavitation'),
+'подшипники': ('bearings', 'Lager', 'bearings'),
+'синий тихо, красный громко': ('blue quiet, red loud', 'blau leise, rot laut', 'asul tahimik, pula malakas'),
+'среднее {0} об/мин, разброс ±{1} %': ('mean {0} rpm, spread ±{1} %', 'Mittel {0} U/min, Streuung ±{1} %', 'average {0} rpm, pagkakaiba ±{1} %'),
 }
 
 if __name__ == '__main__':

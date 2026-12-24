@@ -121,6 +121,13 @@ details.more{margin:8px 0 0}
 .bat.low{border-color:var(--D)}.bat.low:after{background:var(--D)}.bat.low i{background:#5a1010}
 .pwrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.pwi{background:var(--card2);border-radius:10px;padding:8px 10px}.pwi b{display:block}.pwi span{font-size:12px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;margin:6px 0 10px;cursor:pointer}.chk input{width:20px;height:20px}#pwPic svg{width:100%;max-width:420px;background:#000;border-radius:10px;display:block;margin:8px 0}
 .sbbar{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#3b2a6b;color:#fff;padding:10px 12px;font-weight:600}.sbbar[hidden]{display:none}.sbbar button{background:#fff;color:#3b2a6b;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}body.sb .wrap{opacity:.35;filter:grayscale(1);pointer-events:none}
+.gxbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}.gxbar .seg{flex:1;max-width:340px}.gxbar .seg button{flex:1;padding:7px 4px}
+.gxax{display:flex;gap:6px}.gxax .ax{border:1px solid var(--line);background:var(--card2);font-weight:700;min-width:38px;opacity:.45;font:inherit;font-size:14px}.gxax .ax.on{opacity:1}
+.gxw{position:relative}.gxw canvas{display:block;width:100%;height:320px;background:#0b0e13;border-radius:12px;touch-action:pan-y}
+.gxtip{position:absolute;top:6px;background:rgba(13,15,20,.92);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;max-width:100%}
+.gxleg{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin:6px 0 0;min-height:16px}.gxcb{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#0b1233,#1b4bd1,#19c7d6,#ffd23a,#ff3b30)}
+@media (min-width:760px){.gxw canvas{height:430px}}
+@media (max-width:620px){.gxw canvas{height:300px}}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
 </style>
 </head>
@@ -182,7 +189,7 @@ details.more{margin:8px 0 0}
 </details>
 
 <div class="tabs" id="tabs">
-  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">Тренд</button><button data-p="pump">Насос</button><button data-p="sens">Датчик</button>
+  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">По времени</button><button data-p="pump">Насос</button><button data-p="sens">Датчик</button>
 </div>
 
 <div class="pane on card" id="p-spec">
@@ -224,8 +231,7 @@ details.more{margin:8px 0 0}
 </div>
 
 <div class="pane card" id="p-trend">
-  <div class="hint">Общая виброскорость, насос без чужих линий и ВЧ-энергия за эту сессию (до 30 минут).</div>
-  <div id="cTrend" class="chart"></div>
+  <div id="gxVib"></div>
 </div>
 
 
@@ -389,7 +395,7 @@ details.more{margin:8px 0 0}
     <div><span class="rpm" id="tAvg">—</span><div class="unit">среднее за минуту</div></div>
     <div><span class="rpm" id="tSpread">—</span><div class="unit">разброс, об/мин</div></div>
   </div>
-  <canvas class="live" id="lTacho"></canvas>
+  <div id="gxTac"></div>
   <div class="row"><span class="chip" id="tEcho">отражение: —</span><span class="chip" id="tRevs">оборотов: —</span><span class="chip hide" id="tSig" style="color:#ffb300">нет устойчивого сигнала</span></div>
   <div class="hint">Наклейте на вал светлую отражающую метку и держите прибор ИК-окном к валу на 2–10 см. Один проход метки — один оборот. Пока открыт этот режим, прибор меряет обороты, а не вибрацию.</div>
   <div class="hint" id="tTest"></div>
@@ -406,7 +412,7 @@ details.more{margin:8px 0 0}
     <div class="srow"><span>Подшипники</span><div class="lvl"><i id="sBearB" style="width:0"></i></div><b id="sBear">—</b></div>
     <div class="srow"><span>Удары</span><div class="lvl"><i id="sImpB" style="width:0"></i></div><b id="sImp">—</b></div>
   </div>
-  <canvas class="live" id="lSound"></canvas>
+  <div id="gxSnd"></div>
   <div class="hint hide" id="sQuiet">Тихо: полосы загораются, когда шум громче 42 дБ(A).</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="sSave">Сохранить запись</button><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
   <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум помещения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
@@ -516,7 +522,7 @@ details.more{margin:8px 0 0}
     </div>
     <div class="three" style="margin:10px 0"><div><span class="rpm" id="mX">—</span><div class="unit">X, Гс</div></div><div><span class="rpm" id="mY">—</span><div class="unit">Y, Гс</div></div><div><span class="rpm" id="mZ">—</span><div class="unit">Z, Гс</div></div></div>
     <div class="alarm hide" id="mSat">Поле слишком сильное: датчик за пределом диапазона.</div>
-    <canvas class="live" id="lMag"></canvas>
+    <div id="gxMag"></div>
     <div class="row" style="margin-top:10px"><button class="btn" id="mZero">Обнулить</button><button class="btn pri" id="mRec">Запись сырых данных</button><button class="btn" id="mCsv">Сохранить CSV</button><span class="hint" id="mRecInfo"></span></div>
     <div class="hint">Ноль берётся сам за первую секунду, пока катушку к датчику не подносили: из поля вычитается магнитное поле Земли. Поле — размер вектора за вычетом нуля. Переменное: 50 или 60 Гц.</div>
   </div>
@@ -793,7 +799,7 @@ function rpmSure(m){return m&&m.rpm&&(m.rpm.src==='man'||(m.rpm.src==='auto'&&m.
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   for(const x of $('tabs').children)x.classList.toggle('on',x===b);
   $('f0').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
-  resize();if(b.dataset.p==='trend'&&uTrend)uTrend.setData([tr.t,tr.v,tr.vp,tr.hf])};
+  resize();if(b.dataset.p==='trend'){gxBack('vib');gxDraw('vib')}};
 function seg(id,fn,multi){$(id).onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(multi){b.classList.toggle('on')}else{for(const x of $(id).children)x.classList.toggle('on',x===b)}fn(b)}}
 function segSet(id,v){for(const x of $(id).children)x.classList.toggle('on',x.dataset.v===v)}
@@ -811,7 +817,7 @@ $('sBgShow').onchange=e=>{st.bgShow=e.target.checked;drawSpec()};
 const axisStyle={stroke:'#8a93a6',grid:{stroke:'#232836',width:1},ticks:{stroke:'#232836'}};
 function width(id){return Math.max(280,$(id).clientWidth||$(id).parentNode.clientWidth-28)}
 function height(){return Math.max(240,Math.min(420,window.innerHeight*0.45))}
-let uSpec=null,uWave=null,uTrend=null,uHist=null,uCmp=null;
+let uSpec=null,uWave=null,uHist=null,uCmp=null;
 
 // Colour of a labelled line: [colour, alpha]
 function lineColor(kind,lab){
@@ -903,18 +909,7 @@ function drawWave(){if(!wBuf||!uWave||!$('p-wave').classList.contains('on')||fCu
   uWave.setData([x,...ys])}
 let wFrame=0;(function wLoop(t){requestAnimationFrame(wLoop);if(t-wFrame<30||!waveDirty)return;wFrame=t;drawWave()})(0);
 
-// trend
-const tr={t:[],v:[],vp:[],hf:[]};
-function buildTrend(){if(uTrend)uTrend.destroy();
-  uTrend=new uPlot({width:width('cTrend'),height:height(),
-    scales:{x:{time:true},y:{range:(u,mn,mx)=>[0,Math.max(mx*1.1,(isoZ().cd||4.5)*1.1)]},hf:{range:(u,mn,mx)=>[0,mx>0?mx*1.2:0.01]}},
-    axes:[{...axisStyle},{...axisStyle,label:T('мм/с'),size:50},{...axisStyle,scale:'hf',side:1,label:T('ВЧ, g'),size:56,grid:{show:false}}],
-    plugins:[{hooks:{drawClear:u=>{const c=u.ctx;const Z=isoZ(),zs=[[0,Z.ab,'#3ccf5a'],[Z.ab,Z.bc,'#a8d400'],[Z.bc,Z.cd,'#ffb300'],[Z.cd,1e3,'#ff3b30']];
-      c.save();c.globalAlpha=.07;for(const[a,b,col]of zs){if(a==null||b==null)continue;const y1=u.valToPos(Math.min(b,u.scales.y.max),'y',true),y0=u.valToPos(a,'y',true);c.fillStyle=col;c.fillRect(u.bbox.left,y1,u.bbox.width,y0-y1)}c.restore()}}}],
-    series:[{},{label:T('общая, мм/с'),stroke:'#2ee6b0',width:2,value:(u,v)=>v==null?'—':v.toFixed(2)},{label:T('насос, мм/с'),stroke:'#ffffff',width:1.5,dash:[5,3],value:(u,v)=>v==null?'—':v.toFixed(2)},{label:T('ВЧ g'),stroke:'#c58cff',width:1,scale:'hf',value:(u,v)=>v==null?'—':v.toFixed(4)}]},
-    [tr.t,tr.v,tr.vp,tr.hf],$('cTrend'))}
-
-function resize(){for(const[u,id]of[[uSpec,'cSpec'],[uWave,'cWave'],[uTrend,'cTrend'],[uHist,'cHist'],[uCmp,'cCmp']])if(u&&$(id).offsetParent)u.setSize({width:width(id),height:id==='cHist'?220:height()})}
+function resize(){for(const[u,id]of[[uSpec,'cSpec'],[uWave,'cWave'],[uHist,'cHist'],[uCmp,'cCmp']])if(u&&$(id).offsetParent)u.setSize({width:width(id),height:id==='cHist'?220:height()})}
 window.addEventListener('resize',resize);
 
 // ---------- live data ----------
@@ -984,16 +979,14 @@ function showMetrics(m){
   const vb=$('sView').children;vb[1].disabled=vb[2].disabled=!m.dual;
   if(!m.dual&&st.view!=='raw'){st.view='raw';segSet('sView','raw');buildSpec()}
   $('sX').children[1].disabled=!(r.hz>0);if(!(r.hz>0)&&st.x==='ord'){st.x='hz';segSet('sX','hz');buildSpec()}
-  const now=Date.now()/1000;tr.t.push(now);tr.v.push(m.v);tr.vp.push(a.vp);tr.hf.push(a.hf);
-  while(tr.t.length&&tr.t[0]<now-1800){tr.t.shift();tr.v.shift();tr.vp.shift();tr.hf.shift()}
-  if(uTrend&&$('p-trend').classList.contains('on'))uTrend.setData([tr.t,tr.v,tr.vp,tr.hf]);
+  gxVib(m);
   pumpLive();shipLive()}
 let ws=null,wsTimer=null;
 let updating=false;   // a firmware upload runs: the device needs all its memory and radio for it
 function connect(){
   clearTimeout(wsTimer);if(updating||ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
   const me=ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
+  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');{const k=GXF[fCur];if(k)gxBack(k,true)}$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
   ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
   ws.onerror=()=>me.close();
   ws.onmessage=e=>{if(ws!==me)return;
@@ -1619,6 +1612,193 @@ function fftIn(d,cnt,rate,first){const m=metrics;if(!specLocal||!m||!(m.n>=64))r
   for(let i=0;i<cnt;i++){for(let a=0;a<3;a++)FF.buf[a][FF.fill]=d[i*3+a];
     if(++FF.fill===FF.n){fftBlock();const h=FF.n/2;for(let a=0;a<3;a++)FF.buf[a].copyWithin(0,h);FF.fill=h}}}
 
+// ---------- graphs with the stick's time scales: now, 1, 3, 10 min ----------
+// The history is one record a second per function. The page keeps it itself (from the live stream) and fills the gaps from the stick
+// (GET /api/history), so a phone that was asleep or a page opened late shows the whole last 10 minutes.
+const GXS=[[0,'сейчас'],[60,'1 мин'],[180,'3 мин'],[600,'10 мин']];
+const NB=58,BAND_HZ=i=>50*Math.pow(160,i/NB);   // sound bands: 50 Hz .. 8 kHz, log scale (soundmeter.h)
+const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[]},GXC={},GXK={mag:0,vib:1,snd:2,tac:3};
+const nowS=()=>Date.now()/1000;
+const hsPrune=(k,sec)=>{const h=HS[k];for(const s in h)if(+s<sec-620)delete h[s]};
+const ringIn=(k,t,o,keep)=>{const r=RING[k];o.t=t;r.push(o);while(r.length&&r[0].t<t-keep)r.shift()};
+function gxLive(m){const t=nowS(),sec=Math.floor(t);
+  if(m.f===2){ringIn('snd',t,{v:m.dba},70);const c=GXC.snd;
+    if(m.bd){const b=m.bd.map(x=>x/2);if(c){c.b=b;if(!c.pk)c.pk=new Float32Array(NB);for(let i=0;i<NB;i++)c.pk[i]=Math.max(c.pk[i],b[i])}
+      let r=HS.snd[sec];if(!r)r=HS.snd[sec]={n:0,d:0,b:new Float32Array(NB)};r.n++;r.d+=m.dba;for(let i=0;i<NB;i++)r.b[i]+=b[i]}
+    hsPrune('snd',sec)}
+  else if(m.f===7){ringIn('mag',t,{v:[m.x,m.y,m.z]},20);let r=HS.mag[sec];if(!r)r=HS.mag[sec]={n:0,s:[0,0,0],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};
+    r.n++;[m.x,m.y,m.z].forEach((v,a)=>{r.s[a]+=v;r.mn[a]=Math.min(r.mn[a],v);r.mx[a]=Math.max(r.mx[a],v)});hsPrune('mag',sec)}
+  else if(m.f===1&&m.rpm>0){ringIn('tac',t,{v:m.rpm},70);let r=HS.tac[sec];if(!r)r=HS.tac[sec]={n:0,s:0};r.n++;r.s+=m.rpm;hsPrune('tac',sec)}}
+function gxVib(m){if(!m.axes)return;const sec=Math.floor(nowS());HS.vib[sec]={n:1,v:m.axes.map(a=>a.ve!=null?a.ve:a.v)};hsPrune('vib',sec)}
+const backAt={};
+async function gxBack(k,force){const now=Date.now();if(!force&&now-(backAt[k]||0)<15000)return;backAt[k]=now;
+  try{const r=await fetch('/api/history?f='+GXK[k]+'&n=600',{cache:'no-store'});if(r.status!==200)return;const dv=new DataView(await r.arrayBuffer());
+    if(dv.byteLength<8||dv.getUint8(0)!==72)return;const n=dv.getUint16(2,true),rs=dv.getUint16(4,true),sec0=Math.floor(nowS())-1,h=HS[k],u=dv.getUint8(6);
+    for(let i=0;i<n;i++){const o=8+i*rs,sec=sec0-(n-1-i);if(h[sec]&&h[sec].n>=5)continue;
+      if(k==='tac'){const v=dv.getUint16(o,true)/10;if(v>0)h[sec]={n:1,s:v};else if(h[sec]&&h[sec].n<5)delete h[sec];continue}
+      if(!dv.getUint8(o)){if(h[sec]&&h[sec].n<5)delete h[sec];continue}
+      if(k==='mag'){const q=j=>dv.getInt16(o+1+j*2,true)/1000;h[sec]={n:1,s:[q(0),q(1),q(2)],mn:[q(3),q(4),q(5)],mx:[q(6),q(7),q(8)]}}
+      else if(k==='vib')h[sec]={n:1,v:[0,1,2].map(j=>dv.getUint16(o+1+j*2,true)/1000)};
+      else{const b=new Float32Array(NB);for(let j=0;j<NB;j++)b[j]=dv.getUint8(o+2+j)/2;h[sec]={n:1,d:dv.getUint8(o+1)/2,b}}}
+    hsPrune(k,sec0)}catch(e){}}
+// ---- helpers
+const gxNice=(lo,hi,n)=>{const st=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(st))),q=st/p,s=(q<1.5?1:q<3?2:q<7?5:10)*p,r=[];for(let v=Math.ceil(lo/s-1e-9)*s;v<=hi+1e-9;v+=s)r.push(+v.toFixed(10));return r};
+const gxFmt=v=>+v.toPrecision(3)+'';
+const gxAgo=a=>a<60?Math.round(a)+' '+T('с'):Math.floor(a/60)+':'+String(Math.round(a%60)).padStart(2,'0');
+const gxHz=f=>f>=1000?(+(f/1000).toFixed(f<2000?2:1))+' '+T('кГц'):Math.round(f)+' '+T('Гц');
+const LUT=(()=>{const st=[[0,11,18,51],[.25,27,75,209],[.5,25,199,214],[.75,255,210,58],[1,255,59,48]],o=new Uint8Array(256*3);
+  for(let i=0;i<256;i++){const x=i/255;let k=0;while(k<3&&x>st[k+1][0])k++;const a=st[k],b=st[k+1],u=(x-a[0])/(b[0]-a[0]);for(let j=0;j<3;j++)o[i*3+j]=a[j+1]+(b[j+1]-a[j+1])*u}return o})();
+const gxSteps=[5,10,15,20,30,60,120,150,180,300];
+const gxStep=(span,L,R)=>{const need=span/Math.max(2,Math.floor((R-L)/68));return gxSteps.find(x=>x>=need)||300};
+const gxLab=a=>a<60?'−'+a+' '+T('с'):a%60===0?'−'+a/60+' '+T('мин'):'−'+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');
+function gxTimeAxis(g,L,R,y,span,now){   // labels along the bottom: -2 min ... now
+  const st=gxStep(span,L,R);g.fillStyle='#8a93a6';g.font='11px system-ui';g.textBaseline='alphabetic';
+  for(let a=0;a<=span+1e-6;a+=st){const x=R-a/span*(R-L);g.textAlign=a===0?'right':x-L<24?'left':'center';
+    g.fillText(a===0?T('сейчас'):gxLab(a),a===0?R:x,y)}}
+function gxGrid(g,L,R,T0,B,lo,hi,n,lab){g.font='11px system-ui';g.textAlign='right';g.textBaseline='middle';g.lineWidth=1;
+  for(const v of gxNice(lo,hi,n)){const y=B-(v-lo)/(hi-lo)*(B-T0);g.strokeStyle='#232a36';g.beginPath();g.moveTo(L,y+.5);g.lineTo(R,y+.5);g.stroke();g.fillStyle='#8a93a6';g.fillText(lab?lab(v):gxFmt(v),L-5,y)}}
+function gxTimeGrid(g,L,R,T0,B,span){const st=gxStep(span,L,R);g.strokeStyle='#1c222d';g.lineWidth=1;
+  for(let a=st;a<span-1e-6;a+=st){const x=Math.round(R-a/span*(R-L))+.5;g.beginPath();g.moveTo(x,T0);g.lineTo(x,B);g.stroke()}}
+const gxUnit=(g,L,T0,t)=>{g.fillStyle='#8a93a6';g.font='11px system-ui';g.textAlign='left';g.textBaseline='top';g.fillText(t,L+4,T0+3)};
+// the last `span` seconds of a function as [time, value]: the one-second history for the older part, the live stream for the newest
+function gxSeries(k,span,now,val){const ring=RING[k],r0=ring.length?ring[0].t:now+1,pts=[];
+  for(let s=Math.floor(now-span);s<Math.floor(r0)-1;s++){const r=HS[k][s];if(r&&r.n)pts.push([s+.5,val(r)])}
+  for(const q of ring)if(q.t>=now-span-.3)pts.push([q.t,q.v]);return pts}
+const recAt=(k,s)=>HS[k][s];
+// ---- sound: now = the spectrum, 1/3/10 min = the map (time across, frequency up); the dB(A) line under it
+function gxSnd(c,g,w,h){const sp=c.sc,now=nowS(),L=42,R=w-8,T0=6,axH=16,stH=Math.round(h*.25),stT=h-axH-stH,mainB=stT-(sp?10:58);
+  const dbaPts=[];
+  if(sp===0){const b=c.b;if(!b){gxNone(g,w,h);return}
+    // bars
+    const pk=c.pk||(c.pk=new Float32Array(NB)),dt=Math.min(.5,(now-(c.pkT||now)));c.pkT=now;for(let i=0;i<NB;i++)pk[i]=Math.max(b[i],pk[i]-8*dt);
+    let mx=0;for(let i=0;i<NB;i++)mx=Math.max(mx,pk[i]);const lo=20,hi=Math.max(90,Math.ceil((mx+3)/10)*10);
+    gxGrid(g,L,R,T0,mainB,lo,hi,Math.min(5,(hi-lo)/10));gxUnit(g,L,T0,T('дБ'));
+    const bw=(R-L)/NB,Y=v=>mainB-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(mainB-T0);
+    for(let i=0;i<NB;i++){const y=Y(b[i]);g.fillStyle=b[i]>hi-12?'#ffb300':'#2ee6b0';g.fillRect(L+i*bw+.5,y,Math.max(1,bw-1),mainB-y)}
+    g.fillStyle='#e8ecf3';for(let i=0;i<NB;i++)if(pk[i]>lo)g.fillRect(L+i*bw+.5,Y(pk[i])-1.5,Math.max(1,bw-1),1.5);
+    // frequency axis with the two zones the page judges by
+    const X=f=>L+Math.log(f/50)/Math.log(160)*(R-L);g.fillStyle='#8a93a6';g.textBaseline='top';g.textAlign='center';
+    for(const f of[100,200,500,1000,2000,5000]){const x=X(f);g.fillText(f>=1000?f/1000+'k':f,x,mainB+3);g.fillRect(x,mainB,1,3)}
+    g.textAlign='right';g.fillText(T('Гц'),L-5,mainB+3);
+    const zone=(f0,f1,y,col,txt,rt)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(X(f0),y);g.lineTo(X(f1),y);g.stroke();g.fillStyle=col;g.textAlign=rt?'right':'left';g.fillText(txt,rt?X(f1):X(f0),y+2)};
+    zone(1000,7000,mainB+22,'#ffb300',T('кавитация'));zone(3000,8000,mainB+42,'#6bd3ff',T('подшипники'),1);
+    if(c.hv&&c.hv.y<mainB&&c.hv.x>=L){const i=Math.max(0,Math.min(NB-1,Math.floor((c.hv.x-L)/bw)));g.fillStyle='rgba(255,255,255,.15)';g.fillRect(L+i*bw,T0,bw,mainB-T0);
+      c.tip=gxHz(BAND_HZ(i))+' – '+gxHz(BAND_HZ(i+1))+' · '+Math.round(b[i])+' '+T('дБ')}
+  }else{
+    const sec1=Math.floor(now),cols=sp,off=c.off||(c.off=document.createElement('canvas'));
+    if(c.offK!==sec1+'/'+sp+'/'+Math.floor(now*2)){c.offK=sec1+'/'+sp+'/'+Math.floor(now*2);
+      const vals=[];for(let j=0;j<cols;j++){const r=recAt('snd',sec1-(cols-1-j));if(r&&r.b&&r.n)for(let i=0;i<NB;i++)vals.push(r.b[i]/r.n)}
+      vals.sort((a,b)=>a-b);let lo=vals.length?vals[Math.floor(vals.length*.1)]:30,hi=vals.length?vals[Math.floor(vals.length*.995)]:80;hi=Math.max(hi,lo+20);
+      c.lo=c.lo==null?lo:c.lo+(lo-c.lo)*.3;c.hi=c.hi==null?hi:c.hi+(hi-c.hi)*.3;
+      off.width=cols;off.height=NB;const oc=off.getContext('2d'),im=oc.createImageData(cols,NB),d=im.data;
+      for(let j=0;j<cols;j++){const r=recAt('snd',sec1-(cols-1-j)),ok=r&&r.b&&r.n;
+        for(let i=0;i<NB;i++){const p=((NB-1-i)*cols+j)*4;if(!ok){d[p]=12;d[p+1]=15;d[p+2]=22;d[p+3]=255;continue}
+          const q=Math.max(0,Math.min(255,Math.round((r.b[i]/r.n-c.lo)/(c.hi-c.lo)*255)));d[p]=LUT[q*3];d[p+1]=LUT[q*3+1];d[p+2]=LUT[q*3+2];d[p+3]=255}}
+      oc.putImageData(im,0,0)}
+    const x0=R-(now-(sec1-cols+1))/sp*(R-L),x1=R-(now-(sec1+1))/sp*(R-L);
+    g.save();g.beginPath();g.rect(L,T0,R-L,mainB-T0);g.clip();g.imageSmoothingEnabled=true;g.drawImage(off,x0,T0,x1-x0,mainB-T0);g.restore();
+    g.fillStyle='#8a93a6';g.font='11px system-ui';g.textAlign='right';g.textBaseline='middle';g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;
+    for(const f of[100,200,500,1000,2000,5000]){const y=mainB-Math.log(f/50)/Math.log(160)*(mainB-T0);g.fillText(f>=1000?f/1000+'k':f,L-5,y);g.beginPath();g.moveTo(L,y+.5);g.lineTo(R,y+.5);g.stroke()}
+    gxUnit(g,L,T0,T('Гц'));
+    if(c.hv&&c.hv.y<mainB&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*sp,s=Math.floor(now-ago),r=recAt('snd',s),fr=50*Math.pow(160,(mainB-c.hv.y)/(mainB-T0)),i=Math.max(0,Math.min(NB-1,Math.floor(Math.log(fr/50)/Math.log(160)*NB)));
+      g.strokeStyle='#fff';g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,mainB);g.stroke();
+      c.tip='−'+gxAgo(ago)+' · '+gxHz(fr)+(r&&r.n?' · '+Math.round(r.b[i]/r.n)+' '+T('дБ'):'')}
+  }
+  // dB(A) strip
+  const span=sp||60,pts=[];
+  if(sp===0){for(const p of gxSeries('snd',60,now,r=>r.d/r.n))pts.push(p)}else for(let s=Math.floor(now)-sp;s<=Math.floor(now);s++){const r=recAt('snd',s);if(r&&r.n&&r.d!=null)pts.push([s+.5,r.d/r.n])}
+  let lo=1e9,hi=-1e9;for(const p of pts)if(p[0]>=now-span){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(!isFinite(lo)){lo=40;hi=80}if(hi-lo<20){const m=(hi+lo)/2;lo=m-10;hi=m+10}
+  lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;
+  gxGrid(g,L,R,stT+4,h-axH,lo,hi,2);gxTimeGrid(g,L,R,stT+4,h-axH,span);gxTimeAxis(g,L,R,h-3,span,now);
+  gxUnit(g,L,stT+4,T('дБ(A)'));
+  g.save();g.beginPath();g.rect(L,stT,R-L,stH+4);g.clip();g.strokeStyle='#2ee6b0';g.lineWidth=2;g.lineJoin='round';g.beginPath();let pen=false,last=0;
+  for(const p of pts){if(p[0]<now-span-1)continue;const x=R-(now-p[0])/span*(R-L),y=h-axH-(p[1]-lo)/(hi-lo)*(stH-2);if(pen&&p[0]-last>2.5)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;last=p[0]}g.stroke();g.restore();
+  if(sp&&c.hv&&c.hv.y>=mainB&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*sp,r=recAt('snd',Math.floor(now-ago));c.tip='−'+gxAgo(ago)+(r&&r.n?' · '+Math.round(r.d/r.n)+' '+T('дБ(A)'):'')}
+  if(sp===0&&c.hv&&c.hv.y>=mainB&&c.hv.x>=L)c.tip=T('дБ(A)')+' · −'+gxAgo((R-c.hv.x)/(R-L)*60)}
+function gxNone(g,w,h,t){g.fillStyle='#8a93a6';g.font='14px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(t||T('Нет данных'),w/2,h/2)}
+// ---- magnetometer: now = X, Y, Z lines; 1/3/10 min = a band from the smallest to the largest value of every second, and the mean
+function gxMag(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=8,B=h-20,span=sp||12,t0=now-span;let m=.2;const run=[[],[],[]];
+  if(sp===0){for(const q of RING.mag)if(q.t>=t0-.2)for(let a=0;a<3;a++)if(c.ax[a])m=Math.max(m,Math.abs(q.v[a]))}
+  else for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.mag[s];if(r&&r.n)for(let a=0;a<3;a++)if(c.ax[a])m=Math.max(m,Math.abs(r.mn[a]),Math.abs(r.mx[a]))}
+  if(!RING.mag.length&&!Object.keys(HS.mag).length){gxNone(g,w,h,state&&state.mag&&!state.mag.found?T('Датчик не подключён'):T('Нет данных'));return}
+  m*=1.1;gxGrid(g,L,R,T0,B,-m,m,4);gxTimeGrid(g,L,R,T0,B,span);gxTimeAxis(g,L,R,h-4,span,now);g.fillStyle='#8a93a6';gxUnit(g,L,T0,T('Гс'));
+  const X=t=>R-(now-t)/span*(R-L),Y=v=>(T0+B)/2-v/m*(B-T0)/2;g.save();g.beginPath();g.rect(L,T0-2,R-L,B-T0+4);g.clip();
+  g.strokeStyle='#3a4254';g.beginPath();g.moveTo(L,Y(0)+.5);g.lineTo(R,Y(0)+.5);g.stroke();g.lineWidth=2;g.lineJoin='round';
+  for(let a=0;a<3;a++){if(!c.ax[a])continue;
+    if(sp===0){g.strokeStyle=AXC[a];g.beginPath();let f=1;for(const q of RING.mag){if(q.t<t0-.3)continue;const x=X(q.t),y=Y(q.v[a]);f?g.moveTo(x,y):g.lineTo(x,y);f=0}g.stroke()}
+    else{const segs=[];let cur=null;for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.mag[s];if(r&&r.n){(cur=cur||[]).push([s+.5,r.mn[a],r.mx[a],r.s[a]/r.n])}else if(cur){segs.push(cur);cur=null}}if(cur)segs.push(cur);
+      for(const sg of segs){g.fillStyle=AXF[a];g.beginPath();sg.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[2])):g.moveTo(X(p[0]),Y(p[2])));for(let i=sg.length-1;i>=0;i--)g.lineTo(X(sg[i][0]),Y(sg[i][1]));g.closePath();g.fill();
+        g.strokeStyle=AXC[a];g.lineWidth=1.6;g.beginPath();sg.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[3])):g.moveTo(X(p[0]),Y(p[3])));g.stroke()}}}
+  g.restore();
+  if(c.hv&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*span;g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,B);g.stroke();
+    if(sp===0){let q=null,bd=9;for(const p of RING.mag){const d=Math.abs(p.t-(now-ago));if(d<bd){bd=d;q=p}}c.tip='−'+gxAgo(ago)+(q?' · '+['X','Y','Z'].map((n,a)=>n+' '+q.v[a].toFixed(2)).join('  '):'')}
+    else{const r=HS.mag[Math.floor(now-ago)];c.tip='−'+gxAgo(ago)+(r&&r.n?' · '+['X','Y','Z'].map((n,a)=>n+' '+(r.s[a]/r.n).toFixed(2)+' ('+r.mn[a].toFixed(2)+'…'+r.mx[a].toFixed(2)+')').join('  '):'')}}}
+// ---- vibration: now = the signal of the three axes one under another; 1/3/10 min = the velocity of every axis against the ISO zones
+function gxVibG(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=6,B=h-20;
+  if(sp===0){if(!wBuf||wFill<64){gxNone(g,w,h);return}
+    const n=Math.min(wFill,Math.floor(wRate*.8)),rh=(B-T0)/3,W=R-L;g.font='12px system-ui';
+    for(let a=0;a<3;a++){const y0=T0+a*rh,yc=y0+rh/2;let mean=0;const base=wPos-n+wLen*2;for(let j=0;j<n;j++)mean+=wBuf[a][(base+j)%wLen];mean/=n;
+      let amp=1e-4;for(let j=0;j<n;j++)amp=Math.max(amp,Math.abs(wBuf[a][(base+j)%wLen]-mean));
+      g.strokeStyle='#1c222d';g.lineWidth=1;g.beginPath();g.moveTo(L,Math.round(yc)+.5);g.lineTo(R,Math.round(yc)+.5);g.stroke();
+      g.strokeStyle=AXC[a];g.lineWidth=1.2;g.beginPath();
+      for(let px=0;px<W;px++){const j0=Math.floor(px/W*n),j1=Math.max(j0+1,Math.floor((px+1)/W*n));let lo=1e9,hi=-1e9;for(let j=j0;j<j1;j++){const v=wBuf[a][(base+j)%wLen]-mean;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+        const k=(rh/2-3)/amp;g.moveTo(L+px+.5,yc-hi*k);g.lineTo(L+px+.5,yc-lo*k-.01)}g.stroke();
+      g.fillStyle=AXC[a];g.textAlign='left';g.textBaseline='top';g.font='bold 13px system-ui';g.fillText(axN(a),4,y0+3);g.font='10px system-ui';g.fillStyle='#8a93a6';g.fillText('±'+(amp<.1?(amp*1000).toFixed(0)+' mg':amp.toFixed(2)+' g'),4,y0+20)}
+    g.fillStyle='#8a93a6';g.textBaseline='alphabetic';g.font='11px system-ui';g.textAlign='left';g.fillText(T('−0,8 с'),L,h-4);g.textAlign='right';g.fillText(T('сейчас'),R,h-4);return}
+  const Z=isoZ(),span=sp,t0=now-span;let mx=(Z.cd||4.5)*1.15;
+  for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.vib[s];if(r)for(let a=0;a<3;a++)if(c.ax[a]&&r.v[a]>0)mx=Math.max(mx,r.v[a]*1.1)}
+  if(!Object.keys(HS.vib).length){gxNone(g,w,h);return}
+  const Y=v=>B-v/mx*(B-T0),zs=[[0,Z.ab,'60,207,90','A'],[Z.ab,Z.bc,'168,212,0','B'],[Z.bc,Z.cd,'255,179,0','C'],[Z.cd,mx,'255,59,48','D']];
+  for(const[a,b,col,n]of zs){if(a==null||b==null||!(b>a))continue;const y1=Y(Math.min(b,mx)),y0=Y(a);g.fillStyle=`rgba(${col},.1)`;g.fillRect(L,y1,R-L,y0-y1);g.fillStyle=`rgba(${col},.8)`;g.font='bold 11px system-ui';g.textAlign='right';g.textBaseline='top';g.fillText(n,R-3,y1+3)}
+  gxGrid(g,L,R,T0,B,0,mx,4);gxTimeGrid(g,L,R,T0,B,span);gxTimeAxis(g,L,R,h-4,span,now);gxUnit(g,L,T0,T('мм/с'));
+  const X=t=>R-(now-t)/span*(R-L);g.save();g.beginPath();g.rect(L,T0-2,R-L,B-T0+4);g.clip();g.lineWidth=2;g.lineJoin='round';
+  for(let a=0;a<3;a++){if(!c.ax[a])continue;g.strokeStyle=AXC[a];g.beginPath();let pen=false,last=0;
+    for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.vib[s];if(!r||!(r.v[a]>=0)){pen=false;continue}const x=X(s+.5),y=Y(r.v[a]);if(pen&&s-last>3)pen=false;pen?g.lineTo(x,y):g.moveTo(x,y);pen=true;last=s}g.stroke()}
+  g.restore();
+  if(c.hv&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*span,r=HS.vib[Math.floor(now-ago)];g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,B);g.stroke();
+    c.tip='−'+gxAgo(ago)+(r?' · '+[0,1,2].map(a=>axN(a)+' '+r.v[a].toFixed(2)).join('  ')+' '+T('мм/с'):'')}}
+// ---- tachometer: the speed against the mean of the window, the green band is ±1 %
+function gxTac(c,g,w,h){const sp=c.sc||30,now=nowS(),L=50,R=w-8,T0=8,B=h-20,t0=now-sp,pts=[];
+  if(c.sc===0){for(const p of gxSeries('tac',30,now,r=>r.s/r.n))pts.push(p)}else for(let s=Math.floor(t0);s<=Math.floor(now);s++){const r=HS.tac[s];if(r&&r.n)pts.push([s+.5,r.s/r.n])}
+  if(!pts.length){gxNone(g,w,h,T('Нет устойчивого сигнала'));c.avg=0;return}
+  let sum=0,lo=1e9,hi=-1e9;for(const p of pts){sum+=p[1];lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}const avg=sum/pts.length;c.avg=avg;c.spr=(hi-lo)/avg*50;
+  const l2=Math.min(lo,avg*.99),h2=Math.max(hi,avg*1.01),pd=Math.max((h2-l2)*.12,avg*.002),y0=l2-pd,y1=h2+pd,Y=v=>B-(v-y0)/(y1-y0)*(B-T0),X=t=>R-(now-t)/sp*(R-L);
+  g.fillStyle='rgba(60,207,90,.14)';g.fillRect(L,Y(avg*1.01),R-L,Y(avg*.99)-Y(avg*1.01));g.strokeStyle='rgba(60,207,90,.5)';g.setLineDash([4,4]);g.beginPath();g.moveTo(L,Y(avg)+.5);g.lineTo(R,Y(avg)+.5);g.stroke();g.setLineDash([]);
+  gxGrid(g,L,R,T0,B,y0,y1,4,v=>Math.round(v*10)/10+'');gxTimeGrid(g,L,R,T0,B,sp);gxTimeAxis(g,L,R,h-4,sp,now);gxUnit(g,L,T0,T('об/мин'));
+  g.save();g.beginPath();g.rect(L,T0-2,R-L,B-T0+4);g.clip();g.strokeStyle='#2ee6b0';g.lineWidth=2;g.lineJoin='round';g.beginPath();let pen=false,last=0;
+  for(const p of pts){if(pen&&p[0]-last>2.5)pen=false;pen?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]));pen=true;last=p[0]}g.stroke();g.restore();
+  if(c.hv&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*sp;let q=null,bd=9;for(const p of pts){const d=Math.abs(p[0]-(now-ago));if(d<bd){bd=d;q=p}}
+    g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,B);g.stroke();c.tip='−'+gxAgo(ago)+(q?' · '+q[1].toFixed(q[1]<100?1:0)+' '+T('об/мин'):'')}}
+// ---- the chart frame: scale buttons, canvas, tip, legend
+const GXD={snd:gxSnd,mag:gxMag,vib:gxVibG,tac:gxTac};
+function gxMount(k,host,scales){let sc=0;try{sc=+localStorage.getItem('kam_gx_'+k)||0}catch(e){}if(!scales.includes(sc))sc=scales[0]===0?60:scales[0];
+  const lab=Object.fromEntries(GXS);host.classList.add('gx');
+  host.innerHTML=`<div class="gxbar"><span class="seg">${GXS.filter(s=>scales.includes(s[0])).map(s=>`<button data-v="${s[0]}">${T(s[1])}</button>`).join('')}</span><span class="gxax"></span></div><div class="gxw"><canvas></canvas><div class="gxtip hide"></div></div><div class="gxleg"></div>`;
+  const cv=host.querySelector('canvas'),c=GXC[k]=Object.assign(GXC[k]||{},{k,sc,cv,g:cv.getContext('2d'),tip:'',ax:[1,1,1],host,bar:host.querySelector('.seg'),axb:host.querySelector('.gxax'),tipEl:host.querySelector('.gxtip'),leg:host.querySelector('.gxleg')});
+  const mark=()=>[...c.bar.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===c.sc));mark();
+  c.bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;c.sc=+b.dataset.v;try{localStorage.setItem('kam_gx_'+k,c.sc)}catch(e){}mark();c.offK='';c.hv=null;gxLegend(c);gxDraw(k)};
+  if(k==='mag'||k==='vib'){c.axb.innerHTML=[0,1,2].map(a=>`<button class="ax on" data-a="${a}" style="color:${AXC[a]}">${k==='vib'?'':''}<span></span></button>`).join('');
+    c.axb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=+b.dataset.a;if(c.ax.filter(x=>x).length===1&&c.ax[a])return;c.ax[a]=c.ax[a]?0:1;gxAxBtn(c);gxDraw(k)}}
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  cv.addEventListener('pointermove',e=>{c.hv=pos(e);gxDraw(k)});cv.addEventListener('pointerdown',e=>{c.hv=pos(e);gxDraw(k)});
+  const off=()=>{c.hv=null;gxDraw(k)};cv.addEventListener('pointerleave',off);cv.addEventListener('pointercancel',off);cv.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(c.ht);c.ht=setTimeout(off,2500)}});
+  gxAxBtn(c);gxLegend(c)}
+function gxAxBtn(c){if(!c.axb.children.length)return;[...c.axb.children].forEach((b,a)=>{b.classList.toggle('on',!!c.ax[a]);b.firstElementChild.textContent=c.k==='vib'?axN(a):AX[a]})}
+function gxLegend(c){const k=c.k;
+  if(k==='snd')c.leg.innerHTML=c.sc?`<span class="gxcb"></span><span>${T('синий тихо, красный громко')}</span>`:`<span>${T('Белая черта: пик за последние секунды')}</span>`;
+  else if(k==='mag')c.leg.innerHTML=`<span>${c.sc?T('Полоса: от минимума до максимума за секунду, линия: среднее'):T('Последние 12 секунд')}</span>`;
+  else if(k==='vib')c.leg.innerHTML=`<span>${c.sc?T('Скорость вибрации по осям; фон: зоны A, B, C, D по ISO'):T('Сигнал по осям за 0,8 секунды, у каждой оси свой масштаб')}</span>`;
+  else c.leg.innerHTML=`<span id="gxTacLeg"></span>`}
+function gxDraw(k){const c=GXC[k];if(!c||!c.cv.offsetParent)return;if(k==='vib')gxAxBtn(c);const dpr=devicePixelRatio||1,w=c.cv.clientWidth,h=c.cv.clientHeight;if(!w||!h)return;
+  if(c.cv.width!==Math.round(w*dpr)||c.cv.height!==Math.round(h*dpr)){c.cv.width=Math.round(w*dpr);c.cv.height=Math.round(h*dpr)}
+  const g=c.g;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);c.tip='';GXD[k](c,g,w,h);
+  c.tipEl.classList.toggle('hide',!(c.hv&&c.tip));if(c.hv&&c.tip){c.tipEl.textContent=c.tip;c.tipEl.style.left=Math.max(0,Math.min(w-c.tipEl.offsetWidth,c.hv.x-c.tipEl.offsetWidth/2))+'px'}
+  if(k==='tac'){const e=$('gxTacLeg');if(e)e.textContent=c.avg?T('среднее {0} об/мин, разброс ±{1} %',f(c.avg,c.avg<100?1:0),f(c.spr,1))+' · '+T('зелёная полоса ±1 %'):''}}
+const GXF={0:'vib',1:'tac',2:'snd',7:'mag'};   // function number of the page -> graph
+setInterval(()=>{const k=GXF[fCur];if(k)gxDraw(k)},200);
+['resize','orientationchange'].forEach(e=>addEventListener(e,()=>{const k=GXF[fCur];if(k)gxDraw(k)}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const k=GXF[fCur];if(k)gxBack(k,true)}});
+
 // ---------- live charts of the other functions (ten values a second from the device) ----------
 // Each chart scrolls with the screen; the newest point is drawn 0.2 s late so the line moves evenly.
 function Live(id,span,ser,opt={}){this.c=$(id);this.span=span;this.ser=ser;this.o=opt;this.t=[];this.v=ser.map(()=>[])}
@@ -1641,19 +1821,16 @@ Live.prototype.draw=function(now){const c=this.c;if(!c||!c.offsetParent)return;c
   this.ser.forEach((s,k)=>{g.strokeStyle=s.color;g.lineWidth=2*dpr;g.lineJoin='round';g.beginPath();let pen=false;
     for(let i=0;i<this.t.length;i++){const x=this.v[k][i];if(x==null){pen=false;continue}const px=X(this.t[i]),py=Y(x);pen?g.lineTo(px,py):g.moveTo(px,py);pen=true}g.stroke()});
   g.restore();g.textAlign='left';this.ser.forEach((s,k)=>{g.fillStyle=s.color;g.fillText(s.name,L+6*dpr+k*80*dpr,Tp+10*dpr)})};
-const LV={1:new Live('lTacho',60,[{name:T('об/мин'),color:'#2ee6b0'}],{min:0,minSpan:10,unit:T('об/мин')}),
-  2:new Live('lSound',60,[{name:T('дБ(A)'),color:'#2ee6b0'}],{minSpan:10,unit:T('дБ(A)')}),
-  7:new Live('lMag',10,[{name:T('Гс'),color:'#2ee6b0'}],{min:0,minSpan:0.2,unit:T('Гс')}),
-  3:new Live('lBridge',120,[{name:T('Наклон вбок'),color:'#2ee6b0'},{name:T('Наклон вперёд-назад'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
+const LV={3:new Live('lBridge',120,[{name:T('Наклон вбок'),color:'#2ee6b0'},{name:T('Наклон вперёд-назад'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
 let liveAt=0;
 function liveReset(){for(const k in LV)LV[k].clear()}
-function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=LV[m.f];
-  if(m.f===1){lv.push(now,[m.rpm>0?m.rpm:null]);$('tRpm').textContent=m.rpm>0?f(m.rpm,m.rpm<100?1:0):'—';
+function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=LV[m.f];gxLive(m);
+  if(m.f===1){$('tRpm').textContent=m.rpm>0?f(m.rpm,m.rpm<100?1:0):'—';
     $('tEcho').textContent=T('отражение')+': '+(m.echo?T('есть'):T('нет'));$('tEcho').style.color=m.echo?'var(--A)':'';$('tRevs').textContent=T('оборотов')+': '+m.revs;tSig(m.ok)}
-  else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
+  else if(m.f===2){$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
     for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
       $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
-  else if(m.f===7){lv.push(now,[m.b]);magDraw({b:m.b,x:m.x,y:m.y,z:m.z,ac:m.ac,hz:m.hz,ac_type:!!m.ty,sat:!!m.sat})}
+  else if(m.f===7){magDraw({b:m.b,x:m.x,y:m.y,z:m.z,ac:m.ac,hz:m.hz,ac_type:!!m.ty,sat:!!m.sat})}
   else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
 function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
 requestAnimationFrame(liveLoop);   // starts after the whole script ran
@@ -1699,7 +1876,7 @@ function vibroShow(s){noVibro=s.vibro===false;isStick=s.model==='M5StickS3';$('b
 function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // One live stream for every function: the device sends what the open function measures.
-  if(n===0)resize();if(n===8)pwDraw(true);if(!ws||ws.readyState>1)connect();liveReset()
+  if(n===0)resize();if(GXF[n]){gxBack(GXF[n]);gxDraw(GXF[n])}if(n===8)pwDraw(true);if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();lsOpen();aiOpen()}
   if(n===6){netPoll();netCfg()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
@@ -1925,7 +2102,7 @@ $('cSave2').onclick=()=>$('cSave').click();
   try{profiles=await api('/api/profiles')}catch(e){profiles=[]}
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
   shipAuto(vessel);profList();shipForm(vessel);
-  buildSpec();buildWave();buildTrend();
+  buildSpec();buildWave();gxMount('vib',$('gxVib'),[0,60,180,600]);gxMount('snd',$('gxSnd'),[0,60,180,600]);gxMount('mag',$('gxMag'),[0,60,180,600]);gxMount('tac',$('gxTac'),[0,60,180]);
   connect();poll().then(()=>{
     // The device has just started and shows its address: the phone is here, both go to the vibration meter.
     if(state&&state.boot){fClick=Date.now();api('/api/control',{action:'func',seconds:0},0,true).catch(()=>{});return}

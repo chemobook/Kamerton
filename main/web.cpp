@@ -42,6 +42,7 @@
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "mag.h"
+#include "history.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "settings.h"
@@ -312,15 +313,24 @@ void stream_task(void *) {
         if (int fn = ui::func(); fn != 0 && fn != 7) {   // 7 = the pump measurement: it needs the vibration like function 0
             wave_next = acq::head(mch);
             if (s_pending >= 2 || (fn > 3 && fn != 6)) continue;
-            char js[200];
+            char js[560];   // the sound line carries the 58 bands too
             int len = 0;
             if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
                 tacho::State t = tacho::state();
                 len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d,\"ok\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs, t.steady ? 1 : 0);
             } else if (fn == 2) {
                 soundmeter::State m = soundmeter::state();
-                if (m.running)
-                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f}", m.dba, m.cav, m.bear, m.imp);
+                if (m.running) {
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f", m.dba, m.cav, m.bear, m.imp);
+                    static uint8_t band_tick = 0;
+                    if ((band_tick++ & 1) == 0 && len > 0 && len < 120) {   // the spectrum for the page: 5 a second, dB x 2
+                        len += snprintf(js + len, sizeof js - len, ",\"bd\":[");
+                        for (int i = 0; i < soundmeter::NBANDS && len < int(sizeof js) - 12; ++i)
+                            len += snprintf(js + len, sizeof js - len, "%s%d", i ? "," : "", int(std::lround(std::clamp(m.band[i], 0.f, 127.f) * 2)));
+                        if (len < int(sizeof js) - 4) len += snprintf(js + len, sizeof js - len, "]");
+                    }
+                    if (len < int(sizeof js) - 2) len += snprintf(js + len, sizeof js - len, "}");
+                }
             } else if (fn == 6 && mag::AVAILABLE && mag::enabled()) {
                 mag::State m = mag::state();
                 if (m.found && m.r.valid)
@@ -927,6 +937,59 @@ esp_err_t h_bg_get(httpd_req_t *r) {
     return httpd_resp_send(r, reinterpret_cast<const char *>(b.data()), b.size());
 }
 
+// GET /api/history?f=0..3&n=600: the last seconds of one function for the graphs (0 magnetometer, 1 vibration, 2 sound, 3 tachometer).
+// Answer: 'H', f, u16 n, u16 record size, 2 spare bytes, then n records, oldest first, the last one is the last full second.
+// Record formats: history.h; the tachometer: u16 rpm x 10 (0 = no data), at most 180 seconds. 204: nothing kept for that function.
+esp_err_t h_history(httpd_req_t *r) {
+    char q[48] = {}, v[8];
+    int f = -1, n = history::SECS;
+    if (httpd_req_get_url_query_str(r, q, sizeof q) == ESP_OK) {
+        if (httpd_query_key_value(q, "f", v, sizeof v) == ESP_OK) f = atoi(v);
+        if (httpd_query_key_value(q, "n", v, sizeof v) == ESP_OK) n = atoi(v);
+    }
+    n = std::clamp(n, 1, history::SECS);
+    std::vector<uint8_t> tac;   // the tachometer's seconds
+    size_t rs = 0;
+    if (f == 3 && tacho::AVAILABLE) {
+        std::vector<float> h = tacho::state(true).hist;   // 250 ms means, oldest first, 0 = no data
+        n = std::min<int>(n, int(h.size() / 4));
+        rs = 2;
+        tac.assign(size_t(n) * 2, 0);
+        for (int i = 0; i < n; ++i) {
+            size_t b0 = h.size() - size_t(n - i) * 4;
+            float sum = 0;
+            int c = 0;
+            for (int k = 0; k < 4; ++k) if (h[b0 + k] > 0) sum += h[b0 + k], ++c;
+            int val = c ? std::clamp(int(sum / c * 10), 0, 65535) : 0;
+            tac[size_t(i) * 2] = uint8_t(val & 255);
+            tac[size_t(i) * 2 + 1] = uint8_t(val >> 8);
+        }
+    } else if (f >= 0 && f <= 2 && history::ready()) {
+        rs = history::record_size(f);
+    }
+    if (!rs || n < 1) {
+        httpd_resp_set_status(r, "204 No Content");
+        return httpd_resp_send(r, nullptr, 0);
+    }
+    struct Busy { Busy() { ++s_big_sends; } ~Busy() { --s_big_sends; } } busy;   // the live pictures wait meanwhile
+    httpd_resp_set_type(r, "application/octet-stream");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    const uint8_t hdr[8] = {'H', uint8_t(f), uint8_t(n & 255), uint8_t(n >> 8), uint8_t(rs & 255), uint8_t(rs >> 8), 0, 0};
+    if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(hdr), sizeof hdr) != ESP_OK) return ESP_FAIL;
+    if (f == 3) {
+        if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(tac.data()), tac.size()) != ESP_OK) return ESP_FAIL;
+    } else {
+        constexpr int PART = 40;   // records per piece: 2.4 KB at most, nothing big is held
+        std::vector<uint8_t> buf(size_t(PART) * rs);
+        for (int first = 0; first < n; first += PART) {
+            int cnt = std::min(PART, n - first);
+            if (!history::pack(f, n, first, cnt, buf.data())) return ESP_FAIL;
+            if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(buf.data()), size_t(cnt) * rs) != ESP_OK) return ESP_FAIL;
+        }
+    }
+    return httpd_resp_send_chunk(r, nullptr, 0);
+}
+
 // Restore a background kept in the browser (the stick keeps it in RAM only).
 esp_err_t h_bg_post(httpd_req_t *r) {
     std::string body;
@@ -1394,7 +1457,7 @@ bool page_open() {
 void start() {
     httpd_config_t c = HTTPD_DEFAULT_CONFIG();
     c.stack_size = 8192;
-    c.max_uri_handlers = 40;
+    c.max_uri_handlers = 44;
     c.max_open_sockets = std::min(board::HAS_PSRAM ? 10 : 8, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
     c.recv_wait_timeout = 15;
@@ -1434,6 +1497,7 @@ void start() {
         {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
         {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
+        {"/api/history", HTTP_GET, h_history, false, false},
 #ifdef KMTN_MAG_BOOT_TEST
         {"/api/screen.bmp", HTTP_GET, h_screen, false, false},   // test build: no password, to look at the screens
 #else

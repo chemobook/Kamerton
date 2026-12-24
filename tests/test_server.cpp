@@ -17,6 +17,7 @@
 #include "sdcard.h"
 #include "settings.h"
 #include "mag.h"
+#include "history.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "tacho.h"
@@ -71,6 +72,15 @@ void zero(float, float) { called = "zero"; }
 void unzero() {}
 void zero_here() {}
 }  // namespace bridge
+namespace history {   // a made-up history: record i of the newest n holds the byte i + 1 (a record of nothing before the third)
+bool ready() { return true; }
+size_t record_size(int f) { return f == MAG ? 19 : f == VIB ? 7 : f == SND ? size_t(2 + NBANDS) : 0; }
+bool pack(int f, int n, int first, int count, uint8_t *out) {
+    if (f < 0 || f > 2 || first + count > n) return false;
+    for (int i = 0; i < count; ++i) { memset(out + size_t(i) * record_size(f), 0, record_size(f)); out[size_t(i) * record_size(f)] = first + i < 2 ? 0 : 1; }
+    return true;
+}
+}
 namespace tacho { bool enabled() { return false; } State state(bool) { return {}; } Test test() { return {}; } }
 namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } }
 namespace soundtest { State state() { return {}; } }
@@ -162,6 +172,17 @@ static std::string image(size_t n, const std::string &mark, size_t at = 5000) {
 static const std::string OWN = BOARD_MARK, OTHER = "KMTN-BOARD=SomethingElse;";
 
 // ---------- network server ----------
+TEST("server: /api/history sends the seconds for the graphs in pieces, with a header the page reads") {
+    CHECK(get("/api/history?f=2&n=100") == 200);
+    CHECK(http.out.size() == 8 + 100 * 60 && http.out[0] == 'H' && http.out[1] == 2);
+    CHECK(uint8_t(http.out[2]) == 100 && uint8_t(http.out[4]) == 60 && http.out[5] == 0);   // n, record size
+    CHECK(http.out[8] == 0 && http.out[8 + 60 * 2] == 1);                                     // the first two seconds: no data
+    CHECK(get("/api/history?f=0&n=600") == 200 && http.out.size() == 8 + 600 * 19);
+    CHECK(get("/api/history?f=1&n=3") == 200 && http.out.size() == 8 + 3 * 7);
+    CHECK(get("/api/history?f=9") == 204);                                                    // nothing kept for that function
+    CHECK(get("/api/history") == 204);
+}
+
 TEST("server: the page and its files, packed") {
     CHECK(get("/") == 200 && http.out.substr(0, 4) == "PAGE" && http.out_headers["Content-Encoding"] == "gzip");
     CHECK(http.type.find("text/html") == 0);

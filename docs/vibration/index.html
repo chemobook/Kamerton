@@ -431,7 +431,7 @@ section{padding:26px 0}
 </svg>
 <header class="top"><div class="wrap">
   <a class="brand" href="../"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Камертон</a>
-  <nav class="nav"><a href="../vibration/" aria-current=page>Вибрация</a><a href="../magnetometer/">Магнитометр</a><a href="../tachometer/">Оборотомер</a><a href="../sound/">Звукометр</a><a href="../bridge/">Наклон и качка</a><a href="../#install">Установка</a><a href="https://github.com/chemobook/Kamerton">GitHub</a></nav>
+  <nav class="nav"><a href="../vibration/" aria-current=page>Вибрация</a><a href="../magnetometer/">Магнитометр</a><a href="../tachometer/">Тахометр</a><a href="../sound/">Шумомер</a><a href="../bridge/">Инклинометр</a><a href="../#install">Установка</a><a href="https://github.com/chemobook/Kamerton">GitHub</a></nav>
   <div class="lang" role="group" aria-label="Language"><a href="./" hreflang="ru" lang="ru" data-pick="ru" aria-current="page">RU</a><a href="../en/vibration/" hreflang="en" lang="en" data-pick="en">EN</a></div>
 </div></header>
 <div class="hint" id="hint"><div class="wrap"><a class="ru" href="../en/vibration/" lang="en" data-pick="en">This page in English →</a></div></div>
@@ -443,7 +443,7 @@ m = s["metrics"]
 print(m["v"], "мм/с, зона", m["zone"])
 for name, ax in zip("XYZ", m["axes"]):
     print(name, ax["v"], "мм/с, пик", ax["fp"], "Гц")</code></pre><p class='small'>Сырой сигнал: <code>/api/capture.csv?s=10</code>, спектр: <code>/api/spectrum.csv</code>. Пример собран по исходникам.</p></div></details></div></section>
-<section class="alt"><div class="wrap"><h2 style="font-size:22px">Другие функции</h2><div class="fnav"><a href="../vibration/" aria-current=page>Вибрация<small>M5StickS3</small></a><a href="../magnetometer/">Магнитометр<small>M5StickS3</small></a><a href="../tachometer/">Оборотомер<small>M5StickS3</small></a><a href="../sound/">Звукометр<small>M5StickS3, Cardputer ADV</small></a><a href="../bridge/">Наклон и качка<small>M5StickS3, Cardputer ADV</small></a></div></div></section>
+<section class="alt"><div class="wrap"><h2 style="font-size:22px">Другие функции</h2><div class="fnav"><a href="../vibration/" aria-current=page>Вибрация<small>M5StickS3</small></a><a href="../magnetometer/">Магнитометр<small>M5StickS3</small></a><a href="../tachometer/">Тахометр<small>M5StickS3</small></a><a href="../sound/">Шумомер<small>M5StickS3, Cardputer ADV</small></a><a href="../bridge/">Инклинометр<small>M5StickS3, Cardputer ADV</small></a></div></div></section>
 <footer><div class="wrap"><div class="who"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span><b>Камертон</b> · открытые инструменты для диагностики механизмов.</span></div>
 <div>Исходники на <a href="https://github.com/chemobook/Kamerton">GitHub</a> · <a href="https://github.com/chemobook/Kamerton/blob/main/LICENSE">лицензия MIT</a></div></div></footer>
 <script>

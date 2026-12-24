@@ -666,7 +666,7 @@ void page_guide_tall(const guide::State &g) {
         mid((vfmt(p.v) + L(" мм/с", " mm/s")).c_str(), y, &F18, TEXT);
         mid(p.zone == 0 && p.over ? L("Перегрузка", "Overload") : p.zone == 0 ? (g.express ? L("норма не", "norm not") : L("задайте кВт", "set the kW")) : p.zone < 3 ? L("Можно работать", "Fit to run") : p.zone == 3 ? L("Следить", "Watch it") : L("Нужен ремонт", "Needs repair"), y + 28, &F14, c);
         mid(p.zone == 0 && p.over ? L("занижено", "too low") : p.zone == 0 ? (g.express ? L("задана", "set") : L("на телефоне", "on the phone")) : L("ориентир", "a rough guide"), y + 45, &F14, MUTED);
-        if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, DIM);
+        if (g.step == SUMMARY) mid(L("держать: новый", "hold: a new one"), 216, &F14, MUTED);
         else {
             guide_opts(g, 14, 140, W - 28, &F14, 17, 2);
             mid(L("синяя: дальше,", "blue: next,"), 190, &F14, MUTED);   // the same two lines as the landscape foot; the first is wrapped: 135 px are not enough
@@ -853,7 +853,7 @@ void page_guide(const acq::Status &, const analysis::Result &) {
             }
         }
         if (w >= 0) text(guide_verdict(g.pts[w], g.express), 4, 98, &F18, g.pts[w].over && !g.pts[w].zone ? WARN : g.pts[w].zone ? ZONE_COL[g.pts[w].zone] : TEXT);
-        text(L("держать: новый замер", "hold: a new one"), 120, 119, &F14, DIM, textdatum_t::top_center);
+        text(L("держать: новый замер", "hold: a new one"), 120, 117, &F14, MUTED, textdatum_t::top_center);
         break;
     }
     }
@@ -1665,8 +1665,8 @@ std::string gs(float v, bool sign = false) {
     if (!settings::en()) std::replace(r.begin(), r.end(), '.', ',');
     return r;
 }
-// Bottom line, as on the other pages ("hold: ...", grey): what a long press of the big button does here.
-void mag_foot(MagText t) { text(mt(t), 120, 119, &F14, DIM, textdatum_t::top_center); }
+// Bottom line (the same place and colour as the foot of the choice screens and the graphs): what a long press of the big button does here.
+void mag_foot(MagText t) { text(mt(t), 120, 117, &F14, MUTED, textdatum_t::top_center); }
 
 // The field on a log scale from 0.05 G to 8 G.
 float mag_level(float g) {

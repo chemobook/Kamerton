@@ -37,6 +37,7 @@
 #include "bridge_mode.h"
 #include "net.h"
 #include "guide.h"
+#include "meas.h"
 #include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -137,6 +138,61 @@ void num(cJSON *o, const char *k, double v, int dec = 4) {
     if (!std::isfinite(v)) v = 0;
     double p = std::pow(10.0, dec);
     cJSON_AddNumberToObject(o, k, std::round(v * p) / p);
+}
+
+void add_metrics(cJSON *o, const analysis::Result &r, bool full);
+
+// The measurement of the device card (meas.h): the page takes its figure only from here. Codes, not texts: the page translates.
+void add_meas(cJSON *o) {
+    static const char *const SENS[] = {"vib", "rpm", "snd", "mag"};
+    static const char *const STEPS[] = {"idle", "count", "run", "done", "cancelled", "failed"};
+    meas::State m = meas::state();
+    cJSON *mo = cJSON_AddObjectToObject(o, "meas");
+    cJSON_AddNumberToObject(mo, "seq", m.seq);
+    cJSON_AddStringToObject(mo, "sensor", SENS[m.sensor]);
+    cJSON_AddNumberToObject(mo, "step", m.step);
+    cJSON_AddStringToObject(mo, "state", STEPS[m.step]);
+    if (m.step == meas::COUNT || m.step == meas::RUN) {
+        cJSON_AddNumberToObject(mo, "left", m.left);
+        num(mo, "pr", m.progress, 2);
+    }
+    cJSON_AddNumberToObject(mo, "count", m.count_s);
+    cJSON_AddNumberToObject(mo, "seconds", m.seconds);
+    if (m.hint != meas::H_NONE) cJSON_AddStringToObject(mo, "hint", m.hint == meas::H_MOVED ? "moved" : m.hint == meas::H_NO_SENSOR ? "no_sensor" : "no_data");
+    if (m.step != meas::DONE) return;
+    cJSON_AddNumberToObject(mo, "n", m.n);
+    const char *unit = m.sensor == meas::VIB ? "mm/s" : m.sensor == meas::SND ? "dB(A)" : m.sensor == meas::RPM ? "rpm" : "G";   // the field: gauss (1 G = 100 uT)
+    cJSON_AddStringToObject(mo, "unit", unit);
+    num(mo, "value", m.value, m.sensor == meas::VIB ? 3 : m.sensor == meas::MAG ? 3 : 1);
+    if (m.sensor == meas::MAG) num(mo, "value_ut", m.value * 100, 1);
+    if (m.sensor != meas::VIB) {
+        num(mo, "sd", m.sd, m.sensor == meas::MAG ? 4 : 2);
+        num(mo, "min", m.vmin, 3);
+        num(mo, "max", m.vmax, 3);
+    }
+    if (m.sensor == meas::VIB) {
+        cJSON_AddNumberToObject(mo, "axis_used", m.axis_used);
+        cJSON_AddStringToObject(mo, "kind", m.kind == meas::K_MOTOR ? "motor" : "unit");
+        if (m.over) cJSON_AddTrueToObject(mo, "over");
+        cJSON *vo = cJSON_AddObjectToObject(mo, "vib");
+        add_metrics(vo, m.r, false);
+        if (m.kind == meas::K_UNIT) cJSON_DeleteItemFromObject(vo, "zone");   // a unit: the shaft is not known, no zone
+    } else if (m.sensor == meas::SND) {
+        cJSON *so = cJSON_AddObjectToObject(mo, "snd");
+        num(so, "cavitation", m.mean[1], 2), num(so, "bearings", m.mean[2], 2), num(so, "impacts", m.mean[3], 2);
+        cJSON_AddBoolToObject(so, "background", soundmeter::state().bg);
+    } else if (m.sensor == meas::RPM) {
+        cJSON *ro = cJSON_AddObjectToObject(mo, "rpm");
+        num(ro, "avg", m.value, 1), num(ro, "spread", m.extra1, 1);
+        cJSON_AddNumberToObject(ro, "revs", m.extra0);
+        cJSON_AddBoolToObject(ro, "echo", m.flag_a);
+    } else {
+        cJSON *go = cJSON_AddObjectToObject(mo, "mag");
+        num(go, "b", m.mean[0], 3), num(go, "x", m.mean[1], 3), num(go, "y", m.mean[2], 3), num(go, "z", m.mean[3], 3);
+        num(go, "ac", m.mean[4], 3), num(go, "hz", m.mean[5], 1);
+        cJSON_AddBoolToObject(go, "ac_type", m.flag_a);
+        cJSON_AddBoolToObject(go, "sat", m.flag_b);
+    }
 }
 
 const char *rpm_src(machine::RpmSource s) {
@@ -617,6 +673,7 @@ esp_err_t h_state(httpd_req_t *r) {
             add(pa, p);   // frees it if there is no memory
         }
     }
+    add_meas(o);
     cJSON_AddNumberToObject(o, "func", ui::func());
     if (ui::boot_link()) cJSON_AddTrueToObject(o, "boot");
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
@@ -873,7 +930,21 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();
     else if (act == "bg_sub") analysis::bg_subtract(on);
+    else if (act == "meas_start") {   // the card's measurement: {sensor: vib|rpm|snd|mag, kind: unit|motor, count: s, window: s}
+        cJSON *js = cJSON_GetObjectItem(o, "sensor"), *jk = cJSON_GetObjectItem(o, "kind"), *jc = cJSON_GetObjectItem(o, "count"), *jw = cJSON_GetObjectItem(o, "window");
+        std::string sn = cJSON_IsString(js) ? js->valuestring : "";
+        meas::Sensor ms = sn == "vib" ? meas::VIB : sn == "rpm" ? meas::RPM : sn == "snd" ? meas::SND : sn == "mag" ? meas::MAG : meas::SENSORS;
+        if (ms == meas::SENSORS) return bad(r, "no such sensor");
+        if ((ms == meas::VIB && !board::HAS_VIBRO) || (ms == meas::RPM && !tacho::AVAILABLE) || (ms == meas::MAG && !mag::AVAILABLE)) return bad(r, "not on this device");
+        if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        const bool motor = cJSON_IsString(jk) && !strcmp(jk->valuestring, "motor");
+        if (!meas::start(ms, motor ? meas::K_MOTOR : meas::K_UNIT, cJSON_IsNumber(jc) ? jc->valueint : 0, cJSON_IsNumber(jw) ? jw->valueint : 0, esp_timer_get_time())) return bad(r, "not now");
+        static const int FN[] = {0, 1, 2, 6};   // the function of the sensor: its screen turns the sensor on
+        ui::show_func(FN[ms], true);
+    }
+    else if (act == "meas_cancel") meas::cancel();
     else if (act == "func" || act == "page") {   // "seconds" carries the number
+        if (meas::active()) return bad(r, "measuring");
         // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
         // it ends by itself, or by the stick'"'"'s own buttons, or by "guide_cancel".
         if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");

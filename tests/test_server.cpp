@@ -323,7 +323,7 @@ TEST("server: out of memory at any moment drops the request; nothing is lost, th
         client(body);
         call(method, uri);                       // once for whatever is made on first use
         bool answered = false;
-        for (int n = 1; n < 400 && !answered; ++n) {
+        for (int n = 1; n < 800 && !answered; ++n) {
             client(body);
             fail_at = n;                         // the n-th allocation fails, cJSON's included
             call(method, uri);

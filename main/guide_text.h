@@ -39,6 +39,17 @@
     X(F_CANCEL,   14, "верхняя: отмена",                "top: cancel") \
     X(F_EXIT,     14, "верхняя: выход",             "top: exit") \
     X(F_FUNC,     14, "верхняя: другая функция",    "top: other function") \
+    X(M_VIB,      18, "Вибрация",                   "Vibration") \
+    X(M_SND,      18, "Звук",                       "Sound") \
+    X(M_RPM,      18, "Обороты",                    "Speed") \
+    X(M_MAG,      18, "Магнитометр",                "Magnetometer") \
+    X(M_QUIET,    14, "Тихо вокруг",                "Keep quiet") \
+    X(M_NODATA,   18, "Нет данных",                 "No data") \
+    X(M_NODATA2,  14, "проверьте датчик",           "check the sensor") \
+    X(M_SD,       14, "разброс",                    "spread") \
+    X(M_DB,       14, "дБ(А)",                      "dB(A)") \
+    X(M_RPMU,     14, "об/мин",                     "rpm") \
+    X(M_GAUSS,    14, "Гс",                         "G") \
     X(TACHO,      18, "Тахометр",                 "Tachometer") \
     X(TACHO_1,    18, "Отключите магнитометр:",     "Unplug the magnetometer:") \
     X(TACHO_2,    18, "он закрывает ИК-порт",       "it blocks the IR port")

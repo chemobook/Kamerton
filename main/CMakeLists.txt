@@ -25,6 +25,7 @@ idf_component_register(
         "settings.cpp"
         "orient.cpp"
         "guide.cpp"
+        "meas.cpp"
         "netscan.cpp" "oui.cpp"
         "idle.cpp"
         "safe_boot.cpp"

@@ -2504,7 +2504,7 @@ function cdEngDone(L,M){L.run=false;if(M.state!=='done'||M.value==null){L.done=n
   if(M.sd!=null)x.sd=M.sd;if(M.n)x.n=M.n;L.done=k==='mag'&&M.value_ut!=null?M.value_ut:M.value;L.x=x;L.ts=Date.now()}
 function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStopLive();const t0=Date.now(),fin=()=>{if(CD.fl&&CD.fl.step==='run'&&!CD.pid)return cdFlowDone(L)};
   if(state&&state.meas&&state.meas.seq!=null){L.eng=true;const s0=state.meas.seq;
-    api('/api/control',{action:'meas_start',sensor:k,kind:CD.c&&CD.c.kind==='unit'?'unit':'motor',count:10},0,true).catch(()=>{cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin()});
+    api('/api/control',{action:'meas_start',sensor:k,kind:CD.c&&CD.c.kind==='unit'?'unit':'motor',count:10}).catch(e=>{cdStopLive();L.run=false;L.done=null;toast((e&&e.message)||T('Нет данных с датчика'));fin();if(CD.pid||CD.fl)cdRender()});
     cdTimer=setInterval(()=>{const M=state.meas;if(!M||M.seq===s0){if(Date.now()-t0>4000){cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin();if(CD.pid)cdRender()}return}
       L.phase=M.state;L.hint=M.hint;L.note=M.note;if(M.left!=null)L.left=M.left;L.pr=M.pr;
       if(M.state==='done'||M.state==='cancelled'||M.state==='failed'){cdStopLive();cdEngDone(L,M);fin()}
@@ -2637,7 +2637,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#p-rec [da
   if(a==='add'){REC.sel=id;return recDraw()}if(a==='x'){REC.sel=null;return recDraw()}
   if(a==='tocard'){REC.sel=null;const t=document.querySelector('#ftabs [data-f="9"]');if(t)t.click();return}
   if(a==='ok'){const q=REC.list.find(x=>x.id===REC.sel);if(q)recAdd(q);return}
-  if(a==='del'&&r){if(!confirm(T('Удалить этот замер со стика?')))return;try{await api('/api/control',{action:'rec_delete',id},0,true)}catch(er){return toast(T('Ошибка'))}REC.list=REC.list.filter(x=>x.id!==id);recDraw()}});
+  if(a==='del'&&r){if(!confirm(T('Удалить этот замер со стика?')))return;try{await api('/api/control',{action:'rec_delete',id})}catch(er){return toast((er&&er.message)||T('Ошибка'))}REC.list=REC.list.filter(x=>x.id!==id);recDraw()}});
 /*CARD-UI-END*/
 
 </script>

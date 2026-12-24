@@ -1153,7 +1153,7 @@ esp_err_t h_sd_file(httpd_req_t *r) {
 esp_err_t h_sd_rec(httpd_req_t *r) {
     bool on = query_int(r, "on", 1) != 0;
     std::string err;
-    if (on && !sdcard::rec_start(err)) return bad(r, err.c_str());
+    if (on && !sdcard::rec_start(err, true)) return bad(r, err.c_str());
     if (!on) sdcard::rec_stop();
     return httpd_resp_sendstr(r, "{\"ok\":true}");
 }

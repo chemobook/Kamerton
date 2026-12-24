@@ -47,4 +47,33 @@ for k, v in i18n_src.TR.items():
 for k in missing: print("MISSING:", k[:150])
 for k, lang, why in bad: print(f"BAD {lang}: {k[:60]!r}: {why}")
 print(len(static), "static texts,", len(calls), "T() strings,", len(i18n_src.TR), "table entries;", len(missing), "missing,", len(bad), "bad")
+
+# ---- strings the DEVICE sends to the page: error answers (DEVERR) and Russian texts in the state (FW()/trLabel()) ----
+dev = []
+web = (ROOT / "main/web.cpp").read_text(encoding="utf-8")
+sd = (ROOT / "main/sdcard.cpp").read_text(encoding="utf-8")
+m = re.search(r"const DEVERR=\{(.*?)\};", src, re.S)
+deverr = dict(re.findall(r"'((?:[^'\\]|\\.)*)':'((?:[^'\\]|\\.)*)'", m.group(1))) if m else {}
+sent = set(re.findall(r'\bbad\(r, "([^"]+)"\)', web)) | {"busy: another CSV is being sent"}
+sent |= set(re.findall(r'err = (?:en \? )?"([a-zA-Z][^"]+)"', sd))                       # SD recording errors, English side
+sent |= {"SD: not FAT32 or damaged", "no SD: long recordings off"}                          # sdcard::status_text(true)
+sent -= {"bad json or too big"} if "bad json or too big" in deverr else set()
+for e in sorted(sent):
+    if e not in deverr: dev.append("device error not in DEVERR (page shows it in English): " + e)
+for e, ru in deverr.items():
+    if ru not in i18n_src.TR: dev.append("DEVERR text has no translation: " + ru)
+labels = {k[4:] for k in i18n_src.TR if k.startswith("lbl:")}
+lit = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+FWRE = [r"^(.*): работаю на встроенном$", r"^≈ (.+), вал ≈ (\d+) мм или меньше$"]
+for f in ("acq.cpp", "acq.h", "safe_boot.cpp", "sensor_bmi270.cpp", "sensor_lis3dsh.cpp", "machine.cpp", "analysis.h"):
+    for mm in lit.finditer((ROOT / "main" / f).read_text(encoding="utf-8")):
+        t = mm.group(1)
+        if not CYR.search(t) or t in i18n_src.TR: continue
+        words = re.findall(r"[А-Яа-яЁё]+", t)
+        if words and all(w in labels for w in words): continue                              # chart label: every word is lbl:
+        if t in (", вал ≈ ", "%.0f мм", " или меньше", ": работаю на встроенном", "LIS3DSH не найден: работаю на встроенном"): continue   # pieces of FW() patterns
+        dev.append(f"main/{f}: Russian text sent to the page without translation: {t[:70]}")
+for d in dev: print("DEVICE:", d)
+print(len(deverr), "device error texts,", len(sent), "checked")
+if dev: missing = missing or {"device": 1}
 sys.exit(1 if missing or bad else 0)

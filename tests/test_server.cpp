@@ -111,7 +111,7 @@ State state() { return NOT_BUILT; }
 uint32_t free_mb() { return 0; }
 bool use() { return false; }
 void release() {}
-bool rec_start(std::string &e) { e = "no SD card"; return false; }
+bool rec_start(std::string &e, bool) { e = "no SD card"; return false; }
 void rec_stop() {}
 bool recording() { return false; }
 int rec_seconds() { return 0; }

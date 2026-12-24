@@ -200,7 +200,7 @@ void on_key(int k) {
             ui::toast(settings::en() ? "Recording saved" : "Запись сохранена");
         } else {
             std::string err;
-            if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
+            if (sdcard::rec_start(err, settings::en())) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
             else ui::toast(err);
         }
         break;

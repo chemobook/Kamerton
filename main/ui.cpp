@@ -2024,7 +2024,7 @@ void page_g_snd() {
             if (h > 0) s_c.fillRect(GX + i * bw, GY + GH - h, bw - 1, h, g_heat(m.band[i]));
         }
         g_axis(GX, GW);
-        struct { float hz; const char *ru, *en; int datum; } L_[] = {{100, "100 Гц", "100 Hz", 0}, {1000, "1к", "1k", 1}, {4000, "4к", "4k", 1}, {8000, "8 кГц", "8 kHz", 2}};
+        struct { float hz; const char *ru, *en; int datum; } L_[] = {{100, "100 Гц", "100 Hz", 0}, {1000, "1к", "1k", 1}, {8000, "8 кГц", "8 kHz", 2}};
         for (auto &l : L_) {
             const char *t = settings::en() ? l.en : l.ru;
             int x = GX + int(soundmeter::band_pos(l.hz) * bw);
@@ -2053,7 +2053,7 @@ void page_g_snd() {
             text(settings::en() ? f.en : f.ru, MX - 3, std::clamp(y - 9, GY - 4, GY + GH - 14), &F14, MUTED, textdatum_t::top_right);
         }
         g_span_label(2, "", "");
-        text(L("громче: жёлтый, красный", "louder: yellow, red"), 236, GROW, &F14, MUTED, textdatum_t::top_right);
+        text(L("красный: громко", "red: loud"), 236, GROW, &F14, MUTED, textdatum_t::top_right);
     }
     g_foot();
 }

@@ -7,7 +7,7 @@
 #ifdef KMTN_MAG_BOOT_TEST
 #define VIBRO_VERSION     "0.5.0-pump13-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
 #else
-#define VIBRO_VERSION     "0.5.0-pump13"
+#define VIBRO_VERSION     "0.5.0-graphs"
 #endif
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local

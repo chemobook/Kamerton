@@ -29,7 +29,6 @@ Kamerton is built on a few rules. Every new feature has to agree with them.
 These are plans for the next versions, they are **not in this firmware** yet:
 
 * a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor, which the phone page opens, edits and compares over time;
-* **analysis with your own AI**: the card file carries an instruction, so any AI assistant you already use can read it and write the report. No server of ours is needed and nothing is paid for;
 * more sensors, found by the stick itself.
 
 ## Modes of the stick

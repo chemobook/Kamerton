@@ -72,7 +72,7 @@ def home_blocks():
           ("Бесплатно", "Free", "Для всех, кто чинит механизмы, без подписок. Помочь можно сообщением об ошибке или своим замером.", "For anyone who fixes machines, no subscriptions. You can help with a bug report or your own reading.")]
     cols = "".join(f'<div><h3>{both(a, b)}</h3><p>{both(c, d)}</p></div>' for a, b, c, d in pr)
     principles = ('<section class="alt" id="how"><div class="wrap"><h2>' + both("Как устроен Камертон", "How Kamerton is built") + '</h2><div class="cols six">' + cols + '</div>'
-                  '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.", "In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.") + '</p></div></section>')
+                  '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас).", "In the next version: a card for each machine (a file you keep).") + '</p></div></section>')
     return {"FUNCTIONS": functions, "PRINCIPLES": principles, "MATRIX": matrix}
 
 

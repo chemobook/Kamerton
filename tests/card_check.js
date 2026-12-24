@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','main','web','index.html'),'utf8');
 const m=html.match(/\/\*CARD-LOGIC-BEGIN\*\/([\s\S]*?)\/\*CARD-LOGIC-END\*\//);
 if(!m){console.error('CARD-LOGIC block not found in index.html');process.exit(1)}
-const K=new Function(m[1]+';return{cardNew,cardAddPoint,cardRenamePoint,cardMovePoint,cardRemovePoint,cardPtMeasCount,cardAddMeas,cardMigrate,cardFiles,cardOpenBuf,cardPtName,cardAiText,zipBytes,cardPoint,cardFileName}')();
+const K=new Function(m[1]+';return{cardNew,cardAddPoint,cardRenamePoint,cardMovePoint,cardRemovePoint,cardPtMeasCount,cardAddMeas,cardMigrate,cardFiles,cardOpenBuf,cardPtName,cardAiText,zipBytes,cardPoint,cardFileName,cardsFromOldHist}')();
 let bad=0,n=0;const ok=(name,c)=>{n++;if(!c){bad++;console.error('FAIL '+name)}};
 const eq=(name,a,b)=>ok(name+' (got '+JSON.stringify(a)+', want '+JSON.stringify(b)+')',JSON.stringify(a)===JSON.stringify(b));
 const keys=c=>c.points.map(p=>p.key);
@@ -67,5 +67,17 @@ const mixed=JSON.parse(JSON.stringify(c));mixed.meas[1].cond='bench';
 ok('ai: mixed conditions flagged',K.cardAiText(mixed,{prompt,lang:'English',today:'2026-12-24',heads:[]}).includes('different conditions'));
 const t2=K.cardAiText(c,{prompt,lang:'English',today:'2027-06-01',heads:[]});ok('ai: old measurement flagged',/last measurement is \d+ days old/.test(t2));
 const t3=K.cardAiText(mg,{prompt,lang:'English',today:'2026-12-24',heads:[]});ok('ai: old card works too',t3.includes('pump, coupling end')||t3.includes('p1')&&t3.includes('legacy')||t3.includes('### p1'));
+// the saved measurements of the old step-by-step test become cards
+const old=[{t:Date.parse('2026-11-01T10:00:00Z'),pump:'P-101',kind:0,prof:{name:'P-101',kw:15,nom:1460,mains:50},v:3.1,walk:[{v:2.0},{v:3.1},null,{v:1.0}]},
+  {t:Date.parse('2026-12-01T10:00:00Z'),pump:'P-101',kind:0,prof:{name:'P-101',kw:15,nom:1460},v:2.4,pt:2},{t:Date.parse('2026-12-02T10:00:00Z'),pump:'Unit A',kind:1,v:1.7,walk:[{v:1.7},{v:1.2}]},{t:0,v:9}];
+const oc=K.cardsFromOldHist(old);
+eq('old history: one card per pump name',oc.map(x=>x.name).sort(),['P-101','Unit A']);
+const p1=oc.find(x=>x.name==='P-101');
+eq('old history: passport taken',[p1.kw,p1.rpm,p1.hz],['15','1460','50']);
+eq('old history: every number kept',p1.meas.map(m=>m.v),[2,3.1,1,2.4]);eq('old history: points of a pump',p1.points.map(q=>q.key),['legacy:m1','legacy:m2','legacy:p2']);
+eq('old history: dates',p1.meas.map(m=>m.t),['2026-11-01','2026-11-01','2026-11-01','2026-12-01']);
+eq('old history: unit points are named',oc.find(x=>x.name==='Unit A').points.map(q=>q.name),['Точка 1','Точка 2']);
+eq('old history: a record without a time is skipped',oc.reduce((a,x)=>a+x.meas.length,0),6);
+const ocf=await K.cardOpenBuf((()=>{const b=Buffer.concat(K.zipBytes(K.cardFiles(p1)).map(x=>Buffer.from(x)));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)})());eq('old history card saves and opens',ocf.meas.length,4);
 if(bad)process.exit(1);console.log('ok: '+n+' device-card cases');
 })();

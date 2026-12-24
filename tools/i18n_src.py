@@ -1285,6 +1285,18 @@ TR = {
 'ремень': ('belt', 'Riemen', 'belt'),
 'точки нет': ('no point', 'kein Punkt', 'walang punto'),
 
+'Восстановлен черновик из этого браузера. Сохраните файл карточки: черновик есть только здесь и только по этому адресу.': ('A draft was restored from this browser. Save the card file: the draft exists only here and only at this address.', 'Ein Entwurf wurde aus diesem Browser wiederhergestellt. Kartendatei speichern: der Entwurf existiert nur hier und nur unter dieser Adresse.', 'Naibalik ang draft mula sa browser na ito. I-save ang file ng card: nandito lang ang draft at sa address na ito lang.'),
+'Замеры из прежнего пошагового замера': ('Measurements from the earlier step-by-step test', 'Messungen aus dem früheren Schritt-für-Schritt-Test', 'Mga sukat mula sa dating step-by-step na test'),
+'В этом браузере сохранено замеров: {0}. Они не пропадут. Откройте их как карточку и сохраните файлом.': ('Measurements saved in this browser: {0}. They will not be lost. Open them as a card and save it as a file.', 'In diesem Browser gespeicherte Messungen: {0}. Sie gehen nicht verloren. Als Karte öffnen und als Datei speichern.', 'Mga sukat na naka-save sa browser na ito: {0}. Hindi sila mawawala. Buksan bilang card at i-save bilang file.'),
+'Скачать копию старых данных': ('Download a copy of the old data', 'Kopie der alten Daten herunterladen', 'I-download ang kopya ng lumang datos'),
+'Этого датчика у вашего прибора нет. Введите значение вручную.': ('Your device does not have this sensor. Type the value by hand.', 'Ihr Gerät hat diesen Sensor nicht. Wert von Hand eingeben.', 'Walang ganitong sensor ang device mo. I-type ang halaga.'),
+'Наведите датчик оборотов на метку на валу. Показания идут с тахометра стика.': ('Point the speed sensor at the mark on the shaft. The readings come from the stick\'s tachometer.', 'Drehzahlsensor auf die Markierung an der Welle richten. Die Werte kommen vom Tachometer des Sticks.', 'Itutok ang speed sensor sa marka sa shaft. Ang mga basa ay galing sa tachometer ng stick.'),
+'Держите стик у точки, не говорите рядом. Показания идут с шумомера стика.': ('Hold the stick at the point and do not talk nearby. The readings come from the stick\'s sound level meter.', 'Stick am Punkt halten, daneben nicht sprechen. Die Werte kommen vom Schallpegelmesser des Sticks.', 'Hawakan ang stick sa punto at huwag magsalita sa tabi. Ang mga basa ay galing sa sound level meter ng stick.'),
+'Держите стик у точки, не двигайте. Показания идут с магнитометра стика.': ('Hold the stick at the point and keep it still. The readings come from the stick\'s magnetometer.', 'Stick am Punkt halten und nicht bewegen. Die Werte kommen vom Magnetometer des Sticks.', 'Hawakan ang stick sa punto at huwag galawin. Ang mga basa ay galing sa magnetometer ng stick.'),
+'Взять с датчика': ('Take from the sensor', 'Vom Sensor übernehmen', 'Kunin mula sa sensor'),
+'Значение вводится вручную.': ('Type the value by hand.', 'Wert von Hand eingeben.', 'I-type ang halaga.'),
+'У стика нет такого датчика: значение вводится вручную с другого прибора.': ('The stick has no such sensor: type the value by hand from another instrument.', 'Der Stick hat diesen Sensor nicht: Wert von Hand von einem anderen Gerät eingeben.', 'Walang ganitong sensor ang stick: i-type ang halaga mula sa ibang instrumento.'),
+
 }
 
 if __name__ == '__main__':

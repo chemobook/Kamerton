@@ -126,6 +126,8 @@ details.more{margin:8px 0 0}
 .gxax{display:flex;gap:6px}.gxax .ax{border:1px solid var(--line);background:var(--card2);font-weight:700;min-width:38px;opacity:.45;font:inherit;font-size:14px}.gxax .ax.on{opacity:1}
 .gxw{position:relative}.gxw canvas{display:block;width:100%;height:320px;background:#0b0e13;border-radius:12px;touch-action:pan-y}
 .gxtip{position:absolute;top:6px;background:rgba(13,15,20,.92);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;max-width:100%}
+.gxbg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);flex:1;min-width:190px}.gxbg input{flex:1;min-width:90px}.gxbg b{min-width:68px;white-space:nowrap;color:var(--text,#e8ecf3);font-weight:600}
+.gxmore{margin:8px 0 0;font-size:13px;color:var(--muted)}.gxmore summary{cursor:pointer;padding:4px 0}
 .gxleg{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);margin:6px 0 0;min-height:16px}.gxcb{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#0b1233,#1b4bd1,#19c7d6,#ffd23a,#ff3b30)}
 @media (min-width:760px){.gxw canvas{height:430px}}
 @media (max-width:620px){.gxw canvas{height:300px}}
@@ -986,7 +988,7 @@ let updating=false;   // a firmware upload runs: the device needs all its memory
 function connect(){
   clearTimeout(wsTimer);if(updating||ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
   const me=ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');{const k=GXF[fCur];if(k)gxBack(k,true)}$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
+  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');ws.send('fps'+gxFps());{const k=GXF[fCur];if(k)gxBack(k,true)}$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
   ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
   ws.onerror=()=>me.close();
   ws.onmessage=e=>{if(ws!==me)return;
@@ -998,6 +1000,7 @@ function connect(){
       for(let i=0;i<n;i++){for(let a=0;a<3;a++)wBuf[a][wPos]=d[i*3+a];wPos=(wPos+1)%wLen}
       wFill=Math.min(wLen,wFill+n);wArr=performance.now();waveDirty=true;
       fftIn(d,n,rate,dv.getUint32(8,true))}
+    else if(t==='F')fsIn(e.data,dv);
     else if(t==='S'&&!specLocal){const cnt=dv.getUint8(1),bins=dv.getUint16(2,true),df=dv.getFloat32(4,true);
       const arr=i=>new Float32Array(e.data,16+i*bins*4,bins);
       spec={df,bins,data:[0,1,2].map(arr),clean:cnt>=9?[3,4,5].map(arr):null,coh:cnt>=9?[6,7,8].map(arr):null};drawSpec()}}}
@@ -1619,16 +1622,23 @@ const GXS=[[0,'сейчас'],[60,'1 мин'],[180,'3 мин'],[600,'10 мин']
 const NB=58,BAND_HZ=i=>50*Math.pow(160,i/NB);   // sound bands: 50 Hz .. 8 kHz, log scale (soundmeter.h)
 const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[]},GXC={},GXK={mag:0,vib:1,snd:2,tac:3};
 const nowS=()=>Date.now()/1000;
-const FINE={};   // sound spectra of a quarter of a second each (the last minute): the 1-minute map is drawn from them, dense and sharp
+const gxFps=()=>{let v=30;try{v=+localStorage.getItem('kam_gx_fps')||30}catch(e){}return Math.max(10,Math.min(30,Math.round(v/5)*5))};
+// the fine sound spectrum the stick sends while the page is open (every FFT line, ~10 a second): the page keeps the last 10 minutes of it
+const FS={cap:19000,L:0,H:0,t:null,a:null,head:0,n:0};   // 10 minutes at 30 frames a second, ~10 MB
+function fsIn(buf,dv){const nf=dv.getUint16(2,true),L=dv.getUint16(4,true),H=dv.getUint16(6,true);if(dv.getUint8(1)!==2||!nf||!L||buf.byteLength<8+nf*(2+L))return;
+  if(FS.L!==L||FS.H!==H){FS.L=L;FS.H=H;FS.t=new Float64Array(FS.cap);FS.a=new Uint8Array(FS.cap*L);FS.head=0;FS.n=0}
+  const now=nowS();let last=FS.n?FS.t[(FS.head-1+FS.cap)%FS.cap]:0;
+  for(let j=0;j<nf;j++){const o=8+j*(2+L),i=FS.head;let t=now-dv.getUint16(o,true)/1000;if(t<=last)t=last+.001;last=t;
+    FS.t[i]=t;FS.a.set(new Uint8Array(buf,o+2,L),i*L);FS.head=(i+1)%FS.cap;FS.n=Math.min(FS.cap,FS.n+1)}
+  gxKick('snd')}
 const hsPrune=(k,sec)=>{const h=HS[k];for(const s in h)if(+s<sec-620)delete h[s]};
 const ringIn=(k,t,o,keep)=>{const r=RING[k];o.t=t;r.push(o);while(r.length&&r[0].t<t-keep)r.shift()};
 // the live views are drawn when data arrives (at most once a frame), not on the 200 ms timer that moves the long scales
-function gxKick(k){const c=GXC[k];if(c&&c.sc===0&&!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;gxDraw(k)})}
+function gxKick(k){const c=GXC[k];if(c&&(c.sc===0||(k==='snd'&&c.sc===60))&&!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;gxDraw(k)})}
 function gxLive(m){const t=nowS(),sec=Math.floor(t);
   if(m.f===2){ringIn('snd',t,{v:m.dba},70);const c=GXC.snd;
     if(m.bd){const b=m.bd.map(x=>x/2);if(c){c.b=b;if(!c.pk)c.pk=new Float32Array(NB);for(let i=0;i<NB;i++)c.pk[i]=Math.max(c.pk[i],b[i])}
-      let r=HS.snd[sec];if(!r)r=HS.snd[sec]={n:0,d:0,b:new Float32Array(NB)};r.n++;r.d+=m.dba;for(let i=0;i<NB;i++)r.b[i]+=b[i];
-      const q4=Math.floor(t*4);let fq=FINE[q4];if(!fq){fq=FINE[q4]={n:0,b:new Float32Array(NB)};for(const q in FINE)if(+q<q4-250)delete FINE[q]}fq.n++;for(let i=0;i<NB;i++)fq.b[i]+=b[i]}
+      let r=HS.snd[sec];if(!r)r=HS.snd[sec]={n:0,d:0,b:new Float32Array(NB)};r.n++;r.d+=m.dba;for(let i=0;i<NB;i++)r.b[i]+=b[i]}
     hsPrune('snd',sec);gxKick('snd')}
   else if(m.f===7){ringIn('mag',t,{v:[m.x,m.y,m.z]},20);let r=HS.mag[sec];if(!r)r=HS.mag[sec]={n:0,s:[0,0,0],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};
     r.n++;[m.x,m.y,m.z].forEach((v,a)=>{r.s[a]+=v;r.mn[a]=Math.min(r.mn[a],v);r.mx[a]=Math.max(r.mx[a],v)});hsPrune('mag',sec);gxKick('mag')}
@@ -1669,13 +1679,53 @@ function gxSeries(k,span,now,val){const ring=RING[k],r0=ring.length?ring[0].t:no
   for(let s=Math.floor(now-span);s<Math.floor(r0)-1;s++){const r=HS[k][s];if(r&&r.n)pts.push([s+.5,val(r)])}
   for(const q of ring)if(q.t>=now-span-.3)pts.push([q.t,q.v]);return pts}
 const recAt=(k,s)=>HS[k][s];
+// The spectrogram of 1/3/10 minutes: time across, frequency up (log, 50 Hz..8 kHz). Where the page has the fine spectrum from the stick
+// (every FFT line, 10 a second) a pixel column is the mean of its frames; before the page was opened only the coarse
+// one-second history (58 bands) exists, and that part is smoothed in both directions and marked with a dashed line.
+function gxMap(c,off,W,Hh,sp,now){
+  c.mapT=now;c.mapP=performance.now();c.mapK=W+'x'+Hh+'/'+sp;
+  const L=FS.L,vals=c.vals&&c.vals.length===W*Hh?c.vals:(c.vals=new Float32Array(W*Hh));
+  const cnt=new Uint16Array(W);let acc=null,mxa=null,colF=W;
+  if(L&&FS.n){const need=W*L;acc=c.acc&&c.acc.length===need?c.acc:(c.acc=new Float32Array(need));acc.fill(0);mxa=c.mxa&&c.mxa.length===need?c.mxa:(c.mxa=new Uint8Array(need));mxa.fill(0);
+    for(let i=0;i<FS.n;i++){const idx=(FS.head-1-i+FS.cap)%FS.cap,t=FS.t[idx];if(t<now-sp)break;
+      let col=Math.floor(W-(now-t)/sp*W);if(col<0)break;if(col>=W)col=W-1;cnt[col]++;colF=Math.min(colF,col);
+      const base=idx*L,a0=col*L,A=FS.a;for(let k=0;k<L;k++){const v=A[base+k];acc[a0+k]+=v;if(v>mxa[a0+k])mxa[a0+k]=v}}}
+  c.fx=colF<W?colF/W:0;
+  // rows -> lines of the fine spectrum, and rows -> coarse bands
+  const tk=Hh+'/'+L+'/'+FS.H;if(c.tabK!==tk){c.tabK=tk;const i0=new Int16Array(Hh),i1=new Int16Array(Hh),wt=new Float32Array(Hh),j0=new Int16Array(Hh),jw=new Float32Array(Hh),df=L?8000/FS.H:1;
+    for(let y=0;y<Hh;y++){const fa=50*Math.pow(160,(Hh-y-1)/Hh),fb=50*Math.pow(160,(Hh-y)/Hh);
+      if(L){const ka=fa/df,kb=fb/df;if(kb-ka>1){i0[y]=Math.max(0,Math.ceil(ka)-1);i1[y]=Math.min(L-1,Math.max(i0[y],Math.floor(kb)-1));wt[y]=-1}
+        else{const kc=(ka+kb)/2,k0=Math.floor(kc);i0[y]=Math.max(0,Math.min(L-1,k0-1));i1[y]=Math.max(0,Math.min(L-1,k0));wt[y]=kc-k0}}
+      const bp=Math.log(Math.sqrt(fa*fb)/50)/Math.log(160)*NB-.5,b0=Math.floor(bp);j0[y]=Math.max(0,Math.min(NB-2,b0));jw[y]=Math.max(0,Math.min(1,bp-j0[y]))}
+    c.tab={i0,i1,wt,j0,jw}}
+  const T_=c.tab,bv=new Float32Array(NB);
+  for(let x=0;x<W;x++){
+    if(cnt[x]){const a0=x*L,inv=.5/cnt[x],pk=cnt[x]>2?.5:0;
+      for(let y=0;y<Hh;y++){let v;const w=T_.wt[y];
+        if(w<0){let sm=0,sx=0;const n=T_.i1[y]-T_.i0[y]+1;for(let k=T_.i0[y];k<=T_.i1[y];k++){sm+=acc[a0+k];sx+=mxa[a0+k]}v=(sm/n)*inv*(1-pk)+(sx/n)*.5*pk}
+        else{const i0=a0+T_.i0[y],i1=a0+T_.i1[y];v=(acc[i0]*(1-w)+acc[i1]*w)*inv*(1-pk)+(mxa[i0]*(1-w)+mxa[i1]*w)*.5*pk}
+        vals[y*W+x]=v}}
+    else{const s=now-sp*(W-x-.5)/W-.5,s0=Math.floor(s),w=s-s0,r0=HS.snd[s0],r1=HS.snd[s0+1],ok0=r0&&r0.b&&r0.n,ok1=r1&&r1.b&&r1.n;
+      if(!ok0&&!ok1){for(let y=0;y<Hh;y++)vals[y*W+x]=NaN;continue}
+      for(let i=0;i<NB;i++)bv[i]=ok0&&ok1?r0.b[i]/r0.n*(1-w)+r1.b[i]/r1.n*w:ok0?r0.b[i]/r0.n:r1.b[i]/r1.n;
+      for(let y=0;y<Hh;y++){const j=T_.j0[y];vals[y*W+x]=bv[j]*(1-T_.jw[y])+bv[j+1]*T_.jw[y]}}}
+  if(sp===60)for(let y=0;y<Hh;y++){const r=y*W;let a=vals[r],b=vals[r+1];for(let x=1;x<W-1;x++){const n=vals[r+x+1],v=vals[r+x];if(a===a&&v===v&&n===n)vals[r+x]=.25*a+.5*v+.25*n;a=v}}
+  // the colour range from a histogram (0.5 dB steps), followed slowly
+  const hist=new Uint32Array(256);let tot=0;for(let i=0;i<vals.length;i+=5){const v=vals[i];if(v===v){hist[Math.max(0,Math.min(255,Math.round(v*2)))]++;tot++}}
+  let lo=30,hi=80;if(tot){let a=0,q=0;for(;q<256&&a<tot*.08;q++)a+=hist[q];lo=q/2;a=0;for(q=0;q<256&&a<tot*.997;q++)a+=hist[q];hi=q/2}
+  hi=Math.max(hi,lo+25);c.lo0=c.lo0==null?lo:c.lo0+(lo-c.lo0)*.25;c.hi=c.hi==null?hi:c.hi+(hi-c.hi)*.25;
+  c.lo=c.lo0+(c.bgv||0)/100*(c.hi-c.lo0)*.85;if(c.bgl)c.bgl.textContent=c.bgv?'≥ '+Math.round(c.lo)+' '+T('дБ'):T('авто');
+  off.width=W;off.height=Hh;const oc=off.getContext('2d'),im=oc.createImageData(W,Hh),d=im.data,sc=255/(c.hi-c.lo);
+  for(let i=0,p=0;i<vals.length;i++,p+=4){const v=vals[i];if(v!==v){d[p]=12;d[p+1]=15;d[p+2]=22;d[p+3]=255;continue}
+    let q=Math.round((v-c.lo)*sc);q=q<0?0:q>255?255:q;d[p]=LUT[q*3];d[p+1]=LUT[q*3+1];d[p+2]=LUT[q*3+2];d[p+3]=255}
+  oc.putImageData(im,0,0)}
 // ---- sound: now = the spectrum, 1/3/10 min = the map (time across, frequency up); the dB(A) line under it
 function gxSnd(c,g,w,h){const sp=c.sc,now=nowS(),L=42,R=w-8,T0=6,axH=16,stH=Math.round(h*.25),stT=h-axH-stH,mainB=stT-(sp?24:58);
   const dbaPts=[];
   if(sp===0){const b=c.b;if(!b){gxNone(g,w,h);return}
     // bars
     const pk=c.pk||(c.pk=new Float32Array(NB)),dt=Math.min(.5,(now-(c.pkT||now)));c.pkT=now;for(let i=0;i<NB;i++)pk[i]=Math.max(b[i],pk[i]-8*dt);
-    let mx=0;for(let i=0;i<NB;i++)mx=Math.max(mx,pk[i]);const lo=20,hi=Math.max(90,Math.ceil((mx+3)/10)*10);
+    let mx=0;for(let i=0;i<NB;i++)mx=Math.max(mx,pk[i]);const hi=Math.max(90,Math.ceil((mx+3)/10)*10),lo=Math.round(20+(c.bgv||0)/100*(hi-20)*.85);if(c.bgl)c.bgl.textContent=c.bgv?'≥ '+lo+' '+T('дБ'):T('авто');
     gxGrid(g,L,R,T0,mainB,lo,hi,Math.min(5,(hi-lo)/10));gxUnit(g,L,T0,T('дБ'));
     const bw=(R-L)/NB,Y=v=>mainB-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(mainB-T0);
     for(let i=0;i<NB;i++){const y=Y(b[i]);g.fillStyle=b[i]>hi-12?'#ffb300':'#2ee6b0';g.fillRect(L+i*bw+.5,y,Math.max(1,bw-1),mainB-y)}
@@ -1689,26 +1739,21 @@ function gxSnd(c,g,w,h){const sp=c.sc,now=nowS(),L=42,R=w-8,T0=6,axH=16,stH=Math
     if(c.hv&&c.hv.y<mainB&&c.hv.x>=L){const i=Math.max(0,Math.min(NB-1,Math.floor((c.hv.x-L)/bw)));g.fillStyle='rgba(255,255,255,.15)';g.fillRect(L+i*bw,T0,bw,mainB-T0);
       c.tip=gxHz(BAND_HZ(i))+' – '+gxHz(BAND_HZ(i+1))+' · '+Math.round(b[i])+' '+T('дБ')}
   }else{
-    const cps=sp===60?4:1,cols=sp*cps,qn=Math.floor(now*cps),off=c.cvs||(c.cvs=document.createElement('canvas'));
-    const rec=j=>{const q=qn-(cols-1-j);if(cps===4){const e=FINE[q];if(e&&e.n)return e;const r=HS.snd[Math.floor(q/4)];return r&&r.b&&r.n?r:null}const r=HS.snd[q];return r&&r.b&&r.n?r:null};
-    if(c.offK!==qn+'/'+sp){c.offK=qn+'/'+sp;
-      const vals=[];for(let j=0;j<cols;j+=cps===4?2:1){const r=rec(j);if(r)for(let i=(j+qn)%3;i<NB;i+=3)vals.push(r.b[i]/r.n)}   // a third of the values is enough for the colour range
-      vals.sort((a,b)=>a-b);let lo=vals.length?vals[Math.floor(vals.length*.1)]:30,hi=vals.length?vals[Math.floor(vals.length*.995)]:80;hi=Math.max(hi,lo+20);
-      c.lo=c.lo==null?lo:c.lo+(lo-c.lo)*.3;c.hi=c.hi==null?hi:c.hi+(hi-c.hi)*.3;
-      off.width=cols;off.height=NB;const oc=off.getContext('2d'),im=oc.createImageData(cols,NB),d=im.data;
-      for(let j=0;j<cols;j++){const r=rec(j);
-        for(let i=0;i<NB;i++){const p=((NB-1-i)*cols+j)*4;if(!r){d[p]=12;d[p+1]=15;d[p+2]=22;d[p+3]=255;continue}
-          const q=Math.max(0,Math.min(255,Math.round((r.b[i]/r.n-c.lo)/(c.hi-c.lo)*255)));d[p]=LUT[q*3];d[p+1]=LUT[q*3+1];d[p+2]=LUT[q*3+2];d[p+3]=255}}
-      oc.putImageData(im,0,0)}
-    const x0=R-(now-(qn-cols+1)/cps)/sp*(R-L),x1=R-(now-(qn+1)/cps)/sp*(R-L);
-    g.save();g.beginPath();g.rect(L,T0,R-L,mainB-T0);g.clip();g.fillStyle='#0c0f16';g.fillRect(L,T0,R-L,mainB-T0);g.imageSmoothingEnabled=false;g.drawImage(off,Math.round(x0),T0,Math.round(x1)-Math.round(x0),mainB-T0);g.restore();
+    const W=Math.round(R-L),Hh=Math.round(mainB-T0),off=c.cvs||(c.cvs=document.createElement('canvas'));
+    const mw=Math.min(W,760),mh=Math.min(Hh,230);   // the map is built smaller than it is shown: smooth, and cheap on a phone
+    if(c.mapK!==mw+'x'+mh+'/'+sp||performance.now()-(c.mapP||0)>(sp===60?300:1000))gxMap(c,off,mw,mh,sp,now);
+    const dx=(now-c.mapT)/sp*W;
+    g.save();g.beginPath();g.rect(L,T0,W,Hh);g.clip();g.fillStyle='#0c0f16';g.fillRect(L,T0,W,Hh);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(off,L-dx,T0,W,Hh);
+    if(c.fx>.02&&c.fx<1){const x=Math.round(L+c.fx*W-dx)+.5;g.setLineDash([3,4]);g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(x,T0);g.lineTo(x,mainB);g.stroke();g.setLineDash([]);
+      g.fillStyle='rgba(255,255,255,.6)';g.font='10px system-ui';g.textAlign='right';g.textBaseline='top';g.fillText(T('до открытия страницы — грубее'),x-4,T0+16)}
+    g.restore();
     gxTimeGrid(g,L,R,T0,mainB,sp,'rgba(255,255,255,.14)');gxTimeAxis(g,L,R,mainB+13,sp,now);
     g.fillStyle='#8a93a6';g.font='11px system-ui';g.textAlign='right';g.textBaseline='middle';g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=1;
     for(const f of[100,200,500,1000,2000,5000]){const y=mainB-Math.log(f/50)/Math.log(160)*(mainB-T0);g.fillText(f>=1000?f/1000+'k':f,L-5,y);g.beginPath();g.moveTo(L,y+.5);g.lineTo(R,y+.5);g.stroke()}
     g.textBaseline='top';g.fillText(T('Гц'),L-5,T0);
-    if(c.hv&&c.hv.y<mainB&&c.hv.x>=L){const ago=(R-c.hv.x)/(R-L)*sp,s=Math.floor(now-ago),r=cps===4&&FINE[Math.floor((now-ago)*4)]||recAt('snd',s),fr=50*Math.pow(160,(mainB-c.hv.y)/(mainB-T0)),i=Math.max(0,Math.min(NB-1,Math.floor(Math.log(fr/50)/Math.log(160)*NB)));
+    if(c.hv&&c.hv.y<mainB&&c.hv.x>=L&&c.vals){const ago=(R-c.hv.x)/(R-L)*sp,Wv=Math.min(W,760),Hv=Math.min(Hh,230),xi=Math.max(0,Math.min(Wv-1,Math.floor((c.hv.x-L+dx)/W*Wv))),yi=Math.max(0,Math.min(Hv-1,Math.floor((c.hv.y-T0)/Hh*Hv))),v=c.vals[yi*Wv+xi],fr=50*Math.pow(160,(Hv-yi-.5)/Hv);
       g.strokeStyle='#fff';g.beginPath();g.moveTo(c.hv.x+.5,T0);g.lineTo(c.hv.x+.5,mainB);g.stroke();
-      c.tip='−'+gxAgo(ago)+' · '+gxHz(fr)+(r&&r.n?' · '+Math.round(r.b[i]/r.n)+' '+T('дБ'):'')}
+      c.tip='−'+gxAgo(ago)+' · '+gxHz(fr)+(isFinite(v)?' · '+Math.round(v)+' '+T('дБ'):'')}
   }
   // dB(A) strip
   const span=sp||60,pts=[];
@@ -1783,13 +1828,20 @@ function gxMount(k,host,scales){let sc=0;try{sc=+localStorage.getItem('kam_gx_'+
   const cv=host.querySelector('canvas'),c=GXC[k]=Object.assign(GXC[k]||{},{k,sc,cv,g:cv.getContext('2d'),tip:'',ax:[1,1,1],host,bar:host.querySelector('.seg'),axb:host.querySelector('.gxax'),tipEl:host.querySelector('.gxtip'),leg:host.querySelector('.gxleg')});
   const mark=()=>[...c.bar.children].forEach(b=>b.classList.toggle('on',+b.dataset.v===c.sc));mark();
   c.bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;c.sc=+b.dataset.v;try{localStorage.setItem('kam_gx_'+k,c.sc)}catch(e){}mark();c.offK='';c.hv=null;gxLegend(c);gxDraw(k)};
+  if(k==='snd'){let bv=0;try{bv=+localStorage.getItem('kam_gx_snd_bg')||0}catch(e){}c.bgv=Math.max(0,Math.min(100,bv));
+    c.axb.className='gxax gxbg';c.axb.innerHTML=`<span>${T('Убрать фон')}</span><input type="range" min="0" max="100" step="1" value="${c.bgv}" aria-label="${T('Убрать фон')}"><b></b>`;
+    const inp=c.axb.querySelector('input');c.bgl=c.axb.querySelector('b');
+    inp.oninput=()=>{c.bgv=+inp.value;try{localStorage.setItem('kam_gx_snd_bg',c.bgv)}catch(e){}c.mapK='';gxDraw(k)};
+    c.bgl.textContent=c.bgv?'':T('авто');
+    const mo=document.createElement('details');mo.className='gxmore';mo.innerHTML=`<summary>${T('Ещё настройки графика')}</summary><label class="gxbg"><span>${T('Кадров в секунду')}</span><input type="range" min="10" max="30" step="5" value="${gxFps()}"><b>${gxFps()}</b></label>`;host.appendChild(mo);
+    const fi=mo.querySelector('input'),fb=mo.querySelector('b');fi.oninput=()=>{fb.textContent=fi.value;try{localStorage.setItem('kam_gx_fps',fi.value)}catch(e){}if(ws&&ws.readyState===1)ws.send('fps'+fi.value)}}
   if(k==='mag'||k==='vib'){c.axb.innerHTML=[0,1,2].map(a=>`<button class="ax on" data-a="${a}" style="color:${AXC[a]}">${k==='vib'?'':''}<span></span></button>`).join('');
     c.axb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=+b.dataset.a;if(c.ax.filter(x=>x).length===1&&c.ax[a])return;c.ax[a]=c.ax[a]?0:1;gxAxBtn(c);gxDraw(k)}}
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
   cv.addEventListener('pointermove',e=>{c.hv=pos(e);gxDraw(k)});cv.addEventListener('pointerdown',e=>{c.hv=pos(e);gxDraw(k)});
   const off=()=>{c.hv=null;gxDraw(k)};cv.addEventListener('pointerleave',off);cv.addEventListener('pointercancel',off);cv.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(c.ht);c.ht=setTimeout(off,2500)}});
   gxAxBtn(c);gxLegend(c)}
-function gxAxBtn(c){if(!c.axb.children.length)return;[...c.axb.children].forEach((b,a)=>{b.classList.toggle('on',!!c.ax[a]);b.firstElementChild.textContent=c.k==='vib'?axN(a):AX[a]})}
+function gxAxBtn(c){if(c.k==='snd'||!c.axb.children.length)return;[...c.axb.children].forEach((b,a)=>{b.classList.toggle('on',!!c.ax[a]);b.firstElementChild.textContent=c.k==='vib'?axN(a):AX[a]})}
 function gxLegend(c){const k=c.k;
   if(k==='snd')c.leg.innerHTML=c.sc?`<span class="gxcb"></span><span>${T('синий тихо, красный громко')}</span>`:`<span>${T('Белая черта: пик за последние секунды')}</span>`;
   else if(k==='mag')c.leg.innerHTML=`<span>${c.sc?T('Полоса: от минимума до максимума за секунду, линия: среднее'):T('Последние 12 секунд')}</span>`;

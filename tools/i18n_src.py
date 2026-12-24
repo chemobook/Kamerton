@@ -1132,6 +1132,10 @@ TR = {
 'кГц': ('kHz', 'kHz', 'kHz'),
 'кавитация': ('cavitation', 'Kavitation', 'cavitation'),
 'подшипники': ('bearings', 'Lager', 'bearings'),
+'до открытия страницы — грубее': ('before the page was opened: coarser', 'vor dem Öffnen der Seite: gröber', 'bago buksan ang pahina: mas magaspang'),
+'Ещё настройки графика': ('More graph settings', 'Weitere Diagrammeinstellungen', 'Iba pang setting ng graph'),
+'Кадров в секунду': ('Frames per second', 'Bilder pro Sekunde', 'Frame bawat segundo'),
+'Убрать фон': ('Hide background', 'Hintergrund ausblenden', 'Alisin ang background'),
 'синий тихо, красный громко': ('blue quiet, red loud', 'blau leise, rot laut', 'asul tahimik, pula malakas'),
 'среднее {0} об/мин, разброс ±{1} %': ('mean {0} rpm, spread ±{1} %', 'Mittel {0} U/min, Streuung ±{1} %', 'average {0} rpm, pagkakaiba ±{1} %'),
 # ---- the pump and sensor settings moved to Settings (0.5.1)

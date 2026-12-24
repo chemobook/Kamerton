@@ -341,6 +341,23 @@ void stream_task(void *) {
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":3,\"r\":%.2f,\"p\":%.2f}", b.roll_now, b.pitch_now);
             }
             if (len > 0 && len < int(sizeof js) && room_for(size_t(len))) push(HTTPD_WS_TYPE_TEXT, std::vector<uint8_t>(js, js + len));
+            if (fn == 2) {   // the fine spectrum, every frame (~30 a second) in batches: 'F', 2, u16 frames, u16 lines, u16 h (line k at k*8000/h Hz), then per frame [u16 age ms][lines bytes]
+                static uint32_t fseq = 0;
+                soundmeter::fine_want();
+                int nf = soundmeter::fine_pending(fseq), lines = soundmeter::fine_lines();
+                if (nf > 0 && s_pending < 3 && room_for(size_t(8 + nf * (2 + lines)))) {
+                    std::vector<uint8_t> b(size_t(8 + nf * (2 + lines)));
+                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h);
+                    if (n > 0 && n <= nf) {
+                        b.resize(size_t(8 + n * (2 + lines)));
+                        b[0] = 'F', b[1] = 2;
+                        put<uint16_t>(b, 2, uint16_t(n));
+                        put<uint16_t>(b, 4, uint16_t(lines));
+                        put<uint16_t>(b, 6, uint16_t(h));
+                        push(HTTPD_WS_TYPE_BINARY, std::move(b));
+                    }
+                }
+            }
             continue;
         }
         // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
@@ -460,6 +477,7 @@ esp_err_t h_ws(httpd_req_t *r) {
         if (httpd_ws_recv_frame(r, &f, f.len) != ESP_OK) return ESP_FAIL;
         int fd = httpd_req_to_sockfd(r);
         bool local = f.len == 5 && !memcmp(buf, "spec0", 5), dev = f.len == 5 && !memcmp(buf, "spec1", 5);
+        if (f.len == 5 && !memcmp(buf, "fps", 3) && buf[3] >= '0' && buf[3] <= '9' && buf[4] >= '0' && buf[4] <= '9') soundmeter::fine_rate((buf[3] - '0') * 10 + (buf[4] - '0'));   // "fps10".."fps30": the page's wish for the sound map
         if (local || dev) {
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());

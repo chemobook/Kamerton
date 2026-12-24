@@ -24,6 +24,16 @@ struct State {
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
+// The fine spectrum for the browser page: every FFT line (lines 1..H-1, 15.6 Hz apart on the stick, 31 Hz on the Cardputer) of frames
+// that overlap by half (~30 a second), one byte per line = dB x 2 (0 = nothing), two frames averaged, the background taken out.
+// Computed only while a page asks (fine_want() keeps it on for 2 s). fine_pending(seq) = frames the reader has not taken;
+// fine() writes them oldest first as [u16 age in ms][lines bytes] each (at most 16), sets seq and h (line k lies at k*8000/h Hz).
+constexpr int FINE_MAX = 511;
+void fine_want();
+void fine_rate(int fps);   // 10..30 frames a second asked by the page (10: one frame per block, 30: two); 10 until a page asks
+int fine_lines();
+int fine_pending(uint32_t seq);
+int fine(uint8_t *out, uint32_t &seq, int &h);
 // Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.

@@ -36,7 +36,7 @@ These are plans for the next versions, they are **not in this firmware** yet:
 
 ## Modes of the stick
 
-The stick goes round in a circle: **Settings → Vibration measurement → Vibrometer → Tachometer → Magnetometer → Sound meter**. Side button: next mode (hold: previous). Big button: next screen (hold: choose, or change the time scale on a chart).
+The stick goes round in a circle: **Settings → Vibration measurement → Vibrometer → Tachometer → Magnetometer → Sound level meter**. Side button: next mode (hold: previous). Big button: next screen (hold: choose, or change the time scale on a chart).
 
 | Mode | What it does |
 |---|---|
@@ -44,10 +44,10 @@ The stick goes round in a circle: **Settings → Vibration measurement → Vibro
 | **Vibrometer** | live vibration without a guide: figures per axis, spectrum, signal, then a chart page. |
 | **Tachometer** | speed without contact: IR beam and a light mark on the shaft, with a graph, an average line and a ±1 % band. |
 | **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field checks a solenoid or coil (field present, weak, none) and records the raw data to CSV. |
-| **Sound meter** | noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. |
-| **Tilt and motion** | tilt on two axes, roll period and amplitude, vertical accelerations, base vibration. For ships there is a switchable “Ship” profile (page settings, off by default): a rough GM estimate, a parametric-resonance warning, the ship data and machinery. On the stick it starts only from the “Tilt and motion” tab of the phone page (the buttons do not lead there), runs for long measurements and does not switch off: plug the stick into the mains or a power bank. On the Cardputer it is in the menu as before. |
+| **Sound level meter** | noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. |
+| **Inclinometer** | tilt on two axes, roll period and amplitude, vertical accelerations, base vibration. For ships there is a switchable “Ship” profile (page settings, off by default): a rough GM estimate, a parametric-resonance warning, the ship data and machinery. On the stick it starts only from the “Inclinometer” tab of the phone page (the buttons do not lead there), runs for long measurements and does not switch off: plug the stick into the mains or a power bank. On the Cardputer it is in the menu as before. |
 
-Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes without action the screen dims and shows the clock and tips, the sensors stop and the processor slows down; Wi-Fi keeps working. After 10 minutes the stick on its battery switches itself off; on USB the screen and the radio go off instead, and a button brings it back. None of this happens during a measurement or in Tilt and motion. The Cardputer does not sleep: it watches the network.
+Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes without action the screen dims and shows the clock and tips, the sensors stop and the processor slows down; Wi-Fi keeps working. After 10 minutes the stick on its battery switches itself off; on USB the screen and the radio go off instead, and a button brings it back. None of this happens during a measurement or in Inclinometer. The Cardputer does not sleep: it watches the network.
 
 The magnetometer and the tachometer **cannot work together**: the sensor plug and the IR window are on the same side of the stick. For slip, measure one after the other.
 
@@ -61,15 +61,15 @@ The magnetometer and the tachometer **cannot work together**: the sensor plug an
 | Tachometer with an IR mark | ✓ | — |
 | Magnetometer (external sensor) | ✓ | not yet |
 | Charts with a time scale | ✓ | — |
-| Sound meter | ✓ | ✓ |
-| Tilt and motion | ✓ | ✓ |
-| Base vibration (Tilt and motion) | ✓ | — |
+| Sound level meter | ✓ | ✓ |
+| Inclinometer | ✓ | ✓ |
+| Base vibration (Inclinometer) | ✓ | — |
 | Network: Wi-Fi around, devices, subnets | — | ✓ |
 | Link watch, log on microSD | — | ✓ |
 | KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
 | Controls | two buttons | keyboard |
 
-The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Tilt and motion; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.0 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Inclinometer; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.0 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 The phone page speaks Russian, English, German and Filipino (picked from the browser language). The stick screen is in Russian or English.
 
@@ -84,13 +84,13 @@ The phone page speaks Russian, English, German and Filipino (picked from the bro
 | **Ship profile** (page settings, off by default; it switches on by itself if ship data were entered before) | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound meter, Tilt and motion, Network (Cardputer), Data analysis, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Phone** | the page follows the device menu: tabs Vibration, Tachometer, Sound level meter, Inclinometer, Network (Cardputer), Data analysis, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. The bot sends a test disk to print. |
-| **Sound meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. Stick and Cardputer. |
-| **Tilt and motion** | the device lies flat: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, for ships base vibration (on the stick). The screen shows only the essentials; the details are in the “Tilt and motion” tab in the browser. In the “Ship” profile: a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine and propeller, the ship data. One button sets the zero (Enter, a long press on the stick); on a ship the tie to the hull comes from the clinometer and the draughts. |
+| **Sound level meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. Stick and Cardputer. |
+| **Inclinometer** | the device lies flat: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, for ships base vibration (on the stick). The screen shows only the essentials; the details are in the “Inclinometer” tab in the browser. In the “Ship” profile: a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine and propeller, the ship data. One button sets the zero (Enter, a long press on the stick); on a ship the tie to the hull comes from the clinometer and the draughts. |
 | **Network** (Cardputer) | the Wi-Fi networks around with the channel load, the devices and subnets of your own network, a watch over the link to the router; what is found goes to the microSD card. The device search sends requests into the network and starts only by hand: ask before doing it in someone else’s network. |
-| **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
+| **Device check** | the bot sends files: 50–400 Hz tones for the vibration meter, a sound test for the sound level meter (noise, HF noise, clicks, a level step) and a two-mark disk for the tachometer. The result shows on the last screen of the mode, “Test”: the sensor is on only while that screen is open. |
 | **Reliability** | watchdog, rollback of a failed update, crash report, safe mode. |
 
 ### Sensors and their limits
@@ -140,7 +140,7 @@ If the new firmware does not run for 15 seconds, the stick returns to the previo
 The Cardputer is installed [from the browser](https://chemobook.github.io/Kamerton/en/), like the stick, or with M5Launcher: install the Launcher from https://bmorcelli.github.io/Launcher/, copy
 [kamerton-cardputer.bin](https://github.com/chemobook/Kamerton/releases/latest/download/kamerton-cardputer.bin) to the root of a microSD card (FAT32), open SD in the Launcher and choose Install.
 Without the Launcher, write the full image `kamerton-cardputer-full.bin` from the release at address 0x0.
-Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space: zero in Tilt and motion, background on the Sound meter, search in Network; W adds Wi-Fi.
+Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch the screens of a mode, Enter or Space: zero in Inclinometer, background on the Sound level meter, search in Network; W adds Wi-Fi.
 
 ## Using it
 
@@ -160,7 +160,7 @@ Keys: ← → or Tab step through the modes, 1–4 jump to one, ↑ ↓ switch t
 ### Stick buttons
 
 * At power-on: a splash with the firmware version, then a key hint (any button to start). The hint can be opened again on the last screen of Settings.
-* **Side button**: click for the next mode, hold for the previous one. Modes in a circle: Settings · Vibration measurement · Vibrometer · Tachometer · Magnetometer · Sound meter.
+* **Side button**: click for the next mode, hold for the previous one. Modes in a circle: Settings · Vibration measurement · Vibrometer · Tachometer · Magnetometer · Sound level meter.
 * **Big button**: click for the next screen of the mode; hold to choose the highlighted item (on a chart page: to change the time scale). The line at the bottom of the screen always says which button does what; the upper button leaves.
 * Dots in the status bar show the screen within the mode. A mode’s sensor runs only on its own screens.
 
@@ -204,7 +204,7 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 
 * `main/sensor_*.cpp` sensor drivers, `acq.cpp` acquisition into a ring buffer (32 s, two channels).
 * `main/dsp.cpp` FFT, figures, coherence. `machine.cpp` speed, mains, foreign lines, bearing, gears.
-* `main/bridge.cpp` Tilt and motion (the ship profile calculations included).
+* `main/bridge.cpp` Inclinometer (the ship profile calculations included).
 * `main/analysis.cpp` processing, background. `web.cpp` + `web/index.html` the phone page. `ui.cpp` the stick screen.
 * `main/net.cpp` Wi-Fi: own network and optional connection to another one.
 
@@ -213,7 +213,7 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
 * `GET /api/screen.bmp?page=0..16` the stick screen as a picture.
-* The Tilt and motion state is in `/api/state`, field `bridge`.
+* The Inclinometer state is in `/api/state`, field `bridge`.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
 ## Version history

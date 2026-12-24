@@ -130,7 +130,7 @@ details.more{margin:8px 0 0}
 @media (min-width:760px){.gxw canvas{height:430px}}
 @media (max-width:620px){.gxw canvas{height:300px}}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
-#cdRoot .seg{display:flex;flex-wrap:wrap}#cdRoot .seg button{flex:1 1 auto}#cdRoot table{border-collapse:collapse}#cdRoot td,#cdRoot th{padding:5px 3px;text-align:center}#cdRoot td:first-child,#cdRoot th:first-child{text-align:left}#cdRoot .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cdRoot input,#cdRoot textarea,#cdRoot select{width:100%;box-sizing:border-box}
+#cdRoot .seg{display:flex;flex-wrap:wrap}#cdRoot .seg button{flex:1 1 auto}#cdRoot table{border-collapse:collapse}#cdRoot td,#cdRoot th{padding:5px 3px;text-align:center}#cdRoot td:first-child,#cdRoot th:first-child{text-align:left}#cdRoot .cdbig{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:14px;font-size:17px}#cdRoot .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cdRoot input,#cdRoot textarea,#cdRoot select{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -2334,12 +2334,15 @@ function cdWorst(pid,s){const ms=CD.c.meas.filter(m=>m.pid===pid&&m.s===s).sort(
 function cdTrend(ms){if(ms.length<2)return'';const a=ms[ms.length-2].v,b=ms[ms.length-1].v,r=a?b/a:1;return r>1.15?'↑':r<0.87?'↓':'→'}
 function cdDot(pid,s){const ms=cdWorst(pid,s);if(!ms.length)return'<span style="color:var(--muted)">·</span>';const l=ms[ms.length-1];
   const col=s==='vib'?ZC[cardZone(l.v)]:'var(--accent)';return`<span style="color:${col}">●</span> ${cdFmt(l)} ${s==='vib'?cdTrend(ms):''}`}
-function cdPicture(c,pickable){const d=cdDraw(c);let inner,w,h,ph=c.photos[0];
+function cdPicture(c,hl){const d=cdDraw(c);let inner,w,h,ph=c.photos[0];
   if(d){w=d.w;h=d.h;inner=d.body}else if(ph){if(!CD.photoUrls[ph.n])CD.photoUrls[ph.n]=URL.createObjectURL(new Blob([ph.bytes],{type:'image/jpeg'}));w=320;h=200;inner=`<image href="${CD.photoUrls[ph.n]}" width="320" height="200" preserveAspectRatio="xMidYMid slice"/>`}
   else return`<div class="hint" style="padding:18px 8px;text-align:center">${T('Добавьте фото устройства: на нём вы ставите точки.')}</div><div class="row"><button class="btn" data-cd="photo">${T('Добавить фото')}</button></div>`;
   let pins='';c.points.forEach((p,i)=>{let x,y;if(p.x!=null){x=p.x*w;y=p.y*h}else if(d&&d.pin[p.key]){[x,y]=d.pin[p.key]}else return;
-    const ms=cdWorst(p.id,'vib'),col=ms.length?ZC[cardZone(ms[ms.length-1].v)]:'#2e6fbf',cur=CD.pid===p.id||(CD.place&&CD.place.pid===p.id);
-    pins+=`<g data-pt="${p.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="${col}" stroke="${cur?'#ffb300':'#fff'}" stroke-width="${cur?3.5:2}"${p.custom?' stroke-dasharray="3 2"':''}/><text x="${x}" y="${y+4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${i+1}</text></g>`});
+    let col,r=11,ring='',pe='';
+    if(hl){const on=hl.cur===p.id,dn=(hl.done||[]).includes(p.id);col=on?'#ff9f1c':dn?'#2e9e5b':'#b0b8c4';if(on){r=15;ring=`<circle cx="${x}" cy="${y}" r="21" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-dasharray="4 3"/>`}pe=' pointer-events="none"'}
+    else{const ms=cdWorst(p.id,'vib');col=ms.length&&c.kind!=='unit'?ZC[cardZone(ms[ms.length-1].v)]:ms.length?'#8aa0b8':'#2e6fbf'}
+    const cur=!hl&&(CD.pid===p.id||(CD.place&&CD.place.pid===p.id));
+    pins+=`<g data-pt="${p.id}"${pe} style="cursor:pointer">${ring}<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${cur?'#ffb300':'#fff'}" stroke-width="${cur?3.5:2}"${p.custom?' stroke-dasharray="3 2"':''}/><text x="${x}" y="${y+4}" font-size="${r>12?15:12}" font-weight="700" fill="#fff" text-anchor="middle">${i+1}</text></g>`});
   return`<svg viewBox="0 0 ${w} ${h}" id="cdSvg" style="width:100%;max-width:${d&&c.orient==='v'?'230px':'100%'};display:block;margin:0 auto;background:#f6f8fb;border-radius:10px"><rect width="${w}" height="${h}" fill="${d?'#f6f8fb':'none'}"/>${inner}${pins}</svg>`}
 const CD_WARN=()=>{const c=CD.c||{},k=c.kind==='unit'?(c.sub==='car'?'Только на неподвижные части: не на ремень, шкивы, вентилятор, вал и не на горячий выпускной коллектор.':c.sub==='ac'?'Только на неподвижные части корпуса: не на лопасти и защитную решётку вентилятора.':'Только на неподвижные части: не на вращающиеся детали и ремни.'):'Только на неподвижные части: не на маховик, ремень, вентилятор и вал.';
   return`<div class="hint" style="border:1px solid #c0554a;border-radius:8px;padding:6px 9px;color:#ff9b91">⚠ ${T(k)}</div>`}
@@ -2347,40 +2350,6 @@ const CD_WARN=()=>{const c=CD.c||{},k=c.kind==='unit'?(c.sub==='car'?'Тольк
 function cdTile(id,on,pic,title,sub){return`<button class="card" data-cd="${id}" style="text-align:center;padding:8px;color:inherit;font:inherit;${on?'border-color:var(--accent)':''}"><div style="background:#f6f8fb;border-radius:8px">${pic}</div><b>${title}</b><div class="hint" style="margin:2px 0 0">${sub}</div></button>`}
 function cdMiniSvg(d){return`<svg viewBox="0 0 ${d.w} ${d.h}" style="width:100%;max-height:90px">${d.body}</svg>`}
 const CD_LOADN={fan:'Вентилятор',gear:'Редуктор',wheel:'Колесо',pump:'Насос',belt:'Ремень',other:'Другое'},CD_UNITN={car:'Двигатель автомобиля',ac:'Блок кондиционера',other:'Другое: своё фото'};
-function cdHome(){return`<div class="card"><h3 style="margin-top:0">${T('Карточка устройства')}</h3>
- <div class="hint">${T('Карточка хранится файлом у вас: на телефоне или компьютере. Её можно передать другому механику, она откроется целиком.')}</div>
- <div class="row"><button class="btn pri" data-cd="new">${T('Новая карточка')}</button><button class="btn" data-cd="open">${T('Открыть файл карточки')}</button></div></div>`+cdOldBox()}
-function cdOldBox(){const h=hist();if(!h.length)return'';const g=cardsFromOldHist(h);
-  return`<div class="card"><h3 style="margin-top:0">${T('Замеры из прежнего пошагового замера')}</h3><div class="hint">${T('В этом браузере сохранено замеров: {0}. Они не пропадут. Откройте их как карточку и сохраните файлом.',h.length)}</div>
-  ${g.map((c,i)=>`<div class="row"><button class="btn" data-old="${i}">${cdEsc(c.name)} · ${c.meas.length}</button></div>`).join('')}
-  <div class="row"><button class="btn" data-cd="oldbackup">${T('Скачать копию старых данных')}</button></div></div>`}
-function cdWizard(){const w=CD.wiz;
-  if(CD.view==='w1')return`<div class="card"><h3 style="margin-top:0">${T('Что за устройство?')}</h3><div class="two">`+
-    cdTile('k:motor',w.kind==='motor',cdMiniSvg(cdDraw({kind:'motor',orient:'h'})),T('Электромотор без нагрузки'),T('на стенде, после ремонта'))+
-    cdTile('k:motorload',w.kind==='motorload',cdMiniSvg(cdDraw({kind:'motorload',orient:'h',sub:'pump'})),T('Электромотор с нагрузкой'),T('вентилятор, редуктор, колесо, насос, ремень'))+
-    cdTile('k:unit',w.kind==='unit',cdMiniSvg(cdDraw({kind:'unit',sub:'car'})),T('Юнит'),T('двигатель авто, кондиционер, другое'))+`</div>
-    <div class="row"><button class="btn pri" data-cd="w2">${T('Дальше')}</button><button class="btn" data-cd="home">${T('Отмена')}</button></div></div>`;
-  const sg=(id,opts,cur)=>`<span class="seg" data-seg="${id}">${opts.map(([v,t])=>`<button data-v="${v}"${v===cur?' class="on"':''}>${t}</button>`).join('')}</span>`;
-  let f='';
-  if(w.kind!=='unit')f+=`<div class="hint">${T('Положение мотора')}</div>${sg('orient',[['h',T('Горизонтальный')],['v',T('Вертикальный')]],w.orient)}`;
-  if(w.kind==='motorload')f+=`<div class="hint" style="margin-top:8px">${T('Что он приводит')}</div>${sg('sub',Object.keys(CD_LOADN).map(k=>[k,T(CD_LOADN[k])]),w.sub)}`;
-  if(w.kind==='unit')f+=`<div class="hint">${T('Что это')}</div>${sg('usub',Object.keys(CD_UNITN).map(k=>[k,T(CD_UNITN[k])]),w.usub)}`;
-  const prev=cdMiniSvg(cdDraw({kind:w.kind,orient:w.orient,sub:w.kind==='unit'?w.usub:w.sub})||{w:10,h:1,body:''});
-  const n=cardPtKeys(w.kind,w.kind==='unit'?w.usub:w.sub,w.orient).length;
-  return`<div class="card"><h3 style="margin-top:0">${T(w.kind==='motor'?'Электромотор без нагрузки':w.kind==='motorload'?'Электромотор с нагрузкой':'Юнит')}</h3>
-  <div class="hint">${T('Название')}</div><input id="cdName" value="${cdEsc(w.name)}" placeholder="${T('например, Мотор вытяжки М-5')}">
-  <div class="hint" style="margin-top:6px">${T('Номер')}</div><input id="cdNo" value="${cdEsc(w.no)}">
-  <div style="margin-top:8px">${f}</div>${w.kind==='unit'&&w.usub==='other'?'':`<div style="margin-top:8px">${prev}</div>`}
-  <div class="hint" style="margin-top:6px">${n===1?T('По умолчанию одна точка. Остальные вы добавляете сами кнопкой «Своя точка».'):T('Точки создадутся сами. Свои можно добавить потом.')}</div>
-  <div class="row"><button class="btn pri" data-cd="create">${T('Создать карточку')}</button><button class="btn" data-cd="w1">${T('Назад')}</button></div></div>`}
-function cdStateTab(){const c=CD.c,S=['vib','snd','mag','rpm'];
-  let h=`<div class="card">${cdPicture(c)}<div class="hint" style="margin-top:6px">${T('Нажмите на точку на рисунке или в таблице, чтобы измерить в ней.')}</div>
-  <table style="width:100%;font-size:14px"><tr><th style="text-align:left">${T('Точка')}</th>${S.map(s=>`<th>${T(CD_SH[s])}</th>`).join('')}</tr>`+
-  c.points.map((p,i)=>`<tr data-pt="${p.id}" style="cursor:pointer;border-top:1px solid var(--line)"><td>${i+1} ${cdEsc(cdPN(p))}${p.custom?'':''}</td>${S.map(s=>`<td>${cdDot(p.id,s)}</td>`).join('')}</tr>`).join('')+`</table>
-  ${c.kind==='unit'&&CD.c.points.some(p=>p.x==null&&!(cdDraw(c)&&cdDraw(c).pin[p.key]))?`<div class="hint">${T('Точка без места: откройте её и нажмите «Поставить на рисунке».')}</div>`:''}
-  ${c.kind==='unit'?`<div class="hint">${T('Цвет зоны рассчитан на электромоторы и насосы. Для юнита это только ориентир, не норма.')}</div>`:''}${CD_WARN()}
-  <div class="row"><button class="btn pri" data-cd="measure">${T('Измерить')}</button><button class="btn" data-cd="addpt">${T('Своя точка')}</button></div>
-  <div class="row"><button class="btn" data-cd="ai" style="border-color:#c8a24a;color:#e0b94f">${T('Анализ своим ИИ')}</button><button class="btn" data-cd="save">${T('Сохранить карточку')}</button></div></div>`;return h}
 function cdHistTab(){const c=CD.c,all=[...c.meas.map(m=>({d:m.t,k:'m',m})),...c.log.map(e=>({d:e.d,k:'l',e}))].filter(x=>(CD.flt==='all'||(x.k==='m'&&x.m.s===CD.flt)||(CD.flt==='log'&&x.k==='l'))&&(!CD.fpt||x.k==='l'||x.m.pid===CD.fpt)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
   const chips=[['all','Все'],...CARD_SENS.map(s=>[s,CD_SN[s]]),['log','Ремонт и заметки']].map(([v,t])=>`<button class="btn${CD.flt===v?' pri':''}" data-flt="${v}" style="padding:4px 10px">${T(t)}</button>`).join('');
   return`<div class="card"><div class="row">${chips}</div><div class="row"><select id="cdFpt"><option value="">${T('Все точки')}</option>${c.points.map(p=>`<option value="${p.id}"${CD.fpt===p.id?' selected':''}>${cdEsc(cdPN(p))}</option>`).join('')}</select></div>
@@ -2429,19 +2398,91 @@ function cdSheet(){const c=CD.c,s=CD.sheet;if(!s)return'';let b;
     ${s.manual?`<div class="hint" style="color:#ffb300">${T('Не удалось скопировать само. Текст выделен: нажмите, подержите и выберите «Копировать».')}</div><textarea id="cdAiTa" rows="6" readonly>${cdEsc(s.text)}</textarea>`:''}
     <div class="hint">${T('Данные уходят только в тот ИИ, который вы выбрали. Фото не входят. Ответ ИИ — подсказка, не диагноз.')}</div><div class="row"><button class="btn" data-cd="sheet_x">${T('Закрыть')}</button></div>`;
   return`<div class="card" id="cdSheet" style="border:2px solid #c8a24a">${b}</div>`}
-function cdRender(){const R=$('cdRoot');if(!R)return;let h='';
-  if(CD.view==='home'||!CD.c&&CD.view==='card')h=cdHome();else if(CD.view==='w1'||CD.view==='w2')h=cdWizard();
-  else if(CD.c){const t=CD.tab;h=`<div class="row"><b style="flex:1">${cdEsc(CD.c.name||CD.c.no||T('Карточка устройства'))}</b>${CD.dirty?`<span class="hint" style="color:#ffb300">${T('Не сохранено в файл')}</span>`:''}</div>${CD.restored?`<div class="hint" style="color:#ffb300">${T('Восстановлен черновик из этого браузера. Сохраните файл карточки: черновик есть только здесь и только по этому адресу.')}</div>`:''}`;
-    if(CD.pid)h+=cdPointView();else{h+=`<div class="row">${[['state','Состояние'],['hist','История'],['data','Данные']].map(([k,n])=>`<button class="btn${t===k?' pri':''}" data-tab="${k}">${T(n)}</button>`).join('')}</div>`+(t==='state'?cdStateTab():t==='hist'?cdHistTab():cdDataTab())}
+// ---------- device card: guided flow ----------
+function cdBar(){if(!CD.c||!CD.dirty)return'';return`${CD.restored?`<div class="hint" style="color:#ffb300">${T('Восстановлен черновик из этого браузера. Сохраните файл карточки: черновик есть только здесь и только по этому адресу.')}</div>`:''}<div class="card" style="background:#3a3010;border-color:#c8a24a;padding:8px 10px"><div class="row" style="align-items:center"><span style="flex:1">${T('Файл ещё не сохранён')}</span><button class="btn pri" data-cd="save">${T('Сохранить')}</button></div></div>`}
+function cdOldBox(){const h=hist();if(!h.length)return'';const g=cardsFromOldHist(h);
+  return`<div class="card"><h3 style="margin-top:0">${T('Замеры из прежнего пошагового замера')}</h3><div class="hint">${T('В этом браузере сохранено замеров: {0}. Они не пропадут. Откройте их как карточку и сохраните файлом.',h.length)}</div>
+  ${g.map((c,i)=>`<div class="row"><button class="btn" data-old="${i}">${cdEsc(c.name)} · ${c.meas.length}</button></div>`).join('')}
+  <div class="row"><button class="btn" data-cd="oldbackup">${T('Скачать копию старых данных')}</button></div></div>`}
+function cdHome(){return`<div class="card"><h3 style="margin-top:0">${T('Карточка устройства')}</h3>
+ <div class="hint">${T('Карточка хранится файлом у вас: на телефоне или компьютере. Её можно передать другому механику, она откроется целиком.')}</div>
+ <button class="btn pri cdbig" data-cd="new">${T('Новая карточка')}</button><button class="btn cdbig" data-cd="open">${T('Открыть файл карточки')}</button></div>`+cdOldBox()}
+function cdMini(c){const d=cdDraw(c);return d?cdMiniSvg(d):''}
+function cdWizard(){const w=CD.wiz,v=CD.view;let h,back='w1';
+  if(v==='w1')h=`<h3 style="margin-top:0">${T('Что проверяем?')}</h3><div class="two">`+
+    cdTile('k:motor',0,cdMini({kind:'motor',orient:'h'}),T('Электромотор'),T('отдельно, на стенде'))+
+    cdTile('k:motorload',0,cdMini({kind:'motorload',orient:'h',sub:'pump'}),T('Мотор с нагрузкой'),T('вентилятор, насос, редуктор…'))+
+    cdTile('k:unit',0,cdMini({kind:'unit',sub:'car'}),T('Другое устройство'),T('кондиционер, двигатель авто…'))+`</div>`,back='home';
+  else if(v==='w2')h=`<h3 style="margin-top:0">${T('Как стоит мотор?')}</h3><div class="two">`+
+    cdTile('o:h',0,cdMini({kind:'motor',orient:'h'}),T('Горизонтально'),'')+cdTile('o:v',0,cdMini({kind:'motor',orient:'v'}),T('Вертикально'),'')+`</div>`;
+  else if(v==='w3')h=`<h3 style="margin-top:0">${T('Что мотор вращает?')}</h3><div class="two">`+
+    Object.keys(CD_LOADN).map(k=>cdTile('s:'+k,0,cdMini({kind:'motorload',orient:w.orient,sub:k}),T(CD_LOADN[k]),'')).join('')+
+    cdTile('s:none',0,cdMini({kind:'motor',orient:w.orient}),T('Ничего, мотор отдельно'),'')+`</div>`,back='w2';
+  else h=`<h3 style="margin-top:0">${T('Что за устройство?')}</h3><div class="two">`+
+    Object.keys(CD_UNITN).map(k=>cdTile('u:'+k,0,k==='other'?'<div style="padding:22px 0;font-size:30px">📷</div>':cdMini({kind:'unit',sub:k}),T(CD_UNITN[k]),'')).join('')+`</div>`,back='w1';
+  if(v==='w2')back='w1';
+  return`<div class="card">${h}<div class="row"><button class="btn" data-cd="${back}">${T('Назад')}</button></div></div>`}
+function cdCreate(){const w=CD.wiz,u=w.kind==='unit';CD.c=cardNew(w.kind,{sub:u?w.usub:w.sub,orient:w.orient,name:'',no:''});CD.dirty=true;CD.restored=false;cdSave();cdFlowStart()}
+function cdFlowStart(){const c=CD.c;CD.fl={i:0,step:'place',done:[],last:null};CD.m={s:'vib',dir:'vert',cond:c.kind==='motor'?'bench':'load'};CD.pid=null;CD.live=null;CD.view='flow';cdRender()}
+const CD_ZW=['Вибрация невысокая','Вибрация умеренная','Вибрация повышенная','Вибрация высокая'];
+function cdPrev(c,m){const o=c.meas.filter(x=>x.pid===m.pid&&x.s==='vib'&&x.uid!==m.uid).sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:a.id-b.id);return o.length?o[o.length-1]:null}
+function cdFlow(){const c=CD.c,fl=CD.fl,n=c.points.length,p=c.points[fl.i];if(!p){fl.step='done'}
+  if(fl.step==='place'){const bad=!cdHw('vib');
+    return`<div class="card"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)}</div><h3 style="margin:2px 0 6px">${cdEsc(cdPN(p))}</h3>${cdPicture(c,{cur:p.id,done:fl.done})}
+    <div style="margin:8px 0;font-size:16px">${T('Крепите стик в этой точке. Не держите его в руке: рука добавляет вибрацию.')}</div>${CD_WARN()}
+    ${bad?`<div class="hint" style="color:#ffb300">${T('Датчик не подключён')}</div>`:''}
+    <button class="btn pri cdbig" data-cd="fgo"${bad?' disabled':''}>${T('Начать замер')}</button><div class="row"><button class="btn" data-cd="fskip">${T('Пропустить эту точку')}</button></div></div>`}
+  if(fl.step==='run'){const L=CD.live||{left:10},f=(10-(L.left==null?10:L.left))/10,C=2*Math.PI*54;
+    return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
+    <svg viewBox="0 0 120 120" style="width:200px;display:block;margin:10px auto"><circle cx="60" cy="60" r="54" fill="none" stroke="#2a3440" stroke-width="9"/><circle cx="60" cy="60" r="54" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="72" font-size="40" font-weight="700" text-anchor="middle" fill="currentColor">${L.left==null?10:L.left}</text></svg>
+    <h3 style="margin:6px 0">${T('Идёт замер')}</h3><div style="font-size:16px">${T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
+    <div class="row" style="justify-content:center"><button class="btn" data-cd="fcancel">${T('Остановить')}</button></div></div>`}
+  if(fl.step==='result'){const m=fl.last,unit=c.kind==='unit',z=cardZone(m.v),pv=cdPrev(c,m),word=unit?T(pv?'Замер записан':'Первый замер записан'):T(CD_ZW['ABCD'.indexOf(z)]);
+    return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
+    <div style="font-size:54px;font-weight:700;color:${unit?'var(--accent)':ZC[z]}">${m.v.toFixed(1)}</div><div class="hint" style="margin:0">${T('мм/с')}</div>
+    <h3 style="margin:8px 0 2px">${word}</h3>${unit?`<div class="hint">${T('Для этого устройства нормы нет: сравнивайте с прошлыми замерами.')}</div>`:''}
+    ${pv?`<div class="hint">${T('Прошлый раз: {0} мм/с ({1})',pv.v.toFixed(1),cdDate(pv.t))}</div>`:''}
+    <div class="hint" style="color:#7fd19a">✓ ${T('Замер записан в точку')}</div>
+    <button class="btn pri cdbig" data-cd="fnext">${fl.i<n-1?T('Следующая точка'):T('Готово')}</button>
+    <div class="row" style="justify-content:center"><button class="btn" data-cd="fredo">${T('Повторить замер')}</button><button class="btn dng" data-cd="ferase">${T('Стереть этот замер')}</button></div></div>`}
+  const rows=c.points.map((q,i)=>{const ms=cdWorst(q.id,'vib'),l=ms[ms.length-1];return`<tr style="border-top:1px solid var(--line)"><td>${i+1} ${cdEsc(cdPN(q))}</td><td style="text-align:right">${l?`<b>${l.v.toFixed(1)}</b> ${T('мм/с')}`:`<span class="hint">${T('Не измерено')}</span>`}</td></tr>`}).join('');
+  return`<div class="card"><h3 style="margin-top:0">✓ ${T('Замеры готовы')}</h3><table style="width:100%">${rows}</table>
+  <button class="btn pri cdbig" data-cd="save">${T('Сохранить файл')}</button><button class="btn cdbig" data-cd="ai" style="border-color:#c8a24a;color:#e0b94f">${T('Анализ своим ИИ')}</button>
+  <div class="row"><button class="btn" data-cd="card">${T('К карточке')}</button><button class="btn" data-cd="more">${T('Ещё…')}</button></div>
+  <div class="hint">${T('Обороты, шум и магнитное поле добавляются через «Ещё…».')}</div></div>`}
+function cdCardView(){const c=CD.c;
+  const rows=c.points.map((q,i)=>{const ms=cdWorst(q.id,'vib'),l=ms[ms.length-1];return`<tr data-pt="${q.id}" style="cursor:pointer;border-top:1px solid var(--line)"><td>${i+1} ${cdEsc(cdPN(q))}</td><td style="text-align:right">${l?`<span style="color:${c.kind==='unit'?'inherit':ZC[cardZone(l.v)]}">●</span> <b>${l.v.toFixed(1)}</b> ${T('мм/с')}<br><span class="hint">${cdDate(l.t)}</span>`:`<span class="hint">${T('Не измерено')}</span>`}</td></tr>`}).join('');
+  return`<div class="card"><h3 style="margin-top:0">${cdEsc(c.name||cdDefName(c,T))}</h3>${cdPicture(c)}<table style="width:100%;margin-top:6px">${rows}</table>
+  <button class="btn pri cdbig" data-cd="fstart">${T('Измерить снова')}</button><button class="btn cdbig" data-cd="ai" style="border-color:#c8a24a;color:#e0b94f">${T('Анализ своим ИИ')}</button>
+  <div class="row"><button class="btn" data-cd="more">${T('Ещё…')}</button></div></div>`}
+function cdMore(){const c=CD.c;return`<div class="card"><h3 style="margin-top:0">${T('Ещё')}</h3>
+  <button class="btn cdbig" data-cd="hist">${T('История')}</button><button class="btn cdbig" data-cd="data">${T('Данные устройства')}</button>
+  <div class="hint" style="margin-top:8px">${T('Обороты, шум, поле, ток, другой прибор: выберите точку')}</div>
+  ${c.points.map((q,i)=>`<div class="row"><button class="btn" data-pt="${q.id}">${i+1} ${cdEsc(cdPN(q))}</button></div>`).join('')}
+  <button class="btn cdbig" data-cd="addpt">${T('Добавить свою точку')}</button><button class="btn cdbig" data-cd="photo">${T('Фото')}</button>
+  <button class="btn cdbig" data-cd="open">${T('Открыть другой файл')}</button><button class="btn dng cdbig" data-cd="close">${T('Закрыть карточку')}</button>
+  <div class="row"><button class="btn" data-cd="card">${T('Назад')}</button></div></div>`}
+function cdRender(){const R=$('cdRoot');if(!R)return;let h='';const v=CD.view;
+  if(/^w[1-3u]$/.test(v))h=cdWizard();else if(!CD.c||v==='home')h=cdHome();
+  else{h=cdBar();
+    if(CD.pid)h+=cdPointView();
+    else if(v==='flow')h+=cdFlow();else if(v==='more')h+=cdMore();
+    else if(v==='hist'||v==='data')h+=`<div class="row"><button class="btn" data-cd="more">‹ ${T('Назад')}</button></div>`+(v==='hist'?cdHistTab():cdDataTab());
+    else h+=cdCardView();
     h+=cdSheet()}
   R.innerHTML=h}
+function cdFlowDone(L){const c=CD.c,fl=CD.fl,p=c.points[fl.i];CD.live=null;if(!p||L.done==null){fl.step='place';return cdRender()}
+  const x=L.x||{},ax=(x.axes||[]).filter(a=>c.kind==='unit'||a.role!=='A'),mx=ax.slice().sort((a,b)=>b.v-a.v)[0],dir=mx&&mx.role?({V:'vert',A:'axial'}[mx.role]||'cross'):CD.m.dir;
+  try{fl.last=cardAddMeas(c,{pid:p.id,s:'vib',v:Math.round(L.done*100)/100,dir,cond:CD.m.cond,ts:L.ts,dur:10,u:'mm/s',by:'stick',fw:state&&state.version,x});if(!fl.done.includes(p.id))fl.done.push(p.id);fl.step='result'}catch(e){toast(T('Ошибка'));fl.step='place'}
+  cdChanged()}
+function cdFlowErase(){const c=CD.c,m=CD.fl.last;if(m)c.meas=c.meas.filter(x=>x.uid!==m.uid);const p=c.points[CD.fl.i];if(p&&!c.meas.some(x=>x.pid===p.id))CD.fl.done=CD.fl.done.filter(i=>i!==p.id);CD.fl.last=null;CD.fl.step='place';cdChanged()}
 // ---------- device card: actions ----------
 let cdTimer=null;
 function cdStopLive(){clearInterval(cdTimer);cdTimer=null}
 const CD_UNIT_EN={vib:'mm/s',rpm:'rpm',mag:'uT',snd:'dB(A)',amp:'A',vol:'V'},CD_FN={vib:0,rpm:1,snd:2,mag:6},CD_DEC={vib:2,rpm:0,snd:1,mag:1,amp:2,vol:1};
 // One reading of a sensor with what the stick reports along with it (only real values, nothing is filled in).
 function cdSample(k){try{if(k==='vib'){const m=metrics;if(!m||m.v==null)return null;const role=['V','H','A','H2'];
-    const x={axes:(m.axes||[]).map((a,i)=>({n:AX[i],...(m.ori&&m.ori.r&&m.ori.r[i]>=0?{role:role[m.ori.r[i]]}:{}),v:a.v,a:a.a,pk:a.pk,cr:a.cr,ku:a.ku,fp:a.fp,fv:a.fv})),zone:m.zone,ch:m.ch};
+    const x={worst:m.worst,axes:(m.axes||[]).map((a,i)=>({n:AX[i],...(m.ori&&m.ori.r&&m.ori.r[i]>=0?{role:role[m.ori.r[i]]}:{}),v:a.v,a:a.a,pk:a.pk,cr:a.cr,ku:a.ku,fp:a.fp,fv:a.fv})),zone:m.zone,ch:m.ch};
     if(m.peak&&m.peak.hz>0)x.peak={hz:m.peak.hz,v:m.peak.v};if(m.rpm&&m.rpm.hz>0)x.rpm={hz:m.rpm.hz,src:m.rpm.src,conf:m.rpm.conf,approx:!!m.rpm.approx};if(m.mains&&m.mains.hz>0)x.mains=m.mains.hz;if(m.iso&&m.iso.n)x.iso=m.iso.n;if(m.ori)x.vert=!!m.ori.vert;
     return{v:m.v,x}}
   if(k==='rpm'){const t=state&&state.tacho;return t&&t.avg>0?{v:t.avg,x:{spread:t.spread,revs:t.revs,echo:!!t.echo}}:null}
@@ -2451,8 +2492,8 @@ function cdHw(k){return k==='vib'?!noVibro:k==='rpm'?!(state&&state.tacho_hw===f
 function cdFunc(k){if(CD_FN[k]!=null)api('/api/control',{action:'func',seconds:CD_FN[k]},0,true).catch(()=>{})}
 function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStopLive();cdFunc(k);const t0=Date.now();
   cdTimer=setInterval(()=>{const x=cdSample(k);if(x&&Date.now()-t0>1200)L.v.push(x);L.left=Math.max(0,10-Math.floor((Date.now()-t0)/1000));
-    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a.v-b.v),md=q[Math.floor(q.length/2)];L.done=md.v;L.x=md.x;L.ts=Date.now()}}
-    if(CD.pid)cdRender()},250);cdRender()}
+    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a.v-b.v),md=q[Math.floor(q.length/2)];L.done=md.v;L.x=md.x;L.ts=Date.now()}if(CD.fl&&CD.fl.step==='run'&&!CD.pid)return cdFlowDone(L)}
+    if(CD.pid||CD.fl&&CD.fl.step==='run')cdRender()},250);cdRender()}
 async function cdPhoto(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(CD.c.photos.length>=10)return toast(T('Не больше 10 фото'));
   try{const p=await cdShrink(f);CD.c.photos.push(p);cdChanged()}catch(e){toast(T('Не удалось открыть фото'))}};i.click()}
 async function cdShrink(blob){let bm;try{bm=await createImageBitmap(blob,{imageOrientation:'from-image'})}catch(e){bm=await new Promise((ok,no)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>no(new Error('open'));im.src=u})}
@@ -2491,16 +2532,22 @@ async function cdOpenFile(){const i=document.createElement('input');i.type='file
   try{CD.c=await cardOpenBuf(await f.arrayBuffer());CD.view='card';CD.tab='state';CD.pid=null;CD.dirty=false;CD.restored=false;cdSave();cdRender()}
   catch(e){toast(e.code==='newer'?T('Эту карточку сделала более новая версия Камертона. Обновите прибор.'):T('Это не файл карточки'))}};i.click()}
 function cdAction(a){const c=CD.c,w=CD.wiz;
-  if(a.startsWith('k:')){w.kind=a.slice(2);if(w.kind==='motorload'&&!w.sub)w.sub='fan';return cdRender()}
+  if(a.startsWith('k:')){w.kind=a.slice(2);CD.view=w.kind==='unit'?'wu':'w2';return cdRender()}
+  if(a.startsWith('o:')){w.orient=a.slice(2);if(w.kind==='motor')return cdCreate();CD.view='w3';return cdRender()}
+  if(a.startsWith('s:')){if(a==='s:none')w.kind='motor';else w.sub=a.slice(2);return cdCreate()}
+  if(a.startsWith('u:')){w.usub=a.slice(2);return cdCreate()}
   switch(a){
-  case'new':CD.view='w1';return cdRender();case'home':CD.view=CD.c?'card':'home';return cdRender();case'w1':CD.view='w1';return cdRender();
-  case'w2':CD.view='w2';return cdRender();
-  case'create':{w.name=$('cdName').value.trim();w.no=$('cdNo').value.trim();CD.c=cardNew(w.kind,{sub:w.kind==='unit'?w.usub:w.sub,orient:w.orient,name:w.name,no:w.no});CD.view='card';CD.tab='state';CD.pid=null;CD.dirty=true;cdSave();return cdRender()}
-  case'open':return cdOpenFile();case'close':if(CD.dirty&&!confirm(T('Карточка не сохранена в файл. Закрыть без сохранения?')))return;CD.c=null;CD.view='home';CD.dirty=false;CD.restored=false;cdDraftDel();return cdRender();
+  case'new':CD.view='w1';return cdRender();case'home':CD.view=CD.c?'card':'home';return cdRender();case'w1':CD.view='w1';return cdRender();case'w2':CD.view='w2';return cdRender();
+  case'card':case'more':case'hist':case'data':CD.view=a;CD.pid=null;return cdRender();
+  case'fstart':return cdFlowStart();
+  case'fgo':CD.live=null;CD.fl.step='run';return cdMeasure();
+  case'fcancel':cdStopLive();CD.live=null;CD.fl.step='place';return cdRender();
+  case'fskip':case'fnext':{const fl=CD.fl;fl.i++;fl.step=fl.i>=c.points.length?'done':'place';fl.last=null;return cdRender()}
+  case'fredo':case'ferase':return cdFlowErase();
+  case'open':return cdOpenFile();case'close':if(CD.dirty&&!confirm(T('Карточка не сохранена в файл. Закрыть без сохранения?')))return;CD.c=null;CD.fl=null;CD.view='home';CD.dirty=false;CD.restored=false;cdDraftDel();return cdRender();
   case'save':if(!c.name&&!c.no){CD.sheet={k:'name',next:'save'};return cdRender()}cdDownload(cardFileName(c),cardFiles?zipBytes(cardFiles(c)):[],'application/zip');CD.dirty=false;CD.restored=false;toast(T('Файл карточки скачан. Храните его так же, как фото.'));return cdRender();
   case'photo':return cdPhoto();case'oldbackup':cdDownload('kamerton_old_measurements_'+cardToday()+'.json',[JSON.stringify({hist:hist(),profiles},null,1)],'application/json');return;
-  case'measure':{if(!c.points.length)return toast(T('Сначала добавьте точку'));CD.pid=c.points[0].id;CD.m=null;CD.live=null;return cdRender()}
-  case'back':CD.pid=null;CD.place=null;cdStopLive();CD.live=null;return cdRender();
+    case'back':CD.pid=null;CD.place=null;cdStopLive();CD.live=null;return cdRender();
   case'addpt':CD.sheet={k:'addpt'};CD.place={pid:null,sheet:true};return cdRender();
   case'addpt_ok':{try{const p=cardAddPoint(c,$('cdPn').value,CD.place&&CD.place.x,CD.place&&CD.place.y);CD.sheet=null;CD.place=null;CD.pid=p.id;CD.m=null;cdChanged()}catch(e){toast(T('Введите название точки'))}return}
   case'rename':CD.sheet={k:'rename'};return cdRender();case'rename_ok':try{cardRenamePoint(c,CD.pid,$('cdPn').value);CD.sheet=null;cdChanged()}catch(e){toast(T('Введите название точки'))}return;
@@ -2509,8 +2556,6 @@ function cdAction(a){const c=CD.c,w=CD.wiz;
   case'place':CD.place={pid:CD.pid};return cdRender();
   case'mgo':return cdMeasure();case'manual':CD.m.man=true;return cdRender();case'manual_off':CD.m.man=false;return cdRender();
   case'mput':{const m=CD.m,L=CD.live;try{const f=Math.pow(10,CD_DEC[m.s]);cardAddMeas(c,{pid:CD.pid,s:m.s,v:Math.round(L.done*f)/f,dir:m.s==='vib'?m.dir:undefined,cond:m.cond,ts:L.ts,dur:10,u:CD_UNIT_EN[m.s],by:'stick',fw:state&&state.version,x:L.x});CD.live=null;toast(T('Замер записан в точку'));cdChanged()}catch(e){toast(T('Ошибка'))}return}
-  case'mgo':return cdMeasure();case'manual':CD.m.man=true;return cdRender();case'manual_off':CD.m.man=false;return cdRender();
-  case'mput':{const m=CD.m,L=CD.live;try{const f=Math.pow(10,CD_DEC[m.s]);cardAddMeas(c,{pid:CD.pid,s:m.s,v:Math.round(L.done*f)/f,dir:m.s==='vib'?m.dir:undefined,cond:m.cond});CD.live=null;toast(T('Замер записан в точку'));cdChanged()}catch(e){toast(T('Ошибка'))}return}
   case'mman':{const v=parseFloat(String($('cdMv').value).replace(',','.'));if(!isFinite(v))return toast(T('Введите число'));const inst=$('cdMi').value.trim();CD.inst=inst;cardAddMeas(c,{pid:CD.pid,s:CD.m.s,v,by:'manual',inst,u:CD_UNIT_EN[CD.m.s],cond:CD.m.cond,dir:CD.m.s==='vib'?CD.m.dir:undefined,note:$('cdMn').value.trim()});toast(T('Замер записан в точку'));return cdChanged()}
   case'addlog':{const t=$('cdLogT').value.trim();if(!t)return;c.log.push({d:cardToday(),t:t.slice(0,300)});return cdChanged()}
   case'ai':if(!c.name&&!c.no){CD.sheet={k:'name',next:'ai'};return cdRender()}CD.sheet={k:'ai',text:cdAiText()};return cdRender();case'name_ok':{const v=$('cdNm').value.trim();if(!v)return toast(T('Введите название'));c.name=v;const nx=CD.sheet.next;CD.sheet=null;CD.dirty=true;cdSave();return nx?cdAction(nx):cdRender()}
@@ -2520,7 +2565,7 @@ function cdShow(){if(!CD.loaded){CD.loaded=true;cdLoadDraft().then(cdRender)}cdR
 window.addEventListener('beforeunload',e=>{if(CD.dirty&&CD.c){e.preventDefault();e.returnValue=''}});
 document.addEventListener('click',e=>{const R=$('cdRoot');if(!R||!R.contains(e.target))return;
   const g=e.target.closest('[data-cd]');if(g)return cdAction(g.dataset.cd);
-  const od=e.target.closest('[data-old]');if(od){CD.c=cardsFromOldHist(hist())[+od.dataset.old];CD.view='card';CD.tab='state';CD.pid=null;CD.dirty=true;CD.restored=false;cdSave();return cdRender()}
+  const od=e.target.closest('[data-old]');if(od){CD.c=cardsFromOldHist(hist())[+od.dataset.old];CD.view='card';CD.pid=null;CD.dirty=true;CD.restored=false;cdSave();return cdRender()}
   const tb=e.target.closest('[data-tab]');if(tb){CD.tab=tb.dataset.tab;return cdRender()}
   const fl=e.target.closest('[data-flt]');if(fl){CD.flt=fl.dataset.flt;return cdRender()}
   const sg=e.target.closest('.seg[data-seg] button');if(sg){const id=sg.parentNode.dataset.seg,v=sg.dataset.v;
@@ -2532,7 +2577,7 @@ document.addEventListener('click',e=>{const R=$('cdRoot');if(!R||!R.contains(e.t
   if(svg&&CD.place&&!e.target.closest('[data-pt]')){const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
     if(CD.place.sheet){CD.place.x=x;CD.place.y=y;toast(T('Место отмечено'));return}
     try{cardMovePoint(CD.c,CD.place.pid,x,y);CD.place=null;cdChanged()}catch(er){}return}
-  const pt=e.target.closest('[data-pt]');if(pt&&!CD.sheet){CD.pid=pt.dataset.pt;CD.m=null;CD.live=null;CD.place=null;return cdRender()}});
+  const pt=e.target.closest('[data-pt]');if(pt&&!CD.sheet&&!(CD.fl&&CD.view==='flow')){CD.pid=pt.dataset.pt;CD.m=null;CD.live=null;CD.place=null;return cdRender()}});
 document.addEventListener('change',e=>{const R=$('cdRoot');if(!R||!R.contains(e.target))return;const f=e.target.dataset.f;
   if(f){CD.c[f]=e.target.value.trim();CD.dirty=true;cdSave();return cdRender2()}
   if(e.target.id==='cdFpt'){CD.fpt=e.target.value;cdRender()}});

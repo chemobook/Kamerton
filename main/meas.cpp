@@ -9,6 +9,7 @@ namespace {
 std::mutex s_mu;
 State s;
 int64_t s_t0 = 0, s_last = 0, s_done_us = 0, s_lost = 0, s_start = 0;
+bool s_sat = false;                  // the field sensor was saturated during the run
 int s_moves = 0;                      // restarts caused by movement since the start
 float s_ref[3];
 bool s_have_ref = false;
@@ -64,7 +65,7 @@ void accept(const Input &in) {
 }
 
 void close_scalar(int64_t now) {
-    if (s.n < MIN_N) { finish(FAILED, H_NO_DATA, now); return; }
+    if (s.n < MIN_N) { finish(FAILED, s_sat ? H_SAT : H_NO_DATA, now); return; }
     for (int i = 0; i < CH; ++i) s.mean[i] = float(s_sum[i] / s.n);
     s.value = s.sensor == SND ? float(10.0 * std::log10(s_leq / s.n)) : float(s_m);
     s.sd = s.n > 1 ? float(std::sqrt(s_m2 / (s.n - 1))) : 0.f;
@@ -114,7 +115,7 @@ bool start(Sensor sensor, Kind k, int count_s, int seconds, int64_t now) {
     if (seconds == 0) seconds = WINDOW_S;
     if (count_s < MIN_COUNT_S || count_s > MAX_COUNT_S || seconds < MIN_WINDOW_S || seconds > MAX_WINDOW_S) return false;
     ++s.seq;
-    s_lost = 0, s_start = now, s_moves = 0;
+    s_lost = 0, s_start = now, s_moves = 0, s_sat = false;
     s.sensor = sensor, s.kind = k, s.count_s = count_s, s.seconds = seconds, s.shown = true;
     count(now, H_NONE);
     return true;
@@ -144,6 +145,7 @@ bool tick(const Input &in) {
         return false;
     }
     s_lost = 0;
+    if (s.sensor == MAG && s.step == RUN && in.flag_b) s_sat = true;
     // A stick that was moved (the gravity vector turned) starts the countdown again; no vector, no check.
     if (in.grav_ok) {
         float m = std::sqrt(in.grav[0] * in.grav[0] + in.grav[1] * in.grav[1] + in.grav[2] * in.grav[2]);

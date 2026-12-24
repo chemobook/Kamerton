@@ -45,6 +45,8 @@
     X(M_MAG,      18, "Магнитометр",                "Magnetometer") \
     X(M_QUIET,    14, "Тихо вокруг",                "Keep quiet") \
     X(M_NODATA,   18, "Нет данных",                 "No data") \
+    X(M_SAT,      18, "Датчик перегружен",         "Sensor saturated") \
+    X(M_SAT2,     14, "уберите магнит дальше",      "move the magnet away") \
     X(M_NODATA2,  14, "проверьте датчик",           "check the sensor") \
     X(M_UNST,     18, "Стик не стоял",              "Not steady") \
     X(M_UNST2,    14, "положите и повторите",       "put it down, retry") \

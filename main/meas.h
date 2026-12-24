@@ -12,7 +12,8 @@ namespace meas {
 
 enum Sensor : uint8_t { VIB, RPM, SND, MAG, SENSORS };
 enum Step : uint8_t { IDLE, COUNT, RUN, DONE, CANCELLED, FAILED };   // the numbers the page knows (0..5)
-enum Hint : uint8_t { H_NONE, H_MOVED, H_NO_SENSOR, H_NO_DATA, H_UNSTEADY };   // unsteady: it was moved again and again, no calm came in MAX_WAIT_S
+enum Hint : uint8_t { H_NONE, H_MOVED, H_NO_SENSOR, H_NO_DATA, H_UNSTEADY, H_SAT };   // sat: the field sensor was saturated (a magnet too close), nothing could be measured
+//   // unsteady: it was moved again and again, no calm came in MAX_WAIT_S
 enum Kind : uint8_t { K_UNIT, K_MOTOR };   // vibration only: a unit = the largest of the three axes, no zone; a motor = the worst radial axis, with a zone
 
 constexpr int COUNT_S = 5;         // "hands off" for the sound, the speed and the field

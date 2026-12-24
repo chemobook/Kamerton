@@ -158,7 +158,7 @@ void add_meas(cJSON *o) {
     }
     cJSON_AddNumberToObject(mo, "count", m.count_s);
     cJSON_AddNumberToObject(mo, "seconds", m.seconds);
-    if (m.hint != meas::H_NONE) cJSON_AddStringToObject(mo, "hint", m.hint == meas::H_MOVED ? "moved" : m.hint == meas::H_NO_SENSOR ? "no_sensor" : m.hint == meas::H_UNSTEADY ? "unsteady" : "no_data");
+    if (m.hint != meas::H_NONE) cJSON_AddStringToObject(mo, "hint", m.hint == meas::H_MOVED ? "moved" : m.hint == meas::H_NO_SENSOR ? "no_sensor" : m.hint == meas::H_UNSTEADY ? "unsteady" : m.hint == meas::H_SAT ? "sat" : "no_data");
     if (m.step != meas::DONE) return;
     cJSON_AddNumberToObject(mo, "n", m.n);
     const char *unit = m.sensor == meas::VIB ? "mm/s" : m.sensor == meas::SND ? "dB(A)" : m.sensor == meas::RPM ? "rpm" : "G";   // the field: gauss (1 G = 100 uT)

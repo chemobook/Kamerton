@@ -60,6 +60,21 @@ TEST("Meas: speed: the mean and the spread of the revolutions; no mark seen = no
     CHECK(state().step == FAILED && state().hint == H_NO_DATA);
     CHECK(shown());                                       // "no data" waits for a button
 }
+TEST("Meas: a saturated field sensor says so, not just 'no data'") {
+    cancel();
+    start(MAG, K_UNIT, 3, 5, s_now);
+    for (float t = 0; t < 3.4f + SKIP_S + 5.6f; t += 0.2f) {
+        s_now += 200000;
+        Input in = mk(0, false);
+        in.flag_b = true;
+        tick(in);
+    }
+    CHECK(state().step == FAILED && state().hint == H_SAT);
+    start(MAG, K_UNIT, 3, 5, s_now);
+    run(3.4f, 0, false);
+    run(SKIP_S + 5.4f, 0, false);
+    CHECK(state().step == FAILED && state().hint == H_NO_DATA);   // silent, not saturated: still plain no data
+}
 TEST("Meas: a moved stick starts the countdown again; no vector, no check") {
     cancel();
     start(MAG, K_UNIT, 5, 5, s_now);

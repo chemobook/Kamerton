@@ -907,9 +907,9 @@ void page_meas() {
         gp_foot(gtext::F_CANCEL);
         break;
     case meas::FAILED: {
-        const bool un = m.hint == meas::H_UNSTEADY;
-        text(un ? GT(M_UNST) : GT(M_NODATA), 120, 36, &F26, WARN, textdatum_t::top_center);
-        text(un ? GT(M_UNST2) : GT(M_NODATA2), 120, 76, &F14, MUTED, textdatum_t::top_center);
+        const bool un = m.hint == meas::H_UNSTEADY, sat = m.hint == meas::H_SAT;
+        text(sat ? GT(M_SAT) : un ? GT(M_UNST) : GT(M_NODATA), 120, 36, &F26, WARN, textdatum_t::top_center);
+        text(sat ? GT(M_SAT2) : un ? GT(M_UNST2) : GT(M_NODATA2), 120, 76, &F14, MUTED, textdatum_t::top_center);
         gp_foot(gtext::F_EXIT);
         break;
     }

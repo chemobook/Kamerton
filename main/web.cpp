@@ -407,7 +407,7 @@ void stream_task(void *) {
                 int nf = soundmeter::fine_pending(fseq), lines = soundmeter::fine_lines();
                 if (nf > 0 && s_pending < 3 && room_for(size_t(8 + nf * (2 + lines)))) {
                     std::vector<uint8_t> b(size_t(8 + nf * (2 + lines)));
-                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h);
+                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h, nf);
                     if (n > 0 && n <= nf) {
                         b.resize(size_t(8 + n * (2 + lines)));
                         b[0] = 'F', b[1] = 2;

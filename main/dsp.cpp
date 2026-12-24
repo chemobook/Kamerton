@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <map>
 #include <memory>
 #include <mutex>
 
@@ -64,50 +63,47 @@ void Analyzer::reset() {
     for (int a = 0; a < 3; ++a) m_[a] = AxisMetrics();
 }
 
-// Twiddles for the stand-alone FFT: computed once per size (in double, then stored as float) and kept.
-// The old version called cosf/sinf in the innermost loop, about 5000 times for 1024 points.
+// Twiddles for the stand-alone FFT: cos(2 pi i / n), i < n/2, computed once in double and kept as floats for the last size used
+// (2 KB for 1024 points; the sine is the same table shifted by a quarter turn). The old version called cosf/sinf in the innermost
+// loop, about 5000 times for 1024 points. Two sizes in turn rebuild the table; a caller holding the old one keeps it alive.
 namespace {
-struct Twiddles {
-    std::vector<float> c, s;
-    std::vector<uint16_t> rev;
-    explicit Twiddles(int n) : c(n / 2), s(n / 2), rev(n) {
-        int bits = 0;
-        while ((1 << bits) < n) ++bits;
-        for (int i = 0; i < n / 2; ++i) {
-            c[i] = float(std::cos(2 * M_PI * i / n));
-            s[i] = float(-std::sin(2 * M_PI * i / n));
-        }
-        for (int i = 0; i < n; ++i) {
-            int r = 0;
-            for (int b = 0; b < bits; ++b) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
-            rev[i] = uint16_t(r);
-        }
+std::mutex s_tw_mu;
+std::shared_ptr<const std::vector<float>> s_tw;   // size n/2, for s_tw_n
+int s_tw_n = 0;
+
+std::shared_ptr<const std::vector<float>> twiddles(int n) {
+    std::lock_guard<std::mutex> l(s_tw_mu);
+    if (s_tw_n != n || !s_tw) {
+        auto t = std::make_shared<std::vector<float>>(n / 2);
+        for (int i = 0; i < n / 2; ++i) (*t)[i] = float(std::cos(2 * M_PI * i / n));
+        s_tw = t, s_tw_n = n;
     }
-};
-const Twiddles &twiddles(int n) {   // n = 2..32768 (indices fit uint16_t up to 65536)
-    static std::mutex mu;
-    static std::map<int, std::unique_ptr<Twiddles>> cache;
-    std::lock_guard<std::mutex> l(mu);
-    auto &p = cache[n];
-    if (!p) p = std::make_unique<Twiddles>(n);
-    return *p;
+    return s_tw;
 }
 }  // namespace
 
+void fft_prepare(int n) { twiddles(n); }
+
 // Stand-alone radix-2 FFT (the sound level meter, tests).
 void fft(float *re, float *im, int n) {
-    const Twiddles &t = twiddles(n);
-    for (int i = 0; i < n; ++i) {
-        int r = t.rev[i];
-        if (r > i) { std::swap(re[i], re[r]); std::swap(im[i], im[r]); }
+    auto tw = twiddles(n);
+    const float *c = tw->data();
+    const int q = n / 4;
+    // bit-reversal permutation without a table
+    for (int i = 1, j = 0; i < n; ++i) {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); }
     }
     for (int len = 2, step = n / 2; len <= n; len <<= 1, step >>= 1) {
         const int half = len / 2;
         for (int i = 0; i < n; i += len) {
             for (int j = 0; j < half; ++j) {
-                float c = t.c[j * step], s = t.s[j * step];
+                const int k = j * step;                      // angle 2 pi k / n, k < n/2
+                const float cc = c[k], ss = -(k <= q ? c[q - k] : c[k - q]);   // sin(x) = cos(quarter turn - x), and = cos(x - quarter turn) past it
                 int a = i + j, b = a + half;
-                float tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+                float tr = re[b] * cc - im[b] * ss, ti = re[b] * ss + im[b] * cc;
                 re[b] = re[a] - tr; im[b] = im[a] - ti;
                 re[a] += tr; im[a] += ti;
             }

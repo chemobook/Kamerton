@@ -43,6 +43,15 @@ int16_t *s_raw = nullptr;
 float *s_re = nullptr, *s_im = nullptr;
 float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
 constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2;
+// Per-line factors that do not change, made once (A-weighting is in double, with square roots) instead of for every line of
+// every block: the Hann window, the A-weighting power divided by the microphone lift, and the lift. On the stick they live in
+// PSRAM next to the buffers; the Cardputer keeps them in .bss.
+constexpr size_t TAB_FLOATS = N + 2 * H;
+struct Tables {
+    float *win = nullptr, *aw_noeq = nullptr, *eqk = nullptr;
+} T;
+
+bool make_tables();   // below, after the functions it uses
 
 bool get_bufs() {
     float *p = nullptr;
@@ -55,6 +64,7 @@ bool get_bufs() {
         p = analysis::borrow(BUF_FLOATS);
     }
     if (!p) return false;
+    if (!make_tables()) return false;
     s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
     s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
     return true;
@@ -250,21 +260,21 @@ inline float eq(int k) {
     return f > 1000.f ? std::pow(f / 1000.f, 1.33f) : 1.f;
 }
 
-// Per-line factors that do not change: computed once (A-weighting is in double, with square roots),
-// not for every line of every block.
-struct Tables {
-    float win[N];      // Hann window
-    float aw_noeq[H];  // A-weighting power / eq(k): the level as heard, without the lift
-    float eqk[H];
-    Tables() {
-        for (int i = 0; i < N; ++i) win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
-        for (int k = 0; k < H; ++k) {
-            eqk[k] = eq(k);
-            aw_noeq[k] = a_weight2(float(k) * RATE / N) / eqk[k];
-        }
+bool make_tables() {
+    static float *tab = nullptr;   // built once, with the buffers, never inside process()
+    if (tab) return true;
+    if (board::HAS_PSRAM) tab = static_cast<float *>(heap_caps_malloc(TAB_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
+    else { static float bss[TAB_FLOATS]; tab = bss; }
+    if (!tab) return false;
+    T.win = tab, T.aw_noeq = tab + N, T.eqk = tab + N + H;
+    for (int i = 0; i < N; ++i) T.win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
+    for (int k = 0; k < H; ++k) {
+        T.eqk[k] = eq(k);
+        T.aw_noeq[k] = a_weight2(float(k) * RATE / N) / T.eqk[k];
     }
-};
-const Tables &tables() { static const Tables t; return t; }
+    dsp::fft_prepare(N);
+    return true;
+}
 
 void reset_bufs() {
     std::fill(s_spec, s_spec + H, 0.f);
@@ -336,7 +346,6 @@ void process() {
         s_too_loud = s_over && s_pga == 0;   // clips at the lowest gain: nothing left to lower
     }
     // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
-    const Tables &T = tables();
     int32_t isum = 0;
     for (int i = 0; i < N; ++i) isum += s_raw[i];
     const float mean = float(isum) / N;
@@ -544,7 +553,7 @@ void task(void *) {
 }  // namespace
 
 void start() {
-    if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", 4096, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
+    if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", board::HAS_PSRAM ? 8192 : 5120, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
     if (!s_task) ESP_LOGE(TAG, "No memory for the sound task");
 }
 
@@ -577,20 +586,23 @@ int fine_pending(uint32_t seq) {
     return int(std::min<uint32_t>(n, FQ));
 }
 
-int fine(uint8_t *out, uint32_t &seq, int &h) {
+int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
-    int n = int(std::min<uint32_t>(s_fq_n - seq, FQ));
+    // Oldest first, from what the reader has not taken (at most the FQ frames still kept). New frames may have come since the
+    // caller asked fine_pending() and sized its buffer: take no more than max_frames, the rest waits for the next call.
+    uint32_t start = s_fq_n - seq > uint32_t(FQ) ? s_fq_n - uint32_t(FQ) : seq;
+    int n = int(std::min<uint32_t>(s_fq_n - start, uint32_t(std::max(0, max_frames))));
     int64_t now = esp_timer_get_time();
     for (int i = 0; i < n; ++i) {
-        uint32_t idx = (s_fq_n - n + i) % FQ;
+        uint32_t idx = (start + uint32_t(i)) % FQ;
         int64_t age = (now - s_ft[idx]) / 1000;
         uint16_t a = uint16_t(std::clamp<int64_t>(age, 0, 65535));
         memcpy(out, &a, 2);
         memcpy(out + 2, s_fq[idx], H - 1);
         out += 2 + H - 1;
     }
-    seq = s_fq_n;
+    seq = start + uint32_t(n);
     h = H;
     return n;
 }

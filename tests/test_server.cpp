@@ -74,6 +74,7 @@ void zero_here() {}
 }  // namespace bridge
 namespace history {   // a made-up history: record i of the newest n holds the byte i + 1 (a record of nothing before the third)
 bool ready() { return true; }
+bool tracking(int f) { return f == 2; }
 size_t record_size(int f) { return f == MAG ? 19 : f == VIB ? 7 : f == SND ? size_t(2 + NBANDS) : 0; }
 bool pack(int f, int n, int first, int count, uint8_t *out) {
     if (f < 0 || f > 2 || first + count > n) return false;
@@ -177,7 +178,8 @@ TEST("server: /api/history sends the seconds for the graphs in pieces, with a he
     CHECK(http.out.size() == 8 + 100 * 60 && http.out[0] == 'H' && http.out[1] == 2);
     CHECK(uint8_t(http.out[2]) == 100 && uint8_t(http.out[4]) == 60 && http.out[5] == 0);   // n, record size
     CHECK(http.out[8] == 0 && http.out[8 + 60 * 2] == 1);                                     // the first two seconds: no data
-    CHECK(get("/api/history?f=0&n=600") == 200 && http.out.size() == 8 + 600 * 19);
+    CHECK(uint8_t(http.out[6]) == 1);   // the stick is on this function (the fake)
+    CHECK(get("/api/history?f=0&n=600") == 200 && http.out.size() == 8 + 600 * 19 && http.out[6] == 0);   // not on it: the page is told
     CHECK(get("/api/history?f=1&n=3") == 200 && http.out.size() == 8 + 3 * 7);
     CHECK(get("/api/history?f=9") == 204);                                                    // nothing kept for that function
     CHECK(get("/api/history") == 204);

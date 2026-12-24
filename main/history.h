@@ -20,6 +20,7 @@ struct SndSec { uint8_t db2[NBANDS]; uint8_t dba2; bool ok; };   // band level, 
 
 void start();                    // the sampler task; does nothing without PSRAM or on the Cardputer
 bool ready();
+bool tracking(int f);            // the stick's screen is on this function now, so its seconds are being kept (otherwise the history of it is empty)
 void set_func(int f);            // the function now on the screen: Func, or -1 for any other; the others are dropped
 
 // The last n seconds, oldest first, always n records (ok = false: no data for that second). `out` points

@@ -1297,6 +1297,7 @@ TR = {
 'Значение вводится вручную.': ('Type the value by hand.', 'Wert von Hand eingeben.', 'I-type ang halaga.'),
 'У стика нет такого датчика: значение вводится вручную с другого прибора.': ('The stick has no such sensor: type the value by hand from another instrument.', 'Der Stick hat diesen Sensor nicht: Wert von Hand von einem anderen Gerät eingeben.', 'Walang ganitong sensor ang stick: i-type ang halaga mula sa ibang instrumento.'),
 
+'Прибор не на этой функции: история копится, пока она открыта на приборе': ('The stick is not on this function: the history is kept only while it is open on the stick', 'Das Gerät ist nicht in dieser Funktion: der Verlauf wird nur gespeichert, solange sie am Gerät geöffnet ist', 'Wala ang stick sa function na ito: naitatala lang ang history habang bukas ito sa stick'),
 }
 
 if __name__ == '__main__':

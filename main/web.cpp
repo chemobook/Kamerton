@@ -974,7 +974,9 @@ esp_err_t h_history(httpd_req_t *r) {
     struct Busy { Busy() { ++s_big_sends; } ~Busy() { --s_big_sends; } } busy;   // the live pictures wait meanwhile
     httpd_resp_set_type(r, "application/octet-stream");
     httpd_resp_set_hdr(r, "Cache-Control", "no-store");
-    const uint8_t hdr[8] = {'H', uint8_t(f), uint8_t(n & 255), uint8_t(n >> 8), uint8_t(rs & 255), uint8_t(rs >> 8), 0, 0};
+    // byte 6: 1 = the stick is on this function now and keeps its seconds; 0 = it is not, the history is empty and fills only after the function is opened on the stick
+    const uint8_t tracked = f == 3 ? uint8_t(tacho::enabled()) : uint8_t(history::tracking(f));
+    const uint8_t hdr[8] = {'H', uint8_t(f), uint8_t(n & 255), uint8_t(n >> 8), uint8_t(rs & 255), uint8_t(rs >> 8), tracked, 0};
     if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(hdr), sizeof hdr) != ESP_OK) return ESP_FAIL;
     if (f == 3) {
         if (httpd_resp_send_chunk(r, reinterpret_cast<const char *>(tac.data()), tac.size()) != ESP_OK) return ESP_FAIL;

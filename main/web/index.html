@@ -2432,10 +2432,10 @@ function cdFlow(){const c=CD.c,fl=CD.fl,n=c.points.length,p=c.points[fl.i];if(!p
     <div style="margin:8px 0;font-size:16px">${T('Крепите стик в этой точке. Не держите его в руке: рука добавляет вибрацию.')}</div>${CD_WARN()}
     ${bad?`<div class="hint" style="color:#ffb300">${T('Датчик не подключён')}</div>`:''}
     <button class="btn pri cdbig" data-cd="fgo"${bad?' disabled':''}>${T('Начать замер')}</button><div class="row"><button class="btn" data-cd="fskip">${T('Пропустить эту точку')}</button></div></div>`}
-  if(fl.step==='run'){const L=CD.live||{left:10},f=(10-(L.left==null?10:L.left))/10,C=2*Math.PI*54;
+  if(fl.step==='run'){const L=CD.live||{left:10},f=L.pr!=null?L.pr:(10-(L.left==null?10:L.left))/10,C=2*Math.PI*54;
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
     <svg viewBox="0 0 120 120" style="width:200px;display:block;margin:10px auto"><circle cx="60" cy="60" r="54" fill="none" stroke="#2a3440" stroke-width="9"/><circle cx="60" cy="60" r="54" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="72" font-size="40" font-weight="700" text-anchor="middle" fill="currentColor">${L.left==null?10:L.left}</text></svg>
-    <h3 style="margin:6px 0">${T('Идёт замер')}</h3><div style="font-size:16px">${T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
+    <h3 style="margin:6px 0">${L.phase==='count'?T('Приготовьтесь'):T('Идёт замер')}</h3><div style="font-size:16px">${L.hint==='moved'?`<span style="color:#ffb300">${T('Стик двигается. Закрепите его и не стучите рядом.')}</span>`:L.phase==='count'?T('Уберите руку: замер начнётся через {0} с',L.left):T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
     <div class="row" style="justify-content:center"><button class="btn" data-cd="fcancel">${T('Остановить')}</button></div></div>`}
   if(fl.step==='result'){const m=fl.last,unit=c.kind==='unit',z=cardZone(m.v),pv=cdPrev(c,m),word=unit?T(pv?'Замер записан':'Первый замер записан'):T(CD_ZW['ABCD'.indexOf(z)]);
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
@@ -2490,9 +2490,26 @@ function cdSample(k){try{if(k==='vib'){const m=metrics;if(!m||m.v==null)return n
   if(k==='mag'){const o=state&&state.mag;return o&&o.found&&o.b!=null?{v:o.b*100,x:{x:o.x*100,y:o.y*100,z:o.z*100,...(o.ac_type?{ac_type:o.ac_type,hz:o.hz}:{})}}:null}}catch(e){}return null}   // the page shows the field in gauss, the card keeps microtesla (1 G = 100 uT)
 function cdHw(k){return k==='vib'?!noVibro:k==='rpm'?!(state&&state.tacho_hw===false):k==='mag'?!!(state&&state.mag_hw&&(!state.mag||state.mag.found!==false)):k==='snd'?true:false}
 function cdFunc(k){if(CD_FN[k]!=null)api('/api/control',{action:'func',seconds:CD_FN[k]},0,true).catch(()=>{})}
-function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStopLive();cdFunc(k);const t0=Date.now();
+function cdVibX(m){const role=['V','H','A','H2'];const x={worst:m.worst,axes:(m.axes||[]).map((a,i)=>({n:AX[i],...(m.ori&&m.ori.r&&m.ori.r[i]>=0?{role:role[m.ori.r[i]]}:{}),v:a.v,a:a.a,pk:a.pk,cr:a.cr,ku:a.ku,fp:a.fp,fv:a.fv})),zone:m.zone,ch:m.ch};
+  if(m.peak&&m.peak.hz>0)x.peak={hz:m.peak.hz,v:m.peak.v};if(m.rpm&&m.rpm.hz>0)x.rpm={hz:m.rpm.hz,src:m.rpm.src,conf:m.rpm.conf,approx:!!m.rpm.approx};if(m.mains&&m.mains.hz>0)x.mains=m.mains.hz;if(m.iso&&m.iso.n)x.iso=m.iso.n;if(m.ori)x.vert=!!m.ori.vert;return x}
+// The stick's own measurement (state.meas): the page only starts it and reads the result.
+function cdEngDone(L,M){L.run=false;if(M.state!=='done'||M.value==null){L.done=null;toast(T(M.state==='cancelled'?'Замер остановлен':'Нет данных с датчика'));return}
+  const k=L.s;let x={};
+  if(k==='vib'&&M.vib){x=cdVibX(M.vib);if(M.axis_used!=null)x.axis_used=M.axis_used}
+  else if(k==='snd'&&M.snd)x={cav:M.snd.cavitation,bear:M.snd.bearings,imp:M.snd.impacts,bg:!!M.snd.background};
+  else if(k==='rpm'&&M.rpm)x={spread:M.rpm.spread,revs:M.rpm.revs,echo:!!M.rpm.echo};
+  else if(k==='mag'&&M.mag)x={x:M.mag.x*100,y:M.mag.y*100,z:M.mag.z*100,...(M.mag.ac_type?{ac_type:M.mag.ac_type,hz:M.mag.hz}:{})};
+  if(M.sd!=null)x.sd=M.sd;if(M.n)x.n=M.n;L.done=k==='mag'&&M.value_ut!=null?M.value_ut:M.value;L.x=x;L.ts=Date.now()}
+function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStopLive();const t0=Date.now(),fin=()=>{if(CD.fl&&CD.fl.step==='run'&&!CD.pid)return cdFlowDone(L)};
+  if(state&&state.meas&&state.meas.seq!=null){L.eng=true;const s0=state.meas.seq;
+    api('/api/control',{action:'meas_start',sensor:k,kind:CD.c&&CD.c.kind==='unit'?'unit':'motor',count:10},0,true).catch(()=>{cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin()});
+    cdTimer=setInterval(()=>{const M=state.meas;if(!M||M.seq===s0){if(Date.now()-t0>4000){cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin();if(CD.pid)cdRender()}return}
+      L.phase=M.state;L.hint=M.hint;if(M.left!=null)L.left=M.left;L.pr=M.pr;
+      if(M.state==='done'||M.state==='cancelled'||M.state==='failed'){cdStopLive();cdEngDone(L,M);fin()}
+      if(CD.pid||CD.fl&&CD.fl.step==='run')cdRender()},250);cdRender();return}
+  cdFunc(k);
   cdTimer=setInterval(()=>{const x=cdSample(k);if(x&&Date.now()-t0>1200)L.v.push(x);L.left=Math.max(0,10-Math.floor((Date.now()-t0)/1000));
-    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a.v-b.v),md=q[Math.floor(q.length/2)];L.done=md.v;L.x=md.x;L.ts=Date.now()}if(CD.fl&&CD.fl.step==='run'&&!CD.pid)return cdFlowDone(L)}
+    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a.v-b.v),md=q[Math.floor(q.length/2)];L.done=md.v;L.x=md.x;L.ts=Date.now()}fin()}
     if(CD.pid||CD.fl&&CD.fl.step==='run')cdRender()},250);cdRender()}
 async function cdPhoto(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(CD.c.photos.length>=10)return toast(T('Не больше 10 фото'));
   try{const p=await cdShrink(f);CD.c.photos.push(p);cdChanged()}catch(e){toast(T('Не удалось открыть фото'))}};i.click()}
@@ -2541,7 +2558,7 @@ function cdAction(a){const c=CD.c,w=CD.wiz;
   case'card':case'more':case'hist':case'data':CD.view=a;CD.pid=null;return cdRender();
   case'fstart':return cdFlowStart();
   case'fgo':CD.live=null;CD.fl.step='run';return cdMeasure();
-  case'fcancel':cdStopLive();CD.live=null;CD.fl.step='place';return cdRender();
+  case'fcancel':if(CD.live&&CD.live.eng)api('/api/control',{action:'meas_cancel'},0,true).catch(()=>{});cdStopLive();CD.live=null;CD.fl.step='place';return cdRender();
   case'fskip':case'fnext':{const fl=CD.fl;fl.i++;fl.step=fl.i>=c.points.length?'done':'place';fl.last=null;return cdRender()}
   case'fredo':case'ferase':return cdFlowErase();
   case'open':return cdOpenFile();case'close':if(CD.dirty&&!confirm(T('Карточка не сохранена в файл. Закрыть без сохранения?')))return;CD.c=null;CD.fl=null;CD.view='home';CD.dirty=false;CD.restored=false;cdDraftDel();return cdRender();

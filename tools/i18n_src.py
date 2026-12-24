@@ -56,6 +56,10 @@ TR = {
 'Вибрация умеренная': ('Vibration is moderate', 'Vibration mäßig', 'Katamtaman ang vibration'),
 'Вибрация повышенная': ('Vibration is raised', 'Vibration erhöht', 'Mataas-taas ang vibration'),
 'Вибрация высокая': ('Vibration is high', 'Vibration hoch', 'Mataas ang vibration'),
+'Замер остановлен': ('Measurement stopped', 'Messung gestoppt', 'Huminto ang pagsukat'),
+'Приготовьтесь': ('Get ready', 'Bereit machen', 'Maghanda'),
+'Стик двигается. Закрепите его и не стучите рядом.': ('The stick is moving. Fix it and do not knock nearby.', 'Der Stick bewegt sich. Befestigen Sie ihn und klopfen Sie nicht in der Nähe.', 'Gumagalaw ang stick. Ikabit ito at huwag kumatok sa malapit.'),
+'Уберите руку: замер начнётся через {0} с': ('Take your hand away: measuring starts in {0} s', 'Hand wegnehmen: Die Messung beginnt in {0} s', 'Alisin ang kamay: magsisimula ang pagsukat sa {0} s'),
 # Messages the device answers in English (DEVERR in index.html maps them to these keys)
 'Слишком большой запрос.': ('Request too large.', 'Anfrage zu groß.', 'Masyadong malaki ang hiling.'),
 'Прибор не принял данные.': ('The device did not accept the data.', 'Das Gerät hat die Daten nicht angenommen.', 'Hindi tinanggap ng aparato ang datos.'),

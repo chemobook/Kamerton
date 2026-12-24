@@ -68,6 +68,10 @@ void drop_bufs() {
 }
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
+// How long process() takes, by parts (EMA, us), for /api/state: measuring beats guessing.
+std::atomic<int> s_us_total{0}, s_us_fft{0}, s_us_fine{0}, s_us_bands{0}, s_us_max{0};
+std::atomic<uint32_t> s_n_blocks{0}, s_n_frames{0}, s_n_late{0};
+inline void ema(std::atomic<int> &a, int64_t v) { a = int(a.load() + (v - a.load()) / 8); }
 std::atomic<int> s_fine_fps{10};
 float s_bacc = 0;            // the share of blocks that also give the half-shifted frame
 // Two frames per block: the block's own window and one shifted by half a block (50 % overlap), ~30 a second.
@@ -301,6 +305,8 @@ void gain_step(bool over) {
 }
 
 void process() {
+    const int64_t t_start = esp_timer_get_time();
+    int64_t t_fft = 0, t_fine = 0, t_bands = 0;
     {
         int peak = 0;
         bool over = overloaded(s_raw, N, peak);
@@ -338,7 +344,9 @@ void process() {
             s_re[i] = float((v - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
             s_im[i] = 0;
         }
+        int64_t f0 = esp_timer_get_time();
         dsp::fft(s_re, s_im, N);
+        t_fft += esp_timer_get_time() - f0;
         const float nf = 2.f / (float(N) * (3.f * N / 8.f));
         for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * eq(k);
     }
@@ -346,7 +354,11 @@ void process() {
         s_re[i] = float((s_raw[i] - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
         s_im[i] = 0;
     }
-    dsp::fft(s_re, s_im, N);
+    {
+        int64_t f0 = esp_timer_get_time();
+        dsp::fft(s_re, s_im, N);
+        t_fft += esp_timer_get_time() - f0;
+    }
     // Power per line, scaled so that the sum is the mean square (Hann: sum w^2 = 3N/8).
     const float norm = 2.f / (float(N) * (3.f * N / 8.f));
     int cmd = s_bg_cmd.exchange(0);
@@ -402,6 +414,7 @@ void process() {
     // The fine spectrum for the page: each frame averaged with the one before it, the background out, dB x 2 in a byte.
     static uint8_t ft2[2][H];
     int nfr = 0;
+    const int64_t t_f0 = esp_timer_get_time();
     if (want_fine) {
         for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
         auto frame = [&](uint8_t *o, const float *cur, const float *prev) {
@@ -417,8 +430,10 @@ void process() {
         frame(ft2[nfr++], s_pA, had_b ? s_pB : s_prevp);
         std::copy(s_pA + 1, s_pA + H, s_prevp + 1);
     }
+    t_fine = esp_timer_get_time() - t_f0;
     std::copy(s_raw, s_raw + N, s_praw);
     s_have_praw = true;
+    const int64_t t_b0 = esp_timer_get_time();
     float bands[NBANDS];   // dB per band: the mean power of its lines times the line count of the whole range (white noise reads flat)
     for (int b = 0; b < NBANDS; ++b) {
         double sum = 0;
@@ -427,6 +442,7 @@ void process() {
         float p = float(sum / (k1 - k0)) * H;
         bands[b] = std::max(0.f, 10.f * std::log10(p + 1e-14f) + 3.01f + SPL_OFFSET - 3.f * (s_pga - s_pga_ref));
     }
+    t_bands = esp_timer_get_time() - t_b0;
     float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET - 3.f * (s_pga - s_pga_ref);   // +3 dB: re a full-scale sine
     float flat = asum > 0 ? float(std::exp(lsum / nb) / (asum / nb)) : 0.f;        // 1 = white noise
     float hf_db = ptot > 0 ? 10.f * std::log10(float(phf / ptot) + 1e-9f) : -60.f;
@@ -455,6 +471,11 @@ void process() {
     s.learning = s_learning > 0;
     int64_t w = s_wait_until;
     s.waiting = w ? std::max(1, int((w - esp_timer_get_time() + 999999) / 1000000)) : 0;
+    const int64_t total = esp_timer_get_time() - t_start;
+    ema(s_us_total, total), ema(s_us_fft, t_fft), ema(s_us_fine, t_fine), ema(s_us_bands, t_bands);
+    if (total > s_us_max) s_us_max = int(total);
+    ++s_n_blocks, s_n_frames += nfr;
+    if (total > int64_t(N) * 1000000 / RATE) ++s_n_late;
 }
 
 void task(void *) {
@@ -571,8 +592,14 @@ int fine(uint8_t *out, uint32_t &seq, int &h) {
 }
 
 State state() {
-    std::lock_guard<std::mutex> l(s_mu);
-    return s_state;
+    State s;
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s = s_state;
+    }
+    s.proc_us = s_us_total, s.proc_fft_us = s_us_fft, s.proc_fine_us = s_us_fine, s.proc_bands_us = s_us_bands, s.proc_max_us = s_us_max;
+    s.blocks = s_n_blocks, s.frames = s_n_frames, s.late = s_n_late;
+    return s;
 }
 
 void test_enable(bool on) {

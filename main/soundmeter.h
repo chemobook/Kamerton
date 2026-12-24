@@ -30,6 +30,9 @@ struct State {
     int gain_db = 0;             // analog gain of the microphone now
     int gain_max_db = 0;         // ... up to which the slider goes (the calibrated setting); 0 = nothing to adjust
     float peak_db = -120.f;      // block peak, dB below full scale
+    // How long process() takes per block (EMA, us) and how many blocks/frames it has made: where the time goes
+    int proc_us = 0, proc_fft_us = 0, proc_fine_us = 0, proc_bands_us = 0, proc_max_us = 0;
+    uint32_t blocks = 0, frames = 0, late = 0;   // late: blocks that took longer than the 64 ms they last
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();

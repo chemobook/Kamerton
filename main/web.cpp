@@ -527,12 +527,7 @@ esp_err_t ws_post_handshake(httpd_req_t *r) {
 }
 
 esp_err_t h_ws(httpd_req_t *r) {
-    if (r->method == HTTP_GET) {
-        int fd = httpd_req_to_sockfd(r);
-        int one = 1;   // the live stream sends packets of 1-2 KB ten times a second: without this the second segment of each waits for the page's delayed ACK (bursts of 0 / 100 / 200 ms)
-        setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
-        return ws_add(fd) ? ESP_OK : ESP_FAIL;   // FAIL closes it
-    }
+    if (r->method == HTTP_GET) return ws_add(httpd_req_to_sockfd(r)) ? ESP_OK : ESP_FAIL;   // FAIL closes it
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
     if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border
@@ -797,6 +792,14 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "gain_db", sm.gain_db);
             cJSON_AddNumberToObject(so, "gain_max_db", sm.gain_max_db);
             cJSON_AddNumberToObject(so, "peak_db", std::round(sm.peak_db * 10) / 10);
+            cJSON_AddNumberToObject(so, "proc_us", sm.proc_us);   // process() per block, EMA: total and by parts
+            cJSON_AddNumberToObject(so, "proc_fft_us", sm.proc_fft_us);
+            cJSON_AddNumberToObject(so, "proc_fine_us", sm.proc_fine_us);
+            cJSON_AddNumberToObject(so, "proc_bands_us", sm.proc_bands_us);
+            cJSON_AddNumberToObject(so, "proc_max_us", sm.proc_max_us);
+            cJSON_AddNumberToObject(so, "blocks", sm.blocks);
+            cJSON_AddNumberToObject(so, "frames", sm.frames);
+            cJSON_AddNumberToObject(so, "late", sm.late);
             if (sm.waiting) cJSON_AddNumberToObject(so, "bg_wait", sm.waiting);
             if (sm.learning) cJSON_AddTrueToObject(so, "learning");
         }

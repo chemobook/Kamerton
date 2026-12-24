@@ -899,7 +899,7 @@ function buildWave(){if(uWave)uWave.destroy();
     axes:[{...axisStyle,label:T('с')},{...axisStyle,label:'g',size:56}],
     series:[{label:T('с'),value:(u,v)=>v==null?'—':v.toFixed(4)},...AX.map((a,i)=>({label:a,stroke:AXC[i],width:1,points:{show:false},value:(u,v)=>v==null?'—':v.toFixed(4)}))]},
     [[],[],[],[]],$('cWave'))}
-let waveDirty=false;
+let waveDirty=false,wTot=0;   // wTot: samples received so far (the live vibration graph follows it with its own clock)
 // Drawn with the screen, about 0.3 s behind the newest sample: the packets come in steps of 0.1 s,
 // the picture moves smoothly between them.
 let wArr=0,wLate=0;
@@ -999,7 +999,7 @@ function connect(){
       if(!wBuf||Math.abs(rate-wRate)>5)waveInit(rate);wRate=rate;
       const d=new Float32Array(e.data,12,n*3);
       for(let i=0;i<n;i++){for(let a=0;a<3;a++)wBuf[a][wPos]=d[i*3+a];wPos=(wPos+1)%wLen}
-      wFill=Math.min(wLen,wFill+n);wArr=performance.now();waveDirty=true;
+      wFill=Math.min(wLen,wFill+n);wTot+=n;wArr=performance.now();waveDirty=true;
       fftIn(d,n,rate,dv.getUint32(8,true))}
     else if(t==='F')fsIn(e.data,dv);
     else if(t==='S'&&!specLocal){const cnt=dv.getUint8(1),bins=dv.getUint16(2,true),df=dv.getFloat32(4,true);
@@ -1796,14 +1796,20 @@ function gxMag(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=8,B=h-20,span=sp|
 // ---- vibration: now = the signal of the three axes one under another; 1/3/10 min = the velocity of every axis against the ISO zones
 function gxVibG(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=6,B=h-20;
   if(sp===0){if(!wBuf||wFill<64){gxNone(g,w,h);return}
-    // the window slides smoothly with the clock: it ends a little before the newest sample and moves on between the 10 packets a second
-    const D=Math.ceil(wRate*.12),el=Math.min(.12,(performance.now()-wArr)/1000),end=wPos-D+Math.min(D,Math.floor(el*wRate)),n=Math.min(wFill-D,Math.floor(wRate*.8)),rh=(B-T0)/3,W=R-L;g.font='12px system-ui';
+    // The packets come in uneven groups (the stick's network stack may hold two back), so the window follows its own clock:
+    // it runs at the sample rate, stays about a quarter of a second behind the newest sample and is steered gently towards that.
+    const D=Math.ceil(wRate*.25),tn=performance.now();
+    if(c.phS==null||c.phS>wTot||wTot-c.phS>wLen/2)c.phS=wTot-D;else c.phS+=(tn-c.phT)/1000*wRate;
+    c.phT=tn;c.phS+=(wTot-D-c.phS)*.04;if(c.phS>wTot)c.phS=wTot;
+    const end=wPos-(wTot-Math.round(c.phS)),n=Math.min(wFill-(wTot-Math.round(c.phS)),Math.floor(wRate*.8)),rh=(B-T0)/3,W=R-L;g.font='12px system-ui';
     if(n<64){gxNone(g,w,h);return}
     for(let a=0;a<3;a++){const y0=T0+a*rh,yc=y0+rh/2;let mean=0;const base=end-n+wLen*2;for(let j=0;j<n;j++)mean+=wBuf[a][(base+j)%wLen];mean/=n;
       let amp=1e-4;for(let j=0;j<n;j++)amp=Math.max(amp,Math.abs(wBuf[a][(base+j)%wLen]-mean));
       g.strokeStyle='#1c222d';g.lineWidth=1;g.beginPath();g.moveTo(L,Math.round(yc)+.5);g.lineTo(R,Math.round(yc)+.5);g.stroke();
-      g.strokeStyle=AXC[a];g.lineWidth=1.2;g.beginPath();
-      for(let px=0;px<W;px++){const j0=Math.floor(px/W*n),j1=Math.max(j0+1,Math.floor((px+1)/W*n));let lo=1e9,hi=-1e9;for(let j=j0;j<j1;j++){const v=wBuf[a][(base+j)%wLen]-mean;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+      g.strokeStyle=AXC[a];g.lineWidth=n<W*1.5?1.6:1.2;g.lineJoin='round';g.beginPath();
+      if(n<W*1.5){const k=(rh/2-3)/amp,xs=(c.phS-Math.round(c.phS))/n*W;   // fewer samples than pixels: one connected line through them, shifted by the fraction of a sample
+        for(let j=0;j<n;j++){const x=L+j/(n-1)*W-xs,y=yc-(wBuf[a][(base+j)%wLen]-mean)*k;j?g.lineTo(x,y):g.moveTo(x,y)}}
+      else for(let px=0;px<W;px++){const j0=Math.floor(px/W*n),j1=Math.max(j0+1,Math.floor((px+1)/W*n));let lo=1e9,hi=-1e9;for(let j=j0;j<j1;j++){const v=wBuf[a][(base+j)%wLen]-mean;lo=Math.min(lo,v);hi=Math.max(hi,v)}
         const k=(rh/2-3)/amp;g.moveTo(L+px+.5,yc-hi*k);g.lineTo(L+px+.5,yc-lo*k-.01)}g.stroke();
       g.fillStyle=AXC[a];g.textAlign='left';g.textBaseline='top';g.font='bold 13px system-ui';g.fillText(axN(a),4,y0+3);g.font='10px system-ui';g.fillStyle='#8a93a6';g.fillText('±'+(amp<.1?(amp*1000).toFixed(0)+' mg':amp.toFixed(2)+' g'),4,y0+20)}
     g.fillStyle='#8a93a6';g.textBaseline='alphabetic';g.font='11px system-ui';g.textAlign='left';g.fillText(T('−0,8 с'),L,h-4);g.textAlign='right';g.fillText(T('сейчас'),R,h-4);return}

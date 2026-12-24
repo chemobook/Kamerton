@@ -35,6 +35,7 @@ struct AxisMetrics {
 };
 
 void fft(float *re, float *im, int n);   // in place, radix-2, n = power of two
+void fft_prepare(int n);                 // builds the table for n now (so that the first fft() allocates nothing)
 
 // Band metrics of one spectrum given as energy per bin (g^2, energy-correct:
 // sum over all bins = mean square). skip[k] != 0 leaves bin k out (lines of

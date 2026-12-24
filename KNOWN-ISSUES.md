@@ -23,10 +23,10 @@
   *The Wi-Fi QR code of the full walk is drawn with 4 px modules; a phone camera reading it has not been checked on the device yet. The network name and password are also written next to it.*
 - **Магнитометр:** на настоящем насосе (поле от двигателя, шум от питания) не проверялся. Частота выборки около 260 Гц (по замеру), а не 200 Гц.
   *Magnetometer: not yet checked on a real pump (motor field, supply noise). The sample rate is about 260 Hz (measured), not 200 Hz.*
-- **Cardputer ADV:** сборка проходит тесты на компьютере, но эту версию на самом приборе не запускали; экраны «Замера вибрации» для него остаются прежними (старый вид).
-  *Cardputer ADV: this version builds and passes the computer tests, but it has not been run on the device; its Vibration test screens keep the old layout.*
-- **Ожидание и выключение** (5 и 10 минут) и глубокий сон с выключенным радио: долговременная работа (часы и сутки) не проверялась.
-- Если рядом нет датчика, экраны графиков магнитометра пишут «Датчик не подключён»; оборотомер при подключённом магнитометре показывает заглушку, потому что магнитометр закрывает ИК-порт.
+- **Cardputer ADV:** в 0.5.0 у него нет новых функций (замера вибрации, магнитометра, графиков, режима ожидания; виброметра на нём нет с 0.3.6). Обновилась только веб-страница; прошивка собирается и проходит тесты на компьютере, но на самом приборе эту версию не запускали.
+  *Cardputer ADV: no new functions in 0.5.0 (no Vibration test, Magnetometer, graphs or standby on it; no vibration meter since 0.3.6). Only the web page is updated; the firmware builds and passes the computer tests, but this version has not been run on the device.*
+- **Режим ожидания** (5 минут: экран тускнеет, датчики стоят, 80 МГц; 10 минут: на батарее выключение, на USB заглушка без радио и экрана): долговременная работа (часы и сутки) не проверялась; что делает микросхема питания на USB при выключении, неизвестно, поэтому на USB стик не выключается, а только гасит экран и радио.
+  *Standby (5 min: screen dims, sensors stop, 80 MHz; 10 min: off on the battery, a radio-and-screen-off stub on USB): long runs have not been checked; what the power chip does on USB when told to switch off is not known, so on USB the stick only turns the screen and radio off.*
 
 ## Сеть и безопасность / Network and security
 - Пароль собственной сети генерируется при первом запуске каждой прошивки и показывается на экране (см. 0.3.5 в CHANGELOG).

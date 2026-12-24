@@ -615,8 +615,10 @@ TR = {
 'Чужая линия': ('Foreign line', 'Fremdlinie', 'Ibang linya'),
 'По спектру ГД вращается со скоростью {0} об/мин (введено {1}): линии ГД сдвинуты туда.': ('By the spectrum the ME runs at {0} rpm (entered {1}): the ME lines are moved there.', 'Laut Spektrum dreht der HM mit {0} U/min (eingegeben {1}): die HM-Linien sind dorthin verschoben.', 'Ayon sa spectrum, {0} rpm ang ME (inilagay {1}): inilipat doon ang mga linya ng ME.'),
 'Судно сохранено': ('Ship saved', 'Schiff gespeichert', 'Na-save ang barko'),
-'Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.':
- ('Resolution {0} Hz, block {1} s, update every {2} s. More points give more exact frequencies (and speed) but a slower response.', 'Auflösung {0} Hz, Block {1} s, Aktualisierung alle {2} s. Mehr Punkte: genauere Frequenzen (und Drehzahl), aber langsamere Reaktion.', 'Resolution {0} Hz, block {1} s, update bawat {2} s. Mas maraming point = mas eksaktong frequency (at rpm), pero mas mabagal ang tugon.'),
+'Линий в спектре: {0} (шаг {1} Гц). Блок записи {2} с, обновление каждые {3} с, результат усредняется за ~{4} с. Чем больше линий — тем точнее частоты (и обороты), но медленнее отклик. Профессиональные приборы дают 800–1600 линий.':
+ ('Spectrum lines: {0} ({1} Hz apart). Recording block {2} s, updated every {3} s, the result is averaged over ~{4} s. More lines give more exact frequencies (and speed) but a slower response. Professional instruments give 800–1600 lines.', 'Spektrallinien: {0} (Abstand {1} Hz). Aufnahmeblock {2} s, Aktualisierung alle {3} s, das Ergebnis wird über ~{4} s gemittelt. Mehr Linien: genauere Frequenzen (und Drehzahl), aber langsamere Reaktion. Profigeräte liefern 800–1600 Linien.', 'Mga linya sa spectrum: {0} ({1} Hz ang pagitan). Recording block {2} s, update bawat {3} s, ang resulta ay average sa ~{4} s. Mas maraming linya = mas eksaktong frequency (at rpm), pero mas mabagal ang tugon. Ang mga propesyonal na instrumento ay may 800–1600 linya.'),
+'удержание пиков': ('peak hold', 'Spitzen halten', 'peak hold'),
+'пик': ('peak', 'Spitze', 'peak'),
 'Настройки сохранены': ('Settings saved', 'Einstellungen gespeichert', 'Na-save ang settings'),
 'убрать': ('remove', 'entfernen', 'alisin'),
 'Нет сохранённых сетей': ('No saved networks', 'Keine gespeicherten Netze', 'Walang naka-save na network'),

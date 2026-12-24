@@ -39,6 +39,10 @@ struct Chan {
     int64_t t0 = 0, retry_at = 0, next_poll = 0;
     sigcheck::Watch watch;
     uint64_t f0 = 0;
+    // The sensor's own clock (see sensor::Driver::clock): window start, and whether the rate now comes from it
+    bool sc_have = false, rate_sensor = false;
+    double sc_t0 = 0;
+    uint64_t sc_f0 = 0;
 };
 
 Chan s_ch[CH_COUNT];
@@ -124,6 +128,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
             c.timed = false;
         }
         c.t0 = 0;
+        c.sc_have = c.rate_sensor = false;
         c.next_poll = now;
         c.watch.start(now);
         return;
@@ -153,6 +158,7 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
         std::lock_guard<std::mutex> l(s_mu);
         ++c.st.overflows;
         c.t0 = 0;                           // lost samples: restart the rate window
+        c.sc_have = false;
         c.timed = false;                    // and the time map
     }
     uint64_t h = c.head.load();
@@ -167,10 +173,27 @@ void poll_channel(int idx, const Config &cur, float *buf, int chunk, int64_t now
     } else if (now - c.t0 > 3000000) {
         float r = float(double(h + n - c.f0) * 1e6 / double(now - c.t0));
         float nominal = c.drv->info().rate_hz;
-        if (r > nominal * 0.8f && r < nominal * 1.2f) c.rate = r;
+        if (r > nominal * 0.8f && r < nominal * 1.2f && !c.rate_sensor) c.rate = r;
         if (now - c.t0 > 120000000LL) { c.t0 = now; c.f0 = h + n; }   // follow slow drift
     }
+    // Rate from the sensor's own clock: frames over its seconds, no polling jitter, good after a second or two.
+    // It takes over from the host-clock estimate above once it has a window; the host one stays as the fallback.
+    {
+        double ss;
+        uint64_t sf;
+        if (!over && c.drv->clock(ss, sf)) {
+            if (!c.sc_have) {
+                c.sc_have = true, c.sc_t0 = ss, c.sc_f0 = sf;
+            } else if (ss - c.sc_t0 > 1.5) {
+                float r = float(double(sf - c.sc_f0) / (ss - c.sc_t0));
+                float nominal = c.drv->info().rate_hz;
+                if (r > nominal * 0.95f && r < nominal * 1.05f) c.rate = r, c.rate_sensor = true;
+                if (ss - c.sc_t0 > 120.0) c.sc_t0 = ss, c.sc_f0 = sf;   // follow slow drift
+            }
+        }
+    }
     std::lock_guard<std::mutex> l(s_mu);
+    c.st.rate_sensor = c.rate_sensor;
     if (!c.st.running && c.watch.alive()) {
         c.st.running = true;
         c.st.error.clear();

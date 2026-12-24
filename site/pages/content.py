@@ -58,14 +58,14 @@ PAGES["vibration", "ru"] = compact(
   card("Виброметр: живая вибрация", "Поставили стик на корпус подшипника, и значения идут сразу: виброскорость, зона, обороты.",
        ["В меню стика выберите «Виброметр».", "Прижмите стик к корпусу подшипника (лучше магнитом на головку болта).", "Читайте цифру и зону на экране; спектр и график откройте на телефоне."], "s05-vib-wave-now-ru.png"),
   card("Замер вибрации: по точкам", "Стик ведёт по шагам и сам следит, чтобы замер был сделан правильно.",
-       ["Выберите, что меряем: горизонтальный, вертикальный или юнит, и как: экспресс или полный.", "Экспресс: одна точка, без телефона и интернета. Полный: все точки, паспорт и итог на телефоне.", "Установите стик по картинке и не трогайте его: идёт отсчёт, потом замер.", "Результат: зона и оценка на экране стика и на телефоне. Решение остаётся за механиком."],
+       ["Выберите, что меряем: горизонтальный, вертикальный или юнит, и как: экспресс или полный.", "Экспресс: одна точка, без телефона и интернета. Полный: все точки, паспорт и итог на телефоне.", "Установите стик по картинке и не трогайте его: идёт отсчёт, потом замер.", "Результат: зона и оценка на экране стика и на телефоне. Решение остаётся за вами."],
        None, ("Подробная инструкция", "../measurement/"))],
  notice("<b>Как крепить стик.</b> Неодимовый магнит на головку болта крышки подшипника или лапы двигателя. Не на кожух вентилятора. Корпуса многих двигателей алюминиевые, магнит к ним не прилипает: нужен болт или сталь."),
  ("Главные параметры", [
    ("Что показывает", "виброскорость СКЗ (мм/с) по трём осям, зона A–D по ISO 10816, спектр, обороты агрегата"),
    ("Датчик", "встроенный BMI270; по желанию внешний LIS3DSH на проводе", "1600 Гц, рабочая полоса до ≈740 Гц (встроенный) и ≈400 Гц (внешний)"),
    ("Диапазон", "±4 g по умолчанию, можно ±2, ±8, ±16 g", "при выходе за диапазон прибор предупреждает и зону не даёт"),
-   ("Замер", "экспресс: 1 точка; полный: насос 4 точки, юнит 2 точки", "отсчёт 10 секунд, повтор, если стик сдвинули больше чем на 15°"),
+   ("Замер", "экспресс: 1 точка; полный: насос 4 точки, юнит по умолчанию 1 точка (до 4 по выбору)", "отсчёт 10 секунд, повтор, если стик сдвинули больше чем на 15°"),
    ("Нормы", "ISO 10816-1, -3, -7 и 20816 по паспорту насоса", "без паспорта: ISO 10816-7, категория II, 3,2 / 5,1 / 8,5 мм/с"),
    ("Точность расчёта", "лучше 0,1 % на эталонных сигналах в полосе 11–700 Гц", "сверка датчика с поверенным виброметром пока не проведена"),
    ("Устройства", "M5StickS3. На Cardputer ADV нет: его трудно закрепить на насосе")],),
@@ -91,7 +91,7 @@ PAGES["vibration", "en"] = compact(
    ("What it shows", "velocity RMS (mm/s) on three axes, zone A–D by ISO 10816, the spectrum, the machine’s running speed"),
    ("Sensor", "built-in BMI270; optionally an external LIS3DSH on a wire", "1600 Hz, usable band up to ≈740 Hz (built-in) and ≈400 Hz (external)"),
    ("Range", "±4 g by default, ±2, ±8, ±16 g possible", "beyond the range the device warns and gives no zone"),
-   ("Reading", "express: 1 point; full: pump 4 points, unit 2 points", "10 second countdown, repeated if the stick is moved by more than 15°"),
+   ("Reading", "express: 1 point; full: pump 4 points, unit 1 point by default (up to 4 as chosen)", "10 second countdown, repeated if the stick is moved by more than 15°"),
    ("Limits", "ISO 10816-1, -3, -7 and 20816 from the pump’s passport", "without a passport: ISO 10816-7, category II, 3.2 / 5.1 / 8.5 mm/s"),
    ("Accuracy of the calculation", "better than 0.1 % on reference signals in the 11–700 Hz band", "the sensor has not yet been compared with a calibrated vibration meter"),
    ("Devices", "M5StickS3. Not on the Cardputer ADV: it is hard to fix on a pump")],),
@@ -169,7 +169,7 @@ PAGES["magnetometer", "en"] = compact(
 PAGES["tachometer", "ru"] = compact(
  ["Как пользоваться",
   card("Замер оборотов", "ИК-светодиод стика светит на вал, приёмник ловит отражение от метки. Один ряд ответов — один оборот.",
-       ["Наклейте светлую отражающую метку на вал или торец муфты.", "В меню выберите «Оборотомер» и направьте ИК-конец стика на метку с 5–15 см.", "Читайте обороты на экране. Если метки нет 2 секунды, показание сбрасывается в 0."], "s05-tacho-graph-15s-ru.png"),
+       ["Наклейте светлую отражающую метку на вал или торец муфты.", "В меню выберите «Оборотомер» и направьте ИК-конец стика на метку с 5–15 см.", "Читайте обороты: число появляется после 11 проходов метки. Без ровной серии меток экран пишет «нет устойчивого сигнала»."], "s05-tacho-graph-15s-ru.png"),
   card("График и проверка", "Рядом с оборотами по метке видны обороты из спектра вибрации: одно проверяет другое.",
        ["График оборотов за 15 секунд, 1 и 3 минуты (масштаб — долгим нажатием синей кнопки).", "Зелёная полоса показывает ±1 % от среднего: видно, плавают ли обороты.", "Проверить прибор можно по диску из Telegram-бота: две метки через 120°."])],
  notice("<b>Пока к стику подключён магнитометр, оборотомером пользоваться нельзя:</b> ИК-порт и разъём находятся на одной стороне. На экране оборотомера появится подсказка «Отключите магнитометр»."),
@@ -178,6 +178,7 @@ PAGES["tachometer", "ru"] = compact(
    ("Принцип", "ИК-светодиод и ИК-приёмник стика, несущая 38 кГц, около 770 опросов в секунду"),
    ("Дистанция", "5–15 см до метки"),
    ("Метка", "светлая отражающая наклейка на вал или муфту"),
+   ("Устойчивость", "число показывается, когда 10 периодов подряд совпадают в пределах ±20 %: свет лампы или блик числа не дают"),
    ("Точность", "сверка с поверенным тахометром не проводилась", "диапазон оборотов, который гарантируется, не измерен"),
    ("Устройства", "M5StickS3. У Cardputer ADV есть ИК-светодиод, но нет приёмника")],),
  detail("Подробно для специалистов", "расчёт, пределы, код",
@@ -187,7 +188,7 @@ PAGES["tachometer", "ru"] = compact(
 PAGES["tachometer", "en"] = compact(
  ["How to use",
   card("Measuring speed", "The stick’s IR LED shines at the shaft and the receiver catches the reflection from the mark. One group of answers is one revolution.",
-       ["Stick a light reflective mark on the shaft or the coupling face.", "Choose “Tachometer” in the menu and point the IR end of the stick at the mark from 5–15 cm.", "Read the speed on the screen. If the mark is not seen for 2 seconds, the reading drops to 0."], "s05-tacho-graph-15s-en.png"),
+       ["Stick a light reflective mark on the shaft or the coupling face.", "Choose “Tachometer” in the menu and point the IR end of the stick at the mark from 5–15 cm.", "Read the speed: the number appears after 11 passes of the mark. Without a steady series of marks the screen says “no steady signal”."], "s05-tacho-graph-15s-en.png"),
   card("Graph and check", "Next to the speed from the mark you can see the speed found in the vibration spectrum: one checks the other.",
        ["A graph of speed over 15 seconds, 1 and 3 minutes (change the scale with a long press of the blue button).", "The green band shows ±1 % of the mean: you can see whether the speed drifts.", "To check the device use the disk from the Telegram bot: two marks 120° apart."])],
  notice("<b>While a magnetometer is connected to the stick, the tachometer cannot be used:</b> the IR port and the connector are on the same side. The tachometer screen then says “Unplug the magnetometer”."),
@@ -196,6 +197,7 @@ PAGES["tachometer", "en"] = compact(
    ("Principle", "the stick’s IR LED and IR receiver, 38 kHz carrier, about 770 looks a second"),
    ("Distance", "5–15 cm to the mark"),
    ("Mark", "a light reflective sticker on the shaft or coupling"),
+   ("Steadiness", "a number is shown when 10 periods in a row agree within ±20 %: a lamp or a glare gives no number"),
    ("Accuracy", "no comparison with a calibrated tachometer yet", "the range of speeds that is guaranteed has not been measured"),
    ("Devices", "M5StickS3. The Cardputer ADV has an IR LED but no receiver")],),
  detail("In detail, for specialists", "calculation, limits, code",
@@ -250,41 +252,41 @@ PAGES["sound", "en"] = compact(
 # ================================================================= BRIDGE
 PAGES["bridge", "ru"] = compact(
  ["Как пользоваться",
-  card("Включение", "На стике «Мостик» включается только из браузера, на телефоне. Кнопками в его экран не попасть.",
-       ["Откройте страницу прибора на телефоне, вкладка «Мостик», при необходимости введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, для судна передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-phone-bridge-ship-ru.png"),
-  card("Во время работы", "Пока мостик идёт, ожидание и автовыключение не работают: прибор работает до последнего.",
-       ["Короткое нажатие большой кнопки листает экраны моста.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Через 5 минут без нажатий экран тускнеет, измерение идёт дальше."], "s05-bridge-1-ru.png")],
- notice("<b>Название на приборе.</b> В этой версии режим на стике и в браузере называется «Мостик». Общая часть — крен, дифферент, качка — нужна и лодке, прицепу, крану. Расчёт GM, данные судна и вибрация корпуса — судовые: в следующей версии они уйдут в профиль «Судно», который включается в настройках.")
- + notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости."),
+  card("Включение", "На стике режим «Наклон и качка» включается вкладкой на странице прибора в телефоне: кнопками в его экран не попасть. На Cardputer он в меню.",
+       ["Откройте страницу прибора на телефоне, вкладка «Наклон и качка».", "Положите прибор плашмя и твёрдо, экраном вверх. На судне передним краем к носу (или как указано в настройках).", "Нажмите «Включить режим «Наклон и качка»». Замер длительный: подключите стик к зарядке или повербанку."], "s05-bridge-1-ru.png"),
+  card("Экраны и выход", "Три экрана: наклон, качка (периоды, размах, ускорения, удары) и вибрация основания. Пока режим идёт, ожидание и автовыключение не работают.",
+       ["Короткое нажатие большой кнопки листает экраны.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Ноль ставится одной кнопкой (на стике долгое нажатие): «Принять положение за 0»."], "s05-bridge-2-ru.png")],
+ notice("<b>Профиль «Судно».</b> Расчёт GM, параметрический резонанс, период встречи с волной, ускорение в носу, данные судна, механизмы судна, IMO и судовые системы в паспорте включаются в настройках страницы: «Профиль «Судно»». По умолчанию он выключен; если данные судна уже были введены, включается сам.")
+ + notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости. Работает только в профиле «Судно». Для лодки, прицепа или крана точность не проверялась."),
  ("Главные параметры", [
-   ("Что показывает", "крен и дифферент, периоды и размах бортовой и килевой качки, вертикальное ускорение, удары о волну за час, GM, резонанс"),
+   ("Что показывает", "наклон по двум осям (вбок и вдоль), периоды и размах качки, вертикальное ускорение, вибрация основания"),
    ("Датчик", "встроенный акселерометр", "положение определяется по гравитации; ноль задаётся в приборе, ровная поверхность не обязательна"),
-   ("Для судов: данные судна", "ширина, длина, осадка, скорость, высота прибора: вводятся в браузере"),
-   ("Резонанс", "предупреждение о параметрическом резонансе (период качки вдвое больше периода встречи) и об обычном"),
-   ("Для судов: вибрация корпуса", "от главного двигателя и винта по заданным оборотам и числу лопастей", "только на стике"),
-   ("Устройства", "M5StickS3 и Cardputer ADV")],),
+   ("Для судов: данные судна", "ширина, длина, осадка, скорость, высота прибора: вводятся в браузере", "профиль «Судно»"),
+   ("Для судов: резонанс", "предупреждение о параметрическом резонансе (период качки вдвое больше периода встречи) и об обычном", "профиль «Судно»"),
+   ("Для судов: GM", "грубая оценка по периоду качки", "профиль «Судно»"),
+   ("Устройства", "M5StickS3 и Cardputer ADV; вибрация основания только на стике")],),
  detail("Подробно для специалистов", "расчёт, пределы, код",
-   tbl("Расчёт", [("Частота движения", "4 отсчёта в секунду (средние по блокам)"), ("История", "512 отсчётов = 128 с; период качки ищется в диапазоне 2–40 с"), ("Удар о волну", "четверть-секундное среднее отличается от 1 g больше чем на 0,3 g")])
-   + "<h3>Пределы</h3>" + ul(["Период ищется, только когда есть заметная качка: у причала шум тоже даёт «периоды», их прибор отбрасывает.", "Параметрический резонанс считается по периоду встречи, полученному из вертикального движения: это приближение."])
+   tbl("Расчёт", [("Частота движения", "4 отсчёта в секунду (средние по блокам)"), ("История", "512 отсчётов = 128 с; период качки ищется в диапазоне 2–40 с")])
+   + "<h3>Пределы</h3>" + ul(["Период ищется, только когда есть заметная качка: на месте шум тоже даёт «периоды», их прибор отбрасывает.", "Параметрический резонанс считается по периоду встречи, полученному из вертикального движения: это приближение."])
    + "<h3>Исходники</h3>" + srcs(["main/bridge.cpp", "main/bridge.h", "main/bridge_mode.h", "main/orient.cpp"])))
 PAGES["bridge", "en"] = compact(
  ["How to use",
-  card("Switching on", "On the stick the Bridge is switched on only from the browser, on the phone. The buttons cannot reach its screen.",
-       ["Open the device page on a phone, the “Bridge” tab, and, if needed, enter the ship data.", "Lay the device flat and firm, screen up, on a ship its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-phone-bridge-ship-en.png"),
-  card("While it runs", "While the Bridge runs, idle mode and auto-off do not work: the device runs to the end.",
-       ["A short press of the big button flips the bridge screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "After 5 minutes without a press the screen dims; the measurement goes on."], "s05-bridge-1-en.png")],
- notice("<b>Name on the device.</b> In this version the mode is called “Bridge” on the stick and in the browser. The general part, heel, trim and motion, suits a boat, a trailer, a crane. The GM estimate, the ship data and the hull vibration are for ships: in the next version they move into a “Ship” profile that you switch on in the settings.")
- + notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation."),
+  card("Switching on", "On the stick the “Tilt and motion” mode is switched on by a tab on the device page in the phone: the buttons cannot reach its screen. On the Cardputer it is in the menu.",
+       ["Open the device page on a phone, the “Tilt and motion” tab.", "Lay the device flat and firm, screen up. On a ship its front edge towards the bow (or as set in the settings).", "Press “Switch on Tilt and motion”. The reading is long: connect the stick to a charger or a power bank."], "s05-bridge-1-en.png"),
+  card("Screens and leaving", "Three screens: tilt, motion (periods, amplitude, accelerations, slams) and base vibration. While the mode runs, idle mode and auto-off do not work.",
+       ["A short press of the big button flips the screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "One button sets the zero (a long press on the stick): “Take this position as 0”."], "s05-bridge-2-en.png")],
+ notice("<b>The “Ship” profile.</b> The GM estimate, parametric resonance, the encounter period, the bow acceleration, the ship data, the ship’s machinery, the IMO and the ship systems in the passport are switched on in the page settings: “Ship profile”. It is off by default; if ship data were entered before, it switches on by itself.")
+ + notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation. It works only in the “Ship” profile. For a boat, a trailer or a crane the accuracy has not been checked."),
  ("Main parameters", [
-   ("What it shows", "heel and trim, roll and pitch periods and amplitude, vertical acceleration, slams per hour, GM, resonance"),
+   ("What it shows", "tilt on two axes (sideways and lengthways), roll and pitch periods and amplitude, vertical acceleration, base vibration"),
    ("Sensor", "built-in accelerometer", "position from gravity; the zero is set in the device, a level surface is not required"),
-   ("For ships: ship data", "beam, length, draught, speed, device height: entered in the browser"),
-   ("Resonance", "a warning of parametric resonance (roll period twice the encounter period) and of ordinary resonance"),
-   ("For ships: hull vibration", "from the main engine and propeller, from the set speeds and blade count", "on the stick only"),
-   ("Devices", "M5StickS3 and Cardputer ADV")],),
+   ("For ships: ship data", "beam, length, draught, speed, device height: entered in the browser", "“Ship” profile"),
+   ("For ships: resonance", "a warning of parametric resonance (roll period twice the encounter period) and of ordinary resonance", "“Ship” profile"),
+   ("For ships: GM", "a rough estimate from the roll period", "“Ship” profile"),
+   ("Devices", "M5StickS3 and Cardputer ADV; base vibration on the stick only")],),
  detail("In detail, for specialists", "calculation, limits, code",
-   tbl("Calculation", [("Motion rate", "4 samples a second (block means)"), ("History", "512 samples = 128 s; a roll period of 2–40 s is searched for"), ("Slam", "a quarter-second mean more than 0.3 g from 1 g")])
-   + "<h3>Limits</h3>" + ul(["A period is looked for only when there is a clear swing: on a quay noise has “periods” too, and the device discards them.", "Parametric resonance uses the encounter period derived from vertical motion, which is an approximation."])
+   tbl("Calculation", [("Motion rate", "4 samples a second (block means)"), ("History", "512 samples = 128 s; a roll period of 2–40 s is searched for")])
+   + "<h3>Limits</h3>" + ul(["A period is looked for only when there is a clear swing: at rest noise has “periods” too, and the device discards them.", "Parametric resonance uses the encounter period derived from vertical motion, which is an approximation."])
    + "<h3>Source</h3>" + srcs(["main/bridge.cpp", "main/bridge.h", "main/bridge_mode.h", "main/orient.cpp"])))
 
 # ================================================================= MEASUREMENT (manual)
@@ -296,7 +298,7 @@ PAGES["measurement", "ru"] = (
    + '<div class="grid2" style="align-items:start">' + _pic(["meas-choose","meas-point-pump","meas-countdown","meas-result-express"], "ru", "Экраны замера: что меряем, где ставим, отсчёт, результат") + '<div>'
    + tbl("", [("Что меряем?", "Горизонтальный или вертикальный насос, либо юнит (неразборный агрегат, например компрессор или кондиционер)."), ("Как меряем?", "Экспресс: одна точка, быстро, без телефона и интернета. Полный: все точки, паспорт и итог на телефоне."), ("Где ставим?", "Картинка показывает точку: мотор или насос, у муфты или с торца. «Мерить» начинает замер, «Другая точка» меняет точку."), ("Уберите руку", "Отсчёт 10 секунд: уберите руку и не трогайте стик."), ("Идёт замер", "Полоса показывает ход замера. Если стик сдвинули, отсчёт начнётся заново."), ("Результат", "Буква зоны A–D, виброскорость и оценка. Дальше: «Ещё раз», «Другая точка» или «Заново».")])
    + '</div></div>')
- + sec("m2", "Экспресс и полный", tbl("", [("Экспресс", "Одна точка по вашему выбору. Без паспорта, итога и сохранения. Подходит, когда нужно быстро понять, в порядке ли агрегат, или послать моториста."), ("Полный", "Все точки подряд: на насосе четыре (мотор у муфты, мотор с торца, насос у муфты, насос с торца), на юните две. На стике три состояния: «Продолжите на телефоне» (страница прибора открыта и сама переходит на «Замер вибрации»), «Откройте страницу на телефоне» (телефон в сети KAMERTON, страницы нет: QR адреса и адрес строкой) и QR сети KAMERTON (телефона нет). Телефоны в чужой сети стик не видит: пока страница не открылась, он показывает «Откройте страницу». Все переключения идут с телефона."), ("Юнит", "Первая точка: поставьте стик USB вниз. Вторая («замер 2 из 2»): положите стик на бок, USB к мотору."), ("Телефон", "Паспорт агрегата (система, номер, мощность, обороты, тип насоса), сохранение замера, итог и отчёт. Паспорт можно пропустить.")]), alt=True)
+ + sec("m2", "Экспресс и полный", tbl("", [("Экспресс", "Одна точка по вашему выбору. Без паспорта, итога и сохранения. Подходит, когда нужно быстро понять, в порядке ли агрегат, или решить, на какой механизм смотреть первым."), ("Полный", "Все точки подряд: на насосе четыре (мотор у муфты, мотор с торца, насос у муфты, насос с торца), на юните по умолчанию одна, до четырёх по выбору на странице. На стике три состояния: «Продолжите на телефоне» (страница прибора открыта и сама переходит на «Замер вибрации»), «Откройте страницу на телефоне» (телефон в сети KAMERTON, страницы нет: QR адреса и адрес строкой) и QR сети KAMERTON (телефона нет). Телефоны в чужой сети стик не видит: пока страница не открылась, он показывает «Откройте страницу». Все переключения идут с телефона."), ("Юнит", "По умолчанию одна точка, на странице в браузере можно выбрать от одной до четырёх. Стик ставится любой стороной: прибор сам определяет положение."), ("Телефон", "Паспорт агрегата (система, номер, мощность, обороты, тип насоса), сохранение замера, итог и отчёт. Паспорт можно пропустить.")]), alt=True)
  + sec("m3", "Кнопки", tbl("", [("Синяя, коротко", "дальше (по пунктам меню)"), ("Синяя, держать", "выбрать пункт"), ("Верхняя", "выход"), ("Во время отсчёта и замера", "синяя: отмена, верхняя: выход")]) + '<p class="small">Подпись кнопок внизу экрана всегда показывает, что они делают сейчас. Антенна и заряд батареи на экранах замера скрыты, чтобы поместить больше текста.</p>')
  + sec("m4", "Другие экраны", '<div class="grid2" style="align-items:start">' + _pic(["meas-point-unit","meas-full-qr","meas-full-open","meas-result-unit"], "ru", "Экраны: вертикальный насос, юнит, QR-код телефона, повтор отсчёта") + '<div>'
    + notice("<b>Оборотомер.</b> Пока подключён магнитометр, ИК-порт закрыт: на экране оборотомера будет подсказка «Отключите магнитометр: он закрывает ИК-порт».")
@@ -307,7 +309,7 @@ PAGES["measurement", "en"] = (
    + '<div class="grid2" style="align-items:start">' + _pic(["meas-choose","meas-point-pump","meas-countdown","meas-result-express"], "en", "Reading screens: what to test, where to place, countdown, result") + '<div>'
    + tbl("", [("What to test?", "A horizontal or vertical pump, or a unit (a sealed machine that cannot be taken apart, such as a compressor or an air-conditioning unit)."), ("How to measure?", "Express: one point, quick, no phone and no internet. Full: all points, the passport and the summary on the phone."), ("Where to place?", "The picture shows the point: motor or pump, at the coupling or the far end. “Measure” starts, “Another point” changes the point."), ("Hands off", "A 10 second countdown: take your hand away and do not touch the stick."), ("Measuring", "The bar shows progress. If the stick is moved, the countdown starts again."), ("Result", "The zone letter A–D, the velocity and an assessment. Then: “Again”, “Another point” or “Restart”.")])
    + '</div></div>')
- + sec("m2", "Express and full", tbl("", [("Express", "One point of your choice. No passport, summary or saving. Good when you need to see quickly whether a machine is fine, or to send a mechanic."), ("Full", "All points in turn: four on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end), two on a unit. The stick has three states: “Continue on the phone” (the device page is open and moves to “Vibration reading” by itself), “Open the page on the phone” (the phone is on the KAMERTON network but the page is not open: a QR code of the address and the address as text) and the QR code of the KAMERTON network (no phone yet). The stick cannot see phones on another network: until the page opens it shows “Open the page”. Everything is switched on the phone."), ("Unit", "First point: stand the stick USB port down. Second (“measurement 2 of 2”): lay the stick on its side, USB to the motor."), ("Phone", "The machine’s passport (system, number, power, speed, pump type), saving the reading, the summary and the report. The passport can be skipped.")]), alt=True)
+ + sec("m2", "Express and full", tbl("", [("Express", "One point of your choice. No passport, summary or saving. Good when you need to see quickly whether a machine is fine, or to decide which machine to look at first."), ("Full", "All points in turn: four on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end); on a unit one by default, up to four as chosen on the page. The stick has three states: “Continue on the phone” (the device page is open and moves to “Vibration reading” by itself), “Open the page on the phone” (the phone is on the KAMERTON network but the page is not open: a QR code of the address and the address as text) and the QR code of the KAMERTON network (no phone yet). The stick cannot see phones on another network: until the page opens it shows “Open the page”. Everything is switched on the phone."), ("Unit", "One point by default; on the browser page you can choose from one to four. The stick can be placed any way up: the device finds its position by itself."), ("Phone", "The machine’s passport (system, number, power, speed, pump type), saving the reading, the summary and the report. The passport can be skipped.")]), alt=True)
  + sec("m3", "Buttons", tbl("", [("Blue, short press", "next (through the menu items)"), ("Blue, hold", "select the item"), ("Top", "exit"), ("During the countdown and the measurement", "blue: cancel, top: exit")]) + '<p class="small">The captions at the bottom of the screen always show what the buttons do now. The antenna and the battery are hidden on the reading screens to make room for more text.</p>')
  + sec("m4", "Other screens", '<div class="grid2" style="align-items:start">' + _pic(["meas-point-unit","meas-full-qr","meas-full-open","meas-result-unit"], "en", "Screens: vertical pump, unit, the phone QR code, countdown repeated") + '<div>'
    + notice("<b>Tachometer.</b> While a magnetometer is connected, the IR port is covered: the tachometer screen says “Unplug the magnetometer: it blocks the IR port”.")

@@ -16,7 +16,7 @@
   "en":{"name":"Sound meter","line":"Noise level, signs of cavitation, bearing noise and impacts."},
   "icon":"M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"},
  {"id":"bridge","slug":"bridge","devices":["stick","cardputer"],
-  "ru":{"name":"Наклон и качка","line":"Крен, дифферент и период качки; для судов: оценка GM и риск резонанса. На приборе пока называется «Мостик»."},
-  "en":{"name":"Tilt and motion","line":"Heel, trim and rolling period; for ships, a rough GM and resonance risk. On the device it is still called “Bridge”."},
+  "ru":{"name":"Наклон и качка","line":"Наклон по двум осям, период и размах качки. Для судов, в профиле «Судно», ещё GM и риск резонанса."},
+  "en":{"name":"Tilt and motion","line":"Tilt on two axes, rolling period and amplitude. For ships, in the “Ship” profile, also GM and resonance risk."},
   "icon":"M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"}
 ]

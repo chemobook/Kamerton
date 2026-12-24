@@ -203,6 +203,10 @@ def main():
         firmware("--beta" in sys.argv, sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else None)
     src = open(os.path.join(HERE, "index.src.html"), encoding="utf-8").read()
     src = src.replace("{{BETA}}", beta_block()).replace("{{DEVICES}}", install_block()).replace("{{DOWNLOAD}}", download_block()).replace("{{VERSION}}", version())
+    import pages
+    src = src.replace("{{FUNCCSS}}", pages.EXTRA_CSS)
+    for k, v in pages.home_blocks().items():
+        src = src.replace("{{%s}}" % k, v)
     acc = open(os.path.join(HERE, "accuracy.src.html"), encoding="utf-8").read()
     acc = acc.replace("{{STYLE}}", re.search(r"<style>.*?</style>", src, re.S).group(0))
     acc = acc.replace("{{LOGO}}", '<svg width="0" height="0" style="position:absolute" aria-hidden="true">'
@@ -216,6 +220,8 @@ def main():
         with open(path, "w", encoding="utf-8") as f:
             f.write(page)
         print("wrote", os.path.relpath(path, os.path.join(HERE, "..")), len(page), "bytes")
+    for path in pages.build_pages(src, DOCS, keep_lang):
+        print("wrote", os.path.relpath(path, os.path.join(HERE, "..")))
 
 
 if __name__ == "__main__":

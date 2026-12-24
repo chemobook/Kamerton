@@ -1689,7 +1689,7 @@ function gxSnd(c,g,w,h){const sp=c.sc,now=nowS(),L=42,R=w-8,T0=6,axH=16,stH=Math
     if(c.hv&&c.hv.y<mainB&&c.hv.x>=L){const i=Math.max(0,Math.min(NB-1,Math.floor((c.hv.x-L)/bw)));g.fillStyle='rgba(255,255,255,.15)';g.fillRect(L+i*bw,T0,bw,mainB-T0);
       c.tip=gxHz(BAND_HZ(i))+' – '+gxHz(BAND_HZ(i+1))+' · '+Math.round(b[i])+' '+T('дБ')}
   }else{
-    const cps=sp===60?4:1,cols=sp*cps,qn=Math.floor(now*cps),off=c.off||(c.off=document.createElement('canvas'));
+    const cps=sp===60?4:1,cols=sp*cps,qn=Math.floor(now*cps),off=c.cvs||(c.cvs=document.createElement('canvas'));
     const rec=j=>{const q=qn-(cols-1-j);if(cps===4){const e=FINE[q];if(e&&e.n)return e;const r=HS.snd[Math.floor(q/4)];return r&&r.b&&r.n?r:null}const r=HS.snd[q];return r&&r.b&&r.n?r:null};
     if(c.offK!==qn+'/'+sp){c.offK=qn+'/'+sp;
       const vals=[];for(let j=0;j<cols;j+=cps===4?2:1){const r=rec(j);if(r)for(let i=(j+qn)%3;i<NB;i+=3)vals.push(r.b[i]/r.n)}   // a third of the values is enough for the colour range

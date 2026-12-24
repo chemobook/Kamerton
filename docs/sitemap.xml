@@ -26,4 +26,88 @@
     <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/accuracy.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/accuracy.html"/>
   </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/vibration/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/vibration/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/vibration/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/vibration/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/vibration/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/vibration/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/vibration/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/vibration/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/magnetometer/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/magnetometer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/magnetometer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/magnetometer/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/magnetometer/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/magnetometer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/magnetometer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/magnetometer/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/tachometer/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/tachometer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/tachometer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/tachometer/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/tachometer/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/tachometer/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/tachometer/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/tachometer/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/sound/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/sound/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/sound/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/sound/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/sound/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/sound/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/sound/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/sound/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/bridge/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/bridge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/bridge/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/bridge/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/bridge/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/bridge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/bridge/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/bridge/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/measurement/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/measurement/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/measurement/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/measurement/"/>
+  </url>
+  <url>
+    <loc>https://chemobook.github.io/Kamerton/en/measurement/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://chemobook.github.io/Kamerton/measurement/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://chemobook.github.io/Kamerton/en/measurement/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chemobook.github.io/Kamerton/en/measurement/"/>
+  </url>
 </urlset>

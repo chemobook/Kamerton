@@ -1,0 +1,22 @@
+[
+ {"id":"vibration","slug":"vibration","devices":["stick"],
+  "ru":{"name":"Вибрация","line":"Живой виброметр и пошаговый замер агрегата: ISO 10816, спектр, обороты."},
+  "en":{"name":"Vibration","line":"A live vibration meter and a guided reading of a machine: ISO 10816, spectrum, speed."},
+  "icon":"M4 32h8l5-14 7 28 6-20 4 9 4-4h18"},
+ {"id":"magnetometer","slug":"magnetometer","devices":["stick"],
+  "ru":{"name":"Магнитометр","line":"Внешний датчик на проводе: магнитное поле у двигателя, соленоида, катушки.","model":"Плата GY-271, чип QMC5883P (проверен на железе)"},
+  "en":{"name":"Magnetometer","line":"An external sensor on a wire: the magnetic field near a motor, solenoid or coil.","model":"GY-271 board, QMC5883P chip (tested on hardware)"},
+  "icon":"M32 8v48M8 32h48M18 18l28 28M46 18L18 46"},
+ {"id":"tachometer","slug":"tachometer","devices":["stick"],
+  "ru":{"name":"Оборотомер","line":"Бесконтактный замер оборотов по отражающей метке, ИК-лучом."},
+  "en":{"name":"Tachometer","line":"Contactless shaft RPM from a reflective mark, by an infrared beam."},
+  "icon":"M10 46a22 22 0 1 1 44 0M32 46l12-16"},
+ {"id":"sound","slug":"sound","devices":["stick","cardputer"],
+  "ru":{"name":"Звукометр","line":"Уровень шума, признаки кавитации, шума подшипников и ударов."},
+  "en":{"name":"Sound meter","line":"Noise level, signs of cavitation, bearing noise and impacts."},
+  "icon":"M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"},
+ {"id":"bridge","slug":"bridge","devices":["stick","cardputer"],
+  "ru":{"name":"Мостик","line":"Крен, дифферент, качка судна, оценка GM и риск резонанса."},
+  "en":{"name":"Bridge","line":"Heel, trim, ship motion, a rough GM and resonance risk."},
+  "icon":"M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"}
+]

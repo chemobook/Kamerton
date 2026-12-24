@@ -235,6 +235,7 @@ footer a{color:var(--brass)}
   .phones{gap:12px}
   .top .wrap{gap:12px}
 }
+{{FUNCCSS}}
 </style>
 </head>
 <body>
@@ -242,10 +243,11 @@ footer a{color:var(--brass)}
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg><span class="ru">Камертон</span><span class="en">Kamerton</span></a>
   <nav class="nav">
-    <a href="#vibro"><span class="ru">Виброметр</span><span class="en">Vibration</span></a>
-    <a href="#tacho"><span class="ru">Оборотомер</span><span class="en">Tachometer</span></a>
-    <a href="#sound"><span class="ru">Звукометр</span><span class="en">Sound</span></a>
-    <a href="#bridge"><span class="ru">Мостик</span><span class="en">Bridge</span></a>
+    <a href="vibration/"><span class="ru">Вибрация</span><span class="en">Vibration</span></a>
+    <a href="magnetometer/"><span class="ru">Магнитометр</span><span class="en">Magnetometer</span></a>
+    <a href="tachometer/"><span class="ru">Оборотомер</span><span class="en">Tachometer</span></a>
+    <a href="sound/"><span class="ru">Звукометр</span><span class="en">Sound</span></a>
+    <a href="bridge/"><span class="ru">Мостик</span><span class="en">Bridge</span></a>
     <a href="#install"><span class="ru">Установка</span><span class="en">Install</span></a>
     <a href="https://github.com/chemobook/Kamerton">GitHub</a>
   </nav>
@@ -463,11 +465,11 @@ footer a{color:var(--brass)}
 
 <div class="hero"><div class="wrap">
   <div>
-    <p class="eyebrow"><span class="ru">Открытые инструменты для машинного отделения</span><span class="en">Open tools for the engine room</span></p>
-    <h1><span class="ru">Карманный диагност судовых механизмов</span><span class="en">Pocket diagnostic tool for ship machinery</span></h1>
+    <p class="eyebrow"><span class="ru">Камертон</span><span class="en">Kamerton</span></p>
+    <h1><span class="ru">Карманный диагност для судового механика</span><span class="en">A pocket diagnostic tool for the ship’s engineer</span></h1>
     <p class="lead">
-      <span class="ru">Камертон — бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Стик прикладывают к корпусу подшипника, и через минуту телефон показывает вибрацию по ISO 10816, спектр и обороты. Есть ещё звукометр и режим «Мостик» для крена и качки, а Cardputer следит за судовой сетью Wi-Fi.</span>
-      <span class="en">Kamerton is free firmware for the M5StickS3 and Cardputer ADV pocket computers. Place the stick on the bearing housing, and within a minute the phone shows the ISO 10816 vibration level, the spectrum and the running speed. There is also a sound meter and a Bridge mode for heel and ship motion, and the Cardputer watches the ship’s Wi-Fi network.</span>
+      <span class="ru">Бесплатная прошивка для карманных компьютеров M5StickS3 и Cardputer ADV. Вибрация по ISO 10816, магнитное поле, обороты и звук: стик приложили, и результат на экране. Без интернета и регистрации, данные остаются у вас.</span>
+      <span class="en">Free firmware for the M5StickS3 and Cardputer ADV pocket computers. ISO 10816 vibration, magnetic field, speed and sound: place the stick and read the result on its screen. No internet, no sign-up, and your data stays with you.</span>
     </p>
     <div class="cta">
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
@@ -487,209 +489,15 @@ footer a{color:var(--brass)}
   </figure>
 </div></div>
 
-<section id="vibro"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 1 · только M5StickS3</span><span class="en">Mode 1 · M5StickS3 only</span></p>
-  <h2><span class="ru">Виброметр: замер вибрации и вибродиагностика насосов</span><span class="en">Vibration meter: pump vibration measurement and analysis</span></h2>
-  <div class="abouthead">
-  <div class="sub">
-    <p class="ru">Стик крепится к корпусу подшипника и через минуту показывает виброскорость по трём осям, зону по ISO 10816, спектр и обороты. Результат и вероятные причины видны на экране и на телефоне: насос в норме, пора планировать ремонт или пора останавливать. Это карманный прибор для быстрой оценки, а не лабораторный анализатор. Закрепляйте стик жёстко: магнитом, струбциной или скотчем 3M VHB; в руке получится лишь грубая оценка. Внешний датчик LIS3DSH на подшипнике отделяет вибрацию насоса от вибрации фундамента.</p>
-    <p class="en">The stick is fixed to the bearing housing and within a minute shows velocity on three axes, the ISO 10816 zone, the spectrum and the running speed. The result and the likely causes appear on its screen and on the phone: the pump is fine, a repair should be planned, or it must be stopped. It is a pocket tool for a quick assessment, not a lab analyser. Fix the stick rigidly with a magnet, a clamp or 3M VHB tape; held in the hand it gives only a rough estimate. An external LIS3DSH sensor on the bearing separates the pump’s vibration from the foundation’s.</p>
-    <div class="modes" style="margin:22px 0 0">
-      <a href="#vibro"><b>1</b><span class="ru">Виброметр</span><span class="en">Vibration meter</span></a>
-      <a href="#tacho"><b>2</b><span class="ru">Оборотомер</span><span class="en">Tachometer</span></a>
-      <a href="#sound"><b>3</b><span class="ru">Звукометр</span><span class="en">Sound meter</span></a>
-      <a href="#bridge"><b>4</b><span class="ru">Мостик</span><span class="en">Bridge</span></a>
-          <a href="#devices"><b>5</b><span class="ru">Сеть</span><span class="en">Network</span></a>
-    </div>
-  </div>
-  <figure class="hand"><svg viewBox="0 0 560 340" role="img">
-    <title class="ru">Стик на корпусе подшипника насоса передаёт результат на телефон</title><title class="en">The stick on the pump bearing housing sends the result to a phone</title>
-    <rect width="560" height="340" fill="#0E2A47"/><rect width="560" height="340" fill="url(#stgrid)"/>
-    <rect x="20" y="276" width="380" height="14" rx="3" fill="#0A2038" stroke="#5E7A99" stroke-width="1.5"/>
-    <g stroke="#8FA8C4" stroke-width="2" stroke-linejoin="round">
-      <rect x="34" y="150" width="140" height="104" rx="16" fill="#1F4A74"/>
-      <rect x="22" y="170" width="14" height="64" rx="3" fill="#163F66"/>
-      <rect x="174" y="180" width="26" height="44" fill="#163F66"/>
-      <rect x="200" y="168" width="54" height="68" rx="6" fill="#24527F"/>
-      <circle cx="312" cy="202" r="50" fill="#1F4A74"/>
-      <rect x="300" y="122" width="26" height="32" fill="#163F66"/><rect x="290" y="114" width="46" height="10" rx="2" fill="#24527F"/>
-      <rect x="362" y="190" width="24" height="24" fill="#163F66"/>
-      <path d="M54 254v22M154 254v22M212 236v40M242 236v40M290 250v26M334 250v26"/>
-    </g>
-    <g stroke="#8FA8C4" stroke-width="1.5" opacity=".55"><path d="M54 160v84M74 160v84M94 160v84M114 160v84M134 160v84M154 160v84"/></g>
-    <rect x="207" y="158" width="40" height="10" rx="2" fill="#6E747B"/>
-    <g transform="translate(186 104)"><svg width="84" height="42" viewBox="0 0 480 240" overflow="visible"><use href="#dev"/></svg></g>
-    <g fill="none" stroke="#C9A24B" stroke-width="3" stroke-linecap="round"><path d="M226 94a14 14 0 0 1 14-14" opacity=".9"/><path d="M218 94a22 22 0 0 1 22-22" opacity=".6"/><path d="M210 94a30 30 0 0 1 30-30" opacity=".35"/></g>
-    <rect x="440" y="70" width="96" height="190" rx="16" fill="#1A1D21" stroke="#5E6670" stroke-width="2"/>
-    <rect x="448" y="84" width="80" height="162" rx="6" fill="#0B1A2A"/>
-    <rect x="456" y="94" width="24" height="18" rx="3" fill="#E9B53E"/><rect x="486" y="96" width="34" height="6" rx="2" fill="#F3F6FA"/><rect x="486" y="106" width="22" height="4" rx="2" fill="#6F86A0"/>
-    <path d="M456 226 H520" stroke="#3B5470" stroke-width="1.5"/>
-    <g fill="#C9A24B"><rect x="460" y="196" width="5" height="30"/><rect x="469" y="150" width="5" height="76"/><rect x="478" y="186" width="5" height="40"/><rect x="487" y="170" width="5" height="56"/><rect x="496" y="206" width="5" height="20"/><rect x="505" y="196" width="5" height="30"/><rect x="514" y="214" width="5" height="12"/></g>
-    <path d="M280 96 C340 60 390 70 432 110" fill="none" stroke="#35D6B4" stroke-width="2" stroke-dasharray="6 6"/>
-    <g font-family="Golos Text,Arial,sans-serif" font-size="15" fill="#F3F6FA">
-      <g class="ru"><text x="150" y="56">стик на магните</text><text x="150" y="316">корпус подшипника</text><text x="330" y="56">Wi-Fi</text><text x="452" y="290">телефон</text></g>
-      <g class="en"><text x="150" y="56">stick on a magnet</text><text x="150" y="316">bearing housing</text><text x="330" y="56">Wi-Fi</text><text x="456" y="290">phone</text></g>
-    </g>
-    <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M200 62 L216 100"/><path d="M226 300 L228 240"/></g>
-  </svg></figure>
-  </div>
-  <div class="cols">
-    <div><h3><span class="ru">Оценка по ISO 10816</span><span class="en">ISO 10816 assessment</span></h3><p><span class="ru">Замер по шагам ведёт от выбора механизма до оценки. СКЗ виброскорости по трём осям и зона A–D. Эксцесс и ВЧ-энергия помогают заметить износ подшипника.</span><span class="en">A step-by-step measurement leads from the choice of the machine to the verdict. Velocity RMS on three axes with zones A–D. Kurtosis and HF energy help spot bearing wear.</span></p></div>
-    <div><h3><span class="ru">Поиск причины</span><span class="en">Finding the cause</span></h3><p><span class="ru">Обороты и частота сети определяются по спектру. Пики 1×, 2×, лопаточная, частоты подшипника и зацепления подписаны.</span><span class="en">Running speed and mains frequency come from the spectrum. Peaks at 1×, 2×, blade pass, bearing and gear mesh frequencies are labelled.</span></p></div>
-    <div><h3><span class="ru">Судовой фон</span><span class="en">Ship background</span></h3><p><span class="ru">Вибрация ГД, дизель-генераторов, валопровода и винта помечается на спектре и не искажает оценку насоса.</span><span class="en">Vibration from the main engine, generators, shafting and propeller is marked on the spectrum and kept out of the pump assessment.</span></p></div>
-    <div><h3><span class="ru">Полная автономность</span><span class="en">Fully standalone</span></h3><p><span class="ru">Стик поднимает свою сеть Wi-Fi KAMERTON. Интерфейс на телефоне — на четырёх языках, экран стика — на русском или английском.</span><span class="en">The stick runs its own Wi-Fi network, KAMERTON. The phone interface speaks four languages; the stick screen is in Russian or English.</span></p></div>
-  </div>
-  <h3><span class="ru">На телефоне</span><span class="en">On the phone</span></h3>
-  <p class="small" style="margin-bottom:16px"><span class="ru">Снимки сделаны на имитаторе стика: насос на 1476 об/мин.</span><span class="en">Taken with the stick simulator: a pump running at 1476 rpm.</span></p>
-  <div class="phones ru">
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-top.jpg" alt="Показатели вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Показатели</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-spec.jpg" alt="Спектр вибрации судового насоса на телефоне" loading="lazy"></div><figcaption>Спектр</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-wave.jpg" alt="Сигнал на телефоне" loading="lazy"></div><figcaption>Сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-ru-pump.jpg" alt="Настройки насоса" loading="lazy"></div><figcaption>Насос</figcaption></figure>
-  </div>
-  <div class="phones en">
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-top.jpg" alt="Ship pump vibration figures on a phone" loading="lazy"></div><figcaption>Figures</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-spec.jpg" alt="Ship pump vibration spectrum on a phone" loading="lazy"></div><figcaption>Spectrum</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-wave.jpg" alt="Signal on a phone" loading="lazy"></div><figcaption>Signal</figcaption></figure>
-    <figure><div class="frame"><img src="{{ROOT}}img/phone-en-pump.jpg" alt="Pump settings" loading="lazy"></div><figcaption>Pump</figcaption></figure>
-  </div>
-  <p class="note"><span class="ru">Камертон — инструмент для оценки и наблюдения за трендом, а не поверенное средство измерений. Встроенного датчика (до ~740 Гц) хватает для дисбаланса, расцентровки, ослабления креплений и развитых дефектов подшипников; ранние дефекты (2–20 кГц) он не видит. <a href="accuracy.html">Точность и ограничения</a>.</span><span class="en">Kamerton is a tool for assessment and trending, not a calibrated measuring instrument. The built-in sensor (up to ~740 Hz) is enough for unbalance, misalignment, looseness and developed bearing faults; it cannot see early defects (2–20 kHz). <a href="accuracy.html">Accuracy and limits</a>.</span></p>
-</div></section>
+{{FUNCTIONS}}
 
-<section id="tacho" class="alt"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 2 · только M5StickS3</span><span class="en">Mode 2 · M5StickS3 only</span></p>
-  <h2><span class="ru">Оборотомер (тахометр): бесконтактный замер оборотов</span><span class="en">Tachometer: contactless shaft RPM measurement</span></h2>
-  <p class="sub"><span class="ru">Бесконтактный замер оборотов ИК-лучом. На вал или колесо наклеивается светлая отражающая метка, стик направляется на неё с 5–15 см и считает обороты по отражениям. Проверочный диск для печати присылает бот @vibrometer_bot в разделе «Проверка устройства».</span><span class="en">Contactless speed measurement with an IR beam. A light reflective mark goes on the shaft or wheel; the stick, pointed at it from 5–15 cm, counts revolutions from the reflections. The bot @vibrometer_bot sends a printable test disk under “Device check”.</span></p>
-  <div class="tacho">
-    <figure><svg viewBox="0 0 720 340" role="img">
-      <title class="ru">Стик светит ИК-лучом на отражающую метку на колесе и принимает отражение</title>
-      <title class="en">The stick sends an IR beam to a reflective mark on the wheel and receives the reflection</title>
-      <defs>
-        <linearGradient id="shaftg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A949F"/><stop offset=".35" stop-color="#D5DCE3"/><stop offset=".6" stop-color="#7B8590"/><stop offset="1" stop-color="#3E464F"/></linearGradient>
-        <linearGradient id="beamg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF5A4E" stop-opacity=".9"/><stop offset="1" stop-color="#FF5A4E" stop-opacity=".35"/></linearGradient>
-        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C9A24B"/></marker>
-      </defs>
-      <rect width="720" height="340" fill="#0E2A47"/><rect width="720" height="340" fill="url(#stgrid)"/>
-      <!-- wheel on its shaft, the mark on its face -->
-      <rect x="560" y="148" width="160" height="44" fill="url(#shaftg)"/>
-      <path d="M540 45 H572 A85 125 0 0 1 572 295 H540 Z" fill="url(#shaftg)"/>
-      <ellipse cx="540" cy="170" rx="85" ry="125" fill="#56616D" stroke="#C6CFD8" stroke-width="2"/>
-      <ellipse cx="540" cy="170" rx="76" ry="112" fill="#39444F"/>
-      <g fill="#1B2530"><ellipse cx="596.1" cy="170.0" rx="8" ry="12"/><ellipse cx="568.0" cy="241.4" rx="8" ry="12"/><ellipse cx="511.9" cy="241.4" rx="8" ry="12"/><ellipse cx="511.9" cy="98.6" rx="8" ry="12"/><ellipse cx="568.0" cy="98.6" rx="8" ry="12"/></g>
-      <ellipse cx="540" cy="170" rx="26" ry="38" fill="#7B8590" stroke="#C6CFD8" stroke-opacity=".6"/><ellipse cx="540" cy="170" rx="11" ry="16" fill="#A7B0BA"/>
-      <polygon points="460.0,199.3 460.0,140.7 500.4,155.5 500.4,184.5" fill="#F4F7FA"/>
-      <ellipse cx="482" cy="170" rx="10" ry="13" fill="#FF5A4E" opacity=".55"/>
-      <path d="M478 64 A95 140 0 0 1 606 68" fill="none" stroke="#C9A24B" stroke-width="2.5" marker-end="url(#ah)"/>
-      <!-- stick, end-on towards the shaft -->
-      <g transform="translate(40 128)">
-        <rect width="190" height="84" rx="16" fill="#3A3F46" stroke="#fff" stroke-opacity=".15"/>
-        <rect x="14" y="12" width="120" height="60" rx="6" fill="#000"/>
-        <text x="24" y="38" font-family="Golos Text,Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">1487</text>
-        <text class="ru" x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">об/мин · ИК</text>
-        <text class="en" x="24" y="58" font-family="Golos Text,Arial,sans-serif" font-size="12" fill="#35D6B4">rpm · IR</text>
-        <rect x="184" y="18" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="26" r="4" fill="#FF5A4E"/>
-        <rect x="184" y="50" width="10" height="16" rx="3" fill="#1E1E24"/><circle cx="192" cy="58" r="4" fill="#5A6470"/>
-      </g>
-      <!-- beams -->
-      <polygon points="236,153 482,158 482,182 236,155" fill="url(#beamg)"/>
-      <line x1="236" y1="154" x2="480" y2="166" stroke="#FF7A6E" stroke-width="2.5" stroke-dasharray="10 6"/>
-      <line x1="480" y1="175" x2="238" y2="186" stroke="#FFB0A8" stroke-width="2.5" stroke-dasharray="4 6"/>
-      <polygon points="244,182 232,186 244,191" fill="#FFB0A8"/>
-      <!-- labels -->
-      <g font-family="Golos Text,Arial,sans-serif" font-size="17" fill="#F3F6FA">
-        <g class="ru"><text x="232" y="118">ИК-излучатель</text><text x="232" y="232">ИК-приёмник</text><text x="270" y="72">отражающая метка</text><text x="350" y="270" text-anchor="middle">5–15 см</text></g>
-        <g class="en"><text x="232" y="118">IR emitter</text><text x="232" y="232">IR receiver</text><text x="300" y="72">reflective mark</text><text x="350" y="270" text-anchor="middle">5–15 cm</text></g>
-      </g>
-      <g stroke="#C9A24B" stroke-width="1.2" fill="none"><path d="M260 124 L262 150"/><path d="M260 218 L262 192"/><path d="M418 80 L472 148"/><path d="M236 282 H464 M236 276 V288 M464 276 V288"/></g>
-    </svg></figure>
-    <div>
-      <h3><span class="ru">Что показывает экран</span><span class="en">What the screen shows</span></h3>
-      <ul class="list ru">
-        <li>Обороты по ИК-метке и рядом — обороты, найденные по спектру вибрации: можно сверить одно с другим.</li>
-        <li>Бегущий график за 30–60 с со средней линией и полосой ±1 %: видно, плавают ли обороты.</li>
-        <li>Скольжение асинхронного двигателя относительно синхронной частоты и подсказка: холостой ход, норма или перегруз.</li>
-        <li>Разброс оборотов в об/мин.</li>
-      </ul>
-      <ul class="list en">
-        <li>Speed from the IR mark, and next to it the speed found in the vibration spectrum, so one checks the other.</li>
-        <li>A running 30–60 s graph with an average line and a ±1 % band shows whether the speed drifts.</li>
-        <li>Induction motor slip against synchronous speed, with a hint: idle, normal or overload.</li>
-        <li>Speed spread in rpm.</li>
-      </ul>
-    </div>
-  </div>
-</div></section>
-
-<section id="sound"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 3 · M5StickS3 и Cardputer ADV</span><span class="en">Mode 3 · M5StickS3 and Cardputer ADV</span></p>
-  <h2><span class="ru">Звукометр: шум механизмов и кавитация насоса</span><span class="en">Sound meter: machinery noise and pump cavitation</span></h2>
-  <p class="sub"><span class="ru">Встроенный микрофон слушает агрегат и дополняет замер вибрации. Микрофон включается только на экранах звукометра, на остальных он выключен.</span><span class="en">The built-in microphone listens to the machine and complements the vibration reading. It is on only on the sound meter screens and off everywhere else.</span></p>
-  <div class="sound">
-    <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-6.png" alt="Экран «Звукометр»: уровень в дБ(A) и три полосы" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-6.png" alt="Sound meter screen: level in dB(A) and three bars" loading="lazy"></div>
-    <div>
-      <h3><span class="ru">Что на экране</span><span class="en">What the screen shows</span></h3>
-      <ul class="list ru">
-        <li>Уровень шума в дБ(A) — ориентир, а не показание поверенного шумомера.</li>
-        <li>Кавитация: широкополосный шум насоса.</li>
-        <li>Подшипники и трение: высокочастотная составляющая.</li>
-        <li>Удары: короткие импульсы в сигнале.</li>
-        <li>Фон машинного отделения: долгое нажатие большой кнопки (на Cardputer — <code>Enter</code>) через 2 секунды начинает его запись, она идёт 3 секунды; дальше он вычитается из замера. Повторное долгое нажатие сбрасывает фон.</li>
-      </ul>
-      <ul class="list en">
-        <li>Noise level in dB(A), as a guide rather than a reading of a calibrated sound level meter.</li>
-        <li>Cavitation: broadband pump noise.</li>
-        <li>Bearings and friction: the high-frequency part.</li>
-        <li>Impacts: short pulses in the signal.</li>
-        <li>Engine-room background: a long press of the big button (<code>Enter</code> on the Cardputer) starts recording it after 2 seconds, for 3 seconds; after that it is subtracted from the reading. Another long press clears it.</li>
-      </ul>
-      <p class="small"><span class="ru">Полосы загораются, только когда шум громче 42 дБ(A): в тихой комнате им нечего показывать.</span><span class="en">The bars light up only above 42 dB(A): a quiet room has nothing for them to show.</span></p>
-    </div>
-  </div>
-</div></section>
-
-<section id="bridge" class="alt"><div class="wrap">
-  <p class="mode-k"><span class="ru">Режим 4 · M5StickS3 и Cardputer ADV</span><span class="en">Mode 4 · M5StickS3 and Cardputer ADV</span></p>
-  <h2><span class="ru">Мостик: крен, дифферент и качка судна</span><span class="en">Bridge: heel, trim and ship motion</span></h2>
-  <p class="sub"><span class="ru">Прибор лежит плашмя в рубке и следит за поведением судна по тому же встроенному датчику. На экране только главное: крен, дифферент и схема судна, чтобы прибор легко было правильно положить: стик кладут USB к корме. Подробности и данные судна — на странице в браузере, вкладка «Мостик».</span><span class="en">The device lies flat on the bridge and follows the ship's motion with the same built-in sensor. The screen shows only the essentials: heel, trim and an outline of the ship so the device is easy to place correctly: the stick lies with its USB to the stern. Details and the ship's data are on the browser page, tab "Bridge".</span></p>
-  <div class="sound">
-    <div class="frame"><img class="ru" src="{{ROOT}}img/stick-ru-12.png" alt="Экран «Мостик»: крен, дифферент и схема судна" loading="lazy"><img class="en" src="{{ROOT}}img/stick-en-12.png" alt="Bridge screen: heel, trim and the ship scheme" loading="lazy"></div>
-    <div>
-      <h3><span class="ru">Что считает</span><span class="en">What it works out</span></h3>
-      <ul class="list ru">
-        <li>Крен и дифферент: крупно положение в эту секунду, рядом среднее без качки. Любое положение можно принять за 0 одной кнопкой.</li>
-        <li>Бортовая и килевая качка: период и размах за последние 2 минуты; вертикальные ускорения и удары о волну за час.</li>
-        <li>Оценка метацентрической высоты GM по периоду качки и ширине судна. Это грубая оценка (ошибка 20–30 % и больше): она показывает тенденцию, но не заменяет расчёт остойчивости.</li>
-        <li>Предупреждение о параметрическом резонансе, когда период качки примерно вдвое больше периода встречи с волной, и об обычном резонансе.</li>
-        <li>Вибрация корпуса от главного двигателя и винта (лопастная частота) по заданным оборотам и числу лопастей. Только на стике.</li>
-      </ul>
-      <ul class="list en">
-        <li>Heel and trim: the large figures show this moment, the mean without the rolling is beside them. Any position becomes 0 with one button.</li>
-        <li>Roll and pitch: period and amplitude over the last 2 minutes; vertical accelerations and slamming per hour.</li>
-        <li>A GM estimate from the roll period and the beam. It is rough (20–30 % off or more): it shows the trend but does not replace a stability calculation.</li>
-        <li>A warning of parametric resonance, when the roll period is about twice the wave encounter period, and of ordinary resonance.</li>
-        <li>Hull vibration from the main engine and propeller (blade rate) from the set speeds and blade count. On the stick only.</li>
-      </ul>
-      <p class="small"><span class="ru">Ровный стол не нужен: положите прибор, нажмите Enter (на стике подержите большую кнопку), и это положение станет нулём. <a href="{{ROOT}}Kamerton-FAQ.pdf">Подробнее в FAQ</a>.</span><span class="en">No level table is needed: lay the device down, press Enter (hold the big button on the stick), and that position becomes 0. <a href="{{ROOT}}Kamerton-FAQ.pdf">More in the FAQ (PDF, Russian)</a>.</span></p>
-    </div>
-  </div>
-</div></section>
+{{PRINCIPLES}}
 
 <section id="devices"><div class="wrap">
   <h2><span class="ru">Два прибора — разные задачи</span><span class="en">Two devices, different jobs</span></h2>
   <p class="sub"><span class="ru">Стик проверяет механизмы: вибрацию и обороты. Cardputer смотрит за судовой сетью Wi-Fi.</span><span class="en">The stick checks machinery: vibration and running speed. The Cardputer watches the ship’s Wi-Fi network.</span></p>
   <h3 class="cmph"><span class="ru">Что на чём работает</span><span class="en">What works on which</span></h3>
-  <div class="cmpw"><table class="cmp"><thead><tr><th scope="col"><span class="ru">Что умеет</span><span class="en">What it does</span></th><th scope="col">M5StickS3</th><th scope="col">Cardputer ADV</th></tr></thead><tbody>
-<tr><th scope="row"><span class="ru">Виброметр: ISO 10816, спектр, три оси</span><span class="en">Vibration meter: ISO 10816, spectrum, three axes</span></th><td class="y">✓</td><td class="n">—</td></tr>
-<tr><th scope="row"><span class="ru">Оборотомер по ИК-метке</span><span class="en">Tachometer with an IR mark</span></th><td class="y">✓</td><td class="n">—</td></tr>
-<tr><th scope="row"><span class="ru">Отчёт ИИ по замерам вибрации</span><span class="en">AI report on the vibration readings</span></th><td class="y">✓</td><td class="n">—</td></tr>
-<tr><th scope="row"><span class="ru">Звукометр</span><span class="en">Sound meter</span></th><td class="y">✓</td><td class="y">✓</td></tr>
-<tr><th scope="row"><span class="ru">Мостик: крен, дифферент, качка</span><span class="en">Bridge: heel, trim, ship motion</span></th><td class="y">✓</td><td class="y">✓</td></tr>
-<tr><th scope="row"><span class="ru">Мостик: вибрация корпуса</span><span class="en">Bridge: hull vibration</span></th><td class="y">✓</td><td class="n">—</td></tr>
-<tr><th scope="row"><span class="ru">Сеть: Wi-Fi вокруг, устройства, подсети</span><span class="en">Network: Wi-Fi around, devices, subnets</span></th><td class="n">—</td><td class="y">✓</td></tr>
-<tr><th scope="row"><span class="ru">Слежение за связью, журнал на microSD</span><span class="en">Link watch, log on microSD</span></th><td class="n">—</td><td class="y">✓</td></tr>
-<tr><th scope="row"><span class="ru">Wi-Fi KAMERTON и страница на телефоне</span><span class="en">KAMERTON Wi-Fi and the phone page</span></th><td class="y">✓</td><td class="y">✓</td></tr>
-<tr><th scope="row"><span class="ru">Управление</span><span class="en">Controls</span></th><td><span class="ru">две кнопки</span><span class="en">two buttons</span></td><td><span class="ru">клавиатура</span><span class="en">keyboard</span></td></tr>
-</tbody></table></div>
+  {{MATRIX}}
   <p class="small" style="margin-top:12px"><span class="ru">Виброметра на Cardputer нет: его трудно закрепить на насосе. Позже планируем вернуть его с внешним датчиком на проводе. Сеть шлёт запросы только по нажатию: в чужой сети сначала спросите разрешения.</span><span class="en">The Cardputer has no vibration meter: it is hard to fix to a pump. We plan to bring it back later with an external sensor on a wire. The Network mode sends requests only when you press the key: ask permission before using it in someone else’s network.</span></p>
 </div></section>
 
@@ -932,6 +740,7 @@ footer a{color:var(--brass)}
 </script>
 <script>
 (function(){
+  (function(){var m={'#vibro':'vibration/','#tacho':'tachometer/','#sound':'sound/','#bridge':'bridge/'};if(m[location.hash])location.replace(m[location.hash]);})();
   function openTo(h){if(!h)return;var t=document.getElementById(h.slice(1));if(!t)return;var d=t.closest('details');if(d&&!d.open){d.open=true;}if(d)setTimeout(function(){t.scrollIntoView()},0);}
   window.addEventListener('hashchange',function(){openTo(location.hash)});
   openTo(location.hash);

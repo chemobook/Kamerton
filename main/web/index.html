@@ -439,9 +439,10 @@ details.more{margin:8px 0 0}
 </div>
 </section>
 <section class="fsec" id="f5">
+<div class="card hide" id="p-rec"></div>
 <div class="card" id="p-list">
   <h3 style="margin-top:0">Сохранённые замеры</h3>
-  <div class="hint">Отметьте, что отправить на ИИ: один механизм, можно несколько замеров.</div>
+  <div class="hint">Замеры, сохранённые в этом браузере. Анализ своим ИИ делается в карточке устройства.</div>
   <div id="lsBox"></div>
   <div class="row"><button class="btn" id="lsMore">Показать ещё</button><button class="btn dng" id="lsClear">Удалить всё</button></div>
   <div class="hint" id="lsWhere"></div>
@@ -1519,7 +1520,7 @@ function lsDraw(){if(fCur!==5)return;const a=lsAll();
   const place=q=>q.rec?(q.x.kind==='tacho'?T('Тахометр'):T('Шумомер')):q.x.walk?q.x.walk.filter(w=>w.v!=null).length>1?T('обход, точек: {0}',q.x.walk.filter(w=>w.v!=null).length):'':ptTxt(q.x);
   const val=q=>q.rec?(q.x.kind==='tacho'?Math.round(q.x.rpm||0)+' '+T('об/мин'):Math.round(q.x.dba||0)+' '+T('дБ(A)')):vf(q.x.v)+' '+T('мм/с');
   const z=q=>q.rec?'':`<span class="gdz" style="background:${ZC[q.x.zone]||'#444'}">${esc(q.x.zone||'-')}</span>`;
-  $('lsBox').innerHTML=a.length?a.slice(0,lsN).map(q=>`<div class="ls"><label><input type="checkbox" data-k="${q.k}" ${aiSel.has(q.k)?'checked':''} ${q.no?'disabled':''}>${z(q)}<span class="n"><b>${esc(q.p||T('без названия'))}</b><span>${dt(q.x.t)}${place(q)?' · '+place(q):''}${q.no?' · '+T('старый вид, на ИИ не уходит'):''}${q.x.over?` · <span class="warn">${T('перегрузка')}</span>`:''}${q.x.sent?` · <span class="good">✓ ${T('отправлен')}</span>`:''}</span></span><span class="v">${val(q)}</span></label><button class="btn sm" data-del="${q.k}" title="${T('Удалить')}">✕</button></div>`).join(''):`<div class="hint">${T('Пока пусто. Замер сохраняется сам в конце «Замера вибрации» или кнопкой «Сохранить замер».')}</div>`;
+  $('lsBox').innerHTML=a.length?a.slice(0,lsN).map(q=>`<div class="ls"><label>${z(q)}<span class="n"><b>${esc(q.p||T('без названия'))}</b><span>${dt(q.x.t)}${place(q)?' · '+place(q):''}${q.x.over?` · <span class="warn">${T('перегрузка')}</span>`:''}</span></span><span class="v">${val(q)}</span></label><button class="btn sm" data-del="${q.k}" title="${T('Удалить')}">✕</button></div>`).join(''):`<div class="hint">${T('Пока пусто. Замер сохраняется сам в конце «Замера вибрации» или кнопкой «Сохранить замер».')}</div>`;
   $('lsMore').classList.toggle('hide',a.length<=lsN);$('lsMore').textContent=T('Показать ещё {0}',Math.max(0,a.length-lsN));
   $('lsClear').classList.toggle('hide',!a.length);$('lsClear').textContent=T('Удалить всё ({0})',a.length);
   $('lsWhere').textContent=a.length?T('Список хранится только в этом браузере и отдельно для каждого адреса прибора. Сейчас открыт адрес {0}.',location.host):'';
@@ -1886,6 +1887,7 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   if(n===0)resize();if(GXF[n]){gxBack(GXF[n]);gxDraw(GXF[n])}if(n===8)pwDraw(true);if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();lsOpen();aiOpen()}
   if(n===9&&window.cdShow)cdShow();
+  if(n===5&&window.recLoad)recLoad();
   if(n===6){netPoll();netCfg()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
@@ -2437,7 +2439,7 @@ function cdFlow(){const c=CD.c,fl=CD.fl,n=c.points.length,p=c.points[fl.i];if(!p
   if(fl.step==='run'){const L=CD.live||{left:10},f=L.pr!=null?L.pr:(10-(L.left==null?10:L.left))/10,C=2*Math.PI*54;
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
     <svg viewBox="0 0 120 120" style="width:200px;display:block;margin:10px auto"><circle cx="60" cy="60" r="54" fill="none" stroke="#2a3440" stroke-width="9"/><circle cx="60" cy="60" r="54" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="72" font-size="40" font-weight="700" text-anchor="middle" fill="currentColor">${L.left==null?10:L.left}</text></svg>
-    <h3 style="margin:6px 0">${L.phase==='count'?T('Приготовьтесь'):T('Идёт замер')}</h3><div style="font-size:16px">${L.hint==='moved'?`<span style="color:#ffb300">${T('Стик двигается. Закрепите его и не стучите рядом.')}</span>`:L.phase==='count'?T('Уберите руку: замер начнётся через {0} с',L.left):T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
+    <h3 style="margin:6px 0">${L.phase==='count'?T('Приготовьтесь'):T('Идёт замер')}</h3><div style="font-size:16px">${L.hint&&L.hint!=='none'?`<span style="color:#ffb300">${T(({sat:'Датчик перегружен, уберите магнит дальше',no_sensor:'Датчик не подключён',no_data:'Нет данных с датчика'})[L.hint]||'Стик двигается. Закрепите его и не стучите рядом.')}</span>`:L.phase==='count'?T('Уберите руку: замер начнётся через {0} с',L.left):T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
     <div class="row" style="justify-content:center"><button class="btn" data-cd="fcancel">${T('Остановить')}</button></div></div>`}
   if(fl.step==='result'){const m=fl.last,unit=c.kind==='unit',z=cardZone(m.v),pv=cdPrev(c,m),word=unit?T(pv?'Замер записан':'Первый замер записан'):T(CD_ZW['ABCD'.indexOf(z)]);
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
@@ -2601,6 +2603,43 @@ document.addEventListener('change',e=>{const R=$('cdRoot');if(!R||!R.contains(e.
   if(f){CD.c[f]=e.target.value.trim();CD.dirty=true;cdSave();return cdRender2()}
   if(e.target.id==='cdFpt'){CD.fpt=e.target.value;cdRender()}});
 function cdRender2(){const a=document.activeElement;const k=a&&a.dataset&&a.dataset.f;cdRender();if(k){const n=document.querySelector('#cdRoot [data-f="'+k+'"]');if(n)n.focus()}}
+
+// ---------- manual measurements kept on the stick (GET /api/records) ----------
+const REC={list:null,sel:null,pid:''};
+const REC_NAME={vib:'Виброметр',rpm:'Тахометр',snd:'Шумомер',mag:'Магнитометр'};
+function recWhen(r,res){let ms=0;if(r.ts>0)ms=r.ts*(r.ts<1e11?1000:1);else if(r.boot===res.boot&&res.up!=null&&r.up!=null)ms=Date.now()-(res.up-r.up)*(res.up>1e7?1:1000);
+  return ms>0?ms:0}
+function recLabel(r,res){const ms=recWhen(r,res);if(!ms)return T('Замер {0}, без даты',r.id);const d=new Date(ms),lc=LOC[LANG]||'en-GB';
+  return T(REC_NAME[r.sensor]||'Замер')+', '+d.toLocaleDateString(lc,{day:'numeric',month:'short'})+', '+d.toTimeString().slice(0,5)}
+function recFile(r,res){const ms=recWhen(r,res),n={vib:'vibrometer',rpm:'tachometer',snd:'soundmeter',mag:'magnetometer'}[r.sensor]||'meas';if(!ms)return n+'_'+r.id;const d=new Date(ms),z=x=>String(x).padStart(2,'0');return n+'_'+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+'-'+z(d.getMinutes())}
+function recVal(r){const v=r.sensor==='mag'&&r.value_ut!=null?r.value_ut:r.value,u={vib:'мм/с',rpm:'об/мин',snd:'дБ(А)',mag:'мкТ'}[r.sensor];return(r.sensor==='vib'?(+v).toFixed(2):r.sensor==='snd'||r.sensor==='mag'?(+v).toFixed(1):Math.round(v))+' '+T(u)}
+async function recLoad(){const B=$('p-rec');if(!B)return;let res;try{res=await api('/api/records',undefined,6000,true)}catch(e){B.classList.add('hide');return}
+  if(!res||!Array.isArray(res.list)){B.classList.add('hide');return}REC.res=res;REC.list=res.list;recDraw()}
+function recDraw(){const B=$('p-rec'),res=REC.res;if(!B||!REC.list)return;if(!REC.list.length){B.classList.add('hide');return}B.classList.remove('hide');
+  const nw=REC.list.filter(r=>!r.added).length;
+  B.innerHTML=`<h3 style="margin-top:0">${T('Замеры со стика')}${nw?` <span class="tag">${T('новых: {0}',nw)}</span>`:''}</h3><div class="hint">${T('Эти замеры вы сделали на стике сами, зажав синюю кнопку. Добавьте их в карточку устройства или удалите.')}</div>`+
+  REC.list.map(r=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${cdEsc(recLabel(r,res))}</b>${r.added?` <span class="tag">${T('в карточке')}</span>`:''}<br><span style="font-size:20px">${recVal(r)}</span>${r.sd!=null&&r.sensor!=='vib'?` <span class="hint">±${(+r.sd).toFixed(1)}</span>`:''}
+    <div class="row"><button class="btn${r.added?'':' pri'}" data-rec="add" data-id="${r.id}">${T('Добавить в карточку')}</button><button class="btn dng" data-rec="del" data-id="${r.id}">${T('Удалить')}</button></div></div>`).join('')+
+  (REC.sel!=null?recSheet():'')}
+function recSheet(){const r=REC.list.find(x=>x.id===REC.sel);if(!r){REC.sel=null;return''}const c=CD.c;
+  if(!c)return`<div class="card" style="border:2px solid #c8a24a"><div>${T('Сначала откройте файл карточки или создайте новую.')}</div><div class="row"><button class="btn pri" data-rec="tocard">${T('К карточке устройства')}</button><button class="btn" data-rec="x">${T('Отмена')}</button></div></div>`;
+  return`<div class="card" style="border:2px solid #c8a24a"><b>${cdEsc(recLabel(r,REC.res))} → ${cdEsc(c.name||cdDefName(c,T))}</b><div class="hint">${T('В какую точку?')}</div>
+  <select id="recPt"><option value="">${T('Без точки')}</option>${c.points.map((q,i)=>`<option value="${q.id}"${REC.pid===q.id?' selected':''}>${i+1} ${cdEsc(cdPN(q))}</option>`).join('')}</select>
+  <div class="row"><button class="btn pri" data-rec="ok">${T('Добавить')}</button><button class="btn" data-rec="x">${T('Отмена')}</button></div></div>`}
+async function recAdd(r){const c=CD.c,pid=($('recPt')||{}).value||'';REC.pid=pid;let x={};
+  if(r.sensor==='vib'){const role=['V','H','A','H2'];x={axes:(r.axes||[]).map((a,i)=>({n:AX[i],...(a&&a.role?{role:a.role}:{}),v:a&&a.v,a:a&&a.a,pk:a&&a.pk,cr:a&&a.cr,ku:a&&a.ku,fp:a&&a.fp,fv:a&&a.fv}))};if(r.axis_used!=null)x.axis_used=r.axis_used}
+  else if(r.sensor==='snd'&&r.snd)x={cav:r.snd.cavitation,bear:r.snd.bearings,imp:r.snd.impacts};
+  else if(r.sensor==='rpm'&&r.rpm)x={spread:r.rpm.spread,revs:r.rpm.revs,echo:!!r.rpm.echo};
+  else if(r.sensor==='mag'&&r.mag)x={x:r.mag.x*100,y:r.mag.y*100,z:r.mag.z*100,...(r.mag.ac_type?{ac_type:r.mag.ac_type,hz:r.mag.hz}:{})};
+  if(r.sd!=null)x.sd=r.sd;if(r.n)x.n=r.n;
+  try{const ms=recWhen(r,REC.res);cardAddMeas(c,{pid:pid||undefined,s:r.sensor,v:r.sensor==='mag'&&r.value_ut!=null?r.value_ut:r.value,ts:ms||undefined,dur:r.seconds,u:{vib:'mm/s',rpm:'rpm',snd:'dB(A)',mag:'uT'}[r.sensor],by:'stick',fw:state&&state.version,x,note:ms?undefined:'№'+r.id})}
+  catch(e){return toast(T('Ошибка'))}
+  CD.dirty=true;cdSave();r.added=1;REC.sel=null;try{await api('/api/control',{action:'rec_added',id:r.id},0,true)}catch(e){}toast(T('Замер добавлен в карточку'));recDraw()}
+document.addEventListener('click',async e=>{const b=e.target.closest('#p-rec [data-rec]');if(!b)return;const a=b.dataset.rec,id=+b.dataset.id,r=REC.list&&REC.list.find(x=>x.id===id);
+  if(a==='add'){REC.sel=id;return recDraw()}if(a==='x'){REC.sel=null;return recDraw()}
+  if(a==='tocard'){REC.sel=null;const t=document.querySelector('#ftabs [data-f="9"]');if(t)t.click();return}
+  if(a==='ok'){const q=REC.list.find(x=>x.id===REC.sel);if(q)recAdd(q);return}
+  if(a==='del'&&r){if(!confirm(T('Удалить этот замер со стика?')))return;try{await api('/api/control',{action:'rec_delete',id},0,true)}catch(er){return toast(T('Ошибка'))}REC.list=REC.list.filter(x=>x.id!==id);recDraw()}});
 /*CARD-UI-END*/
 
 </script>

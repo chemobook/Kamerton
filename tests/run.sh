@@ -10,6 +10,8 @@ F="-g -O1 -Wall -Wno-unused-function -Wno-unused-const-variable -fsanitize=addre
 ${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
 echo "== page: firmware update check"
 node tests/ota_check.js
+echo "== page: device card"
+node tests/card_check.js
 for board in "" "-DBOARD_CARDPUTER=1"; do
     echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
     ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \

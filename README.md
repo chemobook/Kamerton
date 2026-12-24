@@ -24,12 +24,15 @@ Kamerton is built on a few rules. Every new feature has to agree with them.
 6. **Free and open.** MIT licence, source code here, support is voluntary. No subscriptions, no ads, no paywall.
 7. **Honest about limits.** The built-in sensor sees up to about 740 Hz. Early bearing damage at several kilohertz is out of its reach. The limits are written down in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
-### Where it goes next
+### What is new in 0.5.1
 
-These are plans for the next versions, they are **not in this firmware** yet:
+* a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor; the phone page opens, edits and compares it, and can measure straight into a point of the card;
+* **analysis with your own AI**: the card page has a ready instruction, so any AI assistant you already use can read the file and write the report. No server of ours is needed and nothing is paid for. AI is a helper, not a verdict;
+* a **manual measurement from the stick**: hold the blue button on the first screen of an instrument; the result stays on the stick (ten are kept) and can be added to the card;
+* smoother **charts** in the browser with time scales, a sound frequency map, microphone gain with an overload warning;
+* the Telegram bot is gone from the device and the page.
 
-* a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor, which the phone page opens, edits and compares over time;
-* more sensors, found by the stick itself.
+Planned, **not in this firmware**: more sensors, found by the stick itself.
 
 ## Modes of the stick
 
@@ -46,6 +49,8 @@ The stick goes round in a circle: **Settings → Vibrometer → Tachometer → M
 
 Every function (vibration, magnetometer, sound, tachometer) has a **chart page** after the main one: hold the big button to change the scale (now, 1, 3, 10 minutes; the tachometer up to 3). After 5 minutes without action the screen dims and shows the clock and tips, the sensors stop and the processor slows down; Wi-Fi keeps working. After 10 minutes the stick on its battery switches itself off; on USB the screen and the radio go off instead, and a button brings it back. None of this happens during a measurement or in Inclinometer. The Cardputer does not sleep: it watches the network.
 
+**Manual measurement.** On the first screen of an instrument (vibration, tachometer, magnetometer, sound level meter) hold the blue button: “Hands off”, a countdown, then the result on the screen. The stick keeps the last ten, even over a switch-off; they are listed on the data page, where you can add one to a device card or delete it.
+
 The magnetometer and the tachometer **cannot work together**: the sensor plug and the IR window are on the same side of the stick. For slip, measure one after the other.
 
 **How to fix it.** The best way is a neodymium magnet on the head of a bearing-cover bolt or a foot bolt (not on a fan cover). The housings of many motors and pumps are aluminium, so the magnet goes on the bolt, not on the housing. A plastic wedge between the fins is the spare way. Always measure at the same marked point.
@@ -58,6 +63,8 @@ The magnetometer and the tachometer **cannot work together**: the sensor plug an
 | Tachometer with an IR mark | ✓ | — |
 | Magnetometer (external sensor) | ✓ | not yet |
 | Charts with a time scale | ✓ | — |
+| Manual measurement (hold the blue button) | ✓ | — |
+| Device card (in the page) | ✓ | ✓ (page only) |
 | Sound level meter | ✓ | ✓ |
 | Inclinometer | ✓ | ✓ |
 | Base vibration (Inclinometer) | ✓ | — |
@@ -66,7 +73,7 @@ The magnetometer and the tachometer **cannot work together**: the sensor plug an
 | KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
 | Controls | two buttons | keyboard |
 
-The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Inclinometer; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.0 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Inclinometer; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.1 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 The phone page speaks Russian, English, German and Filipino (picked from the browser language). The stick screen is in Russian or English.
 
@@ -81,7 +88,7 @@ The phone page speaks Russian, English, German and Filipino (picked from the bro
 | **Ship profile** (page settings, off by default; it switches on by itself if ship data were entered before) | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | the page follows the device menu: tabs Step-by-step vibration test, Vibrometer, Tachometer, Magnetometer (when connected), Sound level meter, Inclinometer, Network Wi-Fi (Cardputer), Data analysis, Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Phone** | the page follows the device menu: tabs Step-by-step vibration test, Vibrometer, Tachometer, Magnetometer (when connected), Sound level meter, Inclinometer, Network Wi-Fi (Cardputer), Data analysis (measurements, device card), Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
 | **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. |
 | **Sound level meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. Stick and Cardputer. |

@@ -23,6 +23,9 @@ python3 tools/check_standby_text.py
 echo "== function names (old names left in the sources)"
 python3 tools/check_names.py
 python3 tools/check_tabs.py
+echo "== big number font (glyphs the stick draws in it)"
+python3 tools/check_big_glyphs.py
+python3 tools/render_meas_screens.py "$T/meas" | tail -1
 echo "== web page translations (en, de, fil)"
 python3 tools/check_i18n.py
 echo "== maths"

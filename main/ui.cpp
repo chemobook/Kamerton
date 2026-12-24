@@ -888,8 +888,8 @@ void page_meas() {
     switch (m.step) {
     case meas::COUNT:
         if (m.hint == meas::H_NONE) {
-            text(GT(HANDS), 120, 30, &F18, TEXT, textdatum_t::top_center);
-            text(std::to_string(m.left), 120, 56, &F44, ACCENT, textdatum_t::top_center);
+            text(GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
+            text(std::to_string(m.left), 120, 52, &F44, ACCENT, textdatum_t::top_center);
             if (m.sensor == meas::SND) text(GT(M_QUIET), 120, 100, &F14, MUTED, textdatum_t::top_center);
         } else {
             const bool moved = m.hint == meas::H_MOVED;
@@ -914,25 +914,30 @@ void page_meas() {
         break;
     }
     default: {   // DONE
+        // The comma and the figures are all in the big font (tools/check_big_glyphs.py keeps it so).
+        auto dec = [](std::string s) {
+            if (!settings::en())
+                for (char &c : s)
+                    if (c == '.') c = ',';
+            return s;
+        };
+        auto vel = [&](float x) { return dec(fmt(x < 10 ? "%.2f" : x < 100 ? "%.1f" : "%.0f", x)); };
         std::string v;
         const char *u;
-        if (m.sensor == meas::SND) v = fmt("%.1f", m.value), u = GT(M_DB);
+        if (m.sensor == meas::SND) v = dec(fmt("%.1f", m.value)), u = GT(M_DB);
         else if (m.sensor == meas::RPM) v = fmt("%.0f", m.value), u = GT(M_RPMU);
-        else if (m.sensor == meas::MAG) v = fmt("%.2f", m.value), u = GT(M_GAUSS);
-        else v = gp_num(m.value), u = GT(MMS);
-        if (!settings::en())
-            for (char &c : v)
-                if (c == '.') c = ',';
+        else if (m.sensor == meas::MAG) v = dec(fmt("%.2f", m.value)), u = GT(M_GAUSS);
+        else v = vel(m.value), u = GT(MMS);
         const int w = (int)s_c.textWidth(v.c_str(), &F44);
         const int x = std::max(4, (240 - w - 56) / 2);
-        text(v, x, 24, &F44, TEXT);
-        text(u, x + w + 6, 46, &F14, MUTED);
+        text(v, x, 30, &F44, TEXT);
+        text(u, x + w + 6, 52, &F14, MUTED);
         if (m.sensor == meas::VIB) {
-            std::string a = std::string("X ") + gp_num(m.r.axis[0].v_rms_mms) + "   Y " + gp_num(m.r.axis[1].v_rms_mms) + "   Z " + gp_num(m.r.axis[2].v_rms_mms);
-            text(a, 120, 82, &F14, MUTED, textdatum_t::top_center);
+            std::string a = std::string("X ") + vel(m.r.axis[0].v_rms_mms) + "   Y " + vel(m.r.axis[1].v_rms_mms) + "   Z " + vel(m.r.axis[2].v_rms_mms);
+            text(a, 120, 92, &F14, MUTED, textdatum_t::top_center);
         } else {
-            std::string a = std::string(GT(M_SD)) + " ±" + fmt(m.sensor == meas::MAG ? "%.3f" : m.sensor == meas::RPM ? "%.0f" : "%.1f", m.sd);
-            text(a, 120, 82, &F14, MUTED, textdatum_t::top_center);
+            std::string a = std::string(GT(M_SD)) + " ±" + dec(fmt(m.sensor == meas::MAG ? "%.3f" : m.sensor == meas::RPM ? "%.0f" : "%.1f", m.sd));
+            text(a, 120, 92, &F14, MUTED, textdatum_t::top_center);
         }
         gp_foot(gtext::F_EXIT);
         break;

@@ -39,7 +39,9 @@ bool s_task = false;
 
 // Work buffers. The stick takes them once from PSRAM; the Cardputer has no memory to spare and
 // borrows the vibration analysis's block while that stands idle.
-int16_t *s_raw = nullptr;
+int16_t *s_raw = nullptr;     // the block that is being processed
+int16_t *s_rawA = nullptr;    // the two blocks the microphone fills in turn (the next one is queued before this one is processed)
+int16_t s_rawB[N];
 float *s_re = nullptr, *s_im = nullptr;
 float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
 constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2;
@@ -56,13 +58,13 @@ bool get_bufs() {
     }
     if (!p) return false;
     s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
-    s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    s_raw = s_rawA = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
     return true;
 }
 void drop_bufs() {
     if (board::HAS_PSRAM || board::HAS_VIBRO) return;
     heap_caps_free(s_re);
-    s_re = s_im = s_spec = s_bg = nullptr, s_raw = nullptr;
+    s_re = s_im = s_spec = s_bg = nullptr, s_raw = s_rawA = nullptr;
 }
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
@@ -456,13 +458,14 @@ void process() {
 }
 
 void task(void *) {
-    bool running = false;
+    bool running = false, queued = false;
+    int cur = 0;
     while (true) {
         if (!s_on) {
             if (running) {
                 mic(false);
                 drop_bufs();
-                running = false;
+                running = false, queued = false;
                 s_active = false;
                 s_wait_until = 0, s_learning = 0;   // left the screen: no recording when it comes back
                 std::lock_guard<std::mutex> l(s_mu);
@@ -491,15 +494,26 @@ void task(void *) {
             running = true;
             s_active = true;
             std::fill(s_spec, s_spec + H, 0.f);
-            M5.Mic.record(s_raw, N, RATE);   // the first block after start is a click: dropped
+            M5.Mic.record(s_rawA, N, RATE);   // the first block after start is a click: dropped
             while (M5.Mic.isRecording()) vTaskDelay(1);
+            cur = 0, queued = false;
         }
-        if (!M5.Mic.record(s_raw, N, RATE)) {
-            vTaskDelay(pdMS_TO_TICKS(20));
-            continue;
+        int16_t *blk[2] = {s_rawA, s_rawB};
+        if (!queued) {
+            if (!M5.Mic.record(blk[cur], N, RATE)) {
+                vTaskDelay(pdMS_TO_TICKS(20));
+                continue;
+            }
+            queued = true;
         }
-        while (M5.Mic.isRecording()) vTaskDelay(1);
+        // The next block is queued at once, so the microphone never stops while this one is analysed: no gaps in the sound,
+        // a full block every 64 ms (the frames of the browser's map follow it: two a block, ~31 a second).
+        const int nxt = cur ^ 1;
+        const bool nq = M5.Mic.record(blk[nxt], N, RATE);
+        while (M5.Mic.isRecording() > (nq ? 1u : 0u)) vTaskDelay(1);
+        s_raw = blk[cur];
         process();   // a pause on the vibration meter is not a pause here
+        cur = nxt, queued = nq;
     }
 }
 }  // namespace

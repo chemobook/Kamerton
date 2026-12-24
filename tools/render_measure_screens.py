@@ -52,6 +52,8 @@ PX0, PY0, PX1, PY1_CAP, PY1_TALL = G["PX0"], G["PY0"], G["PX1"], G["PY1_CAP"], G
 CAP_Y0, CAP_Y1, FOOT_Y = G["CAP_Y0"], G["CAP_Y1"], G["FOOT_Y"]
 BAR_X0, BAR_X1, BAR_H, RW = G["BAR_X0"], G["BAR_X1"], G["BAR_H"], G["RW"]
 DOT_R, STICK_X, STICK_Y = G["DOT_R"], G["STICK_X"], G["STICK_Y"]
+QR_PX, QR_PY, QR_PS, QR_X, QR_Y, QR_W, QR_TX = G["QR_PX"], G["QR_PY"], G["QR_PS"], G["QR_X"], G["QR_Y"], G["QR_W"], G["QR_TX"]
+FAKE_PASS = "a1b2c3d4"   # an invented one: the real password of a stick is never drawn here
 
 
 def lround(v):
@@ -280,9 +282,9 @@ def phone(s, st, clients):
         s.art(kind_art(st), True, -1); s.title(s.gt("CONN"))
         f.text(s.gt("CONN_1"), RX, 34, 14, MUTED, what="conn 1"); f.text(s.gt("CONN_2"), RX, 54, 14, MUTED, what="conn 2")
         s.foot("F_EXIT"); return
-    s.plate(True, TEXT)
-    qw = PX1 - PX0; qy = PY0 + (PY1_TALL - PY0 - qw) // 2
-    n, th = 29, qw // 29; off = (qw - n * th) // 2
+    f.rrect(QR_PX, QR_PY, QR_PS, QR_PS, 6, TEXT)
+    f.plates.append((QR_PX, QR_PY, QR_PX + QR_PS - 1, QR_PY + QR_PS - 1))
+    n = 29; th = QR_W // n; off = (QR_W - n * th) // 2   # the way LovyanGFX's qrcode() lays it out (version 3, no margin)
     import random
     rnd = random.Random(5)
     def finder(i, j): return (i < 7 and j < 7) or (i > n - 8 and j < 7) or (i < 7 and j > n - 8)
@@ -292,17 +294,50 @@ def phone(s, st, clients):
                 ii = i if i < 7 else i - (n - 7); jj = j if j < 7 else j - (n - 7)
                 on = ii in (0, 6) or jj in (0, 6) or (2 <= ii <= 4 and 2 <= jj <= 4)
             else: on = rnd.random() < .5
-            if on: f.rect(PX0 + off + i * th, qy + off + j * th, th, th, BG)
-    s.title(s.gt("PHONE"))
-    f.text(s.gt("NET") + " KAMERTON", RX, 34, 14, MUTED, what="net"); f.text(s.gt("QR_CAM"), RX, 54, 14, MUTED, what="qr")
-    f.text(s.gt("PASS") + " a1b2c3d4", RX, 74, 14, TEXT, what="pass")
-    s.foot("F_EXIT")
+            if on: f.rect(QR_X + off + i * th, QR_Y + off + j * th, th, th, BG)
+    x0 = QR_TX
+    f.text(s.gt("PHONE"), x0, TITLE_Y, 18, TEXT, what="phone title")
+    f.text(s.gt("QR_CAM"), x0, 26, 14, MUTED, what="qr")
+    f.text(s.gt("NET"), x0, 47, 14, MUTED, what="net"); f.text("KAMERTON", x0, 61, 14, TEXT, what="ssid")
+    f.text(s.gt("PASS"), x0, 79, 14, MUTED, what="pass label"); f.text(FAKE_PASS, x0, 93, 14, TEXT, what="pass")
+    f.text(s.gt("F_EXIT"), x0, FOOT_Y, 14, MUTED, what="foot exit")
 
 
 def tacho_stub(s, low):
     s.title(s.gt("TACHO"))
     s.f.text(s.gt("TACHO_1"), RX, 40, 18, WARN, what="stub 1"); s.f.text(s.gt("TACHO_2"), RX, 64, 18, WARN, what="stub 2")
     s.foot("F_FUNC"); s.batt(low)
+
+
+def tall(lang, name, step, left=7, full=False, hint=None, progress=.55):
+    """The unit's upright screens (135 x 240): the same calls as page_guide_tall() in main/ui.cpp."""
+    s = Screen(lang, name); s.f = Fb(f"{lang}/{name}", 135, 240); f = s.f
+    W = 135
+    mid = lambda t, y, sz, c, what="": f.text(t, W // 2, y, sz, c, "tc", what=what or t)
+    def foot():
+        mid(s.gt("F_CANCEL").split(",")[0] + ",", 205, 14, MUTED); mid(s.gt("F_EXIT"), 220, 14, MUTED)
+    if step == "MEASURE":
+        mid(s.gt("MEASURING"), 6, 18, TEXT)
+        t, rest = s.gt("STILL"), ""
+        k = len(t)
+        while mt.width(14, t) > W - 2 and k > 0:   # as in ui.cpp: the last space that leaves the first part inside
+            if t[k - 1] == " " and mt.width(14, t[:k - 1]) <= W - 2: rest, t = t[k:], t[:k - 1]; break
+            k -= 1
+        mid(t, 30, 14, MUTED)
+        if rest: mid(rest, 44, 14, MUTED)
+        f.rect_outline(8, 110, W - 16, 9, MUTED); f.rect(8, 110, max(2, int((W - 16) * progress)), 9, ACCENT)
+        foot()
+    else:
+        mid(s.gt("HANDS"), 6, 18, TEXT)
+        if full: mid("Вертикально" if lang == "ru" else "Vertical", 30, 14, ACCENT)
+        mid(str(left), 60, 44, ACCENT)
+        if hint:
+            l1, l2 = {"UPRIGHT": ("UNIT_1", "UNIT_2"), "MOVED": ("MOVED", "MOVED_2"), "NOSENS": ("NOSENS", "NOSENS_2")}[hint]
+            t1, t2 = s.gt(l1), s.gt(l2)
+            big = max(mt.width(18, t1), mt.width(18, t2)) <= W - 2
+            mid(t1, 130, 18 if big else 14, WARN); mid(t2, 154 if big else 150, 18 if big else 14, WARN)
+        foot()
+    return s
 
 
 def draw(lang, name, st, low=False, clients=0, phone_only=False):
@@ -396,6 +431,30 @@ EXTRA = [   # not in the approved sheets: the other warnings, a zone C pump, no 
     ("extra-low-battery", dict(S1, step="POINT", point=2, low=True)),
     ("extra-vertical-b", dict(S1, step="POINT", vertical=True, point=3)),
 ]
+
+
+LIST_TALL = [   # the unit stands upright: the countdown and the measurement are portrait
+    ("tall-count", dict(step="COUNT", left=7)),
+    ("tall-count-full", dict(step="COUNT", left=7, full=True)),
+    ("tall-upright", dict(step="COUNT", left=7, hint="UPRIGHT")),
+    ("tall-moved", dict(step="COUNT", left=7, hint="MOVED")),
+    ("tall-nosensor", dict(step="COUNT", left=7, hint="NOSENS")),
+    ("tall-measuring", dict(step="MEASURE", progress=.55)),
+]
+
+
+def build_tall(lang):
+    return [tall(lang, n, **kw) for n, kw in LIST_TALL]
+
+
+def sheet_tall(screens, cols=3, gap=20, bg=0x282828):
+    rows_n = (len(screens) + cols - 1) // cols
+    W, H = cols * 270 + (cols + 1) * gap, rows_n * 480 + (rows_n + 1) * gap
+    px = [[bg] * W for _ in range(H)]
+    for i, s in enumerate(screens):
+        ox, oy = gap + (i % cols) * (270 + gap), gap + (i // cols) * (480 + gap)
+        for y, row in enumerate(up2(s.f)): px[oy + y][ox:ox + 270] = row
+    return W, H, px
 
 
 def build(lang, items):
@@ -494,6 +553,11 @@ def main():
             if approved and nm != "extra":
                 for name, pct in diff_report(lang, nm, scr, approved / f"vibration-{nm}-{lang}.png", out):
                     print(f"  diff {name:20s} {pct:5.1f}% of pixels differ strongly from the approved sheet")
+        scr = build_tall(lang)   # the unit's upright screens, next to the others
+        for s_ in scr: s_.f.check()
+        W, H, px = sheet_tall(scr)
+        png_write(out / f"vibration-fw-tall-{lang}.png", W, H, px)
+        for s_ in scr: png_write(out / "screens" / f"{lang}-{s_.f.name.split('/')[1]}.png", 270, 480, up2(s_.f))
         print(lang, "written")
     seen = set()
     for p in PROBLEMS:

@@ -55,7 +55,7 @@
     X(RESTART,    18, "Заново",                     "Start over") \
     X(PHONE,      18, "Телефон",                    "Phone") \
     X(NET,        14, "Сеть",                       "Network") \
-    X(QR_CAM,     14, "Камеру на QR-код",           "Camera on the QR") \
+    X(QR_CAM,     14, "Камеру на QR",               "Camera on QR") \
     X(PASS,       14, "Пароль",                     "Password") \
     X(CONN,       18, "Подключено",                 "Connected") \
     X(CONN_1,     14, "Шаги и старт замера",        "Steps and start") \

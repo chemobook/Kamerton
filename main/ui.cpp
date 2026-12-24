@@ -290,6 +290,18 @@ std::string fit(const std::vector<std::string> &parts, int w, const lgfx::IFont 
     return out;
 }
 
+// A text cut to `w` pixels with an ellipsis at the end (not in the middle of a UTF-8 letter).
+std::string ellipsize(std::string t, int w, const lgfx::IFont *f) {
+    if (s_c.textWidth(t.c_str(), f) <= w) return t;
+    while (t.size() > 1) {
+        t.pop_back();
+        while (t.size() > 1 && (uint8_t(t.back()) & 0xC0) == 0x80) t.pop_back();
+        if (t.size() > 1 && uint8_t(t.back()) >= 0xC0) t.pop_back();
+        if (s_c.textWidth((t + "…").c_str(), f) <= w) break;
+    }
+    return t + "…";
+}
+
 // What the overview shows, steadied: the analysis gives a new result about once
 // a second, and at rest every figure dances in its last digit.
 struct Steady {
@@ -640,32 +652,44 @@ void guide_foot() {
 
 void gp_batt(int right, int y);
 
+const char *gt(gtext::Id id);
+
 // On a unit the stick hangs upright, the USB port down: these screens are drawn upright too.
 void page_guide_tall(const guide::State &g) {
     using namespace guide;
     s_c.setRotation((4 - landscape(settings::get().flip)) & 3);
     const int W = 135, cx = W / 2;
     auto mid = [&](const char *s, int y, const lgfx::IFont *f, uint32_t c) { text(s, cx, y, f, c, textdatum_t::top_center); };
+    // A unit's stick hangs upright, so these two are portrait; the look is that of the landscape ones: a black screen, the heading in
+    // 18 px white, the hints in 14 px grey, warnings in amber, the figure in the accent colour, the buttons in the foot in grey.
+    auto foot = [&]() {   // "blue: cancel, top: exit" does not fit one line in 135 px: two lines, as on the other upright screens
+        mid(L("синяя: отмена,", "blue: cancel,"), 205, &F14, MUTED);
+        mid(L("верхняя: выход", "top: exit"), 220, &F14, MUTED);
+    };
     if (g.step == MEASURE) {
-        bool lit = (esp_timer_get_time() / 500000) % 2 == 0;
-        s_c.fillScreen(lit ? ACCENT : BG);
-        uint32_t fg = lit ? BG : TEXT;
-        mid(L("ИДЁТ", "MEASU-"), 56, &F26, fg);
-        mid(L("ЗАМЕР", "RING"), 86, &F26, fg);
-        mid(L("не трогайте", "do not touch"), 130, &F18, fg);
-        s_c.drawRoundRect(12, 166, W - 24, 14, 4, fg);
-        s_c.fillRoundRect(14, 168, std::max(4, int((W - 28) * g.progress)), 10, 3, fg);
-        mid(L("синяя: отмена", "blue: cancel"), 216, &F14, fg);
+        mid(gt(gtext::MEASURING), 6, &F18, TEXT);
+        {   // one line if it fits 135 px, else two (split at the last space that leaves the first part inside)
+            std::string t = gt(gtext::STILL), rest;
+            for (size_t k = t.size(); s_c.textWidth(t.c_str(), &F14) > W - 2 && k > 0; --k)
+                if (t[k - 1] == ' ' && s_c.textWidth(t.substr(0, k - 1).c_str(), &F14) <= W - 2) { rest = t.substr(k); t = t.substr(0, k - 1); break; }
+            mid(t.c_str(), 30, &F14, MUTED);
+            if (!rest.empty()) mid(rest.c_str(), 44, &F14, MUTED);
+        }
+        s_c.drawRect(8, 110, W - 16, 9, MUTED);
+        s_c.fillRect(8, 110, std::max(2, int((W - 16) * g.progress)), 9, ACCENT);
+        foot();
     } else if (g.step == COUNT) {
-        mid(L("Юнит", "Unit"), 6, &F18, TEXT);
-        if (!g.express) mid(guide_point(g, g.point), 30, &F14, MUTED);   // the heading, and under it which of the two readings
-        mid(std::to_string(g.left).c_str(), 70, &F44, ACCENT);
-        mid(L("Уберите руку", "Hands off"), 130, &F14, TEXT);
-        if (g.hint != H_NONE) {
-            s_c.fillRect(0, 166, W, 40, BAD);
-            mid(g.hint == H_UPRIGHT ? L("Установите стик", "Place stick with") : g.hint == H_MOVED ? L("Сдвинули,", "Moved,") : L("Датчик", "The sensor"), 170, &F14, TEXT);
-            mid(g.hint == H_UPRIGHT ? L("USB-портом вниз", "USB port down") : g.hint == H_MOVED ? L("ждём снова", "starting again") : L("не отвечает", "is silent"), 186, &F14, TEXT);
-        } else mid(L("синяя: отмена", "blue: cancel"), 216, &F14, MUTED);
+        mid(gt(gtext::HANDS), 6, &F18, TEXT);
+        if (!g.express) mid(guide_point(g, g.point), 30, &F14, ACCENT);   // under the heading, which of the two readings
+        mid(std::to_string(g.left).c_str(), 60, &F44, ACCENT);
+        if (g.hint != H_NONE) {   // the amber lines (18 px, 14 px where 18 does not fit 135)
+            const char *l1 = g.hint == H_UPRIGHT ? gt(gtext::UNIT_1) : g.hint == H_MOVED ? gt(gtext::MOVED) : gt(gtext::NOSENS);
+            const char *l2 = g.hint == H_UPRIGHT ? gt(gtext::UNIT_2) : g.hint == H_MOVED ? gt(gtext::MOVED_2) : gt(gtext::NOSENS_2);
+            const bool big = std::max(s_c.textWidth(l1, &F18), s_c.textWidth(l2, &F18)) <= W - 2;
+            mid(l1, 130, big ? &F18 : &F14, WARN);
+            mid(l2, big ? 154 : 150, big ? &F18 : &F14, WARN);
+        }
+        foot();
     } else {
         const Point &p = g.pts[0];
         uint32_t c = p.zone ? ZONE_COL[p.zone] : TEXT;
@@ -937,7 +961,6 @@ void gp_phone(const guide::State &g) {
         gp_foot(gtext::F_EXIT);
         return;
     }
-    gp_plate(true, TEXT);
     auto esc = [](const std::string &v) {
         std::string o;
         for (char c : v) {
@@ -946,14 +969,19 @@ void gp_phone(const guide::State &g) {
         }
         return o;
     };
+    // The code takes the whole height (modules 4 px, a white plate round them): a phone's camera reads it at once. The text is
+    // in the narrow column on the right; the password stays in view, as a line.
+    s_c.fillRoundRect(gart::QR_PX, gart::QR_PY, gart::QR_PS, gart::QR_PS, 6, TEXT);
     const std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-    const int qw = gart::PX1 - gart::PX0;
-    s_c.qrcode(url.c_str(), gart::PX0, gart::PY0 + (gart::PY1_TALL - gart::PY0 - qw) / 2, qw, 3);
-    gp_title(GT(PHONE));
-    text(std::string(GT(NET)) + " " + SETUP_AP_SSID, gart::RX, 34, &F14, MUTED);
-    text(GT(QR_CAM), gart::RX, 54, &F14, MUTED);
-    text(std::string(GT(PASS)) + " " + settings::ap_pass(), gart::RX, 74, &F14, TEXT);
-    gp_foot(gtext::F_EXIT);
+    s_c.qrcode(url.c_str(), gart::QR_X, gart::QR_Y, gart::QR_W, 3);
+    const int x0 = gart::QR_TX;
+    text(GT(PHONE), x0, gart::TITLE_Y, &F18, TEXT);
+    text(GT(QR_CAM), x0, 26, &F14, MUTED);
+    text(GT(NET), x0, 47, &F14, MUTED);
+    text(SETUP_AP_SSID, x0, 61, &F14, TEXT);
+    text(GT(PASS), x0, 79, &F14, MUTED);
+    text(ellipsize(settings::ap_pass(), 240 - x0, &F14), x0, 93, &F14, TEXT);
+    text(gt(gtext::F_EXIT), x0, gart::FOOT_Y, &F14, MUTED);
 }
 
 // The tachometer while the magnetometer sits on the header: it covers the IR port, so nothing is measured.
@@ -1376,9 +1404,11 @@ void page_net(const acq::Status &st) {
         }
     } else if (settings::sta()) {
         std::string w = net::ssid();
-        text(w.empty() ? L("Wi-Fi судна: нет знакомой сети рядом", "Ship's Wi-Fi: no known network in range")
-                       : L("Подключаюсь к сети судна ", "Joining the ship's Wi-Fi ") + w,
-             4, ys, &F14, DIM);
+        if (w.empty()) text(ellipsize(L("Wi-Fi судна: нет знакомой сети рядом", "Ship's Wi-Fi: no known network in range"), 232, &F14), 4, ys, &F14, DIM);
+        else if (!board::KEYBOARD) {   // the stick: the name (up to 32 characters) goes on the free line under the sentence
+            text(L("Подключаюсь к сети судна", "Joining the ship's Wi-Fi"), 4, ys, &F14, DIM);
+            text(ellipsize(w, 232, &F14), 4, ys + 18, &F14, DIM);
+        } else text(ellipsize(L("Подключаюсь к сети судна ", "Joining the ship's Wi-Fi ") + w, 232, &F14), 4, ys, &F14, DIM);   // the Cardputer has its SD line at 101
     }
     text(std::string("v") + VIBRO_VERSION + (safe_boot::safe_mode() ? L("  безопасный режим", "  safe mode") : ""), 4, yv, &F14,
          safe_boot::safe_mode() ? WARN : DIM);
@@ -2106,20 +2136,21 @@ constexpr int GLANE = GH / 3;                                 // the three axis 
 constexpr int G_SPAN_S[4] = {0, 60, 180, 600};
 constexpr uint32_t AXIS_DIM[3] = {0x6D2400u, 0x246D00u, 0x2449AAu};
 
-int64_t s_g_enter = 0;   // when the page was entered (the render sets it)
-int64_t s_g_bar_until = 0;   // the top line shows the dots, Wi-Fi and the battery until then; after it the current scale
-bool g_foot_on() { return esp_timer_get_time() - s_g_enter < 4000000; }
+// ONE timer for what is only shown at the start of a graph page: the top line with the dots, Wi-Fi and the battery, and the
+// button foot under the plot. Both appear on entering and both go out together (4 s); a long press (a new scale) ends it at once.
+int64_t s_g_until = 0;
+bool g_foot_on() { return esp_timer_get_time() < s_g_until; }
 // The top line of a graph page: the function's name and the scale now (the dots, Wi-Fi and the battery for the first seconds,
 // and always when the battery is low).
 void g_top(int g) {
-    if (esp_timer_get_time() < s_g_bar_until || power::state().low) { status_bar(""); return; }
+    if (g_foot_on() || power::state().low) { status_bar(""); return; }
     static const char *const RU[4] = {"сейчас", "1 мин", "3 мин", "10 мин"};
     static const char *const EN[4] = {"now", "1 min", "3 min", "10 min"};
     const Func &fn = FUNCS_ALL[func_of(s_page)];
     text(settings::en() ? fn.en : fn.ru, 4, 2, &F14, TEXT);
     text(settings::en() ? EN[s_gscale[g]] : RU[s_gscale[g]], 236, 2, &F14, ACCENT, textdatum_t::top_right);
 }
-// The button foot, only for the first 4 seconds on a page; then the plot has the whole screen.
+// The button foot, only while the start timer runs; then the plot has the whole screen.
 void g_foot() { if (g_foot_on()) text(L("синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GROW, &F14, MUTED, textdatum_t::top_center); }
 // The line under the plot (not while the foot is shown).
 void g_row(const std::string &t, int x, uint32_t c, textdatum_t d = textdatum_t::top_left) { if (!g_foot_on()) text(t, x, GROW, &F14, c, d); }
@@ -2400,7 +2431,7 @@ void render(const analysis::Result &r) {
     {   // entering a graph page: its button foot shows for a few seconds
         static int last = -1;
         int p = s_page;
-        if (p != last) { last = p; if (is_graph(p)) s_g_enter = esp_timer_get_time(), s_g_bar_until = s_g_enter + 3000000; }
+        if (p != last) { last = p; if (is_graph(p)) s_g_until = esp_timer_get_time() + 4000000; }
     }
     std::lock_guard<std::mutex> fb(s_fb_mu);
     acq::Status st = acq::status(acq::main_ch());
@@ -2679,7 +2710,7 @@ bool graph_hold() {
     if (!is_graph(p)) return false;
     int g = p - PAGE_G_MAG;
     s_gscale[g] = (s_gscale[g] + 1) % g_nscales(g);
-    s_g_bar_until = 0;   // the new scale shows at once
+    s_g_until = 0;   // the new scale shows at once: the top line gives way to the scale, the foot to the line under the plot
     ++s_rev;
     return true;
 }
@@ -2699,14 +2730,15 @@ bool guide_click() {
     return click(now);
 }
 
-// A long press: takes the choice under the cursor. On the verdict screens there is none; a unit's "where to put it" goes back.
+// A long press: takes the choice under the cursor. On the verdict screens there is none; nor on a unit's "where to put it"
+// (blue: measure; the top button leaves).
 void guide_hold() {
     using namespace guide;
     const int64_t now = esp_timer_get_time();
     if (!board::CARDPUTER) {
         State g = state();
         if (g.step == RESULT && g.express && s_rview < 2) return;
-        if (g.kind == UNIT && g.step == POINT && choose(O_BACK, now)) return;
+        if (g.kind == UNIT && g.step == POINT) return;
     }
     hold(now);
 }

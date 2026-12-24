@@ -16,6 +16,8 @@ constexpr int TITLE_Y = 3, ITEM_Y = 30, ITEM_STEP = 26;
 constexpr int PX0 = 158, PY0 = 12, PX1 = 236, PY1_CAP = 74, PY1_TALL = 106;   // the plate
 constexpr int CAP_Y0 = 78, CAP_Y1 = 94;         // the caption lines (centred under the plate)
 constexpr int FOOT_Y = 116;
+// The phone screen (the QR of the network): the white plate, the code in it (modules 4 px: 121 / 29), the text column to the right.
+constexpr int QR_PX = 1, QR_PY = 4, QR_PS = 127, QR_X = 4, QR_Y = 7, QR_W = 121, QR_TX = 130;
 
 struct Prim { char op; int8_t a, b, c, d; };
 

@@ -62,7 +62,7 @@ constexpr uint32_t ACCENT = 0x00DBAAu, WARN = 0xFFB600u, BAD = 0xFF2400u;
 constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0xFF2400u};
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
-// Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
+// Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 (was the Telegram QR, gone),
 // 5 IR tachometer (stick only), 6 sound level meter.
 // 7, 8, 9: tests of the vibration meter, the sound level meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
@@ -89,7 +89,7 @@ const Func FUNCS_ALL[] = {
     {KMTN_FUNC_TACHO_RU, KMTN_FUNC_TACHO_EN, {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
     {KMTN_FUNC_SOUND_RU, KMTN_FUNC_SOUND_EN, {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
     {KMTN_FUNC_TILT_RU, KMTN_FUNC_TILT_EN, {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
-    {KMTN_FUNC_SET_RU, KMTN_FUNC_SET_EN, {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
+    {KMTN_FUNC_SET_RU, KMTN_FUNC_SET_EN, {PAGE_LINK, PAGE_WIFI_QR, PAGE_HELP}, 3},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
     {KMTN_FUNC_MAG_RU, KMTN_FUNC_MAG_EN, {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
     {"Замер вибрации", "Vibration test", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
@@ -1347,20 +1347,6 @@ void page_wifi_qr() {
         text(en ? EN[i] : RU[i], 122, Y[i], &F14, i == (en ? 1 : 2) || i == 4 ? ACCENT : i < 3 ? TEXT : MUTED);
 }
 
-// Telegram: a QR code that opens the bot and links this stick to the chat.
-void page_tg() {
-    status_bar("Telegram");
-    std::string url = std::string("https://t.me/") + TG_BOT + "?start=" + settings::device_id() + "_" + settings::device_key();
-    // 33 modules at 3 px = 99 px and a 9 px white frame in the 117 px square.
-    s_c.qrcode(url.c_str(), 0, 18, 117, 4);
-    // Hand-split lines, whole phrases each.
-    static const char *const RU[] = {"Подключение", "к Telegram-боту", "для отправки", "отчётов"};
-    static const char *const EN[] = {"Connect to the", "Telegram bot", "to send reports"};
-    const int n = settings::en() ? 3 : 4;
-    for (int i = 0; i < n; ++i) text(settings::en() ? EN[i] : RU[i], 122, 22 + i * 16, &F14, TEXT);
-}
-
-
 // Synchronous speeds for the mains frequency; the nearest one above `rpm` within 10 % slip.
 float sync_rpm(float rpm, float mains) {
     for (int pp = 1; pp <= 8; ++pp) {
@@ -2389,7 +2375,6 @@ void render(const analysis::Result &r) {
     case PAGE_AXES: page_axes(st, r); break;
     case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
-    case 4: page_tg(); break;
     case PAGE_TACHO: if (tacho_blocked()) gp_tacho_stub(); else page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
     case PAGE_VTEST: if constexpr (!board::CARDPUTER) page_vtest(); break;

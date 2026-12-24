@@ -128,7 +128,7 @@ details.more{margin:8px 0 0}
 .gxtip{position:absolute;top:6px;background:rgba(13,15,20,.92);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums;max-width:100%}
 .gxbg{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);flex:1;min-width:190px}.gxbg input{flex:1;min-width:50px}.gxbg>span{min-width:0}.gxbg b{min-width:68px;white-space:nowrap;color:var(--text,#e8ecf3);font-weight:600}
 @media (max-width:760px){.gxbar .gxbg{flex:1 1 100%;min-width:0}}
-.gxmore{margin:8px 0 0;font-size:13px;color:var(--muted)}.gxmore summary{cursor:pointer;padding:4px 0}
+.gxbar .gxfps{flex:0 0 auto;max-width:none;display:inline-flex;align-items:center;gap:6px}.gxbar .gxfps button{flex:0 0 auto;padding:7px 12px}.gxbar .gxfps i{font-style:normal;font-size:12px;color:var(--muted);padding:0 8px 0 2px;white-space:nowrap}
 .gxleg{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--muted);margin:6px 0 0;min-height:16px}.gxcb{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#0b1233,#1b4bd1,#19c7d6,#ffd23a,#ff3b30)}
 @media (min-width:760px){.gxw canvas{height:430px}}
 @media (max-width:620px){.gxw canvas{height:300px}}
@@ -908,7 +908,7 @@ function buildWave(){if(uWave)uWave.destroy();
     axes:[{...axisStyle,label:T('с')},{...axisStyle,label:'g',size:56}],
     series:[{label:T('с'),value:(u,v)=>v==null?'—':v.toFixed(4)},...AX.map((a,i)=>({label:a,stroke:AXC[i],width:1,points:{show:false},value:(u,v)=>v==null?'—':v.toFixed(4)}))]},
     [[],[],[],[]],$('cWave'))}
-let waveDirty=false;
+let waveDirty=false,wTot=0;   // wTot: samples received so far (the live vibration graph follows it with its own clock)
 // Drawn with the screen, about 0.3 s behind the newest sample: the packets come in steps of 0.1 s,
 // the picture moves smoothly between them.
 let wArr=0,wLate=0;
@@ -1008,7 +1008,7 @@ function connect(){
       if(!wBuf||Math.abs(rate-wRate)>5)waveInit(rate);wRate=rate;
       const d=new Float32Array(e.data,12,n*3);
       for(let i=0;i<n;i++){for(let a=0;a<3;a++)wBuf[a][wPos]=d[i*3+a];wPos=(wPos+1)%wLen}
-      wFill=Math.min(wLen,wFill+n);wArr=performance.now();waveDirty=true;
+      wFill=Math.min(wLen,wFill+n);wTot+=n;wArr=performance.now();waveDirty=true;
       fftIn(d,n,rate,dv.getUint32(8,true))}
     else if(t==='F')fsIn(e.data,dv);
     else if(t==='S'&&!specLocal){const cnt=dv.getUint8(1),bins=dv.getUint16(2,true),df=dv.getFloat32(4,true);
@@ -1633,7 +1633,7 @@ const GXS=[[0,'сейчас'],[60,'1 мин'],[180,'3 мин'],[600,'10 мин']
 const NB=58,BAND_HZ=i=>50*Math.pow(160,i/NB);   // sound bands: 50 Hz .. 8 kHz, log scale (soundmeter.h)
 const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[]},GXC={},GXK={mag:0,vib:1,snd:2,tac:3};
 const nowS=()=>Date.now()/1000;
-const gxFps=()=>{let v=30;try{v=+localStorage.getItem('kam_gx_fps')||30}catch(e){}return Math.max(10,Math.min(30,Math.round(v/5)*5))};
+const gxFps=()=>{let v=30;try{v=+localStorage.getItem('kam_gx_fps')||30}catch(e){}return v>=20?30:10};
 // the fine sound spectrum the stick sends while the page is open (every FFT line, ~10 a second): the page keeps the last 10 minutes of it
 const PLUT=(()=>{const o=new Float32Array(256);for(let i=0;i<256;i++)o[i]=Math.pow(10,i/20);return o})();   // a byte (dB x 2) -> power: frames and lines are averaged as power, like the device's bands
 const FS={cap:19000,L:0,H:0,t:null,a:null,head:0,n:0};   // 10 minutes at 30 frames a second, ~10 MB
@@ -1806,12 +1806,20 @@ function gxMag(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=8,B=h-20,span=sp|
 // ---- vibration: now = the signal of the three axes one under another; 1/3/10 min = the velocity of every axis against the ISO zones
 function gxVibG(c,g,w,h){const sp=c.sc,now=nowS(),L=46,R=w-8,T0=6,B=h-20;
   if(sp===0){if(!wBuf||wFill<64){gxNone(g,w,h);return}
-    const n=Math.min(wFill,Math.floor(wRate*.8)),rh=(B-T0)/3,W=R-L;g.font='12px system-ui';
-    for(let a=0;a<3;a++){const y0=T0+a*rh,yc=y0+rh/2;let mean=0;const base=wPos-n+wLen*2;for(let j=0;j<n;j++)mean+=wBuf[a][(base+j)%wLen];mean/=n;
+    // The packets come in uneven groups (the stick's network stack may hold two back), so the window follows its own clock:
+    // it runs at the sample rate, stays about a quarter of a second behind the newest sample and is steered gently towards that.
+    const D=Math.ceil(wRate*.25),tn=performance.now();
+    if(c.phS==null||c.phS>wTot||wTot-c.phS>wLen/2)c.phS=wTot-D;else c.phS+=(tn-c.phT)/1000*wRate;
+    c.phT=tn;c.phS+=(wTot-D-c.phS)*.04;if(c.phS>wTot)c.phS=wTot;
+    const end=wPos-(wTot-Math.round(c.phS)),n=Math.min(wFill-(wTot-Math.round(c.phS)),Math.floor(wRate*.8)),rh=(B-T0)/3,W=R-L;g.font='12px system-ui';
+    if(n<64){gxNone(g,w,h);return}
+    for(let a=0;a<3;a++){const y0=T0+a*rh,yc=y0+rh/2;let mean=0;const base=end-n+wLen*2;for(let j=0;j<n;j++)mean+=wBuf[a][(base+j)%wLen];mean/=n;
       let amp=1e-4;for(let j=0;j<n;j++)amp=Math.max(amp,Math.abs(wBuf[a][(base+j)%wLen]-mean));
       g.strokeStyle='#1c222d';g.lineWidth=1;g.beginPath();g.moveTo(L,Math.round(yc)+.5);g.lineTo(R,Math.round(yc)+.5);g.stroke();
-      g.strokeStyle=AXC[a];g.lineWidth=1.2;g.beginPath();
-      for(let px=0;px<W;px++){const j0=Math.floor(px/W*n),j1=Math.max(j0+1,Math.floor((px+1)/W*n));let lo=1e9,hi=-1e9;for(let j=j0;j<j1;j++){const v=wBuf[a][(base+j)%wLen]-mean;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+      g.strokeStyle=AXC[a];g.lineWidth=n<W*1.5?1.6:1.2;g.lineJoin='round';g.beginPath();
+      if(n<W*1.5){const k=(rh/2-3)/amp,xs=(c.phS-Math.round(c.phS))/n*W;   // fewer samples than pixels: one connected line through them, shifted by the fraction of a sample
+        for(let j=0;j<n;j++){const x=L+j/(n-1)*W-xs,y=yc-(wBuf[a][(base+j)%wLen]-mean)*k;j?g.lineTo(x,y):g.moveTo(x,y)}}
+      else for(let px=0;px<W;px++){const j0=Math.floor(px/W*n),j1=Math.max(j0+1,Math.floor((px+1)/W*n));let lo=1e9,hi=-1e9;for(let j=j0;j<j1;j++){const v=wBuf[a][(base+j)%wLen]-mean;lo=Math.min(lo,v);hi=Math.max(hi,v)}
         const k=(rh/2-3)/amp;g.moveTo(L+px+.5,yc-hi*k);g.lineTo(L+px+.5,yc-lo*k-.01)}g.stroke();
       g.fillStyle=AXC[a];g.textAlign='left';g.textBaseline='top';g.font='bold 13px system-ui';g.fillText(axN(a),4,y0+3);g.font='10px system-ui';g.fillStyle='#8a93a6';g.fillText('±'+(amp<.1?(amp*1000).toFixed(0)+' mg':amp.toFixed(2)+' g'),4,y0+20)}
     g.fillStyle='#8a93a6';g.textBaseline='alphabetic';g.font='11px system-ui';g.textAlign='left';g.fillText(T('−0,8 с'),L,h-4);g.textAlign='right';g.fillText(T('сейчас'),R,h-4);return}
@@ -1852,8 +1860,10 @@ function gxMount(k,host,scales){let sc=0;try{sc=+localStorage.getItem('kam_gx_'+
     const inp=c.axb.querySelector('input');c.bgl=c.axb.querySelector('b');
     inp.oninput=()=>{c.bgv=+inp.value;try{localStorage.setItem('kam_gx_snd_bg',c.bgv)}catch(e){}c.mapK='';gxDraw(k)};
     c.bgl.textContent=c.bgv?'':T('авто');
-    const mo=document.createElement('details');mo.className='gxmore';mo.innerHTML=`<summary>${T('Ещё настройки графика')}</summary><label class="gxbg"><span>${T('Кадров в секунду')}</span><input type="range" min="10" max="30" step="5" value="${gxFps()}"><b>${gxFps()}</b></label>`;host.appendChild(mo);
-    const fi=mo.querySelector('input'),fb=mo.querySelector('b');fi.oninput=()=>{fb.textContent=fi.value;try{localStorage.setItem('kam_gx_fps',fi.value)}catch(e){}if(ws&&ws.readyState===1)ws.send('fps'+fi.value)}}
+    const fs=document.createElement('span');fs.className='seg gxfps';fs.title=T('Кадров в секунду');
+    fs.innerHTML=`<button data-v="10">10</button><button data-v="30">30</button><i>${T('кадров/с')}</i>`;c.bar.parentNode.insertBefore(fs,c.axb);
+    const fm=()=>[...fs.querySelectorAll('button')].forEach(b=>b.classList.toggle('on',+b.dataset.v===gxFps()));fm();
+    fs.onclick=e=>{const b=e.target.closest('button');if(!b)return;try{localStorage.setItem('kam_gx_fps',b.dataset.v)}catch(x){}fm();if(ws&&ws.readyState===1)ws.send('fps'+b.dataset.v)}}
   if(k==='mag'||k==='vib'){c.axb.innerHTML=[0,1,2].map(a=>`<button class="ax on" data-a="${a}" style="color:${AXC[a]}">${k==='vib'?'':''}<span></span></button>`).join('');
     c.axb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=+b.dataset.a;if(c.ax.filter(x=>x).length===1&&c.ax[a])return;c.ax[a]=c.ax[a]?0:1;gxAxBtn(c);gxDraw(k)}}
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -1874,6 +1884,8 @@ function gxDraw(k){const c=GXC[k];if(!c||!c.cv.offsetParent)return;if(k==='vib')
   if(k==='tac'){const e=$('gxTacLeg');if(e)e.textContent=c.avg?T('среднее {0} об/мин, разброс ±{1} %',f(c.avg,c.avg<100?1:0),f(c.spr,1))+' · '+T('зелёная полоса ±1 %'):''}}
 const GXF={0:'vib',1:'tac',2:'snd',7:'mag'};   // function number of the page -> graph
 setInterval(()=>{const k=GXF[fCur];if(k)gxDraw(k)},200);
+// the live signal of the vibration meter is drawn every frame (about 30 a second), like the signal tab; the other graphs follow their data
+let gxVf=0;(function gxVLoop(t){requestAnimationFrame(gxVLoop);const c=GXC.vib;if(t-gxVf<30||!c||c.sc!==0||fCur!==0)return;gxVf=t;gxDraw('vib')})(0);
 ['resize','orientationchange'].forEach(e=>addEventListener(e,()=>{const k=GXF[fCur];if(k)gxDraw(k)}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const k=GXF[fCur];if(k)gxBack(k,true)}});
 

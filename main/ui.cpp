@@ -1418,13 +1418,21 @@ void page_sound() {
         text(L("Микрофон запускается…", "Starting the microphone…"), 120, 56, &F18, MUTED, textdatum_t::top_center);
         return;
     }
+    if (m.too_loud) {   // clips even at the lowest gain: no figure is worth showing
+        text(L("Слишком громко", "Too loud"), 120, 22, &F26, BAD, textdatum_t::top_center);
+        text(L("Измерить уровень нельзя.", "The level cannot be measured."), 120, 62, &F14, TEXT, textdatum_t::top_center);
+        text(L("Меряйте вибрацию.", "Measure vibration instead."), 120, 82, &F14, TEXT, textdatum_t::top_center);
+        return;
+    }
     std::string v = fmt("%.0f", m.dba);
-    text(v, 4, 16, &F44, m.quiet ? MUTED : TEXT);
+    text(v, 4, 16, &F44, m.quiet || m.probing ? MUTED : TEXT);
     text(L("дБ(A)", "dB(A)"), 8 + (int)s_c.textWidth(v.c_str(), &F44), 38, &F18, MUTED);
     // Right of the level: what the bars mean now, or how to record the background.
     const char *l1, *l2;
     uint32_t c1 = MUTED;
-    if (m.learning) l1 = L("запись", "recording"), l2 = L("фона…", "bg…"), c1 = WARN;
+    if (m.over) l1 = L("перегруз:", "overload:"), l2 = L("занижено", "reads low"), c1 = BAD;
+    else if (m.probing) l1 = L("подбор", "setting"), l2 = L("уровня…", "level…"), c1 = WARN;
+    else if (m.learning) l1 = L("запись", "recording"), l2 = L("фона…", "bg…"), c1 = WARN;
     else if (m.quiet) l1 = L("тихо:", "quiet:"), l2 = L("< 42 дБ(A)", "< 42 dB(A)");
     else if (m.bg) l1 = L("фон", "bg"), l2 = L("вычтен", "removed"), c1 = ACCENT;
     else l1 = board::CARDPUTER ? "Enter:" : L("держать:", "hold:"), l2 = L("запись фона", "record bg");

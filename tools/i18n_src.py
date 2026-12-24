@@ -1375,6 +1375,13 @@ TR = {
 'Устройство': ('Device', 'Gerät', 'Device'),
 'стик': ('stick', 'Stick', 'stick'),
 
+# ---- microphone gain and overload of the sound level meter
+'Слишком громко: даже при минимальном усилении микрофон перегружен, уровень измерить нельзя. Меряйте вибрацию.': ('Too loud: the microphone is overloaded even at its lowest gain, the level cannot be measured. Measure vibration instead.', 'Zu laut: Das Mikrofon ist selbst bei kleinster Verstärkung übersteuert, der Pegel lässt sich nicht messen. Messen Sie stattdessen die Schwingung.', 'Masyadong malakas: sobra ang mikropono kahit pinakamababa ang gain, hindi masusukat ang antas. Sukatin na lang ang vibration.'),
+'Перегрузка микрофона: уровень занижен.': ('Microphone overload: the level reads too low.', 'Mikrofon übersteuert: Der Pegel wird zu niedrig angezeigt.', 'Sobra ang mikropono: mas mababa ang basa ng antas.'),
+'Опустите чувствительность.': ('Lower the sensitivity.', 'Verringern Sie die Empfindlichkeit.', 'Ibaba ang sensitivity.'),
+'Чувствительность микрофона': ('Microphone sensitivity', 'Mikrofonempfindlichkeit', 'Sensitivity ng mikropono'),
+'авто': ('auto', 'auto', 'auto'),
+'Ползунок меняет усиление микрофона до оцифровки, а не картинку: на громком агрегате опустите его, пока не пропадёт «перегруз». Цифры дБ при этом пересчитываются. Прибор без телефона всегда работает в «авто».': ('The slider changes the microphone gain before digitising, not the picture: on a loud unit lower it until the overload goes away. The dB figures are corrected for it. Without the phone the stick always runs in auto.', 'Der Regler ändert die Mikrofonverstärkung vor der Digitalisierung, nicht das Bild: Bei einem lauten Aggregat senken Sie ihn, bis die Übersteuerung verschwindet. Die dB-Werte werden entsprechend umgerechnet. Ohne Telefon arbeitet der Stick immer automatisch.', 'Binabago ng slider ang gain ng mikropono bago i-digitize, hindi ang larawan: sa malakas na makina, ibaba ito hanggang mawala ang overload. Itinatama ang mga dB. Kapag walang telepono, laging auto ang stick.'),
 }
 
 if __name__ == '__main__':

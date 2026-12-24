@@ -118,9 +118,9 @@ _wire_en = ('<div class="grid2" style="align-items:start"><div><figure style="ma
 PAGES["magnetometer", "ru"] = compact(
  ["Как пользоваться",
   card("Просмотр: поле сейчас", "Поле крупно, полоса уровня, тип (переменное или постоянное), частота сети 50 или 60 Гц и значения X, Y, Z в гауссах.",
-       ["Подключите датчик (схема ниже) и выберите в меню «Магнитометр».", "В первую секунду прибор запоминает нуль: держите датчик вдали от источника поля.", "Поднесите датчик к двигателю или катушке и читайте поле. Долгое нажатие обнуляет заново."]),
+       ["Подключите датчик (схема ниже) и выберите в меню «Магнитометр».", "В первую секунду прибор запоминает нуль: держите датчик вдали от источника поля.", "Поднесите датчик к двигателю или катушке и читайте поле. Долгое нажатие обнуляет заново."], "s05-mag-view-ru.png"),
   card("Соленоид / катушка: есть поле или нет", "Три вердикта: «ПОЛЕ ЕСТЬ», «СЛАБОЕ ПОЛЕ» и «ПОЛЯ НЕТ». Быстрая проверка клапана или контактора.",
-       ["Подержите датчик у исправного соленоида под током и долгим нажатием запомните эталон.", "Подносите датчик к остальным: прибор скажет, есть поле, слабее эталона больше чем на 20 % или нет.", "Поле не доказывает, что шток сдвинулся."])],
+       ["Подержите датчик у исправного соленоида под током и долгим нажатием запомните эталон.", "Подносите датчик к остальным: прибор скажет, есть поле, слабее эталона больше чем на 20 % или нет.", "Поле не доказывает, что шток сдвинулся."], "s05-mag-solenoid-yes-ru.png")],
  notice("<b>Для двигателя</b> поставьте датчик сбоку, примерно посередине корпуса, и закрепите. <b>К катушкам и контакторам</b> подносите датчик только в изолированном щупе: голую плату к токоведущим частям нельзя.")
  + '<div style="height:12px"></div>' + notice("<b>Пока подключён магнитометр, оборотомером пользоваться нельзя:</b> ИК-порт и разъём находятся на одной стороне стика."),
  ("Главные параметры", [
@@ -143,9 +143,9 @@ PAGES["magnetometer", "ru"] = compact(
 PAGES["magnetometer", "en"] = compact(
  ["How to use",
   card("View: the field now", "The field in large figures, a level bar, the type (alternating or steady), the mains frequency 50 or 60 Hz and the X, Y, Z values in gauss.",
-       ["Connect the sensor (the diagram below) and choose “Magnetometer” in the menu.", "In the first second the device stores a zero: keep the sensor away from the source.", "Bring the sensor to a motor or coil and read the field. A long press sets a new zero."]),
+       ["Connect the sensor (the diagram below) and choose “Magnetometer” in the menu.", "In the first second the device stores a zero: keep the sensor away from the source.", "Bring the sensor to a motor or coil and read the field. A long press sets a new zero."], "s05-mag-view-en.png"),
   card("Solenoid / coil: is there a field", "Three verdicts: “FIELD PRESENT”, “WEAK FIELD” and “NO FIELD”. A quick check of a valve or contactor.",
-       ["Hold the sensor at a healthy energised solenoid and store a reference with a long press.", "Bring the sensor to the others: the device says whether there is a field, more than 20 % weaker than the reference, or none.", "A field does not prove the rod moved."])],
+       ["Hold the sensor at a healthy energised solenoid and store a reference with a long press.", "Bring the sensor to the others: the device says whether there is a field, more than 20 % weaker than the reference, or none.", "A field does not prove the rod moved."], "s05-mag-solenoid-yes-en.png")],
  notice("<b>For a motor</b> put the sensor on the side, about the middle of the housing, and fix it. <b>For coils and contactors</b> use an insulated probe only: do not bring the bare board near live parts.")
  + '<div style="height:12px"></div>' + notice("<b>While a magnetometer is connected, the tachometer cannot be used:</b> the IR port and the connector are on the same side of the stick."),
  ("Main parameters", [
@@ -251,7 +251,7 @@ PAGES["sound", "en"] = compact(
 PAGES["bridge", "ru"] = compact(
  ["Как пользоваться",
   card("Включение", "На стике «Мостик» включается только из браузера, на телефоне. Кнопками в его экран не попасть.",
-       ["Откройте страницу прибора на телефоне, вкладка «Мостик», введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "stick-ru-12.png"),
+       ["Откройте страницу прибора на телефоне, вкладка «Мостик», введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-bridge-1-ru.png"),
   card("Во время работы", "Пока мостик идёт, ожидание и автовыключение не работают: прибор работает до последнего.",
        ["Короткое нажатие большой кнопки листает экраны моста.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Через 5 минут без нажатий экран тускнеет, измерение идёт дальше."])],
  notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости."),
@@ -269,7 +269,7 @@ PAGES["bridge", "ru"] = compact(
 PAGES["bridge", "en"] = compact(
  ["How to use",
   card("Switching on", "On the stick the Bridge is switched on only from the browser, on the phone. The buttons cannot reach its screen.",
-       ["Open the device page on a phone, the “Bridge” tab, and enter the ship data.", "Lay the device flat and firm, screen up, its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "stick-en-12.png"),
+       ["Open the device page on a phone, the “Bridge” tab, and enter the ship data.", "Lay the device flat and firm, screen up, its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-bridge-1-en.png"),
   card("While it runs", "While the Bridge runs, idle mode and auto-off do not work: the device runs to the end.",
        ["A short press of the big button flips the bridge screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "After 5 minutes without a press the screen dims; the measurement goes on."])],
  notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation."),

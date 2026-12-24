@@ -178,7 +178,7 @@ def build_pages(src, docs, keep_lang):
             root = "../" + ("../" if lang == "en" else "")
             name, line = (name_ru, line_ru) if lang == "ru" else (name_en, line_en)
             frag = content.PAGES[fid, lang]
-            hs = {"vibration": "stick-%s-0.png", "tachometer": None}.get(fid)
+            hs = {"vibration": "s05-vib-main-%s.png", "tachometer": None}.get(fid)
             side = (f'<div class="heroshot"><img src="{{{{ROOT}}}}img/{hs % lang}" alt=""></div>' if hs else
                     (f'<div class="ficon">{icon(f)}</div>' if f else ""))
             model = f'<p class="eyebrow" style="margin:-4px 0 6px">{f[lang]["model"]}</p>' if f and "model" in f[lang] else ""

@@ -9,7 +9,8 @@ import measure_text as mt
 import render_guide_screens as rg
 from render_guide_screens import Fb, TEXT, MUTED, DIM, ACCENT, WARN, BAD, SURF
 
-GX, GW, GY, GH, GWL, GROW, GFOOT = 4, 232, 40, 58, 220, 100, 119
+GLX, GX, GW, GY, GH, GROW, GFOOT = 4, 28, 208, 40, 58, 100, 117
+GLANE = GH // 3
 AX = [0xFF4955, 0x49DB55, 0x4992FF]
 AXD = [0x6D2400, 0x246D00, 0x2449AA]
 BOXES = []   # (name, x0, y0, x1, y1) of text, to find overlaps
@@ -61,7 +62,7 @@ def scale_row(f, en, n, cur):
 
 
 def foot(f, en):
-    txt(f, tr(en, "синяя: дальше  держать: масштаб", "blue: next  hold: scale"), 120, GFOOT, 14, DIM, "tc", what="foot")
+    txt(f, tr(en, "синяя: дальше, держать: масштаб", "blue: next, hold: scale"), 120, GFOOT, 14, MUTED, "tc", what="foot")
 
 
 def axis(f, x, w):
@@ -71,37 +72,32 @@ def axis(f, x, w):
 
 def spanlabel(f, en, sc, now_ru="", now_en=""):
     t = (now_en if en else now_ru) if sc == 0 else "-" + str([0, 1, 3, 10][sc]) + tr(en, " мин", " min")
-    if t: txt(f, t, GX, GROW, 14, MUTED, what="span " + t)
+    if t: txt(f, t, GLX, GROW, 14, MUTED, what="span " + t)
 
 
-def letters(f, ys, names, x):
-    idx = sorted(range(3), key=lambda a: ys[a]); yy = [min(max(ys[i], GY + 7), GY + GH - 7) for i in idx]
-    for i in range(1, 3): yy[i] = max(yy[i], yy[i - 1] + 13)
-    for i in range(1, -1, -1):
-        if yy[i + 1] > GY + GH - 2: yy[i] = min(yy[i], yy[i + 1] - 13)
-    for i in range(3): txt(f, names[idx[i]], x, yy[i] - 9, 14, AX[idx[i]], what="letter " + names[idx[i]])
+def letters(f, names):
+    for a in range(3): txt(f, names[a], GLX, GY + GLANE * a + 3, 14, AX[a], what="letter " + names[a])
 
 
 def mag(en, sc):
     f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1); scale_row(f, en, 4, sc); axis(f, GX, GWL)
+    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1); scale_row(f, en, 4, sc); axis(f, GX, GW); letters(f, ["X", "Y", "Z"])
     span = 1.0 if sc == 0 else 2.0
-    f.rect(GX, GY + GH // 2, GWL, 1, SURF)
+    f.rect(GX, GY + GH // 2, GW, 1, SURF)
     vy = lambda v: GY + GH // 2 - int(max(-1, min(1, v / span)) * (GH // 2 - 1))
     ys = []
     for a in range(3):
         prev = None
         if sc:   # bands
-            for c in range(GWL):
+            for c in range(GW):
                 v = 0.5 * math.sin(c / 25 + a * 2) * (1 + .3 * math.sin(c / 7 + a)); w = 0.15 + 0.1 * abs(math.sin(c / 11 + a))
                 y1, y2 = vy(v + w), vy(v - w); f.rect(GX + c, y1, 1, y2 - y1 + 1, AXD[a])
-        for c in range(GWL):
+        for c in range(GW):
             v = 0.5 * math.sin(c / 25 + a * 2) * (1 + .3 * math.sin(c / 7 + a)) + (0.02 * math.sin(c * 3 + a) if sc == 0 else 0)
             y = vy(v)
             if prev: line(f, GX + c - 1, prev, GX + c, y, AX[a])
             prev = y
         ys.append(prev)
-    letters(f, ys, ["X", "Y", "Z"], GX + GWL + 3)
     spanlabel(f, en, sc, "-12 с", "-12 s")
     txt(f, "±" + ("1,0" if not en else "1.0") + tr(en, " Гс", " G") if sc == 0 else "±" + ("2,0" if not en else "2.0") + tr(en, " Гс", " G"), 120, GROW, 14, MUTED, "tc", what="mag span")
     foot(f, en); return f
@@ -109,31 +105,30 @@ def mag(en, sc):
 
 def vib(en, sc):
     f = Fb(240, 135); f.name = f"vib {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Виброметр", "Vibration"), 4, 2); scale_row(f, en, 4, sc)
+    top(f, en, tr(en, "Виброметр", "Vibration"), 3, 1); scale_row(f, en, 4, sc)
+    letters(f, ["V", "H", "A"])
     if sc == 0:
         lane = GH // 3
         for a in range(3):
-            cy = GY + lane * a + lane // 2; f.rect(4, cy, 232, 1, SURF); prev = None
-            for i in range(232):
-                y = cy - int(math.sin(i / (3 + a)) * (lane // 2 - 1)); 
-                if prev: line(f, 4 + i - 1, prev, 4 + i, y, AX[a])
+            cy = GY + lane * a + lane // 2; f.rect(GX, cy, GW, 1, SURF); prev = None
+            for i in range(GW):
+                y = cy - int(math.sin(i / (3 + a)) * (lane // 2 - 1))
+                if prev: line(f, GX + i - 1, prev, GX + i, y, AX[a])
                 prev = y
-            txt(f, "ВГО"[a] if not en else "VHA"[a], 4, cy - lane // 2 + 1, 14, AX[a], what="lane")
         txt(f, "±0.012 g", 120, GROW, 14, MUTED, "tc", what="span g"); spanlabel(f, en, 0, "-0,15 с", "-0.15 s")
     else:
         topv = 8.0; vy = lambda v: GY + GH - 1 - int(min(1, v / topv) * (GH - 1))
         yb, yc = vy(2.8), vy(4.5)
-        f.rect(GX, yb, GWL, GY + GH - yb, 0x002400); f.rect(GX, yc, GWL, yb - yc, 0x242400); f.rect(GX, GY, GWL, yc - GY, 0x240000)
-        axis(f, GX, GWL); ys = []
+        f.rect(GX, yb, GW, GY + GH - yb, 0x002400); f.rect(GX, yc, GW, yb - yc, 0x242400); f.rect(GX, GY, GW, yc - GY, 0x240000)
+        axis(f, GX, GW); ys = []
         for a in range(3):
             prev = None
-            for c in range(GWL):
-                v = 1.2 + a * .8 + 0.5 * math.sin(c / 20 + a) + (c / GWL) * 2 * (a == 1)
+            for c in range(GW):
+                v = 1.2 + a * .8 + 0.5 * math.sin(c / 20 + a) + (c / GW) * 2 * (a == 1)
                 y = vy(v)
                 if prev: line(f, GX + c - 1, prev, GX + c, y, AX[a])
                 prev = y
             ys.append(prev)
-        letters(f, ys, ["В", "Г", "О"] if not en else ["V", "H", "A"], GX + GWL + 3)
         spanlabel(f, en, sc)
         txt(f, "0-" + ("8,0" if not en else "8.0") + tr(en, " мм/с", " mm/s"), 120, GROW, 14, MUTED, "tc", what="vib range")
         txt(f, tr(en, "следить", "watch"), 236, GROW, 14, WARN, "tr", what="zone")
@@ -155,15 +150,16 @@ def snd(en, sc):
     if sc == 0:
         for i in range(58):
             db = level(i, 0); h = int(min(1, max(0, (db - 20) / 60)) * (GH - 1))
-            f.rect(GX + i * 4, GY + GH - h, 3, h, heat(db))
+            x0, x1 = GX + i * GW // 58, GX + (i + 1) * GW // 58
+            f.rect(x0, GY + GH - h, max(1, x1 - x0 - 1), h, heat(db))
         axis(f, GX, GW)
         for hz, r, e, d in [(100, "100 Гц", "100 Hz", 0), (1000, "1к", "1k", 1), (8000, "8 кГц", "8 kHz", 2)]:
-            t = e if en else r; x = GX + int(pos(hz) * 4)
+            t = e if en else r; x = GX + int(pos(hz) * GW / 58)
             if d == 2: txt(f, t, GX + GW, GROW, 14, MUTED, "tr", what="f " + t)
             elif d == 1: txt(f, t, x, GROW, 14, MUTED, "tc", what="f " + t)
-            else: txt(f, t, GX + 1, GROW, 14, MUTED, what="f " + t)
+            else: txt(f, t, GLX, GROW, 14, MUTED, what="f " + t)
     else:
-        MX, MW = 28, 208
+        MX, MW = GX, GW
         for c in range(MW):
             for b in range(58): f.rect(MX + c, GY + GH - 1 - b, 1, 1, heat(level(b, c * [0, 60, 180, 600][sc] / MW)))
         axis(f, MX, MW)

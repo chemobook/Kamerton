@@ -2378,7 +2378,7 @@ function cdPointView(){const c=CD.c,p=cardPoint(c,CD.pid);if(!p){CD.pid=null;ret
   const live=CD_FN[m.s]!=null&&!m.man,dd=(v)=>(+v).toFixed(CD_DEC[m.s]),done=L.s===m.s?L.done:null,running=L.run&&L.s===m.s;
   if(live){if(!cdHw(m.s))box=`<div class="hint" style="color:#ffb300">${T(m.s==='vib'?'Датчик не подключён':'Этого датчика у вашего прибора нет. Введите значение вручную.')}</div>`;
     else box=(m.s==='vib'?`<div class="hint">${T('Направление')}</div>${sg('mdir',Object.keys(CARD_DIR).map(k=>[k,T(CARD_DIR[k])]),m.dir)}`:'')+`<div class="hint" style="margin-top:6px">${T('Условия')}</div>${sg('mcond',[['bench',T('без нагрузки')],['load',T('в работе')]],m.cond)}
-    <div style="font-size:30px;font-weight:700;margin:10px 0">${running?T('Идёт замер… {0} с',L.left):done!=null?`<span style="color:${m.s==='vib'?ZC[cardZone(done)]:'var(--accent)'}">${dd(done)}</span> ${T(CD_UNIT[m.s])}`:'—'}</div>
+    <div style="font-size:30px;font-weight:700;margin:10px 0">${running?T('Идёт замер… {0} с',L.left)+(L.note==='mic'?`<div class="hint">${T('Не закрывайте микрофон, тихо вокруг')}</div>`:''):done!=null?`<span style="color:${m.s==='vib'?ZC[cardZone(done)]:'var(--accent)'}">${dd(done)}</span> ${T(CD_UNIT[m.s])}`:'—'}</div>
     <div class="row">${done!=null?`<button class="btn pri" data-cd="mput">${T('Записать в точку')}</button><button class="btn" data-cd="mgo">${T('Повторить')}</button>`:`<button class="btn pri" data-cd="mgo"${running?' disabled':''}>${T('Начать замер (10 с)')}</button>`}</div>
     <div class="hint">${m.s==='vib'?T('Закрепите стик в этой точке и не двигайте. Показания идут с виброметра стика.'):m.s==='rpm'?T('Наведите датчик оборотов на метку на валу. Показания идут с тахометра стика.'):m.s==='snd'?T('Держите стик у точки, не говорите рядом. Показания идут с шумомера стика.'):T('Держите стик у точки, не двигайте. Показания идут с магнитометра стика.')}</div>
     <div class="row"><button class="btn" data-cd="manual">${T('Ввести вручную')}</button></div>`}
@@ -2439,7 +2439,7 @@ function cdFlow(){const c=CD.c,fl=CD.fl,n=c.points.length,p=c.points[fl.i];if(!p
   if(fl.step==='run'){const L=CD.live||{left:10},f=L.pr!=null?L.pr:(10-(L.left==null?10:L.left))/10,C=2*Math.PI*54;
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
     <svg viewBox="0 0 120 120" style="width:200px;display:block;margin:10px auto"><circle cx="60" cy="60" r="54" fill="none" stroke="#2a3440" stroke-width="9"/><circle cx="60" cy="60" r="54" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/><text x="60" y="72" font-size="40" font-weight="700" text-anchor="middle" fill="currentColor">${L.left==null?10:L.left}</text></svg>
-    <h3 style="margin:6px 0">${L.phase==='count'?T('Приготовьтесь'):T('Идёт замер')}</h3><div style="font-size:16px">${L.hint&&L.hint!=='none'?`<span style="color:#ffb300">${T(({sat:'Датчик перегружен, уберите магнит дальше',no_sensor:'Датчик не подключён',no_data:'Нет данных с датчика'})[L.hint]||'Стик двигается. Закрепите его и не стучите рядом.')}</span>`:L.phase==='count'?T('Уберите руку: замер начнётся через {0} с',L.left):T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
+    <h3 style="margin:6px 0">${L.phase==='count'?T('Приготовьтесь'):T('Идёт замер')}</h3><div style="font-size:16px">${L.note==='mic'?T('Не закрывайте микрофон, тихо вокруг'):L.hint&&L.hint!=='none'?`<span style="color:#ffb300">${T(({sat:'Датчик перегружен, уберите магнит дальше',no_sensor:'Датчик не подключён',no_data:'Нет данных с датчика'})[L.hint]||'Стик двигается. Закрепите его и не стучите рядом.')}</span>`:L.phase==='count'?T('Уберите руку: замер начнётся через {0} с',L.left):T('Крепите стик и не трогайте его, пока идёт отсчёт.')}</div>
     <div class="row" style="justify-content:center"><button class="btn" data-cd="fcancel">${T('Остановить')}</button></div></div>`}
   if(fl.step==='result'){const m=fl.last,unit=c.kind==='unit',z=cardZone(m.v),pv=cdPrev(c,m),word=unit?T(pv?'Замер записан':'Первый замер записан'):T(CD_ZW['ABCD'.indexOf(z)]);
     return`<div class="card" style="text-align:center"><div class="hint">${T('Точка {0} из {1}',fl.i+1,n)} · ${cdEsc(cdPN(p))}</div>
@@ -2508,7 +2508,7 @@ function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStop
   if(state&&state.meas&&state.meas.seq!=null){L.eng=true;const s0=state.meas.seq;
     api('/api/control',{action:'meas_start',sensor:k,kind:CD.c&&CD.c.kind==='unit'?'unit':'motor',count:10},0,true).catch(()=>{cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin()});
     cdTimer=setInterval(()=>{const M=state.meas;if(!M||M.seq===s0){if(Date.now()-t0>4000){cdStopLive();L.run=false;L.done=null;toast(T('Нет данных с датчика'));fin();if(CD.pid)cdRender()}return}
-      L.phase=M.state;L.hint=M.hint;if(M.left!=null)L.left=M.left;L.pr=M.pr;
+      L.phase=M.state;L.hint=M.hint;L.note=M.note;if(M.left!=null)L.left=M.left;L.pr=M.pr;
       if(M.state==='done'||M.state==='cancelled'||M.state==='failed'){cdStopLive();cdEngDone(L,M);fin()}
       if(CD.pid||CD.fl&&CD.fl.step==='run')cdRender()},250);cdRender();return}
   cdFunc(k);

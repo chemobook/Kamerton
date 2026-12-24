@@ -149,7 +149,8 @@ bool tick(const Input &in) {
     s_lost = 0;
     if (s.sensor == MAG && s.step == RUN && in.flag_b) s_sat = true;
     // A stick that was moved (the gravity vector turned) starts the countdown again; no vector, no check.
-    if (in.grav_ok && now - s_start >= SETTLE_US) {
+    // Sound does not care how the stick lies or whether it is in a hand: only the microphone must stay open.
+    if (in.grav_ok && s.sensor != SND && now - s_start >= SETTLE_US) {
         float m = std::sqrt(in.grav[0] * in.grav[0] + in.grav[1] * in.grav[1] + in.grav[2] * in.grav[2]);
         if (m > 0.6f && m < 1.4f) {
             bool moved = false;

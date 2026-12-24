@@ -44,6 +44,7 @@
     X(M_RPM,      18, "Обороты",                    "Speed") \
     X(M_MAG,      18, "Магнитометр",                "Magnetometer") \
     X(M_ONMARK,   18, "Держите на метке",           "Hold on the mark") \
+    X(M_MIC,      18, "Не закрывайте микрофон",     "Keep the mic open") \
     X(M_QUIET,    14, "Тихо вокруг",                "Keep quiet") \
     X(M_NODATA,   18, "Нет данных",                 "No data") \
     X(M_SAT,      18, "Датчик перегружен",         "Sensor saturated") \

@@ -100,6 +100,14 @@ TEST("Meas: the finger that started it from the button tilts the stick while it 
     run(0.4f, 1, true, lift);
     CHECK(state().step == COUNT && state().hint == H_MOVED && state().moves == 1 && state().turn_max > 20.f);
 }
+TEST("Meas: sound does not care whether the stick moves") {
+    cancel();
+    start(SND, K_UNIT, 3, 5, s_now);
+    const float up[3] = {0, 0, 1}, lift[3] = {0, 0.7f, 0.71f};
+    run(3.4f, 55, true, up);
+    for (int i = 0; i < 40; ++i) run(0.2f, 55, true, i % 2 ? up : lift);   // in a hand
+    CHECK(state().step == DONE && state().hint == H_NONE && state().moves == 0);
+}
 TEST("Meas: the sensor goes silent: the countdown does not run") {
     cancel();
     start(SND, K_UNIT, 3, 5, s_now);
@@ -164,7 +172,7 @@ TEST("Meas: vibration: the analysis restarts at the window; an old result is not
 }
 TEST("Meas: a stick that is never still ends with an answer; a shaking machine (steady gravity) does not") {
     cancel();
-    start(SND, K_UNIT, 3, 5, s_now);
+    start(MAG, K_UNIT, 3, 5, s_now);
     const float a[3] = {0, 0, 1}, b[3] = {0, 0.5f, 0.87f};
     for (int i = 0; i < 700; ++i) {                       // moved again and again
         s_now += 200000;

@@ -157,6 +157,7 @@ void add_meas(cJSON *o) {
         cJSON_AddNumberToObject(mo, "left", m.left);
         num(mo, "pr", m.progress, 2);
     }
+    if (m.sensor == meas::SND && (m.step == meas::COUNT || m.step == meas::RUN)) cJSON_AddStringToObject(mo, "note", "mic");   // sound: no need to keep still, only keep the microphone open
     cJSON_AddNumberToObject(mo, "count", m.count_s);
     num(mo, "turn", m.turn_max, 1);   // the largest turn against the resting vector (degrees), and how many times it counted "moved"
     cJSON_AddNumberToObject(mo, "moves", m.moves);

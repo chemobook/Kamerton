@@ -890,7 +890,7 @@ void page_meas() {
     switch (m.step) {
     case meas::COUNT:
         if (m.hint == meas::H_NONE) {
-            text(m.sensor == meas::RPM ? GT(M_ONMARK) : GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
+            text(m.sensor == meas::RPM ? GT(M_ONMARK) : m.sensor == meas::SND ? GT(M_MIC) : GT(HANDS), 120, 28, &F18, TEXT, textdatum_t::top_center);
             text(std::to_string(m.left), 120, 52, &F44, ACCENT, textdatum_t::top_center);
             if (m.sensor == meas::SND) text(GT(M_QUIET), 120, 100, &F14, MUTED, textdatum_t::top_center);
         } else {

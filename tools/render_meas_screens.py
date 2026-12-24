@@ -30,7 +30,7 @@ def screen(lang, sensor, step, left=4, pr=.5, value=0.0, sd=0.0, hint=None, axes
     f.text(gt(lang, name), R.RX, R.TITLE_Y, 18, R.MUTED, what="title")
     if step == "count":
         if hint is None:
-            f.text(gt(lang, "HANDS"), 120, 28, 18, R.TEXT, "tc")
+            f.text(gt(lang, "M_MIC" if sensor == "snd" else "HANDS"), 120, 28, 18, R.TEXT, "tc")
             f.text(str(left), 120, 52, 44, R.ACCENT, "tc")
             if sensor == "snd": f.text(gt(lang, "M_QUIET"), 120, 100, 14, R.MUTED, "tc")
         else:

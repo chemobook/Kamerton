@@ -52,6 +52,7 @@ header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
 .tabs button{flex:none;background:none;border:0;color:var(--muted);font:inherit;padding:8px 12px;border-radius:10px}
 .tabs button.on{background:var(--card2);color:var(--text)}
 .pane{display:none}.pane.on{display:block}
+details.card>summary.sum{cursor:pointer;font-weight:600}details.card[open]>summary.sum{margin-bottom:8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .seg{display:inline-flex;background:var(--card2);border-radius:10px;padding:2px}
 .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;padding:5px 10px;border-radius:8px}
@@ -189,7 +190,7 @@ details.more{margin:8px 0 0}
 </details>
 
 <div class="tabs" id="tabs">
-  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">По времени</button><button data-p="pump">Насос</button><button data-p="sens">Датчик</button>
+  <button data-p="spec" class="on">Спектр</button><button data-p="wave">Сигнал</button><button data-p="trend">По времени</button>
 </div>
 
 <div class="pane on card" id="p-spec">
@@ -236,113 +237,7 @@ details.more{margin:8px 0 0}
 
 
 
-<div class="pane card" id="p-pump">
-  <div class="row"><select id="pSel" style="flex:1"></select><button class="btn" id="pNew">Новый</button><button class="btn dng" id="pDel">Удалить</button></div>
-  <label class="f">Название / точка замера</label><input id="pName" placeholder="Насос охлаждения №1, подшипник со стороны мотора">
-  <label class="sw"><input type="checkbox" id="pAuto" checked> <span><b>Всё авто</b><br><span class="hint">Ничего не вводить: частота сети и обороты найдутся по спектру, подшипник — типовые коридоры. Оценки приблизительные.</span></span></label>
-  <label class="f">Норма вибрации</label>
-  <select id="pIso"><option value="auto">авто по типу насоса и кВт</option>
-    <option value="p2">ISO 10816-7, насос общего назначения (кат. II)</option>
-    <option value="p1">ISO 10816-7, ответственный насос (кат. I)</option>
-    <option value="g2r">ISO 10816-3, 15–300 кВт, жёсткий фундамент</option>
-    <option value="g2f">ISO 10816-3, 15–300 кВт, податливый фундамент</option>
-    <option value="g1r">ISO 10816-3, больше 300 кВт, жёсткий фундамент</option>
-    <option value="g1f">ISO 10816-3, больше 300 кВт, податливый фундамент</option>
-    <option value="set">как в настройках</option></select>
-  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, топливный, охлаждения двигателя. Сейчас: <b id="pIsoNow"></b></div>
-  <div id="pFields">
-    <div class="hint">Все поля необязательные: пустое поле просто не используется.</div>
-    <div class="two">
-      <div><label class="f">Вал насоса</label><select id="pVs"><option value="0">горизонтальный</option><option value="1">вертикальный</option></select></div>
-      <div><label class="f">Тип насоса</label><select id="pType"><option value="0">центробежный</option><option value="1">шестерённый</option><option value="2">винтовой</option><option value="3">другой</option></select></div>
-      <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
-      <div><label class="f">Сеть питания</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
-      <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
-      <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
-      <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
-      <div><label class="f">Обороты вручную, об/мин</label><input id="pMan" type="number" inputmode="decimal" placeholder="пусто = искать"></div>
-    </div>
-    <div class="hint">Номинал или полюса сужают поиск оборотов (±6 % от номинала, скольжение 0–6 % от синхронной). «Вручную» — точное значение без поиска, например с тахометра.</div>
-    <div class="hint">Частотный преобразователь или инвертор (компрессор кондиционера): обороты ищутся в полосе 480–7200 об/мин по гармоникам 1×, 2×, 3×. В «авто» сначала около синхронных, потом в широкой полосе.</div>
-    <div class="two" id="pBladeRow">
-      <div><label class="f" id="pBladesL">Лопаток рабочего колеса</label><input id="pBlades" type="number" inputmode="numeric" placeholder="6"></div>
-    </div>
-    <div class="two" id="pGearRow">
-      <div><label class="f">Зубьев ведущей шестерни</label><input id="pZ1" type="number" inputmode="numeric" placeholder="10"></div>
-      <div><label class="f">Зубьев ведомой</label><input id="pZ2" type="number" inputmode="numeric" placeholder="10"></div>
-    </div>
-    <label class="f">Подшипник</label>
-    <select id="pBrg"><option value="auto">авто по кВт и оборотам (коридоры)</option><option value="man">коэффициенты вручную</option><option value="geo">по геометрии</option><option value="tpl">шаблон</option></select>
-    <div id="pBrgCoef">
-      <div class="row" id="pTplRow"><select id="pPreset" style="flex:1"><option value="">— выберите —</option><option value="6205">6205 (типовые, CWRU)</option><option value="6309">6309</option><option value="6209">6209</option><option value="6312">6312</option></select></div>
-      <div id="pGeo"><div class="two">
-        <div><label class="f">Число тел качения</label><input id="gN" type="number"></div>
-        <div><label class="f">Угол контакта, °</label><input id="gA" type="number" value="0"></div>
-        <div><label class="f">Диаметр тела, мм</label><input id="gD" type="number" step="0.01"></div>
-        <div><label class="f">Средний диаметр, мм</label><input id="gP" type="number" step="0.01"></div>
-      </div><div class="row"><button class="btn" id="gCalc">Посчитать</button></div></div>
-      <div class="hint">Коэффициенты — во сколько раз частота дефекта больше оборотной (из каталога производителя).</div>
-      <div class="two">
-        <div><label class="f">BPFO — наружное кольцо</label><input id="pBPFO" type="number" step="0.001" inputmode="decimal"></div>
-        <div><label class="f">BPFI — внутреннее кольцо</label><input id="pBPFI" type="number" step="0.001" inputmode="decimal"></div>
-        <div><label class="f">BSF — тело качения</label><input id="pBSF" type="number" step="0.001" inputmode="decimal"></div>
-        <div><label class="f">FTF — сепаратор</label><input id="pFTF" type="number" step="0.001" inputmode="decimal"></div>
-      </div>
-    </div>
-    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (берётся и размер меньше, у компактных агрегатов). На спектре — полосы, где искать дефект.</div>
-  </div>
-  <div class="row"><button class="btn pri" id="pSave">Сохранить на стике</button><span class="hint" id="pMsg"></span></div>
-  <div class="hint" id="pLive"></div>
-  <table id="pFreq" style="margin-top:8px"></table>
-</div>
 
-
-
-<div class="pane card" id="p-sens">
-  <div class="two">
-    <div><label class="f">Датчик</label><select id="cSensor"><option value="0">встроенный (BMI270)</option><option value="1">внешний LIS3DSH</option><option value="2">оба: внешний + встроенный опорный</option></select></div>
-    <div><label class="f">Диапазон</label><select id="cRange"><option>2</option><option>4</option><option>6</option><option>8</option><option>16</option></select></div>
-  </div>
-  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или пол рядом (опорный). Всё, что одинаково приходит на оба (вибрация основания), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
-  <div class="hint" id="sensInfo"></div>
-  <details><summary class="hint" id="extPins">Пины внешнего датчика (разъём Hat2)</summary>
-    <div class="hint" id="hatPins">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
-    <div class="two">
-      <div><label class="f">SCK</label><input id="cSck" type="number"></div>
-      <div><label class="f">MOSI (SDA/SDI)</label><input id="cMosi" type="number"></div>
-      <div><label class="f">MISO (SDO)</label><input id="cMiso" type="number"></div>
-      <div><label class="f">CS</label><input id="cCs" type="number"></div>
-    </div>
-  </details>
-  <h3>Анализ</h3>
-  <div class="two">
-    <div><label class="f">Точек БПФ</label><select id="cFft"><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select></div>
-    <div><label class="f">Усреднение</label><select id="cAvg"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></div>
-  </div>
-  <div class="hint" id="fftInfo"></div>
-  <div class="three">
-    <div><label class="f">Полоса от, Гц</label><input id="cFlo" type="number"></div>
-    <div><label class="f">до, Гц</label><input id="cFhi" type="number"></div>
-    <div><label class="f">ВЧ от, Гц</label><input id="cHf" type="number"></div>
-  </div>
-  <label class="f">Ось для главного значения</label>
-  <select id="cAxis"><option value="3">наибольшая радиальная (В, Г)</option><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select>
-  <label class="f">Вал относительно прибора</label>
-  <select id="cShaft"><option value="3">авто: вдоль длинной стороны (у вертикального насоса вверх)</option><option value="0">X: вдоль прибора</option><option value="1">Y: поперёк прибора</option><option value="2">Z: сквозь экран</option></select>
-  <label class="f">Нормы ISO 10816-3 для насосов, у которых норма «как в настройках», и когда насос не выбран</label>
-  <select id="cIso">
-    <option value="1.4,2.8,4.5">Группа 2 (15–300 кВт), жёсткий фундамент</option>
-    <option value="2.3,4.5,7.1">Группа 2, податливый / Группа 1, жёсткий</option>
-    <option value="3.5,7.1,11">Группа 1 (&gt;300 кВт), податливый</option>
-    <option value="custom">свои</option>
-  </select>
-  <div class="three">
-    <div><label class="f">A/B</label><input id="cAB" type="number" step="0.1"></div>
-    <div><label class="f">B/C</label><input id="cBC" type="number" step="0.1"></div>
-    <div><label class="f">C/D</label><input id="cCD" type="number" step="0.1"></div>
-  </div>
-  <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave2">Сохранить</button></div>
-</div>
 </section>
 
 <section class="fsec" id="f8">
@@ -689,6 +584,111 @@ details.more{margin:8px 0 0}
   <div class="hint" id="devInfo"></div>
 </div>
 
+<h3 style="margin:18px 4px 4px">Настройки измерений</h3>
+<details class="card" id="p-pump"><summary class="sum">Профиль насоса: норма, обороты, подшипники</summary>
+  <div class="row"><select id="pSel" style="flex:1"></select><button class="btn" id="pNew">Новый</button><button class="btn dng" id="pDel">Удалить</button></div>
+  <label class="f">Название / точка замера</label><input id="pName" placeholder="Насос охлаждения №1, подшипник со стороны мотора">
+  <label class="sw"><input type="checkbox" id="pAuto" checked> <span><b>Всё авто</b><br><span class="hint">Ничего не вводить: частота сети и обороты найдутся по спектру, подшипник — типовые коридоры. Оценки приблизительные.</span></span></label>
+  <label class="f">Норма вибрации</label>
+  <select id="pIso"><option value="auto">авто по типу насоса и кВт</option>
+    <option value="p2">ISO 10816-7, насос общего назначения (кат. II)</option>
+    <option value="p1">ISO 10816-7, ответственный насос (кат. I)</option>
+    <option value="g2r">ISO 10816-3, 15–300 кВт, жёсткий фундамент</option>
+    <option value="g2f">ISO 10816-3, 15–300 кВт, податливый фундамент</option>
+    <option value="g1r">ISO 10816-3, больше 300 кВт, жёсткий фундамент</option>
+    <option value="g1f">ISO 10816-3, больше 300 кВт, податливый фундамент</option>
+    <option value="set">как в настройках</option></select>
+  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, топливный, охлаждения двигателя. Сейчас: <b id="pIsoNow"></b></div>
+  <div id="pFields">
+    <div class="hint">Все поля необязательные: пустое поле просто не используется.</div>
+    <div class="two">
+      <div><label class="f">Вал насоса</label><select id="pVs"><option value="0">горизонтальный</option><option value="1">вертикальный</option></select></div>
+      <div><label class="f">Тип насоса</label><select id="pType"><option value="0">центробежный</option><option value="1">шестерённый</option><option value="2">винтовой</option><option value="3">другой</option></select></div>
+      <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
+      <div><label class="f">Сеть питания</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+      <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
+      <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
+      <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
+      <div><label class="f">Обороты вручную, об/мин</label><input id="pMan" type="number" inputmode="decimal" placeholder="пусто = искать"></div>
+    </div>
+    <div class="hint">Номинал или полюса сужают поиск оборотов (±6 % от номинала, скольжение 0–6 % от синхронной). «Вручную» — точное значение без поиска, например с тахометра.</div>
+    <div class="hint">Частотный преобразователь или инвертор (компрессор кондиционера): обороты ищутся в полосе 480–7200 об/мин по гармоникам 1×, 2×, 3×. В «авто» сначала около синхронных, потом в широкой полосе.</div>
+    <div class="two" id="pBladeRow">
+      <div><label class="f" id="pBladesL">Лопаток рабочего колеса</label><input id="pBlades" type="number" inputmode="numeric" placeholder="6"></div>
+    </div>
+    <div class="two" id="pGearRow">
+      <div><label class="f">Зубьев ведущей шестерни</label><input id="pZ1" type="number" inputmode="numeric" placeholder="10"></div>
+      <div><label class="f">Зубьев ведомой</label><input id="pZ2" type="number" inputmode="numeric" placeholder="10"></div>
+    </div>
+    <label class="f">Подшипник</label>
+    <select id="pBrg"><option value="auto">авто по кВт и оборотам (коридоры)</option><option value="man">коэффициенты вручную</option><option value="geo">по геометрии</option><option value="tpl">шаблон</option></select>
+    <div id="pBrgCoef">
+      <div class="row" id="pTplRow"><select id="pPreset" style="flex:1"><option value="">— выберите —</option><option value="6205">6205 (типовые, CWRU)</option><option value="6309">6309</option><option value="6209">6209</option><option value="6312">6312</option></select></div>
+      <div id="pGeo"><div class="two">
+        <div><label class="f">Число тел качения</label><input id="gN" type="number"></div>
+        <div><label class="f">Угол контакта, °</label><input id="gA" type="number" value="0"></div>
+        <div><label class="f">Диаметр тела, мм</label><input id="gD" type="number" step="0.01"></div>
+        <div><label class="f">Средний диаметр, мм</label><input id="gP" type="number" step="0.01"></div>
+      </div><div class="row"><button class="btn" id="gCalc">Посчитать</button></div></div>
+      <div class="hint">Коэффициенты — во сколько раз частота дефекта больше оборотной (из каталога производителя).</div>
+      <div class="two">
+        <div><label class="f">BPFO — наружное кольцо</label><input id="pBPFO" type="number" step="0.001" inputmode="decimal"></div>
+        <div><label class="f">BPFI — внутреннее кольцо</label><input id="pBPFI" type="number" step="0.001" inputmode="decimal"></div>
+        <div><label class="f">BSF — тело качения</label><input id="pBSF" type="number" step="0.001" inputmode="decimal"></div>
+        <div><label class="f">FTF — сепаратор</label><input id="pFTF" type="number" step="0.001" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (берётся и размер меньше, у компактных агрегатов). На спектре — полосы, где искать дефект.</div>
+  </div>
+  <div class="row"><button class="btn pri" id="pSave">Сохранить на стике</button><span class="hint" id="pMsg"></span></div>
+  <div class="hint" id="pLive"></div>
+  <table id="pFreq" style="margin-top:8px"></table>
+</details>
+<details class="card" id="p-sens"><summary class="sum">Датчик и анализ: диапазон, БПФ, нормы ISO</summary>
+  <div class="two">
+    <div><label class="f">Датчик</label><select id="cSensor"><option value="0">встроенный (BMI270)</option><option value="1">внешний LIS3DSH</option><option value="2">оба: внешний + встроенный опорный</option></select></div>
+    <div><label class="f">Диапазон</label><select id="cRange"><option>2</option><option>4</option><option>6</option><option>8</option><option>16</option></select></div>
+  </div>
+  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или пол рядом (опорный). Всё, что одинаково приходит на оба (вибрация основания), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
+  <div class="hint" id="sensInfo"></div>
+  <details><summary class="hint" id="extPins">Пины внешнего датчика (разъём Hat2)</summary>
+    <div class="hint" id="hatPins">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
+    <div class="two">
+      <div><label class="f">SCK</label><input id="cSck" type="number"></div>
+      <div><label class="f">MOSI (SDA/SDI)</label><input id="cMosi" type="number"></div>
+      <div><label class="f">MISO (SDO)</label><input id="cMiso" type="number"></div>
+      <div><label class="f">CS</label><input id="cCs" type="number"></div>
+    </div>
+  </details>
+  <h3>Анализ</h3>
+  <div class="two">
+    <div><label class="f">Точек БПФ</label><select id="cFft"><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select></div>
+    <div><label class="f">Усреднение</label><select id="cAvg"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></div>
+  </div>
+  <div class="hint" id="fftInfo"></div>
+  <div class="three">
+    <div><label class="f">Полоса от, Гц</label><input id="cFlo" type="number"></div>
+    <div><label class="f">до, Гц</label><input id="cFhi" type="number"></div>
+    <div><label class="f">ВЧ от, Гц</label><input id="cHf" type="number"></div>
+  </div>
+  <label class="f">Ось для главного значения</label>
+  <select id="cAxis"><option value="3">наибольшая радиальная (В, Г)</option><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select>
+  <label class="f">Вал относительно прибора</label>
+  <select id="cShaft"><option value="3">авто: вдоль длинной стороны (у вертикального насоса вверх)</option><option value="0">X: вдоль прибора</option><option value="1">Y: поперёк прибора</option><option value="2">Z: сквозь экран</option></select>
+  <label class="f">Нормы ISO 10816-3 для насосов, у которых норма «как в настройках», и когда насос не выбран</label>
+  <select id="cIso">
+    <option value="1.4,2.8,4.5">Группа 2 (15–300 кВт), жёсткий фундамент</option>
+    <option value="2.3,4.5,7.1">Группа 2, податливый / Группа 1, жёсткий</option>
+    <option value="3.5,7.1,11">Группа 1 (&gt;300 кВт), податливый</option>
+    <option value="custom">свои</option>
+  </select>
+  <div class="three">
+    <div><label class="f">A/B</label><input id="cAB" type="number" step="0.1"></div>
+    <div><label class="f">B/C</label><input id="cBC" type="number" step="0.1"></div>
+    <div><label class="f">C/D</label><input id="cCD" type="number" step="0.1"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave2">Сохранить</button></div>
+</details>
 </section>
 
 <footer class="foot">Сделано бесплатно и безвозмездно для всех, кто чинит и обслуживает механизмы.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>

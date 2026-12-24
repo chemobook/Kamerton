@@ -1134,6 +1134,10 @@ TR = {
 'подшипники': ('bearings', 'Lager', 'bearings'),
 'синий тихо, красный громко': ('blue quiet, red loud', 'blau leise, rot laut', 'asul tahimik, pula malakas'),
 'среднее {0} об/мин, разброс ±{1} %': ('mean {0} rpm, spread ±{1} %', 'Mittel {0} U/min, Streuung ±{1} %', 'average {0} rpm, pagkakaiba ±{1} %'),
+# ---- the pump and sensor settings moved to Settings (0.5.1)
+'Настройки измерений': ('Measurement settings', 'Messeinstellungen', 'Mga setting ng pagsukat'),
+'Профиль насоса: норма, обороты, подшипники': ('Pump profile: norm, speed, bearings', 'Pumpenprofil: Norm, Drehzahl, Lager', 'Profile ng bomba: norm, bilis, bearings'),
+'Датчик и анализ: диапазон, БПФ, нормы ISO': ('Sensor and analysis: range, FFT, ISO norms', 'Sensor und Analyse: Bereich, FFT, ISO-Normen', 'Sensor at pagsusuri: range, FFT, ISO norms'),
 }
 
 if __name__ == '__main__':

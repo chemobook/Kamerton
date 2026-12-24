@@ -129,9 +129,9 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.015em;margin:0 0 18px;font-w
 .mode-k{font-size:13px;color:var(--ink);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin:0 0 6px}
 .sound{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
 .sound .frame{background:var(--bezel);border-radius:12px;padding:10px;max-width:480px}
-.sound img{display:block;width:100%;image-rendering:pixelated;border-radius:3px}
+.sound img{display:block;width:100%;border-radius:3px}
 @media (max-width:900px){.sound{grid-template-columns:1fr}}
-.botgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.botgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px}
 .botgrid>div{border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:var(--r);padding:20px 22px;background:var(--bg)}
 .botgrid p,.botgrid li{color:var(--mut);font-size:15px}
 .botgrid .btn{margin-top:6px;font-size:14px;padding:8px 14px}
@@ -205,7 +205,7 @@ esp-web-install-button [slot=unsupported],esp-web-install-button [slot=not-allow
 .hand{margin:0}.hand svg{display:block;width:100%;height:auto;border-radius:12px}.hand figcaption{color:var(--mut);font-size:13.5px;margin-top:8px}
 .screens figure,.phones figure{margin:0}
 .screens .frame{background:var(--bezel);border-radius:10px;padding:8px}
-.screens img{display:block;width:100%;image-rendering:pixelated;border-radius:2px}
+.screens img{display:block;width:100%;border-radius:2px}
 .phones{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
 .phones .frame{border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:390/700;background:#0f1115}
 .phones img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -478,7 +478,6 @@ footer a{color:var(--brass)}
       <a class="btn" href="#install"><span class="ru">Установить из браузера</span><span class="en">Install from the browser</span></a>
       <a class="btn ghost" href="#download"><span class="ru">Скачать прошивку</span><span class="en">Download the firmware</span></a>
       <a class="btn ghost" href="#start"><span class="ru">С чего начать</span><span class="en">Getting started</span></a>
-      <a class="btn ghost" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Новости в Telegram</span><span class="en">News on Telegram</span></a>
     </div>
     <ul class="facts">
       <li><b data-ver>{{VERSION}}</b><span class="ru">версия</span><span class="en">version</span></li>
@@ -487,7 +486,7 @@ footer a{color:var(--brass)}
     </ul>
   </div>
   <figure class="device">
-    <div class="heroshot" style="width:420px"><img class="ru" src="{{ROOT}}img/s05-vib-main-ru.png" alt="Экран стика: виброскорость, зона и обороты (пример)"><img class="en" src="{{ROOT}}img/s05-vib-main-en.png" alt="The stick screen: velocity, zone and speed (example)"></div>
+    <div class="heroshot" style="width:420px;max-width:100%"><img class="ru" src="{{ROOT}}img/s05-vib-main-ru.png" alt="Экран стика: виброскорость, зона и обороты (пример)"><img class="en" src="{{ROOT}}img/s05-vib-main-en.png" alt="The stick screen: velocity, zone and speed (example)"></div>
     <figcaption><span class="ru">Экран M5StickS3, пример</span><span class="en">M5StickS3 screen, example</span></figcaption>
   </figure>
 </div></div>
@@ -541,23 +540,17 @@ footer a{color:var(--brass)}
   </div>
 </div></section>
 
-<section id="bot"><div class="wrap">
-  <h2><span class="ru">Бот, проверка прибора и новости</span><span class="en">Bot, device check and news</span></h2>
-  <p class="sub"><span class="ru">Telegram-бот @vibrometer_bot дополняет прибор: принимает замеры на разбор, присылает файлы для проверки и новости. Для замеров он не нужен: прибор работает без интернета.</span><span class="en">The Telegram bot @vibrometer_bot complements the device: it takes readings for analysis and sends test files and news. Measuring does not need it: the device works without internet.</span></p>
+<section id="ai"><div class="wrap">
+  <h2><span class="ru">Разбор замеров своим ИИ</span><span class="en">Analyse readings with your own AI</span></h2>
+  <p class="sub"><span class="ru">Прибор ничего никуда не отправляет и работает без интернета. Если нужен второй взгляд, показания можно разобрать в любом ИИ-ассистенте, который у вас уже есть: ChatGPT, Claude или Gemini.</span><span class="en">The device sends nothing anywhere and works without internet. If you want a second opinion, you can have the readings analysed by any AI assistant you already use: ChatGPT, Claude or Gemini.</span></p>
   <div class="botgrid">
     <div>
-      <h3><span class="ru">Отчёт в PDF</span><span class="en">PDF report</span></h3>
-      <p><span class="ru">Привяжите стик по QR-коду бота: он в «Настройках» прибора. Сохранённые замеры насоса можно отправить боту со вкладки «Анализ данных» на странице прибора, и в чат приходит отчёт PDF с оценкой и вероятными причинами. В следующей версии основным путём станет разбор замеров своим ИИ, а бот останется для тех, у кого его нет.</span><span class="en">Link the stick with the bot’s QR code, found in the device Settings. Saved pump readings can be sent to the bot from the “Data analysis” tab of the device page, and a PDF report with the assessment and likely causes arrives in the chat. In the next version the main route will be analysing readings with your own AI, and the bot stays for those who have none.</span></p>
-      <a class="btn" href="https://t.me/vibrometer_bot" rel="noopener"><span class="ru">Открыть бота</span><span class="en">Open the bot</span></a>
+      <h3><span class="ru">Как это сделать</span><span class="en">How to do it</span></h3>
+      <p><span class="ru">Перепишите со страницы прибора результат замера: значение, зону, обороты, частоту пика, место замера. Вставьте в чат с ИИ и добавьте просьбу вроде: «Ты помогаешь механику. Вот замер вибрации по ISO 10816. Объясни простыми словами, что это значит, назови вероятные причины и что проверить в первую очередь. Не придумывай чисел, которых нет в данных».</span><span class="en">Copy the reading from the device page: the value, the zone, the speed, the peak frequency and where it was taken. Paste it into an AI chat and add a request such as: “You are helping a mechanic. Here is a vibration reading per ISO 10816. Explain in plain words what it means, name the likely causes and what to check first. Do not invent numbers that are not in the data.”</span></p>
     </div>
     <div>
-      <h3><span class="ru">Проверка устройства</span><span class="en">Device check</span></h3>
-      <p><span class="ru">Кнопка «Проверка устройства» в боте присылает файлы для проверки: звуковые тесты виброметра и шумомера и диск для печати для тахометра. Результат показывает экран «Тест» нужного режима. Подробнее — <a href="{{ROOT}}Kamerton-FAQ.pdf">в FAQ</a>.</span><span class="en">The “Device check” button in the bot sends test files: sound tests for the vibration meter and the sound level meter, and a printable disk for the tachometer. The result appears on the “Test” screen of the mode. More in the <a href="{{ROOT}}Kamerton-FAQ.pdf">FAQ (PDF, Russian)</a>.</span></p>
-    </div>
-    <div>
-      <h3><span class="ru">Новости</span><span class="en">News</span></h3>
-      <p><span class="ru">Новые версии прошивки и изменения публикуются в Telegram-канале. Вступление по заявке: бот попросит подтвердить, что вы не бот.</span><span class="en">New firmware versions and changes are posted in the Telegram channel (in Russian). Joining is by request: the bot asks you to confirm you are not a bot.</span></p>
-      <a class="btn" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener"><span class="ru">Канал новостей</span><span class="en">News channel</span></a>
+      <h3><span class="ru">Что важно помнить</span><span class="en">Worth remembering</span></h3>
+      <p><span class="ru">Данные уходят только в тот ИИ, который вы выбрали сами. Ответ ИИ — подсказка, а не диагноз: он не заменяет осмотр и стендовую диагностику. Готовая кнопка «Анализ» на странице прибора появится в одной из следующих версий.</span><span class="en">Data goes only to the AI you choose yourself. The answer is a hint, not a diagnosis: it does not replace an inspection or bench diagnostics. A ready-made “Analysis” button on the device page is planned for a later version.</span></p>
     </div>
   </div>
 </div></section>

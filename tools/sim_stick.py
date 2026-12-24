@@ -154,7 +154,7 @@ def history(f, n):
     sec0 = int(time.time()) - 1
     out = bytearray(b'H' + bytes([f]) + struct.pack('<H', n))
     rs = {0: 19, 1: 7, 2: 60, 3: 2}[f]
-    out += struct.pack('<HBB', rs, 1, 0)
+    out += struct.pack('<HBB', rs, 0 if os.environ.get('SIM_UNTRACKED') else 1, 0)
     for i in range(n):
         sec = sec0 - (n - 1 - i)
         have = sec >= ENTER

@@ -2132,7 +2132,7 @@ const CARD_PTN_EN={nde:'far end',de:'drive end',load:'driven machine',top:'top',
 const CARD_DIR={vert:'вертикально',cross:'поперёк вала',axial:'вдоль вала'},CARD_DIR_EN={vert:'vertical',cross:'horizontal across shaft',axial:'axial'};
 function cardUid(){try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
   return'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
-const cardToday=()=>new Date().toISOString().slice(0,10);
+const cardDay=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),cardToday=()=>cardDay(new Date());
 function cardPtKeys(kind,sub,orient){
   if(kind==='motor')return orient==='v'?['top','bottom']:['nde','de'];
   if(kind==='motorload')return(orient==='v'?['top','bottom']:['nde','de']).concat('load');
@@ -2162,7 +2162,21 @@ function cardAddMeas(c,m){if(!CARD_SENS.includes(m.s))throw new Error('sensor');
   if(m.pid&&!cardPoint(c,m.pid))throw new Error('point');
   const r={uid:cardUid(),id:c.meas.reduce((a,x)=>Math.max(a,x.id||0),0)+1,t:m.t||cardToday(),s:m.s,v};
   if(m.pid)r.pid=m.pid;if(m.dir&&CARD_DIR[m.dir])r.dir=m.dir;if(m.cond==='bench'||m.cond==='load')r.cond=m.cond;
+  if(m.ts>0){r.ts=Math.round(m.ts);if(!m.t)r.t=cardDay(new Date(m.ts))}if(m.dur>0)r.dur=m.dur;if(m.u)r.u=String(m.u).slice(0,12);
+  if(m.by==='stick'||m.by==='manual')r.by=m.by;if(m.by==='manual')r.man=1;if(m.inst&&String(m.inst).trim())r.inst=String(m.inst).trim().slice(0,60);if(m.fw)r.fw=String(m.fw).slice(0,24);
+  if(m.x&&typeof m.x==='object'&&JSON.stringify(m.x).length<2500)r.x=m.x;   // what the stick itself reported with the number
   if(m.man)r.man=1;if(m.note)r.note=String(m.note).slice(0,300);if(m.ser)r.ser=m.ser;c.meas.push(r);return r}
+// A short line with what is known about a measurement beyond its number (for the text to the AI).
+function cardMeasDetail(m){const o=[],x=m.x||{},f=(n,d)=>(+n).toFixed(d);
+  if(m.by==='manual')o.push('typed by hand'+(m.inst?' from instrument "'+m.inst+'"':' from another instrument (name not given)'));else if(m.by==='stick')o.push('measured by the Kamerton stick'+(m.fw?' (firmware '+m.fw+')':''));
+  if(m.ts)o.push('at '+new Date(m.ts).toTimeString().slice(0,5));if(m.dur)o.push(m.dur+' s long');
+  if(x.axes)o.push('axes mm/s: '+x.axes.map(a=>(a.role||a.n)+' '+f(a.v,2)).join(', ')+'; peak per axis Hz: '+x.axes.map(a=>f(a.fp,1)).join('/')+'; kurtosis: '+x.axes.map(a=>f(a.ku,1)).join('/')+'; crest: '+x.axes.map(a=>f(a.cr,1)).join('/'));
+  if(x.peak&&x.peak.hz>0)o.push('main peak '+f(x.peak.hz,1)+' Hz, '+f(x.peak.v,2)+' mm/s');
+  if(x.rpm&&x.rpm.hz>0)o.push('speed used by the page '+f(x.rpm.hz*60,0)+' rpm (source '+x.rpm.src+(x.rpm.approx?', approximate':'')+')');
+  if(x.spread!=null&&m.s==='rpm')o.push('spread '+f(x.spread,1)+'%, '+x.revs+' turns');
+  if(m.s==='snd'&&x.cav!=null)o.push('relative indices 0..1: cavitation '+f(x.cav,2)+', bearings '+f(x.bear,2)+', impacts '+f(x.imp,2)+(x.bg?' (relative to a recorded background)':''));
+  if(m.s==='mag'&&x.x!=null)o.push('uT x/y/z '+f(x.x,1)+'/'+f(x.y,1)+'/'+f(x.z,1)+(x.ac_type?', AC '+f(x.hz,1)+' Hz':''));
+  return o.join('; ')}
 // Opens any card of the format v2 or v3. A newer format is refused (code 'newer'), nothing is guessed.
 function cardMigrate(c){if(!c||typeof c!=='object'||!Array.isArray(c.meas))throw Object.assign(new Error('bad'),{code:'bad'});
   const v=c.v||1;if(v>CARD_V)throw Object.assign(new Error('newer'),{code:'newer'});
@@ -2221,7 +2235,8 @@ function cardAiText(c,o){const{prompt,lang,today,heads}=o,L=[],P=s=>L.push(s),td
   else P('- NOT COMPUTED: nameplate rpm missing');
   P('- Bearing defect frequencies (BPFO/BPFI/BSF/FTF): NOT COMPUTED. The card has bearing numbers but no ball count/diameters. Do not compute them from memory.');P('');
   P('## C. Vibration reference zones used by Kamerton (mm/s RMS): A <=1.4, B <=2.8, C <=4.5, D >4.5.');
-  P('   A rough guide only (similar to ISO 10816-3 group 2, rigid mounting; not verified for this machine). Compare only the SAME point+direction.');P('');
+  P('   A rough guide only (similar to ISO 10816-3 group 2, rigid mounting; not verified for this machine). Compare only the SAME point+direction.');
+  if(c.kind==='unit'||c.kind==='legacy'&&!c.points.length)P('   IMPORTANT: these zones were made for electric motors and pumps. For this unit ('+(CARD_UNIT_EN[c.sub]||'unit')+') they are NOT a norm or a limit, only a rough reference. Say so in the answer and rely more on changes between measurements.');P('');
   P('## D. Events (user log, oldest first)');const ev=c.log.map(e=>[e.d||'',e.t||'']).sort();ev.forEach(e=>P('- '+e[0]+'  '+e[1]));if(!ev.length)P('- none');P('');
   P('## E. Vibration series per point+direction (page-computed)');
   const ser={},nameOf=m=>{const p=cardPoint(c,m.pid);return(p?p.id+' '+cardPtEn(c,p):(m.ptn||'no point'))+(m.dir?', '+CARD_DIR_EN[m.dir]:'')};
@@ -2229,6 +2244,7 @@ function cardAiText(c,o){const{prompt,lang,today,heads}=o,L=[],P=s=>L.push(s),td
   for(const k of Object.keys(ser)){const ms=ser[k];P('### '+nameOf(ms[0]));
     ms.forEach(m=>{let s='- #'+m.id+' '+m.t+'  '+m.v.toFixed(1)+' mm/s  zone '+cardZone(m.v)+(m.cond?'  | condition: '+(m.cond==='bench'?'bench, no load':'under load / in service'):'');
       if(m.ser&&f1){const a=m.ser,i=a.indexOf(Math.max(...a)),fr=i*200/(a.length-1);s+='  | main peak ~'+fr.toFixed(0)+' Hz (~'+(fr/f1).toFixed(1)+'x, resolution +-'+(100/(a.length-1)).toFixed(1)+' Hz)'}
+      const dt=cardMeasDetail(m);if(dt)s+='  | '+dt;
       if(m.note)s+='  | user note: "'+m.note+'"';P(s)});
     const vs=ms.map(m=>m.v),last=ms[ms.length-1],prev=ms.length>1?ms[ms.length-2]:null,mx=Math.max(...vs);
     P('  count='+vs.length+'  last='+last.v.toFixed(1)+' (zone '+cardZone(last.v)+')'+(prev?'  change vs previous: '+(100*(last.v-prev.v)/prev.v>=0?'+':'')+(100*(last.v-prev.v)/prev.v).toFixed(0)+'% ('+prev.t+' -> '+last.t+')':'  change vs previous: NOT COMPUTED, only one measurement'));
@@ -2241,7 +2257,7 @@ function cardAiText(c,o){const{prompt,lang,today,heads}=o,L=[],P=s=>L.push(s),td
   if(!Object.keys(ser).length)P('- NO vibration measurements in the card.\n');
   P('## F. Other sensors');
   for(const s of['rpm','snd','mag','amp','vol']){const ms=meas.filter(m=>m.s===s);if(!ms.length){P('- '+CARD_AI_SENS[s]+': NO measurements');continue}
-    P('- '+CARD_AI_SENS[s]+':');ms.forEach(m=>P('    #'+m.id+' '+m.t+'  '+m.v+(m.note?'  | user note: "'+m.note+'"':'')));const l=ms[ms.length-1];
+    P('- '+CARD_AI_SENS[s]+':');ms.forEach(m=>{const dt=cardMeasDetail(m);P('    #'+m.id+' '+m.t+'  '+m.v+(dt?'  | '+dt:'')+(m.note?'  | user note: "'+m.note+'"':''))});const l=ms[ms.length-1];
     if(s==='rpm'&&rpmN)P('    page: last '+l.v.toFixed(0)+' vs nameplate '+rpmN.toFixed(0)+' = '+(100*(l.v-rpmN)/rpmN>=0?'+':'')+(100*(l.v-rpmN)/rpmN).toFixed(1)+'%');
     if(s==='amp'&&cardNum(c.amp))P('    page: last '+l.v+' A = '+(100*l.v/cardNum(c.amp)).toFixed(0)+'% of nameplate');
     if(s==='vol'&&cardNum(c.volt))P('    page: last '+l.v+' V = '+(100*l.v/cardNum(c.volt)).toFixed(0)+'% of nameplate');
@@ -2325,7 +2341,8 @@ function cdPicture(c,pickable){const d=cdDraw(c);let inner,w,h,ph=c.photos[0];
     const ms=cdWorst(p.id,'vib'),col=ms.length?ZC[cardZone(ms[ms.length-1].v)]:'#2e6fbf',cur=CD.pid===p.id||(CD.place&&CD.place.pid===p.id);
     pins+=`<g data-pt="${p.id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="${col}" stroke="${cur?'#ffb300':'#fff'}" stroke-width="${cur?3.5:2}"${p.custom?' stroke-dasharray="3 2"':''}/><text x="${x}" y="${y+4}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${i+1}</text></g>`});
   return`<svg viewBox="0 0 ${w} ${h}" id="cdSvg" style="width:100%;max-width:${d&&c.orient==='v'?'230px':'100%'};display:block;margin:0 auto;background:#f6f8fb;border-radius:10px"><rect width="${w}" height="${h}" fill="${d?'#f6f8fb':'none'}"/>${inner}${pins}</svg>`}
-const CD_WARN=()=>`<div class="hint" style="border:1px solid #c0554a;border-radius:8px;padding:6px 9px;color:#ff9b91">⚠ ${CD.c&&CD.c.kind==='unit'&&CD.c.sub==='car'?T('Только на неподвижные части: не на ремень, шкивы, вентилятор, вал и не на горячий выпускной коллектор.'):T('Только на неподвижные части: не на маховик, ремень, вентилятор и вал.')}</div>`;
+const CD_WARN=()=>{const c=CD.c||{},k=c.kind==='unit'?(c.sub==='car'?'Только на неподвижные части: не на ремень, шкивы, вентилятор, вал и не на горячий выпускной коллектор.':c.sub==='ac'?'Только на неподвижные части корпуса: не на лопасти и защитную решётку вентилятора.':'Только на неподвижные части: не на вращающиеся детали и ремни.'):'Только на неподвижные части: не на маховик, ремень, вентилятор и вал.';
+  return`<div class="hint" style="border:1px solid #c0554a;border-radius:8px;padding:6px 9px;color:#ff9b91">⚠ ${T(k)}</div>`}
 // ---------- device card: screens ----------
 function cdTile(id,on,pic,title,sub){return`<button class="card" data-cd="${id}" style="text-align:center;padding:8px;color:inherit;font:inherit;${on?'border-color:var(--accent)':''}"><div style="background:#f6f8fb;border-radius:8px">${pic}</div><b>${title}</b><div class="hint" style="margin:2px 0 0">${sub}</div></button>`}
 function cdMiniSvg(d){return`<svg viewBox="0 0 ${d.w} ${d.h}" style="width:100%;max-height:90px">${d.body}</svg>`}
@@ -2361,7 +2378,7 @@ function cdStateTab(){const c=CD.c,S=['vib','snd','mag','rpm'];
   <table style="width:100%;font-size:14px"><tr><th style="text-align:left">${T('Точка')}</th>${S.map(s=>`<th>${T(CD_SH[s])}</th>`).join('')}</tr>`+
   c.points.map((p,i)=>`<tr data-pt="${p.id}" style="cursor:pointer;border-top:1px solid var(--line)"><td>${i+1} ${cdEsc(cdPN(p))}${p.custom?'':''}</td>${S.map(s=>`<td>${cdDot(p.id,s)}</td>`).join('')}</tr>`).join('')+`</table>
   ${c.kind==='unit'&&CD.c.points.some(p=>p.x==null&&!(cdDraw(c)&&cdDraw(c).pin[p.key]))?`<div class="hint">${T('Точка без места: откройте её и нажмите «Поставить на рисунке».')}</div>`:''}
-  ${CD_WARN()}
+  ${c.kind==='unit'?`<div class="hint">${T('Цвет зоны рассчитан на электромоторы и насосы. Для юнита это только ориентир, не норма.')}</div>`:''}${CD_WARN()}
   <div class="row"><button class="btn pri" data-cd="measure">${T('Измерить')}</button><button class="btn" data-cd="addpt">${T('Своя точка')}</button></div>
   <div class="row"><button class="btn" data-cd="ai" style="border-color:#c8a24a;color:#e0b94f">${T('Анализ своим ИИ')}</button><button class="btn" data-cd="save">${T('Сохранить карточку')}</button></div></div>`;return h}
 function cdHistTab(){const c=CD.c,all=[...c.meas.map(m=>({d:m.t,k:'m',m})),...c.log.map(e=>({d:e.d,k:'l',e}))].filter(x=>(CD.flt==='all'||(x.k==='m'&&x.m.s===CD.flt)||(CD.flt==='log'&&x.k==='l'))&&(!CD.fpt||x.k==='l'||x.m.pid===CD.fpt)).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
@@ -2392,16 +2409,20 @@ function cdPointView(){const c=CD.c,p=cardPoint(c,CD.pid);if(!p){CD.pid=null;ret
     <div class="row">${done!=null?`<button class="btn pri" data-cd="mput">${T('Записать в точку')}</button><button class="btn" data-cd="mgo">${T('Повторить')}</button>`:`<button class="btn pri" data-cd="mgo"${running?' disabled':''}>${T('Начать замер (10 с)')}</button>`}</div>
     <div class="hint">${m.s==='vib'?T('Закрепите стик в этой точке и не двигайте. Показания идут с виброметра стика.'):m.s==='rpm'?T('Наведите датчик оборотов на метку на валу. Показания идут с тахометра стика.'):m.s==='snd'?T('Держите стик у точки, не говорите рядом. Показания идут с шумомера стика.'):T('Держите стик у точки, не двигайте. Показания идут с магнитометра стика.')}</div>
     <div class="row"><button class="btn" data-cd="manual">${T('Ввести вручную')}</button></div>`}
-  else box=`<div class="hint">${T(CD_FN[m.s]!=null?'Значение вводится вручную.':'У стика нет такого датчика: значение вводится вручную с другого прибора.')}</div><div class="row"><input id="cdMv" inputmode="decimal" placeholder="${T('Значение')}" style="width:120px"> <b>${T(CD_UNIT[m.s])}</b></div><input id="cdMn" placeholder="${T('Заметка')}"><div class="row"><button class="btn pri" data-cd="mman">${T('Записать в точку')}</button>${CD_FN[m.s]!=null?`<button class="btn" data-cd="manual_off">${T('Взять с датчика')}</button>`:''}</div>`;
+  else box=`<div class="hint">${T(CD_FN[m.s]!=null?'Значение вводится вручную.':'У стика нет такого датчика: значение вводится вручную с другого прибора.')}</div>${m.s==='vib'?`<div class="hint">${T('Направление')}</div>${sg('mdir',Object.keys(CARD_DIR).map(k=>[k,T(CARD_DIR[k])]),m.dir)}`:''}<div class="hint">${T('Условия')}</div>${sg('mcond',[['bench',T('без нагрузки')],['load',T('в работе')]],m.cond)}<div class="row"><input id="cdMv" inputmode="decimal" placeholder="${T('Значение')}" style="width:120px"> <b>${T(CD_UNIT[m.s])}</b></div><input id="cdMi" placeholder="${T('Каким прибором измерено (название)')}" value="${cdEsc(CD.inst||'')}"><input id="cdMn" placeholder="${T('Заметка')}"><div class="row"><button class="btn pri" data-cd="mman">${T('Записать в точку')}</button>${CD_FN[m.s]!=null?`<button class="btn" data-cd="manual_off">${T('Взять с датчика')}</button>`:''}</div>`;
+  const tm=x=>x.ts?new Date(x.ts).toTimeString().slice(0,5):'',by=x=>x.by==='manual'?(x.inst||T('вручную')):x.by==='stick'?T('стик'):x.man?T('вручную'):'';
+  const tbl=`<table style="width:100%;font-size:13px;margin-top:8px"><tr><th style="text-align:left">${T('Замер')}</th><th>${T('Когда')}</th><th>${T('Итог')}</th><th>${T('Условия')}</th></tr>${ms.slice(0,8).map(x=>`<tr style="border-top:1px solid var(--line)"><td>${T(CD_SN[x.s])}${x.dir?'<br><span class="hint">'+T(CARD_DIR[x.dir])+'</span>':''}</td><td>${cdDate(x.t)}<br><span class="hint">${tm(x)}</span></td><td>${s2zone(x)} <b>${cdFmt(x)}</b> ${T(CD_UNIT[x.s])}</td><td>${x.cond?T(x.cond==='bench'?'без нагрузки':'в работе'):'—'}<br><span class="hint">${cdEsc(by(x))}</span></td></tr>`).join('')||`<tr><td colspan="4" class="hint">${T('Пока пусто.')}</td></tr>`}</table>`;
   return`<div class="card"><div class="row"><button class="btn" data-cd="back">‹ ${T('Назад')}</button><h3 style="margin:0">${i} ${cdEsc(cdPN(p))}</h3></div>
-  <div class="row">${CARD_SENS.map(s=>`<button class="btn${m.s===s?' pri':''}" data-ms="${s}" style="padding:4px 10px">${T(CD_SN[s])}</button>`).join('')}</div>${box}
-  <div class="row"><button class="btn" data-cd="place">${p.x!=null||(cdDraw(c)&&cdDraw(c).pin[p.key])?T('Передвинуть на рисунке'):T('Поставить на рисунке')}</button><button class="btn" data-cd="rename">${T('Переименовать')}</button><button class="btn dng" data-cd="delpt">${T('Удалить точку')}</button></div>
-  ${CD.place&&CD.place.pid===p.id?`<div class="hint" style="color:var(--accent)">${T('Нажмите на рисунок или фото, чтобы поставить точку.')}</div>`:''}${cdPicture(c)}${CD_WARN()}
-  <table style="width:100%;font-size:14px;margin-top:8px"><tr><th style="text-align:left">${T('Замер')}</th><th>${T('Когда')}</th><th>${T('Итог')}</th></tr>${ms.slice(0,8).map(x=>`<tr style="border-top:1px solid var(--line)"><td>${T(CD_SN[x.s])}${x.dir?' '+T(CARD_DIR[x.dir]):''}</td><td>${cdDate(x.t)}</td><td>${s2zone(x)} ${cdFmt(x)}</td></tr>`).join('')}</table></div>`}
+  <div class="row">${CARD_SENS.map(s=>`<button class="btn${m.s===s?' pri':''}" data-ms="${s}" style="padding:4px 10px">${T(CD_SN[s])}</button>`).join('')}</div>${box}${tbl}
+  ${CD.place&&CD.place.pid===p.id?`<div class="hint" style="color:var(--accent);margin-top:8px">${T('Нажмите на рисунок или фото, чтобы поставить точку.')}</div>`:''}<div style="margin-top:8px">${cdPicture(c)}</div>${CD_WARN()}
+  <details style="margin-top:8px"${CD.place&&CD.place.pid===p.id?' open':''}><summary style="cursor:pointer;font-weight:600">${T('Изменить точку')}</summary><div class="row"><button class="btn" data-cd="place">${p.x!=null||(cdDraw(c)&&cdDraw(c).pin[p.key])?T('Передвинуть на рисунке'):T('Поставить на рисунке')}</button><button class="btn" data-cd="rename">${T('Переименовать')}</button><button class="btn dng" data-cd="delpt">${T('Удалить точку')}</button></div></details></div>`}
+const CD_DEFN={motor:'Электромотор',motorload:'Электромотор',unit:'Юнит',legacy:'Устройство'},CD_UNAME={car:'Двигатель автомобиля',ac:'Кондиционер',other:'Устройство'};
+function cdDefName(c,T){return c.kind==='unit'?T(CD_UNAME[c.sub]||'Устройство'):c.kind==='motorload'?T('Электромотор')+': '+T(CD_LOADN[c.sub]||'Другое').toLowerCase():T(CD_DEFN[c.kind]||'Устройство')}
 function cdSheet(){const c=CD.c,s=CD.sheet;if(!s)return'';let b;
   if(s.k==='addpt')b=`<h3 style="margin-top:0">${T('Новая точка')}</h3><input id="cdPn" placeholder="${T('Название точки')}" value="${cdEsc(s.name||'')}">${CD_WARN()}<div class="hint">${T('Где она? Нажмите на рисунок или фото, либо добавьте без места.')}</div>${cdPicture(c)}<div class="row"><button class="btn pri" data-cd="addpt_ok">${T('Добавить точку')}</button><button class="btn" data-cd="sheet_x">${T('Отмена')}</button></div>`;
   else if(s.k==='rename')b=`<h3 style="margin-top:0">${T('Переименовать')}</h3><input id="cdPn" value="${cdEsc(cdPN(cardPoint(c,CD.pid)))}"><div class="row"><button class="btn pri" data-cd="rename_ok">${T('Сохранить')}</button><button class="btn" data-cd="sheet_x">${T('Отмена')}</button></div>`;
   else if(s.k==='delpt'){const n=cardPtMeasCount(c,CD.pid);b=`<h3 style="margin-top:0;color:#ff9b91">${T('Удалить точку «{0}»?',cdEsc(cdPN(cardPoint(c,CD.pid))))}</h3>${n?`<div class="hint">${T('Замеров в этой точке: {0}. Вернуть удалённое будет нельзя.',n)}</div><div class="row"><button class="btn" data-cd="del_keep">${T('Оставить замеры в истории без точки')}</button></div><div class="row"><button class="btn dng" data-cd="del_drop">${T('Удалить точку и замеры')}</button></div>`:`<div class="row"><button class="btn dng" data-cd="del_drop">${T('Удалить точку')}</button></div>`}<div class="row"><button class="btn" data-cd="sheet_x">${T('Отмена')}</button></div>`}
+  else if(s.k==='name')b=`<h3 style="margin-top:0">${T('Как назвать устройство?')}</h3><div class="hint">${T('Название попадёт в имя файла и в карточку.')}</div><input id="cdNm" value="${cdEsc(cdDefName(c,T))}"><div class="row"><button class="btn pri" data-cd="name_ok">${T('Сохранить файл')}</button><button class="btn" data-cd="sheet_x">${T('Отмена')}</button></div>`;
   else if(s.k==='ai')b=`<h3 style="margin-top:0">${s.done?'✓ '+T('Скопировано для ИИ'):T('Анализ своим ИИ')}</h3>${s.done?'':`<div class="row"><button class="btn pri" data-cd="ai_copy">${T('Скопировать для ИИ')}</button><button class="btn" data-cd="ai_file">${T('Скачать файлом')}</button></div>`}
     <div class="hint">1. ${T('Включите интернет: отключитесь от сети KAMERTON или включите мобильные данные.')}<br>2. ${T('Откройте ChatGPT, Claude или Gemini.')}<br>3. ${T('Вставьте в чат и отправьте. Писать запрос не нужно, инструкция уже внутри.')}</div>
     <div class="row"><a class="btn" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a><a class="btn" href="https://claude.ai" target="_blank" rel="noopener">Claude</a><a class="btn" href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a></div>
@@ -2417,16 +2438,20 @@ function cdRender(){const R=$('cdRoot');if(!R)return;let h='';
 // ---------- device card: actions ----------
 let cdTimer=null;
 function cdStopLive(){clearInterval(cdTimer);cdTimer=null}
-const CD_FN={vib:0,rpm:1,snd:2,mag:6},CD_DEC={vib:2,rpm:0,snd:1,mag:1,amp:2,vol:1};
-function cdSample(k){try{if(k==='vib')return metrics&&metrics.v!=null?metrics.v:null;
-  if(k==='rpm')return state&&state.tacho&&state.tacho.avg>0?state.tacho.avg:null;
-  if(k==='snd')return state&&state.sound&&state.sound.dba>0?state.sound.dba:null;
-  if(k==='mag')return state&&state.mag&&state.mag.found&&state.mag.b!=null?state.mag.b*100:null}catch(e){}return null}   // the page shows the field in gauss, the card keeps microtesla (1 G = 100 uT)
+const CD_UNIT_EN={vib:'mm/s',rpm:'rpm',mag:'uT',snd:'dB(A)',amp:'A',vol:'V'},CD_FN={vib:0,rpm:1,snd:2,mag:6},CD_DEC={vib:2,rpm:0,snd:1,mag:1,amp:2,vol:1};
+// One reading of a sensor with what the stick reports along with it (only real values, nothing is filled in).
+function cdSample(k){try{if(k==='vib'){const m=metrics;if(!m||m.v==null)return null;const role=['V','H','A','H2'];
+    const x={axes:(m.axes||[]).map((a,i)=>({n:AX[i],...(m.ori&&m.ori.r&&m.ori.r[i]>=0?{role:role[m.ori.r[i]]}:{}),v:a.v,a:a.a,pk:a.pk,cr:a.cr,ku:a.ku,fp:a.fp,fv:a.fv})),zone:m.zone,ch:m.ch};
+    if(m.peak&&m.peak.hz>0)x.peak={hz:m.peak.hz,v:m.peak.v};if(m.rpm&&m.rpm.hz>0)x.rpm={hz:m.rpm.hz,src:m.rpm.src,conf:m.rpm.conf,approx:!!m.rpm.approx};if(m.mains&&m.mains.hz>0)x.mains=m.mains.hz;if(m.iso&&m.iso.n)x.iso=m.iso.n;if(m.ori)x.vert=!!m.ori.vert;
+    return{v:m.v,x}}
+  if(k==='rpm'){const t=state&&state.tacho;return t&&t.avg>0?{v:t.avg,x:{spread:t.spread,revs:t.revs,echo:!!t.echo}}:null}
+  if(k==='snd'){const o=state&&state.sound;return o&&o.dba>0?{v:o.dba,x:{cav:o.cavitation,bear:o.bearings,imp:o.impacts,bg:!!o.background}}:null}
+  if(k==='mag'){const o=state&&state.mag;return o&&o.found&&o.b!=null?{v:o.b*100,x:{x:o.x*100,y:o.y*100,z:o.z*100,...(o.ac_type?{ac_type:o.ac_type,hz:o.hz}:{})}}:null}}catch(e){}return null}   // the page shows the field in gauss, the card keeps microtesla (1 G = 100 uT)
 function cdHw(k){return k==='vib'?!noVibro:k==='rpm'?!(state&&state.tacho_hw===false):k==='mag'?!!(state&&state.mag_hw&&(!state.mag||state.mag.found!==false)):k==='snd'?true:false}
 function cdFunc(k){if(CD_FN[k]!=null)api('/api/control',{action:'func',seconds:CD_FN[k]},0,true).catch(()=>{})}
 function cdMeasure(){const k=CD.m.s,L=CD.live={run:true,left:10,v:[],s:k};cdStopLive();cdFunc(k);const t0=Date.now();
-  cdTimer=setInterval(()=>{const x=cdSample(k);if(x!=null&&Date.now()-t0>1200)L.v.push(x);L.left=Math.max(0,10-Math.floor((Date.now()-t0)/1000));
-    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a-b);L.done=q[Math.floor(q.length/2)]}}
+  cdTimer=setInterval(()=>{const x=cdSample(k);if(x&&Date.now()-t0>1200)L.v.push(x);L.left=Math.max(0,10-Math.floor((Date.now()-t0)/1000));
+    if(Date.now()-t0>=10000){cdStopLive();L.run=false;if(L.v.length<3){L.done=null;toast(T('Нет данных с датчика'))}else{const q=[...L.v].sort((a,b)=>a.v-b.v),md=q[Math.floor(q.length/2)];L.done=md.v;L.x=md.x;L.ts=Date.now()}}
     if(CD.pid)cdRender()},250);cdRender()}
 async function cdPhoto(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(CD.c.photos.length>=10)return toast(T('Не больше 10 фото'));
   try{const p=await cdShrink(f);CD.c.photos.push(p);cdChanged()}catch(e){toast(T('Не удалось открыть фото'))}};i.click()}
@@ -2472,7 +2497,7 @@ function cdAction(a){const c=CD.c,w=CD.wiz;
   case'w2':CD.view='w2';return cdRender();
   case'create':{w.name=$('cdName').value.trim();w.no=$('cdNo').value.trim();CD.c=cardNew(w.kind,{sub:w.kind==='unit'?w.usub:w.sub,orient:w.orient,name:w.name,no:w.no});CD.view='card';CD.tab='state';CD.pid=null;CD.dirty=true;cdSave();return cdRender()}
   case'open':return cdOpenFile();case'close':if(CD.dirty&&!confirm(T('Карточка не сохранена в файл. Закрыть без сохранения?')))return;CD.c=null;CD.view='home';CD.dirty=false;CD.restored=false;cdDraftDel();return cdRender();
-  case'save':cdDownload(cardFileName(c),cardFiles?zipBytes(cardFiles(c)):[],'application/zip');CD.dirty=false;CD.restored=false;toast(T('Файл карточки скачан. Храните его так же, как фото.'));return cdRender();
+  case'save':if(!c.name&&!c.no){CD.sheet={k:'name',next:'save'};return cdRender()}cdDownload(cardFileName(c),cardFiles?zipBytes(cardFiles(c)):[],'application/zip');CD.dirty=false;CD.restored=false;toast(T('Файл карточки скачан. Храните его так же, как фото.'));return cdRender();
   case'photo':return cdPhoto();case'oldbackup':cdDownload('kamerton_old_measurements_'+cardToday()+'.json',[JSON.stringify({hist:hist(),profiles},null,1)],'application/json');return;
   case'measure':{if(!c.points.length)return toast(T('Сначала добавьте точку'));CD.pid=c.points[0].id;CD.m=null;CD.live=null;return cdRender()}
   case'back':CD.pid=null;CD.place=null;cdStopLive();CD.live=null;return cdRender();
@@ -2483,10 +2508,12 @@ function cdAction(a){const c=CD.c,w=CD.wiz;
   case'sheet_x':CD.sheet=null;CD.place=null;return cdRender();
   case'place':CD.place={pid:CD.pid};return cdRender();
   case'mgo':return cdMeasure();case'manual':CD.m.man=true;return cdRender();case'manual_off':CD.m.man=false;return cdRender();
+  case'mput':{const m=CD.m,L=CD.live;try{const f=Math.pow(10,CD_DEC[m.s]);cardAddMeas(c,{pid:CD.pid,s:m.s,v:Math.round(L.done*f)/f,dir:m.s==='vib'?m.dir:undefined,cond:m.cond,ts:L.ts,dur:10,u:CD_UNIT_EN[m.s],by:'stick',fw:state&&state.version,x:L.x});CD.live=null;toast(T('Замер записан в точку'));cdChanged()}catch(e){toast(T('Ошибка'))}return}
+  case'mgo':return cdMeasure();case'manual':CD.m.man=true;return cdRender();case'manual_off':CD.m.man=false;return cdRender();
   case'mput':{const m=CD.m,L=CD.live;try{const f=Math.pow(10,CD_DEC[m.s]);cardAddMeas(c,{pid:CD.pid,s:m.s,v:Math.round(L.done*f)/f,dir:m.s==='vib'?m.dir:undefined,cond:m.cond});CD.live=null;toast(T('Замер записан в точку'));cdChanged()}catch(e){toast(T('Ошибка'))}return}
-  case'mman':{const v=parseFloat(String($('cdMv').value).replace(',','.'));if(!isFinite(v))return toast(T('Введите число'));cardAddMeas(c,{pid:CD.pid,s:CD.m.s,v,man:1,note:$('cdMn').value.trim()});toast(T('Замер записан в точку'));return cdChanged()}
+  case'mman':{const v=parseFloat(String($('cdMv').value).replace(',','.'));if(!isFinite(v))return toast(T('Введите число'));const inst=$('cdMi').value.trim();CD.inst=inst;cardAddMeas(c,{pid:CD.pid,s:CD.m.s,v,by:'manual',inst,u:CD_UNIT_EN[CD.m.s],cond:CD.m.cond,dir:CD.m.s==='vib'?CD.m.dir:undefined,note:$('cdMn').value.trim()});toast(T('Замер записан в точку'));return cdChanged()}
   case'addlog':{const t=$('cdLogT').value.trim();if(!t)return;c.log.push({d:cardToday(),t:t.slice(0,300)});return cdChanged()}
-  case'ai':CD.sheet={k:'ai',text:cdAiText()};return cdRender();
+  case'ai':if(!c.name&&!c.no){CD.sheet={k:'name',next:'ai'};return cdRender()}CD.sheet={k:'ai',text:cdAiText()};return cdRender();case'name_ok':{const v=$('cdNm').value.trim();if(!v)return toast(T('Введите название'));c.name=v;const nx=CD.sheet.next;CD.sheet=null;CD.dirty=true;cdSave();return nx?cdAction(nx):cdRender()}
   case'ai_copy':{const s=CD.sheet;if(cdCopy(s.text)){s.done=true;s.manual=false}else s.manual=true;cdRender();if(s.manual){const t=$('cdAiTa');if(t){t.focus();t.select()}}return}
   case'ai_file':cdDownload(cardFileName(c).replace(/\.zip$/,'')+'_for-AI.txt',[CD.sheet.text],'text/plain;charset=utf-8');return}}
 function cdShow(){if(!CD.loaded){CD.loaded=true;cdLoadDraft().then(cdRender)}cdRender()}

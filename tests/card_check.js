@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','main','web','index.html'),'utf8');
 const m=html.match(/\/\*CARD-LOGIC-BEGIN\*\/([\s\S]*?)\/\*CARD-LOGIC-END\*\//);
 if(!m){console.error('CARD-LOGIC block not found in index.html');process.exit(1)}
-const K=new Function(m[1]+';return{cardNew,cardAddPoint,cardRenamePoint,cardMovePoint,cardRemovePoint,cardPtMeasCount,cardAddMeas,cardMigrate,cardFiles,cardOpenBuf,cardPtName,cardAiText,zipBytes,cardPoint,cardFileName,cardsFromOldHist}')();
+const K=new Function(m[1]+';return{cardNew,cardAddPoint,cardRenamePoint,cardMovePoint,cardRemovePoint,cardPtMeasCount,cardAddMeas,cardMigrate,cardFiles,cardOpenBuf,cardPtName,cardAiText,zipBytes,cardPoint,cardFileName,cardsFromOldHist,cardMeasDetail}')();
 let bad=0,n=0;const ok=(name,c)=>{n++;if(!c){bad++;console.error('FAIL '+name)}};
 const eq=(name,a,b)=>ok(name+' (got '+JSON.stringify(a)+', want '+JSON.stringify(b)+')',JSON.stringify(a)===JSON.stringify(b));
 const keys=c=>c.points.map(p=>p.key);
@@ -79,5 +79,20 @@ eq('old history: dates',p1.meas.map(m=>m.t),['2026-11-01','2026-11-01','2026-11-
 eq('old history: unit points are named',oc.find(x=>x.name==='Unit A').points.map(q=>q.name),['Точка 1','Точка 2']);
 eq('old history: a record without a time is skipped',oc.reduce((a,x)=>a+x.meas.length,0),6);
 const ocf=await K.cardOpenBuf((()=>{const b=Buffer.concat(K.zipBytes(K.cardFiles(p1)).map(x=>Buffer.from(x)));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)})());eq('old history card saves and opens',ocf.meas.length,4);
+// a real card made on an iPhone (air-conditioner, name empty, measurements with date, value, direction, condition only)
+const real=fs.readFileSync(path.join(__dirname,'data','ac-card-2026-12-24.zip'));
+const rc=await K.cardOpenBuf(real.buffer.slice(real.byteOffset,real.byteOffset+real.length));
+eq('real card: opens',[rc.kind,rc.sub,rc.meas.length,rc.points.length],['unit','ac',2,1]);eq('real card: values',rc.meas.map(m=>m.v),[3.43,51.7]);
+ok('real card: file name without a name is still a name',/^kamerton_karta_/.test(K.cardFileName(rc)));
+rc.name='Кондиционер';ok('real card: the name goes to the file name',/^kamerton_Кондиционер_/.test(K.cardFileName(rc)));
+const tr=K.cardAiText(rc,{prompt,lang:'English',today:'2026-12-24',heads:[]});
+ok('real card: AI text says the zones are not a norm for a unit',tr.includes('NOT a norm or a limit'));ok('real card: old measurement has no invented details',!/measured by the Kamerton stick/.test(tr));
+// what the stick reports is kept as it came, and nothing else is made up
+const e=K.cardNew('motor',{name:'M'}),mm=K.cardAddMeas(e,{pid:'p1',s:'vib',v:2.4,ts:Date.parse('2026-12-24T10:15:00'),dur:10,u:'mm/s',by:'stick',fw:'0.5.1',x:{axes:[{n:'X',role:'V',v:2.4,fp:24.6,ku:3.1,cr:3.9},{n:'Y',v:1.1,fp:24.6,ku:2.9,cr:3.1},{n:'Z',v:0.7,fp:49,ku:3,cr:3}],peak:{hz:24.6,v:2.1},rpm:{hz:24.6,src:'auto',conf:.9,approx:false}}});
+eq('stick data: kept',[mm.by,mm.fw,mm.dur,mm.u,mm.t],['stick','0.5.1',10,'mm/s','2026-12-24']);
+const dd=K.cardMeasDetail(mm);ok('stick data: shown to the AI',/measured by the Kamerton stick \(firmware 0.5.1\)/.test(dd)&&dd.includes('main peak 24.6 Hz')&&dd.includes('speed used by the page 1476 rpm (source auto)')&&dd.includes('10 s long'));
+const hm=K.cardAddMeas(e,{pid:'p2',s:'vib',v:2.0,by:'manual',inst:'Fluke 805',u:'mm/s'});ok('manual instrument: named',hm.inst==='Fluke 805'&&hm.man===1&&K.cardMeasDetail(hm).includes('instrument "Fluke 805"'));
+const hn=K.cardAddMeas(e,{pid:'p2',s:'amp',v:5,by:'manual'});ok('manual without a name is said so',K.cardMeasDetail(hn).includes('name not given'));
+const big=K.cardAddMeas(e,{pid:'p1',s:'snd',v:50,x:{a:'x'.repeat(3000)}});ok('too big extra data is dropped, the number stays',big.x===undefined&&big.v===50);
 if(bad)process.exit(1);console.log('ok: '+n+' device-card cases');
 })();

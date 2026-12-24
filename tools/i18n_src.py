@@ -1298,6 +1298,20 @@ TR = {
 'У стика нет такого датчика: значение вводится вручную с другого прибора.': ('The stick has no such sensor: type the value by hand from another instrument.', 'Der Stick hat diesen Sensor nicht: Wert von Hand von einem anderen Gerät eingeben.', 'Walang ganitong sensor ang stick: i-type ang halaga mula sa ibang instrumento.'),
 
 'Прибор не на этой функции: история копится, пока она открыта на приборе': ('The stick is not on this function: the history is kept only while it is open on the stick', 'Das Gerät ist nicht in dieser Funktion: der Verlauf wird nur gespeichert, solange sie am Gerät geöffnet ist', 'Wala ang stick sa function na ito: naitatala lang ang history habang bukas ito sa stick'),
+'Введите название': ('Enter a name', 'Namen eingeben', 'Maglagay ng pangalan'),
+'Изменить точку': ('Edit the point', 'Punkt bearbeiten', 'Baguhin ang punto'),
+'Как назвать устройство?': ('What to call the device?', 'Wie soll das Gerät heißen?', 'Ano ang itatawag sa device?'),
+'Каким прибором измерено (название)': ('Which instrument measured it (name)', 'Mit welchem Gerät gemessen (Name)', 'Anong instrumento ang ginamit (pangalan)'),
+'Название попадёт в имя файла и в карточку.': ('The name goes into the file name and into the card.', 'Der Name kommt in den Dateinamen und in die Karte.', 'Ang pangalan ay mapupunta sa pangalan ng file at sa card.'),
+'Сохранить файл': ('Save the file', 'Datei speichern', 'I-save ang file'),
+'Цвет зоны рассчитан на электромоторы и насосы. Для юнита это только ориентир, не норма.': ('The zone colour is made for electric motors and pumps. For a unit it is only a rough reference, not a norm.', 'Die Zonenfarbe ist für Elektromotoren und Pumpen gedacht. Für ein Gerät ist sie nur ein grober Anhaltswert, keine Norm.', 'Ang kulay ng zone ay para sa electric motor at bomba. Para sa unit, gabay lang ito, hindi pamantayan.'),
+'Электромотор': ('Electric motor', 'Elektromotor', 'Electric motor'),
+'Только на неподвижные части корпуса: не на лопасти и защитную решётку вентилятора.': ('Only on stationary parts of the housing: not on the fan blades or the guard grille.', 'Nur an stehenden Gehäuseteilen: nicht an den Lüfterflügeln oder am Schutzgitter.', 'Sa mga hindi gumagalaw na bahagi ng katawan lang: hindi sa blades o sa guard grille ng fan.'),
+'Только на неподвижные части: не на вращающиеся детали и ремни.': ('Only on stationary parts: not on rotating parts or belts.', 'Nur an stehenden Teilen: nicht an rotierenden Teilen oder Riemen.', 'Sa mga hindi gumagalaw na bahagi lang: hindi sa umiikot na bahagi o belt.'),
+'Кондиционер': ('Air conditioner', 'Klimagerät', 'Aircon'),
+'Устройство': ('Device', 'Gerät', 'Device'),
+'стик': ('stick', 'Stick', 'stick'),
+
 }
 
 if __name__ == '__main__':

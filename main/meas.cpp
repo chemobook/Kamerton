@@ -15,6 +15,7 @@ float s_ref[3];
 bool s_have_ref = false;
 uint32_t s_seq0 = 0;
 double s_sum[CH], s_leq, s_m2, s_m;   // sums; the equivalent level (energy); Welford (mean, M2) of the first channel
+constexpr int64_t SETTLE_US = 2000000;   // the first 2 s after the start nothing is judged: the finger that started it from the button is still leaving (it tilts a stick that lies on a table)
 constexpr float MOVED_COS = 0.9962f;  // 5 degrees, as in guide.cpp
 constexpr int MIN_N = 5;
 constexpr int64_t SAMPLE_US = 100000;
@@ -115,7 +116,8 @@ bool start(Sensor sensor, Kind k, int count_s, int seconds, int64_t now) {
     if (seconds == 0) seconds = WINDOW_S;
     if (count_s < MIN_COUNT_S || count_s > MAX_COUNT_S || seconds < MIN_WINDOW_S || seconds > MAX_WINDOW_S) return false;
     ++s.seq;
-    s_lost = 0, s_start = now, s_moves = 0, s_sat = false;
+    s_lost = 0, s_start = now, s_moves = 0, s_sat = false, s_have_ref = false;
+    s.turn_max = 0, s.moves = 0;
     s.sensor = sensor, s.kind = k, s.count_s = count_s, s.seconds = seconds, s.shown = true;
     count(now, H_NONE);
     return true;
@@ -147,20 +149,22 @@ bool tick(const Input &in) {
     s_lost = 0;
     if (s.sensor == MAG && s.step == RUN && in.flag_b) s_sat = true;
     // A stick that was moved (the gravity vector turned) starts the countdown again; no vector, no check.
-    if (in.grav_ok) {
+    if (in.grav_ok && now - s_start >= SETTLE_US) {
         float m = std::sqrt(in.grav[0] * in.grav[0] + in.grav[1] * in.grav[1] + in.grav[2] * in.grav[2]);
         if (m > 0.6f && m < 1.4f) {
             bool moved = false;
             if (s_have_ref) {
                 float rm = std::sqrt(s_ref[0] * s_ref[0] + s_ref[1] * s_ref[1] + s_ref[2] * s_ref[2]);
-                moved = (in.grav[0] * s_ref[0] + in.grav[1] * s_ref[1] + in.grav[2] * s_ref[2]) / (m * rm) < MOVED_COS;
+                const float c = (in.grav[0] * s_ref[0] + in.grav[1] * s_ref[1] + in.grav[2] * s_ref[2]) / (m * rm);
+                moved = c < MOVED_COS;
+                s.turn_max = std::max(s.turn_max, float(std::acos(std::clamp(c, -1.0f, 1.0f)) * 57.29578f));
             }
             if (moved || !s_have_ref) {
                 for (int a = 0; a < 3; ++a) s_ref[a] = in.grav[a];
                 s_have_ref = true;
             }
             if (moved) {
-                ++s_moves;
+                ++s_moves, s.moves = s_moves;
                 count(now, H_MOVED);
                 return false;
             }

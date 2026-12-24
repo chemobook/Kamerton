@@ -88,6 +88,18 @@ TEST("Meas: a moved stick starts the countdown again; no vector, no check") {
     run(0.4f, 1, true, up);                               // moved in the window: from the start
     CHECK(state().step == COUNT && state().n == 0);
 }
+TEST("Meas: the finger that started it from the button tilts the stick while it leaves: not a move; a real lift later is") {
+    cancel();
+    start(MAG, K_UNIT, 5, 5, s_now);
+    const float up[3] = {0, 0, 1}, press[3] = {0, 0.26f, 0.966f}, lift[3] = {0, 0.42f, 0.907f};   // press ~15 deg (a worse case than a real press), lift ~25 deg
+    run(0.8f, 1, true, press);                            // the finger on the button
+    run(1.0f, 1, true, up);                               // and off it
+    run(2.6f, 1, true, up);
+    CHECK(state().hint != H_MOVED && state().moves == 0);
+    CHECK(state().step == RUN || state().step == COUNT);
+    run(0.4f, 1, true, lift);
+    CHECK(state().step == COUNT && state().hint == H_MOVED && state().moves == 1 && state().turn_max > 20.f);
+}
 TEST("Meas: the sensor goes silent: the countdown does not run") {
     cancel();
     start(SND, K_UNIT, 3, 5, s_now);

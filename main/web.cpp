@@ -158,6 +158,8 @@ void add_meas(cJSON *o) {
         num(mo, "pr", m.progress, 2);
     }
     cJSON_AddNumberToObject(mo, "count", m.count_s);
+    num(mo, "turn", m.turn_max, 1);   // the largest turn against the resting vector (degrees), and how many times it counted "moved"
+    cJSON_AddNumberToObject(mo, "moves", m.moves);
     cJSON_AddNumberToObject(mo, "seconds", m.seconds);
     if (m.hint != meas::H_NONE) cJSON_AddStringToObject(mo, "hint", m.hint == meas::H_MOVED ? "moved" : m.hint == meas::H_NO_SENSOR ? "no_sensor" : m.hint == meas::H_UNSTEADY ? "unsteady" : m.hint == meas::H_SAT ? "sat" : "no_data");
     if (m.step != meas::DONE) return;

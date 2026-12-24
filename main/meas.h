@@ -56,6 +56,8 @@ struct State {
     bool flag_a = false, flag_b = false;
     float extra0 = 0, extra1 = 0;
     int axis_used = -1;            // vibration: the sensor axis the headline comes from
+    float turn_max = 0;            // the largest turn of the stick (degrees) against its resting vector since the start: what the judge of "moved" saw
+    int moves = 0;                 // how many times it counted "moved"
     bool over = false;             // vibration: the sensor hit its range
     analysis::Result r;            // vibration: the result the figure comes from
 };

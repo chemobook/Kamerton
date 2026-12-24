@@ -71,7 +71,7 @@ def home_blocks():
           ("Бережёт батарею и стик", "Spares the battery and the stick", "Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» в ожидание не уходит.", "After 5 minutes without a press the screen dims and shows the clock and tips; the sensors stop and Wi-Fi stays on. After 10 minutes on battery the stick switches off, and on USB the screen and the radio go dark. The Bridge never goes idle."),
           ("Бесплатно", "Free", "Для судовых механиков, без подписок. Помочь можно сообщением об ошибке или своим замером.", "For marine engineers, no subscriptions. You can help with a bug report or your own reading.")]
     cols = "".join(f'<div><h3>{both(a, b)}</h3><p>{both(c, d)}</p></div>' for a, b, c, d in pr)
-    principles = ('<section class="alt" id="how"><div class="wrap"><h2>' + both("Как устроен Камертон", "How Kamerton is built") + '</h2><div class="cols" style="grid-template-columns:repeat(3,1fr)">' + cols + '</div>'
+    principles = ('<section class="alt" id="how"><div class="wrap"><h2>' + both("Как устроен Камертон", "How Kamerton is built") + '</h2><div class="cols six">' + cols + '</div>'
                   '<p class="small" style="margin-top:20px">' + both("В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.", "In the next version: a card for each machine (a file you keep) and analysis of readings with your own AI.") + '</p></div></section>')
     return {"FUNCTIONS": functions, "PRINCIPLES": principles, "MATRIX": matrix}
 
@@ -110,6 +110,9 @@ a.fcard:hover{text-decoration:none;border-color:var(--acc);border-top-color:var(
 .fnav a small{display:block;font-weight:400;color:var(--mut);font-size:13px}.fnav a[aria-current]{border-color:var(--brass);background:var(--bg2)}
 .notice:last-child,.specw:last-child{margin-bottom:0}
 section{padding:26px 0}
+.cols.six{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.cols.six{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 """
 

@@ -268,6 +268,9 @@ a.fcard:hover{text-decoration:none;border-color:var(--acc);border-top-color:var(
 .fnav a small{display:block;font-weight:400;color:var(--mut);font-size:13px}.fnav a[aria-current]{border-color:var(--brass);background:var(--bg2)}
 .notice:last-child,.specw:last-child{margin-bottom:0}
 section{padding:26px 0}
+.cols.six{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.cols.six{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
 </style>
@@ -514,7 +517,7 @@ section{padding:26px 0}
 
 <section id="functions"><div class="wrap"><h2>Что умеет Камертон</h2><p class="sub">Каждая функция описана на отдельной странице: как пользоваться, главные параметры, на каких приборах работает, документация и код. Новые датчики добавятся в этот же список.</p><div class="fgrid"><a class="fcard" href="vibration/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M4 32h8l5-14 7 28 6-20 4 9 4-4h18"/></svg></span><h3>Вибрация</h3><p>Живой виброметр и пошаговый замер агрегата: ISO 10816, спектр, обороты.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="magnetometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M8 32h48M18 18l28 28M46 18L18 46"/></svg></span><h3>Магнитометр</h3><p>Внешний датчик на проводе: магнитное поле у двигателя, соленоида, катушки.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="tachometer/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 46a22 22 0 1 1 44 0M32 46l12-16"/></svg></span><h3>Оборотомер</h3><p>Бесконтактный замер оборотов по отражающей метке, ИК-лучом.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip off">Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="sound/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 26v12M22 18v28M32 10v44M42 18v28M52 26v12"/></svg></span><h3>Звукометр</h3><p>Уровень шума, признаки кавитации, шума подшипников и ударов.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a><a class="fcard" href="bridge/"><span class="ic"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40c8-8 16-8 24 0s16 8 24 0M8 52c8-8 16-8 24 0s16 8 24 0"/></svg></span><h3>Мостик</h3><p>Крен, дифферент, качка судна, оценка GM и риск резонанса.</p><div class="chips light"><span class="chip on">✓ M5StickS3</span><span class="chip on">✓ Cardputer ADV</span></div><span class="go">Открыть →</span></a></div></div></section>
 
-<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols" style="grid-template-columns:repeat(3,1fr)"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни судового Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для судовых механиков, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.</p></div></section>
+<section class="alt" id="how"><div class="wrap"><h2>Как устроен Камертон</h2><div class="cols six"><div><h3>Простой и быстрый стик</h3><p>Два-три нажатия, и результат на экране. Подсказка внизу экрана всегда говорит, что делают кнопки.</p></div><div><h3>Сложное в браузере телефона</h3><p>Паспорт агрегата, графики, настройки, отчёты: на большом экране телефона, а не на стике.</p></div><div><h3>Без интернета и регистрации</h3><p>Прибор сам поднимает Wi-Fi KAMERTON. Ни аккаунта, ни облака, ни судового Wi-Fi не нужно.</p></div><div><h3>Данные у вас</h3><p>Замеры хранятся на телефоне и в файлах, которые вы сами сохраняете. Исходный код открыт, лицензия MIT.</p></div><div><h3>Бережёт батарею и стик</h3><p>Через 5 минут без нажатий экран тускнеет и показывает часы и советы, датчики стоят, Wi-Fi работает. Через 10 минут от батареи стик выключается, а на USB гаснут экран и радио. «Мостик» в ожидание не уходит.</p></div><div><h3>Бесплатно</h3><p>Для судовых механиков, без подписок. Помочь можно сообщением об ошибке или своим замером.</p></div></div><p class="small" style="margin-top:20px">В следующей версии: карточка агрегата (файл у вас) и разбор замеров своим ИИ.</p></div></section>
 
 <section id="devices"><div class="wrap">
   <h2>Два прибора — разные задачи</h2>
@@ -569,24 +572,6 @@ section{padding:26px 0}
       <a class="btn" href="https://t.me/+47_kQyScRl03YTcy" rel="noopener">Канал новостей</a>
     </div>
   </div>
-</div></section>
-
-<section id="screens" class="alt"><div class="wrap">
-  <h2>Экраны</h2>
-  <p class="sub">Снимки сделаны с экрана стика. При включении прибор показывает заставку с версией прошивки, подсказку по кнопкам и экран «Настройки» с сетью и адресом для телефона. Боковая кнопка листает режимы (Виброметр, Оборотомер, Звукометр, Мостик, Настройки), большая — экраны внутри режима, долгое нажатие большой замораживает показания (на Мостике принимает положение за ноль, на Звукометре записывает фон). Точки в строке состояния показывают, на каком экране вы находитесь.</p>
-  <div class="screens">
-    <figure><div class="frame"><img src="img/stick-ru-0.png" alt="Виброметр: виброскорость насоса и зона ISO 10816" loading="lazy"></div><figcaption>Виброметр · обзор</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-2.png" alt="Виброметр: сигнал вибрации" loading="lazy"></div><figcaption>Виброметр · сигнал</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-7.png" alt="Экран «Тест» виброметра" loading="lazy"></div><figcaption>Виброметр · тест</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-5.png" alt="Оборотомер: замер оборотов вала по ИК-метке" loading="lazy"></div><figcaption>Оборотомер</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-9.png" alt="Экран «Тест» оборотомера" loading="lazy"></div><figcaption>Оборотомер · тест</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-8.png" alt="Экран «Тест» звукометра" loading="lazy"></div><figcaption>Звукометр · тест</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-13.png" alt="Экран «Мостик»: качка и ускорения" loading="lazy"></div><figcaption>Мостик · качка</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-14.png" alt="Экран «Мостик»: вибрация корпуса" loading="lazy"></div><figcaption>Мостик · вибрация корпуса</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-10.png" alt="Заставка с версией прошивки" loading="lazy"></div><figcaption>Заставка</figcaption></figure>
-    <figure><div class="frame"><img src="img/stick-ru-11.png" alt="Подсказка по кнопкам при включении" loading="lazy"></div><figcaption>Подсказка по кнопкам</figcaption></figure>
-  </div>
-
 </div></section>
 
 <section id="install"><div class="wrap">

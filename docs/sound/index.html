@@ -230,6 +230,9 @@ a.fcard:hover{text-decoration:none;border-color:var(--acc);border-top-color:var(
 .fnav a small{display:block;font-weight:400;color:var(--mut);font-size:13px}.fnav a[aria-current]{border-color:var(--brass);background:var(--bg2)}
 .notice:last-child,.specw:last-child{margin-bottom:0}
 section{padding:26px 0}
+.cols.six{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){.cols.six{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.cols.six{grid-template-columns:1fr}}
 @media (max-width:900px){.fhero .wrap,.grid2{grid-template-columns:1fr}.ficon{display:none}.heroshot{width:100%;max-width:380px}}
 
 </style></head><body>

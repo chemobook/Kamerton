@@ -251,9 +251,9 @@ PAGES["sound", "en"] = compact(
 PAGES["bridge", "ru"] = compact(
  ["Как пользоваться",
   card("Включение", "На стике «Мостик» включается только из браузера, на телефоне. Кнопками в его экран не попасть.",
-       ["Откройте страницу прибора на телефоне, вкладка «Мостик», введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-bridge-1-ru.png"),
+       ["Откройте страницу прибора на телефоне, вкладка «Мостик», введите данные судна.", "Положите прибор плашмя и твёрдо, экраном вверх, передним краем к носу (или как указано в настройках).", "Нажмите «Включить». Замер длительный: подключите стик к сети или повербанку."], "s05-phone-bridge-ship-ru.png"),
   card("Во время работы", "Пока мостик идёт, ожидание и автовыключение не работают: прибор работает до последнего.",
-       ["Короткое нажатие большой кнопки листает экраны моста.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Через 5 минут без нажатий экран тускнеет, измерение идёт дальше."])],
+       ["Короткое нажатие большой кнопки листает экраны моста.", "Долгое нажатие выходит из режима; остановить можно и в браузере. Боковая кнопка ничего не делает.", "Через 5 минут без нажатий экран тускнеет, измерение идёт дальше."], "s05-bridge-1-ru.png")],
  notice("<b>GM — грубая оценка (ошибка 20–30 % и больше).</b> Она показывает тенденцию, но не заменяет расчёт остойчивости."),
  ("Главные параметры", [
    ("Что показывает", "крен и дифферент, периоды и размах бортовой и килевой качки, вертикальное ускорение, удары о волну за час, GM, резонанс"),
@@ -269,9 +269,9 @@ PAGES["bridge", "ru"] = compact(
 PAGES["bridge", "en"] = compact(
  ["How to use",
   card("Switching on", "On the stick the Bridge is switched on only from the browser, on the phone. The buttons cannot reach its screen.",
-       ["Open the device page on a phone, the “Bridge” tab, and enter the ship data.", "Lay the device flat and firm, screen up, its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-bridge-1-en.png"),
+       ["Open the device page on a phone, the “Bridge” tab, and enter the ship data.", "Lay the device flat and firm, screen up, its front edge towards the bow (or as set in the settings).", "Press “Start”. The reading is long: connect the stick to a charger or a power bank."], "s05-phone-bridge-ship-en.png"),
   card("While it runs", "While the Bridge runs, idle mode and auto-off do not work: the device runs to the end.",
-       ["A short press of the big button flips the bridge screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "After 5 minutes without a press the screen dims; the measurement goes on."])],
+       ["A short press of the big button flips the bridge screens.", "A long press leaves the mode; you can stop it in the browser too. The side button does nothing.", "After 5 minutes without a press the screen dims; the measurement goes on."], "s05-bridge-1-en.png")],
  notice("<b>GM is a rough estimate (20–30 % off or more).</b> It shows the trend but does not replace a stability calculation."),
  ("Main parameters", [
    ("What it shows", "heel and trim, roll and pitch periods and amplitude, vertical acceleration, slams per hour, GM, resonance"),

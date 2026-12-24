@@ -43,7 +43,7 @@ The stick goes round in a circle: **Settings → Vibrometer → Tachometer → M
 | **Guided vibration measurement** (phone page) | quick: one point, or full: all the points. A pump has up to four points (motor and pump, at the coupling and at the far end), a unit one point by default (up to four chosen on the page; the stick can be put any way up). The stick shows where to put it, a 10-second countdown and the result: velocity RMS and the ISO 10816 zone. |
 | **Vibrometer** | live vibration without a guide: figures per axis, spectrum, signal, then a chart page. |
 | **Tachometer** | speed without contact: IR beam and a light mark on the shaft, with a graph, an average line and a ±1 % band. |
-| **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field checks a solenoid or coil (field present, weak, none) and records the raw data to CSV. |
+| **Magnetometer** | an optional external sensor (GY-271 type; the chip is detected by the stick itself). It shows the field, checks a solenoid or coil (field present, weak, none) and records the raw data to CSV. |
 | **Sound level meter** | noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. |
 | **Inclinometer** | tilt on two axes, roll period and amplitude, vertical accelerations, base vibration. For ships there is a switchable “Ship” profile (page settings, off by default): a rough GM estimate, a parametric-resonance warning, the ship data and machinery. On the stick it starts only from the “Inclinometer” tab of the phone page (the buttons do not lead there), runs for long measurements and does not switch off: plug the stick into the mains or a power bank. On the Cardputer it is in the menu as before. |
 
@@ -88,8 +88,8 @@ The phone page speaks Russian, English, German and Filipino (picked from the bro
 | **Ship profile** (page settings, off by default; it switches on by itself if ship data were entered before) | enter the main engine, up to three diesel generators, shafting and propeller. Their lines are grey on the spectrum and do not spoil the pump assessment. |
 | **Background** | record the vibration with the pump stopped and subtract it. |
 | **Two sensors** | built-in BMI270 on the foundation + external LIS3DSH on the bearing: vibration shared with the foundation is removed by coherence. |
-| **Phone** | the page follows the device menu: tabs Step-by-step vibration test, Vibrometer, Tachometer, Magnetometer (when connected), Sound level meter, Inclinometer, Network Wi-Fi (Cardputer), Data analysis (measurements, device card), Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
-| **Network** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
+| **Phone** | the page follows the device menu: tabs Device card, Step-by-step vibration test, Vibrometer, Tachometer, Magnetometer (when connected), Sound level meter, Inclinometer, Network Wi-Fi (Cardputer), Data analysis (measurements), Settings; a tab switches the device mode. Live charts: spectrum (Hz or orders), signal, trend; saved measurements, comparison of two pumps, CSV export. Languages: Russian, English, German, Filipino (picked from the browser language). The stick screen is in Russian or English. |
+| **Device Wi-Fi** | the stick’s own Wi-Fi network **KAMERTON** (its password is on the device screen) is always on (http://192.168.4.1). Joining another Wi-Fi (at home, in port) is optional: from there the measurements can be seen, and changes need the same password. |
 | **Tachometer** | stick only: an IR beam and a light mark on the shaft give the speed without contact, with a graph, an average line, a ±1 % band and motor slip. |
 | **Sound level meter** | built-in microphone: noise in dB(A) as a guide, bars for cavitation, bearings and impacts; the room background is recorded with a long press and subtracted. Stick and Cardputer. |
 | **Inclinometer** | the device lies flat: heel and trim (now and the mean without rolling; one button sets 0), roll and pitch (period, amplitude), vertical accelerations and slamming, for ships base vibration (on the stick). The screen shows only the essentials; the details are in the “Inclinometer” tab in the browser. In the “Ship” profile: a rough GM estimate from the roll period, a parametric resonance warning, hull vibration from the main engine and propeller, the ship data. One button sets the zero (Enter, a long press on the stick); on a ship the tie to the hull comes from the clinometer and the draughts. |
@@ -135,7 +135,7 @@ Without the browser:
    ```
 3. Join the Wi-Fi network **KAMERTON** (the password is on the device’s “Settings” screen, where it starts) with your phone and open **http://192.168.4.1**.
 
-Later versions can be installed without a cable: Settings → Firmware → `kamerton.bin`.
+Later versions can be installed without a cable: on the phone page, Settings → Firmware → `kamerton.bin` (`kamerton-cardputer.bin` for the Cardputer).
 If the new firmware does not run for 15 seconds, the stick returns to the previous one by itself.
 
 ### Cardputer ADV
@@ -199,9 +199,7 @@ Code comments are in English, user-facing texts in Russian.
 * **The calculations checked against reference signals**, with tolerances and the discrepancies found: [docs/verification.md](docs/verification.md) (in Russian).
 * GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
-**Reliability.** 0.3.5 was tested under load for more than an hour on both devices: two live graph streams and constant page loads.
-No restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %),
-and its spare memory almost ran out under this load. In 0.3.6 its vibration meter is off and about 120 KB are free after start; 0.3.6 itself had only a short test, a few minutes under load. The sensor, update and web server tests run on GitHub on every change.
+**Reliability.** The load test of more than an hour (two live graph streams and constant page loads) was run on 0.3.5: no restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %), and its spare memory almost ran out. Since 0.3.6 its vibration meter is off and about 120 KB are free after start. There is no such hour-long test for 0.5.1, and a 24–72 hour run has not been done on either device: see [KNOWN-ISSUES.md](KNOWN-ISSUES.md). The sensor, update and web server tests run on GitHub on every change.
 
 ### Layout
 
@@ -210,12 +208,14 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 * `main/bridge.cpp` Inclinometer (the ship profile calculations included).
 * `main/analysis.cpp` processing, background. `web.cpp` + `web/index.html` the phone page. `ui.cpp` the stick screen.
 * `main/net.cpp` Wi-Fi: own network and optional connection to another one.
+* `main/guide.cpp`, `meas.cpp` the guided measurement and the manual measurement from the stick. `history.cpp` history for the graphs. `mag.cpp`, `tacho.cpp`, `soundmeter.cpp` magnetometer, tachometer, sound level meter. `idle.cpp` standby.
 
 ### API
 
 * `GET /api/state` status and figures (JSON).
 * `GET /api/capture.csv?s=10` raw signal for 1–30 s. `GET /api/spectrum.csv` averaged spectrum.
-* `GET /api/screen.bmp?page=0..16` the stick screen as a picture.
+* `GET /api/history?f=0..3&n=600` the last seconds of one function for the graphs (0 magnetometer, 1 vibration, 2 sound, 3 tachometer); stick only. `GET /api/mag.csv` the magnetometer recording.
+* `GET /api/screen.bmp?page=N` the stick screen as a picture (screen page number, 0–28).
 * The Inclinometer state is in `/api/state`, field `bridge`.
 * `ws://<address>/ws` stream: `W` (signal), `S` (spectra), JSON `{"t":"m"}` (figures).
 
@@ -223,9 +223,12 @@ and its spare memory almost ran out under this load. In 0.3.6 its vibration mete
 
 Latest versions below; every version in full is in [docs/history.md](docs/history.md), a short list in [CHANGELOG.md](CHANGELOG.md).
 
-* **0.3.7** **Step-by-step measurement** on the stick and on its page: what to measure (a pump or a unit), where to put the stick, a 10/30/60 s countdown, a verdict and a “Save” button; the machine's passport in a few taps. “Sensor overload” and “sensor does not respond” warnings instead of a falsely good zone. Data analysis: one list of measurements, delete one or all; sending for analysis always says what happened. “Freeze the readings” instead of Pause. Cardputer, Network: device inventory (new and gone), maker by MAC, a day's watch over the link, ports.
-* **0.3.6** Cardputer ADV: a new Network mode (Wi-Fi around, devices and subnets, a link watch, all to the microSD card); the vibration meter is off, as the device is hard to fix to a pump, so there is memory to spare. The shaft line is gone from Hull vibration: too imprecise at low speed.
-* **0.3.5** Security: the own network no longer has a common password. Each new firmware makes a random one of 8 characters at its first start and shows it on the screen; it stays until the next firmware, and one of your own can be set in the settings. Through another Wi-Fi, settings, commands and firmware updates need that password. A failed answer of the web server no longer loses memory. Axes are named by direction: V / H / A from gravity, with the Axes screen and a shaft button; saved measurements keep the measuring point 1–4.
+* **0.5.1** **Device card**: one ZIP file per machine, measuring straight into a point of the card, a ready text for your own AI assistant. **Manual measurement from the stick** (hold the blue button), ten results are kept on the stick. **Charts in the browser** with 1/3/10-minute scales, a sound frequency map, microphone gain. The Telegram bot is gone from the device and the page. After the update refresh the stick's page and enter the new password from the screen. A release for the M5StickS3; on the Cardputer ADV only the page changed.
+* **0.5.0** **Guided vibration measurement** runs on the phone page, not in the stick menu. **Magnetometer** (GY-271 and similar), **charts** with time scales, **standby** (the screen dims after 5 minutes, the stick on battery switches off after 10). The **Tachometer** shows a number only for a steady signal. Function names: Tachometer, Sound level meter, Inclinometer; the ship items moved into a “Ship” profile that is off by default.
+* **0.4.4–0.4.1** the start-up hint and the Settings screen in three steps, the device address on the Wi-Fi network, picking a network from a list, rollback of a failed update, releases with SHA-256, a more exact battery level while charging.
+* **0.3.7** **Step-by-step measurement** on the stick and on its page: what to measure, where to put the stick, a countdown, a verdict, “Save”. “Sensor overload” and “sensor does not respond” warnings instead of a falsely good zone. Cardputer, Network: device inventory, maker by MAC, a day's watch over the link, ports.
+* **0.3.6** Cardputer ADV: a Network mode (Wi-Fi around, devices and subnets, microSD log); its vibration meter is off.
+* **0.3.5** Security: the own network has no common password, the device makes a random one at its first start. Axes are named by direction: V / H / A.
 
 ## License
 

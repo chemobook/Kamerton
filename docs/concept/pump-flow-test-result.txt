@@ -1,0 +1,8 @@
+   path: pump horizontal, express: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,skip,back] COUNT[] RESULT[again,skip,new] 
+   path: pump horizontal, full: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,skip,back] COUNT[] RESULT[next,again,finish] SUMMARY[new] 
+   path: pump vertical, express: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,skip,back] COUNT[] RESULT[again,skip,new] 
+   path: pump vertical, full: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,skip,back] COUNT[] RESULT[next,again,finish] SUMMARY[new] 
+   path: unit, express: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,back] COUNT[] RESULT[again,new] 
+   path: unit, full: CHOOSE[horiz,vert,unit] HOW[express,full,back] POINT[go,back] COUNT[] RESULT[finish,again] SUMMARY[new] 
+79 tests, 668 checks, 0 failed
+79 tests, 488 checks, 0 failed

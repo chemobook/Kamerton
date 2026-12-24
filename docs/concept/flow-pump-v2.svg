@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3040" height="1280" viewBox="0 0 3040 1280"><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00a884"/></marker><marker id="ad" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c87b2a"/></marker></defs><rect width="100%" height="100%" fill="#06090d"/><text x="40" y="52" font-size="34" font-weight="700" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса на стике: схема экранов v2 (0.5.0-pump4). Короткое нажатие: следующий пункт. Долгое: выбрать. Боковая кнопка: другая функция.</text>
+<g transform="translate(40,110)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">картинка: выбранный объект</text>
+<text x="466" y="62" font-size="20" fill="#8a96a3" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Что меряем?</text>
+<rect x="230" y="74" width="236" height="30" rx="6" fill="#00dbaa"/>
+<text x="240" y="94" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Насос гориз.</text>
+<text x="240" y="128" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Насос верт.</text>
+<text x="240" y="162" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Юнит</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<g transform="translate(660,110)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">тот же объект</text>
+<text x="466" y="62" font-size="20" fill="#8a96a3" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Как меряем?</text>
+<rect x="230" y="74" width="236" height="30" rx="6" fill="#00dbaa"/>
+<text x="240" y="94" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Экспресс</text>
+<text x="240" y="128" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Полный</text>
+<text x="240" y="162" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Назад</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<text x="900" y="336" font-size="18" fill="#00dbaa" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">1 точка, 10 с, без телефона</text>
+<line x1="520" y1="245" x2="660" y2="245" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="560" y="230" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">держать: объект</text>
+<line x1="660" y1="325" x2="520" y2="325" stroke="#c87b2a" stroke-width="4" stroke-dasharray="10 8" marker-end="url(#ad)"/>
+<text x="560" y="315" font-size="18" fill="#c87b2a" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Назад</text>
+<g transform="translate(1280,110)"><rect width="1080" height="270" rx="14" fill="#161c24" stroke="#44505e" stroke-width="2"/><text x="20" y="38" font-size="24" font-weight="700" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Что изменилось</text><text x="20" y="70" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Вход в функцию: один экран «Что меряем?» с тремя объектами. Юнит здесь же, не на отдельной странице.</text><text x="20" y="98" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Экспресс и полный не прячутся на соседних страницах: функция теперь из одной страницы, листать нечего.</text><text x="20" y="126" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• «Как меряем?» спрашивается один раз после объекта. С телефона вопрос не задаётся: там свой полный замер.</text><text x="20" y="154" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Юнит: одна точка, «Мотор A/B» не нужны. Подсказка «стик стоймя, USB вниз, экраном к себе».</text><text x="20" y="182" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Назад есть на каждом экране, где можно ошибиться: «Как меряем?» и «Точка». На отсчёте и замере: нажать = отмена.</text><text x="20" y="210" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Адрес страницы kamerton.local теперь на экране точки полного замера.</text><text x="20" y="238" font-size="19" fill="#c0cad4" font-family="Helvetica,Arial,sans-serif">• Вернулись в функцию: законченный экспресс начинается с первого вопроса; полный замер с готовыми точками остаётся.</text></g>
+<g transform="translate(40,520)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">насос и красная точка</text>
+<text x="466" y="62" font-size="20" fill="#e8edf2" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Мотор A</text>
+<text x="466" y="88" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Доступная точка,</text>
+<text x="466" y="114" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">стик как на фото</text>
+<rect x="230" y="126" width="236" height="30" rx="6" fill="#00dbaa"/>
+<text x="240" y="146" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Мерить</text>
+<text x="240" y="180" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Ещё точка</text>
+<text x="240" y="214" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Назад</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<g transform="translate(660,520)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">та же картинка</text>
+<text x="466" y="62" font-size="20" fill="#8a96a3" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Мотор A</text>
+<text x="330" y="170" font-size="90" fill="#00dbaa" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">10</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: отмена</text>
+</g>
+<g transform="translate(1280,520)">
+<rect width="480" height="270" rx="14" fill="#00dbaa" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif"></text>
+
+<text x="14" y="62" font-size="20" fill="#0b0f14"  font-family="Helvetica,Arial,sans-serif">ИДЁТ ЗАМЕР</text>
+<text x="14" y="88" font-size="20" fill="#0b0f14"  font-family="Helvetica,Arial,sans-serif">не трогайте стик</text>
+<text x="240" y="256" font-size="17" fill="#0b0f14" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: отмена</text>
+</g>
+<g transform="translate(1900,520)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="19" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Мотор A, верт. · экспресс</text>
+
+<text x="14" y="62" font-size="20" fill="#e8edf2"  font-family="Helvetica,Arial,sans-serif">4.6 мм/с   B</text>
+<text x="14" y="88" font-size="20" fill="#ffb600"  font-family="Helvetica,Arial,sans-serif">Следить  (норма не задана: только мм/с)</text>
+<rect x="14" y="94" width="300" height="30" rx="6" fill="#00dbaa"/>
+<text x="24" y="114" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Ещё раз</text>
+<text x="24" y="148" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Ещё точка</text>
+<text x="24" y="182" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Заново</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Только 1 точка из 4</text>
+</g>
+<line x1="520" y1="655" x2="660" y2="655" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="560" y="640" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Мерить</text>
+<line x1="1140" y1="655" x2="1280" y2="655" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="1180" y="640" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">10 с</text>
+<line x1="1760" y1="655" x2="1900" y2="655" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="1800" y="640" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">готово</text>
+<text x="2140" y="814" font-size="18" fill="#c87b2a" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">«Ещё раз»: на отсчёт · «Ещё точка»: на экран точки · «Заново»: в начало</text>
+<g transform="translate(2520,520)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Юнит</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">юнит: одна точка</text>
+<text x="466" y="62" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Стик стоймя,</text>
+<text x="466" y="88" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">USB вниз, экраном к себе</text>
+<rect x="230" y="100" width="236" height="30" rx="6" fill="#00dbaa"/>
+<text x="240" y="120" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Мерить</text>
+<text x="240" y="154" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Назад</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<text x="2760" y="506" font-size="22" font-weight="700" fill="#00dbaa" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Экспресс, юнит: одна точка</text>
+<text x="40" y="508" font-size="26" font-weight="700" fill="#00dbaa" font-family="Helvetica,Arial,sans-serif">ЭКСПРЕСС: одна точка, без телефона</text>
+<g transform="translate(40,940)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">насос + красная точка</text>
+<text x="466" y="62" font-size="20" fill="#e8edf2" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Мотор A</text>
+<text x="466" y="88" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Продолжите на</text>
+<text x="466" y="114" font-size="20" fill="#00dbaa" text-anchor="end" font-family="Helvetica,Arial,sans-serif">kamerton.local</text>
+<rect x="230" y="126" width="236" height="30" rx="6" fill="#00dbaa"/>
+<text x="240" y="146" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Мерить</text>
+<text x="240" y="180" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Пропустить</text>
+<text x="240" y="214" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Назад</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<g transform="translate(660,940)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">та же картинка</text>
+<text x="466" y="62" font-size="20" fill="#8a96a3" text-anchor="end" font-family="Helvetica,Arial,sans-serif">Мотор A</text>
+<text x="330" y="170" font-size="90" fill="#00dbaa" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">10</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: отмена</text>
+</g>
+<g transform="translate(1280,940)">
+<rect width="480" height="270" rx="14" fill="#00dbaa" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif"></text>
+
+<text x="14" y="62" font-size="20" fill="#0b0f14"  font-family="Helvetica,Arial,sans-serif">ИДЁТ ЗАМЕР</text>
+<text x="14" y="88" font-size="20" fill="#0b0f14"  font-family="Helvetica,Arial,sans-serif">не трогайте стик</text>
+<text x="240" y="256" font-size="17" fill="#0b0f14" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: отмена</text>
+</g>
+<g transform="translate(1900,940)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="19" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Мотор A: замер завершён</text>
+
+<text x="14" y="62" font-size="20" fill="#e8edf2"  font-family="Helvetica,Arial,sans-serif">2.1 мм/с   A</text>
+<text x="14" y="88" font-size="20" fill="#00dbaa"  font-family="Helvetica,Arial,sans-serif">Можно работать</text>
+<rect x="14" y="94" width="300" height="30" rx="6" fill="#00dbaa"/>
+<text x="24" y="114" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Дальше</text>
+<text x="24" y="148" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Ещё раз</text>
+<text x="24" y="182" font-size="21" fill="#9aa7b4" font-family="Helvetica,Arial,sans-serif">Итог</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">нажать: другое · держать: да</text>
+</g>
+<g transform="translate(2520,940)">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2" font-family="Helvetica,Arial,sans-serif">Замер насоса</text>
+
+<text x="14" y="62" font-size="20" fill="#e8edf2"  font-family="Helvetica,Arial,sans-serif">Мотор A 2.1 A</text>
+<text x="14" y="88" font-size="20" fill="#ffb600"  font-family="Helvetica,Arial,sans-serif">Мотор B 4.6 C</text>
+<text x="14" y="114" font-size="20" fill="#e8edf2"  font-family="Helvetica,Arial,sans-serif">Насос A 1.8 A</text>
+<text x="14" y="140" font-size="20" fill="#e8edf2"  font-family="Helvetica,Arial,sans-serif">Насос B 2.2 A</text>
+<rect x="14" y="146" width="300" height="30" rx="6" fill="#00dbaa"/>
+<text x="24" y="166" font-size="21" fill="#0b0f14" font-family="Helvetica,Arial,sans-serif">Новый замер</text>
+<text x="240" y="256" font-size="17" fill="#5f6b78" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">держать: новый замер</text>
+</g>
+<line x1="520" y1="1075" x2="660" y2="1075" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="560" y="1060" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Мерить</text>
+<line x1="1140" y1="1075" x2="1280" y2="1075" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="1180" y="1060" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">10 с</text>
+<line x1="1760" y1="1075" x2="1900" y2="1075" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="1800" y="1060" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">готово</text>
+<line x1="2380" y1="1075" x2="2520" y2="1075" stroke="#00a884" stroke-width="4"  marker-end="url(#a)"/>
+<text x="2420" y="1060" font-size="18" fill="#00a884" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">Итог</text>
+<text x="40" y="928" font-size="26" font-weight="700" fill="#4ea1ff" font-family="Helvetica,Arial,sans-serif">ПОЛНЫЙ (из «Как меряем?» выбрать «Полный»): до 4 точек, паспорт и отчёт на телефоне (kamerton.local)</text>
+<text x="2140" y="1234" font-size="18" fill="#c87b2a" text-anchor="middle" font-family="Helvetica,Arial,sans-serif">«Дальше»: следующая точка · «Ещё раз»: на отсчёт · «Новый замер»: в начало</text></svg>

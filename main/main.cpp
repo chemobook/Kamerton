@@ -22,6 +22,7 @@
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "settings.h"
+#include "history.h"
 #include "ui.h"
 #include "web.h"
 
@@ -66,7 +67,7 @@ extern "C" void app_main(void) {
     // battery all the time, drained it and made charging stop and start (0.2.3 and older).
     mc.output_power = false;
     mc.internal_imu = true;          // M5Unified loads the BMI270 config blob; we take over after
-    mc.internal_mic = true;          // configured only; the sound meter starts it on its screen
+    mc.internal_mic = true;          // configured only; the sound level meter starts it on its screen
     mc.internal_spk = false;         // speaker off: it would shake the stick
     mc.clear_display = true;
     M5.begin(mc);
@@ -74,6 +75,7 @@ extern "C" void app_main(void) {
 
     power::boot_check();             // empty battery: charge first, before Wi-Fi and the sensor
     ui::start();
+    history::start();                // the graph pages' sampler (stick, PSRAM)
     if (!board::HAS_PSRAM) acq::start();   // its sample ring needs a big block before Wi-Fi starts
     sdcard::start();                       // Cardputer: optional microSD, before the sensor uses its bus
     net::start();

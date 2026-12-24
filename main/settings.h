@@ -34,6 +34,7 @@ struct Config {
     int8_t pin_sck = cfg::LIS_SCK, pin_mosi = cfg::LIS_MOSI, pin_miso = cfg::LIS_MISO, pin_cs = cfg::LIS_CS;
     // Device
     uint8_t brightness = 3;       // 1..5
+    bool idle_tips = true;        // the standby screen: tips and the time (true) or only the time
     bool flip = false;            // screen rotated 180 degrees
     std::string hostname = "";    // empty = "kamerton"
     std::string ap_pass = "";     // own network password, empty = the random one

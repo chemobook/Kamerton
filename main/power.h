@@ -24,5 +24,7 @@ void boot_check();
 // Call every few seconds with the internal I2C bus locked.
 void poll();
 State state();
+// Switches the stick off for good (settings saved, backlight off, the power chip cuts the battery); the power key starts it again.
+[[noreturn]] void shutdown(const char *why);
 const char *brownout_note();   // non-empty if the last restarts were brown-outs
 }

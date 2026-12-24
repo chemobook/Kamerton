@@ -70,6 +70,21 @@ std::atomic<int> s_bg_cmd{0};           // 1 start learning, 2 forget
 bool s_have_bg = false;
 int s_learning = 0;                     // blocks left to learn
 
+// Band edges as FFT lines: 50 Hz .. 8 kHz on a log scale, every band at least one line wide.
+struct Edges {
+    int e[NBANDS + 1];
+    Edges() {
+        for (int i = 0; i <= NBANDS; ++i) {
+            float hz = 50.f * std::pow(8000.f / 50.f, float(i) / NBANDS);
+            int k = int(std::lround(hz * N / RATE));
+            e[i] = i == 0 ? std::max(1, k) : std::max(e[i - 1] + 1, k);
+            if (e[i] > H) e[i] = H;
+        }
+        e[NBANDS] = H;
+    }
+};
+const Edges &edges() { static const Edges ed; return ed; }
+
 float clamp01(float v) { return std::min(1.f, std::max(0.f, v)); }
 float cav_of(float flat) { return clamp01((flat - 0.25f) / 0.45f); }
 float bear_of(float hf_db) { return clamp01((hf_db + 30.f) / 20.f); }
@@ -268,6 +283,14 @@ void process() {
         bool mark = r_all > 1e-9 && r_mark > 0.7 * r_all;
         test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
     }
+    float bands[NBANDS];   // dB per band: the mean power of its lines times the line count of the whole range (white noise reads flat)
+    for (int b = 0; b < NBANDS; ++b) {
+        double sum = 0;
+        int k0 = edges().e[b], k1 = std::max(k0 + 1, edges().e[b + 1]);
+        for (int k = k0; k < k1 && k < H; ++k) sum += net(k);
+        float p = float(sum / (k1 - k0)) * H;
+        bands[b] = std::max(0.f, 10.f * std::log10(p + 1e-14f) + 3.01f + SPL_OFFSET);
+    }
     float dba = 10.f * std::log10(float(pa) + 1e-14f) + 3.01f + SPL_OFFSET;   // +3 dB: re a full-scale sine
     float flat = asum > 0 ? float(std::exp(lsum / nb) / (asum / nb)) : 0.f;        // 1 = white noise
     float hf_db = ptot > 0 ? 10.f * std::log10(float(phf / ptot) + 1e-9f) : -60.f;
@@ -282,6 +305,7 @@ void process() {
     float imp = gate * imp_of(kurt);
     s.imp = std::max(imp, s.imp * 0.9f);   // a knock shows at once and fades in about a second
     s.bg = s_have_bg;
+    std::copy(bands, bands + NBANDS, s.band);
     s.learning = s_learning > 0;
     int64_t w = s_wait_until;
     s.waiting = w ? std::max(1, int((w - esp_timer_get_time() + 999999) / 1000000)) : 0;
@@ -309,7 +333,7 @@ void task(void *) {
                 continue;
             }
             if (!get_bufs()) {
-                ESP_LOGE(TAG, "No memory for the sound meter");
+                ESP_LOGE(TAG, "No memory for the sound level meter");
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }
@@ -339,6 +363,14 @@ void task(void *) {
 void start() {
     if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", 4096, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
     if (!s_task) ESP_LOGE(TAG, "No memory for the sound task");
+}
+
+float band_pos(float hz) {
+    const Edges &ed = edges();
+    float k = hz * N / RATE;
+    for (int b = 0; b < NBANDS; ++b)
+        if (k < ed.e[b + 1]) return b + std::clamp((k - ed.e[b]) / float(std::max(1, ed.e[b + 1] - ed.e[b])), 0.f, 1.f);
+    return NBANDS;
 }
 
 void enable(bool on) {

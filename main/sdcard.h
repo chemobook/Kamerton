@@ -15,7 +15,8 @@ uint32_t free_mb();
 std::string status_text(bool en);   // one short line for the screen
 
 // Long recording of the main sensor to /sd/Vibroscope/rec/<time>.csv, until stopped or the card is full.
-bool rec_start(std::string &err);
+// err is in the stick's language, or in English (en = true) for the web page, which translates it itself.
+bool rec_start(std::string &err, bool en);
 void rec_stop();
 bool recording();
 int rec_seconds();

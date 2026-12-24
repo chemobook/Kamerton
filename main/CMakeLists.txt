@@ -26,6 +26,7 @@ idf_component_register(
         "orient.cpp"
         "guide.cpp"
         "netscan.cpp" "oui.cpp"
+        "idle.cpp"
         "safe_boot.cpp"
         "power.cpp"
         "net.cpp"
@@ -37,8 +38,9 @@ idf_component_register(
         "analysis.cpp"
         "input.cpp"
         "keyboard.cpp"
-        "tacho.cpp"
+        "tacho.cpp" "history.cpp"
         "soundtest.cpp"
+        "mag.cpp"
         "soundmeter.cpp" "bridge.cpp"
         "sdcard.cpp"
         "ui.cpp"
@@ -48,11 +50,19 @@ idf_component_register(
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server
-        app_update esp_app_format bootloader_support mbedtls esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag esp_driver_rmt fatfs sdmmc esp_driver_sdspi
+        app_update esp_app_format bootloader_support mbedtls esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag esp_driver_rmt fatfs sdmmc esp_driver_sdspi esp_driver_tsens esp_pm
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-missing-field-initializers)
 
 # One source tree, several devices: idf.py -DVIBRO_BOARD=cardputer ... builds for the Cardputer ADV.
 if(VIBRO_BOARD STREQUAL "cardputer")
     target_compile_definitions(${COMPONENT_LIB} PRIVATE BOARD_CARDPUTER=1)
+endif()
+
+# Test build that walks through the Magnetometer screens by itself: idf.py -DKMTN_MAG_BOOT_TEST=ON ...
+if(KMTN_BUILD_TAG)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE KMTN_BUILD_TAG="${KMTN_BUILD_TAG}")
+endif()
+if(KMTN_MAG_BOOT_TEST)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE KMTN_MAG_BOOT_TEST=1)
 endif()

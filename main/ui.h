@@ -14,19 +14,27 @@ void start();
 // Full-screen battery message (boot check, shutdown); the normal screens stop.
 void power_screen(const std::string &title, const std::string &line1, const std::string &line2, int level,
                   uint8_t brightness);
-// Functions (Виброметр, Оборотомер, Звукометр, Связь) and the pages inside the current one.
+// Functions (Виброметр, Тахометр, Шумомер, Связь) and the pages inside the current one.
 void func_step(int dir);
-void show_func(int f);          // 0 vibration, 1 tachometer, 2 sound, 3 link
+void show_func(int f, bool from_web = false);          // 0 vibration, 1 tachometer, 2 sound, 3 link; from_web: the stick's Bridge screens too (the Bridge tab of the page)
 int func();
 int pages_in_func();
 void page_step(int dir);        // next/previous page inside the current function
 void toast(const std::string &text);
+// Long press of the big button on a Magnetometer page (stick): zero / save the reference / start or stop the recording.
+void mag_hold();
+// Long press of the big button on a graph page (stick): the next time scale. false = this is not a graph page.
+bool graph_hold();
+// The blue button / a long press of it on the measurement screens (page 18); click: false = go on to the next page of the function.
+bool guide_click();
+void guide_hold();
 // Copy of the screen (240x135, RGB332), for /api/screen.bmp.
 void snapshot(std::vector<uint8_t> &out, int &w, int &h);
 // The same, one row at a time (RGB332), with the screen held; stop by returning false.
 void snapshot_rows(const std::function<bool(const uint8_t *row, int w, int h, int y)> &fn);
 // Shows screen `page`: 0 overview, 1 spectrum, 2 waveform, 3 network, 4 Telegram, 5 IR tachometer (stick), 6 sound.
 void show_page(int page);
+void bridge_mode(bool on);      // the Bridge mode: the Bridge screens on (the browser asked) or back to where the stick was
 int page();
 // Network mode (Cardputer): a key on its screen. PASSWORD = ask for the password of `ssid`, then net_join().
 enum class NetKey { NO, USED, PASSWORD };

@@ -23,6 +23,8 @@ A.add_argument('--cardputer', action='store_true', help='Cardputer ADV: режи
 A.add_argument('--password', default='', help='как через чужую сеть Wi-Fi: изменения только после входа с этим паролем')
 ARGS = A.parse_args()
 
+import re
+SIM_VERSION = re.search(r'VIBRO_VERSION\s+"([0-9.]+)"', open(os.path.join(ROOT, '..', 'config.h')).read()).group(1)   # the firmware's own version
 RATE, N = 1600.0, 4096
 DF = RATE / N
 BINS = N // 2 + 1
@@ -30,9 +32,9 @@ FR = 24.6
 cfg = dict(sensor=2 if ARGS.dual else 0, range_g=4, fft_n=N, averages=4, axis=3, shaft=3, f_lo=10, f_hi=1000, hf_lo=300,
            zone_ab=1.4, zone_bc=2.8, zone_cd=4.5, pin_sck=6, pin_mosi=7, pin_miso=8, pin_cs=5, brightness=3,
            flip=False, hostname='', ap_pass='', tz='', hostname_effective='vibro')
-profiles = [dict(name='Насос охлаждения №1', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
+profiles = [dict(name='P-101', active=True, auto=not ARGS.gear, type=1 if ARGS.gear else 0,
                  man=1476 if ARGS.gear else 0, z1=10, z2=12, kw=15)]
-vessel = dict(mains=50, me=dict(rpm=600, cyl=6, st=4))
+vessel = dict(mains=50, me=dict(rpm=600, cyl=6, st=4), beam=18, len=120)
 bg = dict(data=None, sub=False, rec_until=0, secs=0)
 seq = 0
 
@@ -117,23 +119,39 @@ def metrics():
     return m
 
 
+MAG = dict(rec=False, n=0)
+def magsim():
+    # A coil with 50 Hz AC about 2 G, as the magnetometer would show it (the page draws it from the state).
+    t = time.time()
+    return dict(found=True, chip='QMC5883P', zeroing=False, b=round(2.1 + 0.05 * math.sin(t), 3), x=0.1, y=round(2.1 * 0.99, 3), z=0.02, ac=1.9,
+                hz=50.0, ac_type=True, sat=False, range=8.0, ref=0.0, rec=MAG['rec'], rec_n=MAG['n'], rec_have=MAG['n'] > 0, rec_max=100000)
+
 def state():
     s = dict(running=True, error='', name='BMI270 (встроенный)', rate=1597.2, nominal=1600, bandwidth=740, range_g=4, lsb_mg=0.122,
              frames=123456, overflows=0)
     e = dict(s, name='LIS3DSH (внешний)', bandwidth=400) if ARGS.dual else dict(running=False, error='не выбран', name='', rate=0,
                                                                               nominal=0, bandwidth=0, range_g=0, lsb_mg=0, frames=0, overflows=0)
     rec = time.time() < bg['rec_until']
-    return dict(version='0.2.7-sim', device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
+    return dict(version=SIM_VERSION, device_id='a1b2c3d4e5f6', device_key='TestKey0123456789abcde', model='M5CardputerADV' if ARGS.cardputer else 'M5StickS3', net_hw=ARGS.cardputer, mag_hw=not ARGS.cardputer, **({} if ARGS.cardputer else dict(mag=magsim())), vibro=not ARGS.cardputer, uptime=int(time.time() - T0), heap=170000, heap_min=120000, psram=7000000, reset='имитатор',
                 crash='', safe_mode=False, ip='127.0.0.1', ssid='sim', rssi=-50, ap=False, battery=87, charging=False, clients=1,
                 sensor=e if ARGS.dual else s, sensors=dict(int=s, ext=e), mode=cfg['sensor'], main='ext' if ARGS.dual else 'int',
                 dual=ARGS.dual, notice='', bg=dict(have=bg['data'] is not None, recording=rec,
                 progress=1 - max(0, bg['rec_until'] - time.time()) / max(1, bg['secs']) if rec else 0, sub=bg['sub'],
                 match=True, seconds=bg['secs'], bins=BINS if bg['data'] else 0, df=DF),
-                **({} if ARGS.cardputer else dict(guide=guide())), frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
+                **({} if ARGS.cardputer else dict(guide=guide())), **extra_state(), frozen=False, metrics={k: v for k, v in metrics().items() if k not in ('t', 'lines')}, stacks={})
 
 
 
-GD = dict(step=0, kind=0, vert=False, pt=0, left=0, cnt=10, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
+def extra_state():
+    """Tachometer, sound level meter and Bridge figures (made up), so that their pages show something."""
+    if ARGS.cardputer: return {}
+    return dict(tacho_hw=True, tacho=dict(rpm=1480, avg=1480, spread=6.2, echo=True, revs=4120, test=None),
+                sound=dict(dba=74, cavitation=.30, bearings=.55, impacts=.20, background=False, learning=False, bg_wait=0),
+                bridge=dict(mode=BRIDGE['mode'], ready=True, seconds=140, heel=1.2, trim=-.6, roll_now=2.4, pitch_now=.8, roll_t=8.4, roll_amp=5.2,
+                            pitch_t=6.1, pitch_amp=1.8, heave_t=9.2, az_rms=.12, az_max=.38, slams_h=2, gm=.85, a_bow=.21, resonance=0, zeroing=0))
+BRIDGE = dict(mode=False)
+
+GD = dict(want_ex=False, express=False, units=1, step=0, kind=0, vert=False, pt=0, left=0, cnt=10, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
 def guide():
     """The step-by-step measurement of main/guide.cpp, roughly: a short countdown, made-up figures."""
     g = GD
@@ -144,21 +162,23 @@ def guide():
         g['pr'] = min(1, (time.time() - g['t']) / 3)
         if g['pr'] >= 1:
             v = [3.1, 2.4, 5.8, 2.9][g['pt']]
-            g['pts'][g['pt']] = dict(v=v, **({} if g['kind'] == 1 else dict(a=v, b=v * .7, c=v * .4)))
+            g['pts'][g['pt']] = dict(v=v, **({} if g.get('mag_skip') else dict(mb=2.1 + g['pt'] * .1, mac=.4, mhz=50)), **({} if g['kind'] == 1 else dict(a=v, b=v * .7, c=v * .4)))
             g['step'] = 4
     act = next((p for p in profiles if p.get('active')), {})
     kw = act.get('kw', 0) if act.get('unit') else 0
     ab, bc, cd = (0, 0, 0) if g['kind'] and not kw else ((.71, 1.8, 4.5) if kw <= 15 else (1.12, 2.8, 7.1) if kw <= 75 else (1.8, 4.5, 11.2)) if g['kind'] else (3.2, 5.1, 8.5)
     for p in g['pts']:
         if 'v' in p: p['z'] = 0 if not ab else 1 + (p['v'] >= ab) + (p['v'] >= bc) + (p['v'] >= cd)
-    return dict({k: v for k, v in g.items() if k != 't'}, ab=ab, bc=bc, cd=cd, n=[4, 1][g['kind']])
+    return dict({k: v for k, v in g.items() if k != 't'}, ab=ab, bc=bc, cd=cd, n=npts())
+def npts():
+    return [4, 1 if GD['express'] else GD['units']][GD['kind']]
 def guide_take(n):
     g = GD
     def nxt():
-        if g['pt'] + 1 < [4, 1][g['kind']]: g.update(pt=g['pt'] + 1, step=1)
+        if g['pt'] + 1 < npts(): g.update(pt=g['pt'] + 1, step=1)
         else: g.update(step=5, walk=g['walk'] + 1)
-    if n < 3: g.update(kind=n // 2, pt=0, vert=n == 1, pts=[{} for _ in range([4, 1][n // 2])], step=1)
-    elif n in (3, 9): g['step'] = 0
+    if n < 3: g.update(kind=n // 2, pt=0, vert=n == 1, express=g['want_ex'], step=1); g['pts'] = [{} for _ in range(npts())]
+    elif n in (3, 9): g.update(step=0, express=False)
     elif n in (4, 8): g.update(step=2, t=time.time(), left=g['cnt'])
     elif n in (5, 7): nxt()
     elif n == 6: g.update(step=5, walk=g['walk'] + 1)
@@ -277,7 +297,8 @@ class H(BaseHTTPRequestHandler):
         if p == '/api/control':
             o = json.loads(b)
             a = o.get('action')
-            if a == 'bg_record':
+            if a == 'bridge_mode': BRIDGE['mode'] = bool(o.get('on', o.get('seconds', 0)))
+            elif a == 'bg_record':
                 bg['secs'] = o.get('seconds', 10)
                 bg['rec_until'] = time.time() + min(4, bg['secs'])
                 def done():
@@ -285,9 +306,13 @@ class H(BaseHTTPRequestHandler):
                     bg['data'] = [[x * 0.5 for x in s] for s in spectra()[:3]]
                 threading.Thread(target=done, daemon=True).start()
             elif a == 'guide_take': guide_take(int(o['seconds']))
+            elif a == 'pump_mag': GD['mag_skip'] = bool(int(o['seconds']))
+            elif a == 'guide_mode' and GD['step'] == 0: GD['want_ex'] = bool(int(o['seconds']))
             elif a == 'guide_cancel': GD['step'] = 1
             elif a == 'guide_timer': GD['cnt'] = int(o['seconds'])
+            elif a == 'guide_units' and GD['kind'] == 1 and not GD['express'] and not any('v' in p for p in GD['pts']) and 1 <= int(o['seconds']) <= 4: GD.update(units=int(o['seconds']), pts=[{} for _ in range(int(o['seconds']))])
             elif a == 'guide_point': GD.update(pt=int(o['seconds']), step=1)
+            elif a == 'mag_rec': MAG['rec'] = not MAG['rec']; MAG['n'] = MAG['n'] + 1000 if not MAG['rec'] else 0
             elif a == 'bg_clear': bg['data'] = None
             elif a == 'bg_sub': bg['sub'] = bool(o.get('on'))
             return self.js(dict(ok=True))

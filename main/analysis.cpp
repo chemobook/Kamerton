@@ -29,7 +29,7 @@ std::mutex s_mu;
 Result s_res;
 std::atomic<uint32_t> s_seq{0};
 std::atomic<bool> s_frozen{false}, s_restart{false}, s_idle{false}, s_released{false};
-float *s_block = nullptr;   // lent to the Cardputer's sound meter while idle
+float *s_block = nullptr;   // lent to the Cardputer's sound level meter while idle
 
 // Background, guarded by s_bg_mu.
 std::mutex s_bg_mu;
@@ -145,7 +145,7 @@ void task(void *) {
 
     while (true) try {
         vTaskDelay(pdMS_TO_TICKS(20));
-        if (s_idle) {   // the Cardputer's sound meter runs: nothing grows here meanwhile
+        if (s_idle) {   // the Cardputer's sound level meter runs: nothing grows here meanwhile
             s_released = true;
             continue;
         }

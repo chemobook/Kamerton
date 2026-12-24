@@ -4,7 +4,16 @@
 
 #include "board.h"
 
-#define VIBRO_VERSION     "0.4.4"
+// The FIRST definition is the release version: CMakeLists.txt (esp_app_desc), site/build.py and the release workflow read it.
+// Builds that must be told apart from the release override it below (the number in the image header stays the release's).
+#define VIBRO_VERSION     "0.5.0"
+#ifdef KMTN_MAG_BOOT_TEST
+#undef VIBRO_VERSION
+#define VIBRO_VERSION     "0.5.0-test"   // test build: walks the Magnetometer screens by itself (main/ui.cpp)
+#elif defined(KMTN_BUILD_TAG)
+#undef VIBRO_VERSION
+#define VIBRO_VERSION     "0.5.0" KMTN_BUILD_TAG   // a candidate for a release: idf.py -DKMTN_BUILD_TAG=-c1 ... shows "0.5.0-c1" on the screen and in /api/state
+#endif
 #define DEVICE_NAME       "Kamerton"
 #define DEFAULT_HOSTNAME  "kamerton"         // http://kamerton.local
 #define SETUP_AP_SSID     "KAMERTON"       // own network, http://192.168.4.1
@@ -64,6 +73,16 @@ constexpr int LIS_MISO = 8;   // SDO
 constexpr int LIS_CS   = 5;
 #endif
 constexpr int LIS_SPI_HZ = 8000000;
+
+// ---------- Magnetometer (StickS3: GY-271 and the like on the Hat2 header) ----------
+constexpr int   MAG_SCL = 1, MAG_SDA = 2;     // G1, G2 (3V3_L2 of the Hat2 is switched on by the hardware)
+constexpr uint32_t MAG_I2C_HZ = 400000;
+constexpr float MAG_ZERO_S     = 1.0f;        // the zero point: the mean of the first second after the entry or the button
+constexpr float MAG_NO_FIELD_GS = 0.05f;      // below this: "no field"
+constexpr float MAG_WEAK_FRAC  = 0.20f;       // weaker than the reference by this share: "weak field"
+constexpr float MAG_AC_SHARE   = 0.20f;       // varying part RMS / field: from this the field counts as alternating (with a mains frequency)
+constexpr float MAG_TONE_SHARE = 0.5f;        // the 50/60 Hz tone must hold this share of the varying part's power
+constexpr int   MAG_REC_MAX    = 150000;      // raw samples kept for the CSV (about 9 minutes at the 260 Hz the chip really gives, 1.8 MB of PSRAM)
 
 // ---------- Buttons ----------
 constexpr uint32_t HOLD_MS = 600;

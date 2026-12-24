@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270" font-family="Helvetica,Arial,sans-serif">
+<rect width="480" height="270" rx="14" fill="#0b0f14" stroke="#44505e" stroke-width="3"/>
+<text x="14" y="30" font-size="24" fill="#e8edf2">Замер насоса</text>
+<rect x="14" y="60" width="200" height="110" rx="8" fill="#171d25"/><text x="114" y="122" font-size="14" fill="#8a96a3" text-anchor="middle">насос + красная точка</text>
+<text x="466" y="40" font-size="26" fill="#e8edf2" text-anchor="end">Мотор A</text>
+<text x="466" y="76" font-size="20" fill="#00dbaa" text-anchor="end">Точка 1 из 4</text>
+<text x="466" y="104" font-size="20" fill="#8a96a3" text-anchor="end">kamerton.local</text>
+<rect x="230" y="144" width="236" height="34" rx="6" fill="#00dbaa"/>
+<text x="242" y="167" font-size="21" fill="#0b0f14">Мерить</text>
+<text x="242" y="200" font-size="21" fill="#9aa7b4">Пропустить</text>
+<text x="242" y="234" font-size="21" fill="#9aa7b4">Назад</text>
+<text x="240" y="262" font-size="17" fill="#5f6b78" text-anchor="middle">нажать: другое · держать: да</text>
+</svg>

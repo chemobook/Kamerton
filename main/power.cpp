@@ -103,6 +103,8 @@ std::string volts(int mv) {
 }
 }  // namespace
 
+[[noreturn]] void shutdown(const char *why) { switch_off(why); }
+
 const char *brownout_note() { return s_brownouts ? "просадка питания при старте" : ""; }
 
 void boot_check() {

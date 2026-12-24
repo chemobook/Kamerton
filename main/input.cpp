@@ -11,11 +11,13 @@
 
 #include "analysis.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "bus.h"
 #include "config.h"
 #include "keyboard.h"
 #include "net.h"
 #include "guide.h"
+#include "idle.h"
 #include "orient.h"
 #include "power.h"
 #include "settings.h"
@@ -93,19 +95,35 @@ bool net_key(int k) {
 
 // Short press of the front button (down arrow on the Cardputer): the next page of the function.
 void front_click() {
-    if (ui::page() == 18 && guide::click(esp_timer_get_time())) ui::show_page(18);   // the step-by-step measurement: the next choice
+    if (bridge::mode()) {   // the Bridge mode: only the next Bridge screen
+        if (bridge::key_in_mode(true, false) == bridge::Key::NEXT_PAGE) ui::page_step(1);
+        return;
+    }
+    if (ui::page() == 18 && ui::guide_click()) ui::show_page(18);   // the step-by-step measurement: the next choice
     else ui::page_step(1);
 }
 
-// Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
+// Long press (Enter on the Cardputer): pause, or a new reading; on the sound level meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
+    if (bridge::mode()) {   // a long press of the big button leaves the Bridge mode
+        if (bridge::key_in_mode(true, true) == bridge::Key::EXIT) {
+            ui::bridge_mode(false);
+            ui::toast(settings::en() ? "Inclinometer mode off" : "Режим «Инклинометр» выключен");
+        }
+        return;
+    }
+    if (ui::graph_hold()) return;   // a graph page: the next time scale
     if (ui::func() == 5) {    // Network (Cardputer)
         net_key(keyboard::ENTER);
         return;
     }
+    if (ui::func() == 6) {    // Magnetometer: the action of the page (zero, reference, recording)
+        ui::mag_hold();
+        return;
+    }
     if (ui::page() == 18) {   // the step-by-step measurement: take the choice
-        guide::hold(esp_timer_get_time());
+        ui::guide_hold();
         ui::show_page(18);
         return;
     }
@@ -127,7 +145,7 @@ void front_hold() {
         if (board::KEYBOARD) ui::page_step(1);   // stick a short press does, and a long one does nothing.
         return;
     }
-    if (ui::func() == 2) return;   // sound meter test: nothing to pause
+    if (ui::func() == 2) return;   // sound level meter test: nothing to pause
     if (ui::func() == 1) {         // tachometer: the vibration analysis is not shown here, so only a new reading
         tacho::reset();
         ui::toast(settings::en() ? "New reading" : "Новый замер");
@@ -182,7 +200,7 @@ void on_key(int k) {
             ui::toast(settings::en() ? "Recording saved" : "Запись сохранена");
         } else {
             std::string err;
-            if (sdcard::rec_start(err)) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
+            if (sdcard::rec_start(err, settings::en())) ui::toast(settings::en() ? "Recording to SD" : "Запись на SD");
             else ui::toast(err);
         }
         break;
@@ -228,14 +246,27 @@ void task(void *) {
             while (nk < 8 && keyboard::next(e))
                 if (e.down) keys[nk++] = e.key;
         }
+        // Standby: the first press only wakes the stick, and is used up with the rest of that press.
+        static bool s_swallow = false;
+        bool any_down = a_down || M5.BtnB.isPressed();
+        bool any = a_click || a_hold || a_down || b_click || b_hold || any_down || nk > 0;
+        if (idle::active()) {
+            // Standby: the big button wakes the stick (that press is used up); the side one turns the tips: it moves the
+            // switch-off, but does not wake. With the screen off (the stub on USB) both wake it.
+            if (idle::deep() ? any : (a_click || a_hold || a_down)) { idle::touch(); s_swallow = true; }
+            else if (b_click) { idle::next_tip(); idle::activity(); }
+            continue;
+        }
+        if (s_swallow) { if (!any_down) s_swallow = false; continue; }
+        if (any) idle::touch();
         for (int i = 0; i < nk; ++i) on_key(keys[i]);
         // Front button: pages, hold to pause. Side button: functions, hold to go back.
         if ((a_click || a_hold || b_click || b_hold) && ui::intro_key()) continue;
         if (a_click) front_click();
         if (a_hold) front_hold();
         if (a_down) soundmeter::background_hold();
-        if (b_click) ui::func_step(1);
-        if (b_hold) ui::func_step(-1);
+        if (b_click && bridge::key_in_mode(false, false) == bridge::Key::NONE && !bridge::mode()) ui::func_step(1);
+        if (b_hold && bridge::key_in_mode(false, true) == bridge::Key::NONE && !bridge::mode()) ui::func_step(-1);
     }
 }
 }  // namespace

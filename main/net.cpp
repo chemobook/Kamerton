@@ -28,6 +28,8 @@ const char *TAG = "net";
 constexpr EventBits_t BIT_GOT_IP = BIT0;
 constexpr EventBits_t BIT_DISCONNECTED = BIT1;
 constexpr EventBits_t BIT_RELOAD = BIT2;
+constexpr EventBits_t BIT_WAKE = BIT3;
+std::atomic<bool> s_asleep{false};
 
 EventGroupHandle_t s_events;
 esp_netif_t *s_sta = nullptr;
@@ -223,6 +225,7 @@ bool connect_to(const WifiNet &w) {
 void manager_task(void *) {
     int64_t offline_since = esp_timer_get_time();
     while (true) {
+        while (s_asleep) xEventGroupWaitBits(s_events, BIT_WAKE, pdTRUE, pdFALSE, pdMS_TO_TICKS(2000));   // radio off: nothing to manage
         bool sta = settings::sta();
         WifiNet want;
         bool asked = false;
@@ -330,6 +333,34 @@ void join(const std::string &ssid, const std::string &pass) {
     reload();
 }
 Join join_state() { return s_join; }
+bool asleep() { return s_asleep; }
+int ap_stations() {
+    wifi_sta_list_t l = {};
+    return !s_asleep && esp_wifi_ap_get_sta_list(&l) == ESP_OK ? l.num : 0;
+}
+bool sleep(bool on) {
+    if (on == s_asleep) return true;
+    if (on) {
+        std::unique_lock<std::mutex> l(s_scan_mu, std::try_to_lock);   // not in the middle of a scan
+        if (!l.owns_lock()) return false;
+        s_asleep = true;
+        esp_wifi_stop();
+        s_connected = false;
+        s_rssi = 0;
+        s_ap_on = false;
+        ++s_rev;
+        ESP_LOGI(TAG, "Radio off (deep standby)");
+    } else {
+        esp_err_t e = esp_wifi_start();
+        if (e != ESP_OK) ESP_LOGW(TAG, "Radio on: %s", esp_err_to_name(e));
+        esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
+        s_asleep = false;
+        ++s_rev;
+        xEventGroupSetBits(s_events, BIT_WAKE | BIT_RELOAD);   // the manager starts over: own network, known networks, mDNS
+        ESP_LOGI(TAG, "Radio on again");
+    }
+    return true;
+}
 bool connected() { return s_connected; }
 bool ap_active() { return s_ap_on; }
 int rssi() { return s_rssi; }

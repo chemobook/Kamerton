@@ -26,6 +26,7 @@
 #include <new>
 #include <vector>
 
+#include "idle.h"
 #include "acq.h"
 #include "analysis.h"
 #include "bus.h"
@@ -33,12 +34,14 @@
 #include "log_ring.h"
 #include "tacho.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "net.h"
 #include "guide.h"
 #include "netscan.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
+#include "mag.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "settings.h"
@@ -306,18 +309,23 @@ void stream_task(void *) {
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
         // The other functions: their fast figures ten times a second, the page draws them live.
-        if (int fn = ui::func(); fn != 0) {
+        if (int fn = ui::func(); fn != 0 && fn != 7) {   // 7 = the pump measurement: it needs the vibration like function 0
             wave_next = acq::head(mch);
-            if (s_pending >= 2 || fn > 3) continue;
+            if (s_pending >= 2 || (fn > 3 && fn != 6)) continue;
             char js[200];
             int len = 0;
             if (fn == 1 && tacho::AVAILABLE && tacho::enabled()) {
                 tacho::State t = tacho::state();
-                len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs);
+                len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":1,\"rpm\":%.1f,\"echo\":%d,\"revs\":%d,\"ok\":%d}", t.rpm, t.echo_now ? 1 : 0, t.revs, t.steady ? 1 : 0);
             } else if (fn == 2) {
                 soundmeter::State m = soundmeter::state();
                 if (m.running)
                     len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":2,\"dba\":%.1f,\"cav\":%.2f,\"bear\":%.2f,\"imp\":%.2f}", m.dba, m.cav, m.bear, m.imp);
+            } else if (fn == 6 && mag::AVAILABLE && mag::enabled()) {
+                mag::State m = mag::state();
+                if (m.found && m.r.valid)
+                    len = snprintf(js, sizeof js, "{\"t\":\"l\",\"f\":7,\"b\":%.3f,\"x\":%.3f,\"y\":%.3f,\"z\":%.3f,\"ac\":%.3f,\"hz\":%.1f,\"ty\":%d,\"sat\":%d}",
+                                   m.r.field, m.r.x, m.r.y, m.r.z, m.r.ac, m.r.hz, m.r.ac_type ? 1 : 0, m.saturated ? 1 : 0);
             } else if (fn == 3) {
                 bridge::State b = bridge::state();
                 if (b.ready)
@@ -461,7 +469,30 @@ static std::string refused_version() {
     return std::string(d.version, strnlen(d.version, sizeof d.version));
 }
 
+static std::atomic<int64_t> s_last_state{0};
+static std::mutex s_addr_mu;
+static std::string s_page_addr;   // the address this stick has on the network the page is open from (192.168.4.1 in its own one)
+// The local address of the connection a request came over: the one the page was opened at.
+static std::string local_ip(httpd_req_t *r) {
+    sockaddr_storage sa = {};
+    socklen_t sl = sizeof sa;
+    if (getsockname(httpd_req_to_sockfd(r), reinterpret_cast<sockaddr *>(&sa), &sl) != 0) return std::string();
+    const uint8_t *ip = nullptr;
+    if (sa.ss_family == AF_INET) ip = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in *>(&sa)->sin_addr);
+#if CONFIG_LWIP_IPV6
+    else if (sa.ss_family == AF_INET6) {
+        const uint8_t *a = reinterpret_cast<uint8_t *>(&reinterpret_cast<sockaddr_in6 *>(&sa)->sin6_addr);
+        if (a[10] == 0xFF && a[11] == 0xFF) ip = a + 12;
+    }
+#endif
+    if (!ip || !ip[0]) return std::string();
+    char b[20];
+    snprintf(b, sizeof b, "%u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+    return b;
+}
 esp_err_t h_state(httpd_req_t *r) {
+    s_last_state = esp_timer_get_time();
+    if (std::string a = local_ip(r); !a.empty()) { std::lock_guard<std::mutex> l(s_addr_mu); s_page_addr = a; }
     analysis::Result res = analysis::latest(false);
     Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
@@ -485,6 +516,8 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(sd, "rec_s", sdcard::rec_seconds());
     }
     cJSON_AddNumberToObject(o, "uptime", double(esp_timer_get_time() / 1000000));
+    cJSON_AddNumberToObject(o, "chip_c", idle::chip_c());
+    cJSON_AddBoolToObject(o, "standby", idle::active());
     cJSON_AddNumberToObject(o, "heap", heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(o, "heap_min", heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
     cJSON_AddNumberToObject(o, "heap_big", heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
@@ -552,15 +585,22 @@ esp_err_t h_state(httpd_req_t *r) {
         num(go, "pr", g.progress, 2);
         cJSON_AddNumberToObject(go, "hint", g.hint);
         cJSON_AddNumberToObject(go, "walk", g.walk);
-        cJSON_AddNumberToObject(go, "n", guide::points(g.kind));
+        cJSON_AddNumberToObject(go, "n", guide::points(g));
+        cJSON_AddBoolToObject(go, "mag_skip", guide::mag_skipped());
+        if (g.kind == guide::UNIT) cJSON_AddNumberToObject(go, "units", g.units);   // points chosen for a full walk on a unit
+        if (g.express) cJSON_AddTrueToObject(go, "express");
+        if (g.want_express) cJSON_AddTrueToObject(go, "want_ex");   // the mode chosen on the page for the next walk
         num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
-        for (int i = 0; i < guide::points(g.kind); ++i) {
+        for (int i = 0; i < guide::points(g); ++i) {
             cJSON *p = cJSON_CreateObject();
             if (!g.pts[i].done) { add(pa, p); continue; }
             num(p, "v", g.pts[i].v, 3);
             cJSON_AddNumberToObject(p, "z", g.pts[i].zone);
             if (g.pts[i].over) cJSON_AddTrueToObject(p, "o");
+            if (g.pts[i].mag) {   // the magnetometer at this point: a reference, no verdict
+                num(p, "mb", g.pts[i].mag_b, 3), num(p, "mac", g.pts[i].mag_ac, 3), num(p, "mhz", g.pts[i].mag_hz, 1);
+            }
             if (g.pts[i].dir[2] >= 0) {
                 num(p, "a", g.pts[i].dir[0], 3), num(p, "b", g.pts[i].dir[1], 3), num(p, "c", g.pts[i].dir[2], 3);
             }
@@ -572,6 +612,36 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
     cJSON_AddBoolToObject(o, "net_hw", netscan::AVAILABLE);
+    cJSON_AddBoolToObject(o, "mag_hw", mag::AVAILABLE);
+    if (mag::AVAILABLE) {
+        mag::State m = mag::state();
+        if (m.enabled) {   // the Magnetometer function is open
+            cJSON *mo = cJSON_AddObjectToObject(o, "mag");
+            cJSON_AddBoolToObject(mo, "found", m.found);
+            cJSON_AddStringToObject(mo, "chip", m.chip);
+            if (m.found) {
+                cJSON_AddBoolToObject(mo, "zeroing", m.r.zeroing || !m.r.valid);
+                num(mo, "b", m.r.field, 3);
+                num(mo, "x", m.r.x, 3);
+                num(mo, "y", m.r.y, 3);
+                num(mo, "z", m.r.z, 3);
+                num(mo, "ac", m.r.ac, 3);
+                num(mo, "hz", m.r.hz, 1);
+                cJSON_AddBoolToObject(mo, "ac_type", m.r.ac_type);
+                cJSON_AddBoolToObject(mo, "sat", m.saturated);
+                num(mo, "range", m.range_gs, 1);
+            }
+            num(mo, "ref", m.ref, 3);
+            cJSON_AddBoolToObject(mo, "rec", m.recording);
+            cJSON_AddNumberToObject(mo, "rec_n", m.rec_n);
+            cJSON_AddBoolToObject(mo, "rec_have", m.rec_have);
+            cJSON_AddNumberToObject(mo, "rec_max", cfg::MAG_REC_MAX);
+            cJSON_AddNumberToObject(mo, "rec_ms", m.rec_ms);
+#ifdef KMTN_MAG_BOOT_TEST
+            cJSON_AddNumberToObject(mo, "stack_free", mag::test_stack_free());
+#endif
+        }
+    }
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
         tacho::State t = tacho::state();
         cJSON *to = cJSON_AddObjectToObject(o, "tacho");
@@ -581,6 +651,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(to, "revs", t.revs);
         cJSON_AddNumberToObject(to, "echoes", t.echoes);
         cJSON_AddBoolToObject(to, "echo", t.echo_now);
+        cJSON_AddBoolToObject(to, "ok", t.steady);   // the last revolutions agree: a mark is turning
         tacho::Test tt = tacho::test();
         if (tt.phase != tacho::T_WAIT) {
             cJSON *te = cJSON_AddObjectToObject(to, "test");
@@ -596,6 +667,7 @@ esp_err_t h_state(httpd_req_t *r) {
         bridge::State b = bridge::state();
         cJSON *bo = cJSON_AddObjectToObject(o, "bridge");
         cJSON_AddBoolToObject(bo, "ready", b.ready);
+        cJSON_AddBoolToObject(bo, "mode", bridge::mode());
         if (b.ready) {
         num(bo, "heel", b.heel, 2);
         num(bo, "trim", b.trim, 2);
@@ -618,7 +690,7 @@ esp_err_t h_state(httpd_req_t *r) {
     }
     {
         soundmeter::State sm = soundmeter::state();
-        if (sm.running) {   // sound meter screen open
+        if (sm.running) {   // sound level meter screen open
             cJSON *so = cJSON_AddObjectToObject(o, "sound");
             cJSON_AddNumberToObject(so, "dba", std::round(sm.dba * 10) / 10);
             cJSON_AddNumberToObject(so, "cavitation", std::round(sm.cav * 100) / 100);
@@ -791,17 +863,30 @@ esp_err_t h_control(httpd_req_t *r) {
     else if (act == "bg_record") analysis::bg_record(seconds);
     else if (act == "bg_clear") analysis::bg_clear();
     else if (act == "bg_sub") analysis::bg_subtract(on);
-    else if (act == "func") ui::show_func(int(seconds));        // "seconds" carries the number
-    else if (act == "page") ui::show_page(int(seconds));
+    else if (act == "func" || act == "page") {   // "seconds" carries the number
+        // A countdown or a measurement is not given up because a page on a phone (or another client) switches the stick's screen:
+        // it ends by itself, or by the stick'"'"'s own buttons, or by "guide_cancel".
+        if (board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        if (act == "func") ui::show_func(int(seconds), true);
+        else ui::show_page(int(seconds));
+    }
     else if (act.rfind("guide_", 0) == 0) {    // the step-by-step measurement (stick): "seconds" carries the choice
         if (!board::HAS_VIBRO) return bad(r, "not on this device");
         int64_t now = esp_timer_get_time();
         if (act == "guide_timer") { guide::timer(int(seconds)); return send_ok(r); }
         if (act == "guide_reset") guide::reset();
         else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
+        else if (act == "guide_units") { if (!guide::set_units(int(seconds))) return bad(r, "not now"); }
+        else if (act == "guide_mode") { if (!guide::set_mode(seconds != 0)) return bad(r, "not now"); }   // 1 = quick, 1 point; 0 = full
         else if (act == "guide_cancel") guide::cancel();
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);
+    }
+    else if (act == "pump_mag") { guide::mag_skip(seconds != 0); }   // "seconds" 1 = no magnetometer record needed in this walk
+    else if (act == "bridge_mode") {   // the Bridge mode of the stick: "seconds" 1 = on, 0 = off
+        if (board::CARDPUTER) return bad(r, "not on this device");
+        if (seconds != 0 && board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE)) return bad(r, "measuring");
+        ui::bridge_mode(seconds != 0);
     }
     else if (act == "bridge_zero") bridge::zero(heel, trim);
     else if (act == "bridge_unzero") bridge::unzero();
@@ -811,6 +896,11 @@ esp_err_t h_control(httpd_req_t *r) {
         if (!bridge::cal_turn(int(seconds))) return bad(r, "step 1 first");
     }
     else if (act == "sound_bg") soundmeter::background_toggle();
+    else if (act == "mag_zero" || act == "mag_rec") {
+        if (!mag::AVAILABLE || !mag::enabled()) return bad(r, "not on this device");
+        if (act == "mag_zero") mag::zero();
+        else if (!mag::rec_toggle() && !mag::rec_running() && !mag::state().found) return bad(r, "no sensor");
+    }
     else return bad(r, "unknown action");
     return send_ok(r);
 }
@@ -962,10 +1052,46 @@ esp_err_t h_capture(httpd_req_t *r) {
     return ESP_OK;
 }
 
+
+// The raw recording of the Magnetometer as CSV (kept in PSRAM until the next recording or a restart).
+esp_err_t h_mag_csv(httpd_req_t *r) {
+    mag::State m = mag::state();
+    if (!mag::AVAILABLE || !m.rec_have) return bad(r, "no recording");
+    httpd_resp_set_type(r, "text/csv; charset=utf-8");
+    static char disp[96];
+    time_t now = time(nullptr);
+    tm t;
+    localtime_r(&now, &t);
+    char stamp[24];
+    strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &t);
+    snprintf(disp, sizeof(disp), "attachment; filename=\"kamerton-mag-%s.csv\"", stamp);
+    httpd_resp_set_hdr(r, "Content-Disposition", disp);
+    std::string chunk = mag::rec_csv_head();
+    uint32_t next = 0;
+    esp_err_t err = ESP_OK;
+    while (err == ESP_OK) {
+        if (mag::rec_csv_rows(chunk, next, 60) == 0) break;
+        if (chunk.size() >= 3000) {
+            err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+            chunk.clear();
+        }
+    }
+    if (err == ESP_OK && !chunk.empty()) err = httpd_resp_send_chunk(r, chunk.data(), chunk.size());
+    if (err == ESP_OK) return httpd_resp_send_chunk(r, nullptr, 0);
+    httpd_sess_trigger_close(s_server, httpd_req_to_sockfd(r));
+    return ESP_FAIL;
+}
+
 // The stick screen as a 24-bit BMP. ?page=0..3 switches the screen first.
 esp_err_t h_screen(httpd_req_t *r) {
+#ifdef KMTN_MAG_BOOT_TEST
+    if (int sim = query_int(r, "sim", -1); sim >= 0) mag::test_sim(sim);
+    // Test build only: drive the step-by-step measurement without the password (g = the choice, gt = the countdown seconds).
+    if (int gt = query_int(r, "gt", -1); gt >= 0) guide::timer(gt);
+    if (int g = query_int(r, "g", -1); g >= 0) { if (g == 99) guide::cancel(); else guide::choose(guide::Opt(g), esp_timer_get_time()); }
+#endif
     int page = query_int(r, "page", -1);
-    if (page >= 0) {
+    if (page >= 0 && !(board::HAS_VIBRO && (guide::state().step == guide::COUNT || guide::state().step == guide::MEASURE))) {   // not in the middle of a measurement
         ui::show_page(page);
         vTaskDelay(pdMS_TO_TICKS(1200));            // let the UI task draw it
     }
@@ -1055,7 +1181,7 @@ esp_err_t h_sd_file(httpd_req_t *r) {
 esp_err_t h_sd_rec(httpd_req_t *r) {
     bool on = query_int(r, "on", 1) != 0;
     std::string err;
-    if (on && !sdcard::rec_start(err)) return bad(r, err.c_str());
+    if (on && !sdcard::rec_start(err, true)) return bad(r, err.c_str());
     if (!on) sdcard::rec_stop();
     return httpd_resp_sendstr(r, "{\"ok\":true}");
 }
@@ -1105,6 +1231,33 @@ void restart_soon() {
         esp_timer_create(&a, &t);
     }
     if (t) esp_timer_start_once(t, 1500000);
+}
+
+// {"t": seconds since 1970}: the phone tells the time. Without an RTC the stick has none of its own.
+bool take_time(const std::string &body) {
+    Json j(cJSON_Parse(body.c_str()));
+    cJSON *t = j.p ? cJSON_GetObjectItem(j.p, "t") : nullptr;
+    if (!cJSON_IsNumber(t) || t->valuedouble < 1700000000.0 || t->valuedouble > 4100000000.0) return false;
+    idle::set_time(int64_t(t->valuedouble));
+    return true;
+}
+
+esp_err_t h_ping(httpd_req_t *r) {   // an open page says it is still there: keeps the stick awake for a while, never wakes it
+    idle::keepalive();
+    std::string body;
+    if (r->content_len && read_body(r, body, 256)) take_time(body);
+    return send_ok(r);
+}
+
+esp_err_t h_time(httpd_req_t *r) {
+    std::string body;
+    if (!read_body(r, body, 256) || !take_time(body)) return bad(r, "bad time");
+    return send_ok(r);
+}
+
+esp_err_t h_wake(httpd_req_t *r) {
+    idle::touch();
+    return send_ok(r);
 }
 
 esp_err_t h_reboot(httpd_req_t *r) {
@@ -1220,9 +1373,22 @@ esp_err_t h_404(httpd_req_t *r, httpd_err_code_t) {
 }
 }  // namespace
 
+bool busy() { return s_updating || s_capturing; }
+
+static std::atomic<int64_t> s_last_req{0};
+int64_t last_request_us() { return s_last_req.load(); }
+
 int clients() {
     std::lock_guard<std::mutex> l(s_ws_mu);
     return int(s_ws.size());
+}
+
+int64_t state_seen_us() { return s_last_state.load(); }
+std::string page_addr() { std::lock_guard<std::mutex> l(s_addr_mu); return page_open() ? s_page_addr : std::string(); }
+
+bool page_open() {
+    const int64_t t = s_last_state.load();
+    return t != 0 && esp_timer_get_time() - t < 6000000;
 }
 
 void start() {
@@ -1267,7 +1433,12 @@ void start() {
         {"/api/vessel", HTTP_GET, h_vessel_get, false, false},
         {"/api/vessel", HTTP_POST, h_vessel_post, false, true},
         {"/api/capture.csv", HTTP_GET, h_capture, false, false},
+        {"/api/mag.csv", HTTP_GET, h_mag_csv, false, false},
+#ifdef KMTN_MAG_BOOT_TEST
+        {"/api/screen.bmp", HTTP_GET, h_screen, false, false},   // test build: no password, to look at the screens
+#else
         {"/api/screen.bmp", HTTP_GET, h_screen, false, true},
+#endif
         {"/api/spectrum.csv", HTTP_GET, h_spectrum, false, false},
 #if defined(BOARD_CARDPUTER)
         {"/api/sd/list", HTTP_GET, h_sd_list, false, false},
@@ -1275,6 +1446,9 @@ void start() {
         {"/api/sd/rec", HTTP_POST, h_sd_rec, false, true},
 #endif
         {"/api/log", HTTP_GET, h_log, false, true},
+        {"/api/ping", HTTP_POST, h_ping, false, true},
+        {"/api/wake", HTTP_POST, h_wake, false, true},
+        {"/api/time", HTTP_POST, h_time, false, true},
         {"/api/reboot", HTTP_POST, h_reboot, false, true},
         {"/api/ota", HTTP_POST, h_ota, false, true},
     };
@@ -1292,6 +1466,8 @@ void start() {
 #endif
             try {
                 const Route &rt = *static_cast<const Route *>(r->user_ctx);
+                s_last_req = esp_timer_get_time();
+                if ((r->method != HTTP_GET && strcmp(r->uri, "/api/ping") != 0 && strcmp(r->uri, "/api/time") != 0) || strcmp(r->uri, "/") == 0) idle::touch();   // the phone is used (its polling does not count)
                 esp_err_t refused;
                 return webauth::allowed(r, rt.secret, refused) ? rt.fn(r) : refused;
             } catch (const std::bad_alloc &) {

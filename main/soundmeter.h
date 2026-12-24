@@ -1,5 +1,5 @@
 #pragma once
-// Sound meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
+// Sound level meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
 // Runs only while its screen is shown. Every ~0.1 s a 1024-sample block at 16 kHz is analysed:
 //   level     A-weighted level, a guide only (the microphone is not calibrated: about ±5 dB);
 //   cavitation  how broadband and flat the 1-7 kHz noise is (cavitation hiss);
@@ -7,6 +7,8 @@
 //   impacts   kurtosis of the high-passed signal (knocks, rattling).
 // The engine-room background can be recorded with the front button and is then subtracted.
 namespace soundmeter {
+constexpr int NBANDS = 58;   // spectrum bands for the graph page: 50 Hz .. 8 kHz (half the 16 kHz sample rate), log scale
+float band_pos(float hz);    // where a frequency lies on that axis, 0..NBANDS (fractional)
 void enable(bool on);     // the screen turns it on and off
 bool enabled();
 bool active();                      // the microphone and its buffers are (still) in use
@@ -19,9 +21,10 @@ struct State {
     int waiting = 0;             // s before the background recording starts (the click of the button must not get into it)
     bool learning = false;       // the background is being recorded now
     bool quiet = false;          // too quiet for the bars to mean anything
+    float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
-// Test of the microphone with the file from the Telegram bot ("Sound meter test"), on the test page
+// Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.
 constexpr int TEST_CHECKS = 5;   // microphone, cavitation, bearings, impacts, level step

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "bus.h"
+#include "tacho_sig.h"
 
 #if !defined(BOARD_CARDPUTER)
 #include <M5Unified.h>
@@ -22,7 +23,7 @@
 namespace tacho {
 void enable(bool) {}
 bool enabled() { return false; }
-State state() { return {}; }
+State state(bool) { return {}; }
 void reset() {}
 void test_enable(bool) {}
 Test test() { return {}; }
@@ -39,30 +40,23 @@ constexpr gpio_num_t PIN_TX = GPIO_NUM_46, PIN_RX = GPIO_NUM_42;
 // Burst 20 carrier cycles, pause 30: short enough for ~770 looks a second, long enough for the
 // receiver's gain control to keep answering.
 constexpr uint32_t BURST_US = 526, PAUSE_US = 790;
-constexpr int64_t GAP_US = 4 * (BURST_US + PAUSE_US);   // no answer this long = the mark has left
 constexpr int PERIODS = 64;
 
 rmt_channel_handle_t s_tx = nullptr;
 rmt_encoder_handle_t s_enc = nullptr;
 bool s_hw = false;
 
-// ISR side: time of the last answer and of the last revolution start; revolution periods.
-volatile int64_t s_last_edge = 0, s_last_start = 0;
+// ISR side: the edge stream becomes revolution periods (tacho_sig.h: edge_period), the ring keeps the newest.
+Edges s_e;
 volatile uint32_t s_per[PERIODS];
-volatile uint32_t s_n = 0;
-volatile uint32_t s_echo = 0;          // periods written (ring index = s_n % PERIODS)
+volatile uint32_t s_n = 0;             // periods written (ring index = s_n % PERIODS)
 
 void IRAM_ATTR on_edge(void *) {
-    int64_t t = esp_timer_get_time();
-    s_echo = s_echo + 1;
-    if (t - s_last_edge > GAP_US) {                  // first answer of a new pass of the mark
-        if (s_last_start && t - s_last_start < 10000000) {
-            s_per[s_n % PERIODS] = uint32_t(t - s_last_start);
-            s_n = s_n + 1;
-        }
-        s_last_start = t;
+    uint32_t p = edge_period(s_e, esp_timer_get_time());
+    if (p) {
+        s_per[s_n % PERIODS] = p;
+        s_n = s_n + 1;
     }
-    s_last_edge = t;
 }
 
 bool hw_init() {
@@ -95,16 +89,17 @@ bool hw_init() {
 }
 
 // 250 ms history, filled from the revolution periods by state().
-float s_bins[BINS];
+float s_bins[HIST];
 int64_t s_bin_t0 = 0;      // start time of the newest bin
 double s_bin_sum = 0;
 int s_bin_cnt = 0;
 uint32_t s_seen = 0;       // periods already moved into bins
 int s_revs = 0;
+std::vector<uint32_t> s_win;   // the newest periods the signal check looks at (SIG_N)
 
 void push_bin() {
-    std::move(s_bins + 1, s_bins + BINS, s_bins);
-    s_bins[BINS - 1] = s_bin_cnt ? float(s_bin_sum / s_bin_cnt) : 0.f;
+    std::move(s_bins + 1, s_bins + HIST, s_bins);
+    s_bins[HIST - 1] = s_bin_cnt ? float(s_bin_sum / s_bin_cnt) : 0.f;
     s_bin_sum = 0;
     s_bin_cnt = 0;
 }
@@ -130,8 +125,8 @@ void enable(bool on) {
         rmt_transmit_config_t t = {};
         t.loop_count = -1;                           // repeat until switched off
         rmt_transmit(s_tx, s_enc, &sym, sizeof(sym), &t);
-        s_last_start = 0;
-        s_last_edge = 0;
+        s_e.last_start = 0;
+        s_e.last_edge = 0;
         gpio_intr_enable(PIN_RX);
         s_on = true;
         ESP_LOGI(TAG, "on");
@@ -157,12 +152,13 @@ bool enabled() { return s_on; }
 void reset() {
 #if !defined(BOARD_CARDPUTER)
     std::lock_guard<std::mutex> l(s_mu);
-    std::fill(s_bins, s_bins + BINS, 0.f);
+    std::fill(s_bins, s_bins + HIST, 0.f);
     s_bin_t0 = 0;
     s_bin_sum = 0;
     s_bin_cnt = 0;
     s_seen = s_n;
     s_revs = 0;
+    s_win.clear();
 #endif
 }
 
@@ -205,7 +201,7 @@ Test test() {
     }
     int pairs = (run + 1) / 2;
     if (pairs < 3) {
-        if (s_test.phase == T_RUN && m && esp_timer_get_time() - s_last_start > 3000000) s_test = Test();   // disk stopped
+        if (s_test.phase == T_RUN && m && esp_timer_get_time() - s_e.last_start > 3000000) s_test = Test();   // disk stopped
         return s_test;
     }
     s_test.phase = T_RUN;
@@ -236,7 +232,7 @@ Test test() {
 #endif
 }
 
-State state() {
+State state(bool with_hist) {
     State st;
 #if !defined(BOARD_CARDPUTER)
     std::lock_guard<std::mutex> l(s_mu);
@@ -245,27 +241,32 @@ State state() {
     uint32_t n = s_n;
     if (n - s_seen > PERIODS) s_seen = n - PERIODS;
     // New periods go into the current bin; whole bins that passed are pushed first.
+    // A period counts (graph, mean, revolutions) only while the last SIG_N of them agree: see tacho_sig.h.
     for (; s_seen != n; ++s_seen) {
-        float rpm = 60e6f / float(s_per[s_seen % PERIODS]);
-        s_bin_sum += rpm;
-        ++s_bin_cnt;
-        ++s_revs;
+        const uint32_t p = s_per[s_seen % PERIODS];
+        s_win.push_back(p);
+        if (s_win.size() > size_t(SIG_N)) s_win.erase(s_win.begin());
+        float r = 0;
+        if (steady(s_win.data(), int(s_win.size()), &r)) {
+            s_bin_sum += r;
+            ++s_bin_cnt;
+            ++s_revs;
+        }
     }
     while (now - s_bin_t0 >= BIN_MS * 1000) {
         push_bin();
         s_bin_t0 += BIN_MS * 1000;
         if (now - s_bin_t0 > 2000000) s_bin_t0 = now;   // screen was off: don't spin through
     }
-    // Now: median of the last few periods, if the mark passed lately.
-    int k = std::min<uint32_t>(n, 9);
-    int64_t last = s_last_start;
-    if (k > 0 && now - last < 2000000) {
-        float v[9];
-        for (int i = 0; i < k; ++i) v[i] = float(s_per[(n - 1 - i) % PERIODS]);
-        std::nth_element(v, v + k / 2, v + k);
-        st.rpm = 60e6f / v[k / 2];
+    // Now: the median of the last periods, only while they agree and the mark passed lately (2.5 periods, 2 s at least).
+    float rpm_now = 0;
+    uint32_t med = 0;
+    if (steady(s_win.data(), int(s_win.size()), &rpm_now, &med) && now - int64_t(s_e.last_start) < std::max<int64_t>(2000000, int64_t(med) * 5 / 2)) {
+        st.rpm = rpm_now;
+        st.steady = true;
     }
-    st.bins.assign(s_bins, s_bins + BINS);
+    st.bins.assign(s_bins + HIST - BINS, s_bins + HIST);
+    if (with_hist) st.hist.assign(s_bins, s_bins + HIST);
     double sum = 0;
     int cnt = 0;
     float lo = 1e9f, hi = 0;
@@ -273,8 +274,8 @@ State state() {
         if (b > 0) { sum += b; ++cnt; lo = std::min(lo, b); hi = std::max(hi, b); }
     if (cnt) { st.avg = float(sum / cnt); st.spread = hi - lo; }
     st.revs = s_revs;
-    st.echoes = s_echo;
-    st.echo_now = s_last_edge && now - s_last_edge < 200000;
+    st.echoes = s_e.echoes;
+    st.echo_now = s_e.last_edge && now - s_e.last_edge < 200000;
 #endif
     return st;
 }

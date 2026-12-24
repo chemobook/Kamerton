@@ -19,7 +19,7 @@
 --x:#ff5a66;--y:#4fdc6a;--z:#4c9bff;--A:#3ccf5a;--B:#a8d400;--C:#ffb300;--D:#ff3b30}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
-header{display:flex;align-items:center;gap:8px;padding:12px 14px 6px;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 6px;flex-wrap:wrap;max-width:980px;margin:0 auto}
 header h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
 .chip{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 9px;white-space:nowrap}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:5px;vertical-align:1px}
@@ -86,8 +86,9 @@ td.r1{background:rgba(255,179,0,.16)}td.r2{background:rgba(255,59,48,.25);color:
 .u-legend{font-size:12px}.u-legend .u-marker{border-radius:3px}
 .uplot,.u-wrap{color:var(--muted)}
 .hide{display:none!important}
-.ftabs{display:flex;gap:4px;overflow-x:auto;padding:4px 12px 0;max-width:980px;margin:0 auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
-.ftabs button{flex:1 0 auto;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
+.ftabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px 12px 4px;max-width:980px;margin:0 auto;position:sticky;top:0;background:var(--bg);z-index:5}
+.ftabs button{flex:1 1 auto;white-space:normal;line-height:1.15;background:var(--card);border:1px solid var(--line);color:var(--muted);font:inherit;font-weight:600;padding:9px 12px;border-radius:12px}
+body:not(.ship) .shiponly{display:none!important}
 .ftabs button.on{background:var(--accent);border-color:var(--accent);color:#06261d}
 .nov>*:not(#vNo){display:none!important}
 .gd{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gd svg{width:230px;max-width:100%;height:auto;flex:none;background:#000;border-radius:10px}.gd>div{flex:1;min-width:190px}
@@ -109,7 +110,7 @@ details.more{margin:8px 0 0}
 #p-hist summary{font-weight:600;cursor:pointer}
 .ls{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}.ls label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;cursor:pointer}.ls input{width:20px;height:20px;flex:none;margin:0}
 .ls .n{flex:1;min-width:0}.ls .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ls .n span{font-size:12px;color:var(--muted)}.ls .v{font-weight:600;white-space:nowrap}
-@media (max-width:620px){.ftabs{flex-wrap:wrap;overflow:visible}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
+@media (max-width:620px){.ftabs{position:static}.ftabs button{flex:1 1 30%;padding:8px 4px;font-size:14px}
  .three{grid-template-columns:1fr 1fr}.big{font-size:40px}.card{padding:12px}.wrap{padding:0 10px}}
 @media (max-width:360px){.ftabs button{flex-basis:45%}.two{grid-template-columns:1fr}}
 .bat{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:20px;border:2px solid var(--muted);border-radius:5px;margin-right:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -118,6 +119,8 @@ details.more{margin:8px 0 0}
 .bat b{position:relative}
 .bat.chg{border-color:var(--accent)}.bat.chg:after{background:var(--accent)}.bat.chg i{background:#0b4a3a}
 .bat.low{border-color:var(--D)}.bat.low:after{background:var(--D)}.bat.low i{background:#5a1010}
+.pwrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.pwi{background:var(--card2);border-radius:10px;padding:8px 10px}.pwi b{display:block}.pwi span{font-size:12px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;margin:6px 0 10px;cursor:pointer}.chk input{width:20px;height:20px}#pwPic svg{width:100%;max-width:420px;background:#000;border-radius:10px;display:block;margin:8px 0}
+.sbbar{position:sticky;top:0;z-index:20;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#3b2a6b;color:#fff;padding:10px 12px;font-weight:600}.sbbar[hidden]{display:none}.sbbar button{background:#fff;color:#3b2a6b;border:0;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer}body.sb .wrap{opacity:.35;filter:grayscale(1);pointer-events:none}
 .foot{margin:26px 0 8px;text-align:center;font-size:12px;color:var(--muted);line-height:1.6}.foot a{color:var(--accent)}
 </style>
 </head>
@@ -129,7 +132,8 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотомер</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="8">Пошаговый замер вибрации</button><button data-f="0" class="on">Виброметр</button><button data-f="1">Тахометр</button><button data-f="7" class="hide">Магнитометр</button><button data-f="2">Шумомер</button><button data-f="3">Инклинометр</button><button data-f="6" class="hide">Сеть Wi-Fi</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<div class="sbbar" id="sbBar" hidden><span>💤 Стик в ожидании: графики остановлены</span><button id="sbWake">Разбудить</button></div>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -137,31 +141,6 @@ details.more{margin:8px 0 0}
 <div class="card hide" id="vNo">
   <h3 style="margin-top:0">Датчик не подключён</h3>
   <div class="hint">На этом приборе виброметр отключён: его трудно закрепить на насосе. Он вернётся с внешним датчиком на проводе.</div>
-</div>
-<div class="card" id="gCard"><div id="gBody"></div>
-  <div id="gPass" class="hide" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
-    <h3 id="psTitle" style="margin:0 0 6px"></h3><div id="psList" class="gch"></div><div class="hint" id="psInfo"></div>
-    <div id="psForm" class="hide">
-      <div class="two">
-        <div><label class="f">Система</label><select id="psSys"></select><input id="psSysM" class="hide" maxlength="24"></div>
-        <div><label class="f">Номер</label><select id="psNo"></select><input id="psNoM" class="hide" maxlength="24"></div>
-        <div><label class="f">Мощность, кВт</label><select id="psKw"></select><input id="psKwM" class="hide" inputmode="decimal" maxlength="7"></div>
-        <div class="psP"><label class="f">Обороты по табличке</label><select id="psRpm"></select><input id="psRpmM" class="hide" inputmode="decimal" maxlength="6"></div>
-      </div>
-      <div class="hint">Мощность на табличке мотора. Нет таблички, выберите близкую: для оценки этого хватит.</div>
-      <div class="psP"><label class="f">Тип насоса</label><select id="psType"><option value="3">не знаю</option><option value="0">центробежный</option><option value="2">винтовой</option><option value="1">шестерённый</option></select>
-        <div id="psTypes">
-          <button type="button" class="btn" data-t="0"><svg viewBox="0 0 70 50"><circle cx="34" cy="28" r="18" fill="#9292aa"/><rect x="38" y="4" width="14" height="22" fill="#9292aa"/><circle cx="34" cy="28" r="8" fill="#494955"/></svg><span>Круглая «улитка», труба входит в центр</span></button>
-          <button type="button" class="btn" data-t="2"><svg viewBox="0 0 70 50"><rect x="4" y="18" width="62" height="20" rx="4" fill="#9292aa"/><rect x="10" y="8" width="12" height="11" fill="#9292aa"/><rect x="48" y="37" width="12" height="9" fill="#9292aa"/><path d="M8 34l8-12M20 34l8-12M32 34l8-12M44 34l8-12M56 34l8-12" stroke="#494955" stroke-width="3"/></svg><span>Длинный цилиндр, вход и выход на концах</span></button>
-          <button type="button" class="btn" data-t="1"><svg viewBox="0 0 70 50"><rect x="18" y="8" width="34" height="36" rx="4" fill="#9292aa"/><circle cx="35" cy="18" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><circle cx="35" cy="34" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><rect x="6" y="22" width="12" height="8" fill="#9292aa"/><rect x="52" y="22" width="12" height="8" fill="#9292aa"/></svg><span>Короткий блок, трубы по бокам</span></button>
-        </div>
-        <div class="hint">Не уверены, оставьте «не знаю»: замер всё равно будет верным.</div></div>
-      <div class="row" style="margin-top:10px"><button class="btn pri" id="psSave">Сохранить</button><button class="btn" id="psCancel">Отмена</button></div>
-    </div>
-  </div>
-  <details id="gHelp" style="margin-top:8px"><summary class="hint">Куда ставить стик?</summary><ul id="gHelpB" style="margin:8px 0 0;padding-left:18px;line-height:1.5"></ul></details>
-  <details id="gSet" style="margin-top:6px"><summary class="hint">Стик стоит не вдоль вала?</summary>
-    <select id="gShaft" style="margin-top:8px"><option value="0">длинной стороной вдоль вала</option><option value="1">поперёк вала</option><option value="2">экраном к торцу вала</option></select></details>
 </div>
 <div class="card">
   <div class="hero">
@@ -179,7 +158,7 @@ details.more{margin:8px 0 0}
 </div>
 
 <div class="grid">
-  <div class="m"><div class="l">Насос без чужих линий</div><div class="v" id="mPump">—</div><div class="s" id="mPumpS">виброскорость без ГД, ДГ, винта</div></div>
+  <div class="m"><div class="l">Насос без чужих линий</div><div class="v" id="mPump">—</div><div class="s" id="mPumpS">виброскорость без чужих линий</div></div>
   <div class="m"><div class="l">Главный пик насоса</div><div class="v" id="mPeak">—</div><div class="s" id="mPeakS">—</div></div>
   <div class="m"><div class="l">Эксцесс (удары)</div><div class="v" id="mKu">—</div><div class="s">≈3 норма, &gt;5 удары в подшипнике</div></div>
   <div class="m"><div class="l">ВЧ-энергия</div><div class="v" id="mHf">—</div><div class="s" id="mHfS">—</div></div>
@@ -223,9 +202,9 @@ details.more{margin:8px 0 0}
   </div>
   <div id="cSpec" class="chart"></div>
   <div class="hint" id="specInfo"></div>
-  <div class="hint">Цветные пунктиры — частоты насоса (1×, лопаточная, зубцовая, подшипник), полупрозрачные полосы — где искать дефект подшипника. Серые — чужие механизмы судна: они не входят в «насос без чужих линий» и в главный пик.</div>
+  <div class="hint">Цветные пунктиры — частоты насоса (1×, лопаточная, зубцовая, подшипник), полупрозрачные полосы — где искать дефект подшипника. Серые — чужие механизмы рядом: они не входят в «насос без чужих линий» и в главный пик.</div>
   <fieldset><legend>Фон</legend>
-    <div class="hint">Фон — вибрация, которая приходит от судна, а не от насоса. Запишите его, поставив стик на фундамент или палубу рядом (или на насос, пока он стоит), затем включите «вычитать фон». Вычитается мощность по каждой частоте, не ниже нуля.</div>
+    <div class="hint">Фон — вибрация, которая приходит от основания и соседних машин, а не от насоса. Запишите его, поставив стик на фундамент или пол рядом (или на насос, пока он стоит), затем включите «вычитать фон». Вычитается мощность по каждой частоте, не ниже нуля.</div>
     <div class="row"><select id="bgSecs" style="width:auto"><option value="10">10 с</option><option value="20" selected>20 с</option><option value="30">30 с</option><option value="60">60 с</option></select>
       <button class="btn" id="bgRec">Записать фон</button>
       <label class="hint"><input type="checkbox" id="bgSub"> вычитать фон</label>
@@ -264,14 +243,14 @@ details.more{margin:8px 0 0}
     <option value="g1r">ISO 10816-3, больше 300 кВт, жёсткий фундамент</option>
     <option value="g1f">ISO 10816-3, больше 300 кВт, податливый фундамент</option>
     <option value="set">как в настройках</option></select>
-  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, балластный, топливный, охлаждения ГД. Сейчас: <b id="pIsoNow"></b></div>
+  <div class="hint">Центробежные насосы оцениваются по ISO 10816-7 (границы зависят от мощности: до и больше 200 кВт), шестерённые и винтовые по ISO 10816-3. Ответственный насос (кат. I): пожарный, топливный, охлаждения двигателя. Сейчас: <b id="pIsoNow"></b></div>
   <div id="pFields">
     <div class="hint">Все поля необязательные: пустое поле просто не используется.</div>
     <div class="two">
       <div><label class="f">Вал насоса</label><select id="pVs"><option value="0">горизонтальный</option><option value="1">вертикальный</option></select></div>
       <div><label class="f">Тип насоса</label><select id="pType"><option value="0">центробежный</option><option value="1">шестерённый</option><option value="2">винтовой</option><option value="3">другой</option></select></div>
       <div><label class="f">Мощность мотора, кВт</label><input id="pKw" type="number" inputmode="decimal" placeholder="15"></div>
-      <div><label class="f">Сеть</label><select id="pMains"><option value="0">авто (с судна или по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+      <div><label class="f">Сеть питания</label><select id="pMains"><option value="0">авто (по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
       <div><label class="f">Полюсов мотора</label><select id="pPoles"><option value="0">—</option><option value="2">2 (≈3000/3600)</option><option value="4">4 (≈1500/1800)</option><option value="6">6 (≈1000/1200)</option><option value="8">8 (≈750/900)</option></select></div>
       <div><label class="f">Привод</label><select id="pDrive"><option value="0">авто</option><option value="1">от сети (асинхронный)</option><option value="2">частотный преобразователь / инвертор</option></select></div>
       <div><label class="f">Номинальные об/мин (табличка)</label><input id="pNom" type="number" inputmode="decimal" placeholder="1460"></div>
@@ -304,7 +283,7 @@ details.more{margin:8px 0 0}
         <div><label class="f">FTF — сепаратор</label><input id="pFTF" type="number" step="0.001" inputmode="decimal"></div>
       </div>
     </div>
-    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (судовые компактнее — берётся и размер меньше). На спектре — полосы, где искать дефект.</div>
+    <div class="hint" id="pBrgAuto">Без каталога: по кВт и оборотам оценивается вал, по нему — типовые подшипники 62xx/63xx (берётся и размер меньше, у компактных агрегатов). На спектре — полосы, где искать дефект.</div>
   </div>
   <div class="row"><button class="btn pri" id="pSave">Сохранить на стике</button><span class="hint" id="pMsg"></span></div>
   <div class="hint" id="pLive"></div>
@@ -318,7 +297,7 @@ details.more{margin:8px 0 0}
     <div><label class="f">Датчик</label><select id="cSensor"><option value="0">встроенный (BMI270)</option><option value="1">внешний LIS3DSH</option><option value="2">оба: внешний + встроенный опорный</option></select></div>
     <div><label class="f">Диапазон</label><select id="cRange"><option>2</option><option>4</option><option>6</option><option>8</option><option>16</option></select></div>
   </div>
-  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или палубу рядом (опорный). Всё, что одинаково приходит на оба (вибрация судна), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
+  <div class="hint"><b>Оба</b>: внешний датчик — на корпус подшипника (он и меряет), стик со встроенным — на фундамент или пол рядом (опорный). Всё, что одинаково приходит на оба (вибрация основания), вычитается по когерентности; на вкладке «Спектр» видны исходный, очищенный спектр и когерентность.</div>
   <div class="hint" id="sensInfo"></div>
   <details><summary class="hint" id="extPins">Пины внешнего датчика (разъём Hat2)</summary>
     <div class="hint" id="hatPins">Свободные пины Hat2: G1 G2 G3 G4 G5 G6 G7 G8 G43 G44. Питание датчика: 3V3 (контакт 13) и GND (контакт 1).</div>
@@ -360,16 +339,58 @@ details.more{margin:8px 0 0}
 </div>
 </section>
 
+<section class="fsec" id="f8">
+<div class="card" id="gCard"><div id="gBody"></div>
+  <div id="gPass" class="hide" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px">
+    <h3 id="psTitle" style="margin:0 0 6px"></h3><div id="psList" class="gch"></div><div class="hint" id="psInfo"></div>
+    <div id="psForm" class="hide">
+      <div class="two">
+        <div><label class="f">Система</label><select id="psSys"></select><input id="psSysM" class="hide" maxlength="24"></div>
+        <div><label class="f">Номер</label><select id="psNo"></select><input id="psNoM" class="hide" maxlength="24"></div>
+        <div><label class="f">Мощность, кВт</label><select id="psKw"></select><input id="psKwM" class="hide" inputmode="decimal" maxlength="7"></div>
+        <div class="psP"><label class="f">Обороты по табличке</label><select id="psRpm"></select><input id="psRpmM" class="hide" inputmode="decimal" maxlength="6"></div>
+      </div>
+      <div class="hint">Мощность на табличке мотора. Нет таблички, выберите близкую: для оценки этого хватит.</div>
+      <div class="psP"><label class="f">Тип насоса</label><select id="psType"><option value="3">не знаю</option><option value="0">центробежный</option><option value="2">винтовой</option><option value="1">шестерённый</option></select>
+        <div id="psTypes">
+          <button type="button" class="btn" data-t="0"><svg viewBox="0 0 70 50"><circle cx="34" cy="28" r="18" fill="#9292aa"/><rect x="38" y="4" width="14" height="22" fill="#9292aa"/><circle cx="34" cy="28" r="8" fill="#494955"/></svg><span>Круглая «улитка», труба входит в центр</span></button>
+          <button type="button" class="btn" data-t="2"><svg viewBox="0 0 70 50"><rect x="4" y="18" width="62" height="20" rx="4" fill="#9292aa"/><rect x="10" y="8" width="12" height="11" fill="#9292aa"/><rect x="48" y="37" width="12" height="9" fill="#9292aa"/><path d="M8 34l8-12M20 34l8-12M32 34l8-12M44 34l8-12M56 34l8-12" stroke="#494955" stroke-width="3"/></svg><span>Длинный цилиндр, вход и выход на концах</span></button>
+          <button type="button" class="btn" data-t="1"><svg viewBox="0 0 70 50"><rect x="18" y="8" width="34" height="36" rx="4" fill="#9292aa"/><circle cx="35" cy="18" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><circle cx="35" cy="34" r="8" fill="none" stroke="#494955" stroke-width="3" stroke-dasharray="3 2"/><rect x="6" y="22" width="12" height="8" fill="#9292aa"/><rect x="52" y="22" width="12" height="8" fill="#9292aa"/></svg><span>Короткий блок, трубы по бокам</span></button>
+        </div>
+        <div class="hint">Не уверены, оставьте «не знаю»: замер всё равно будет верным.</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="psSave">Сохранить</button><button class="btn" id="psCancel">Отмена</button></div>
+    </div>
+  </div>
+  <details id="gHelp" style="margin-top:8px"><summary class="hint">Куда ставить стик?</summary><ul id="gHelpB" style="margin:8px 0 0;padding-left:18px;line-height:1.5"></ul></details>
+  <details id="gSet" style="margin-top:6px"><summary class="hint">Стик стоит не вдоль вала?</summary>
+    <select id="gShaft" style="margin-top:8px"><option value="0">длинной стороной вдоль вала</option><option value="1">поперёк вала</option><option value="2">экраном к торцу вала</option></select></details>
+</div>
+<div class="card" id="pwCard">
+  <h3 style="margin-top:0">Датчики и крепление стика</h3>
+  <div class="hint">Один замер из двух датчиков: вибрация и магнитное поле. Для каждой точки стик ставят отдельно, отсчёт и запись идут сами.</div>
+  <div class="pwrow">
+    <div class="pwi"><b>Вибрация</b><span>стик на подшипнике, обязательно</span></div>
+    <div class="pwi"><b>Магнитометр</b><span id="pwMagS">датчик на проводе, запись идёт сама</span></div>
+  </div>
+  <label class="chk" id="pwNoMagL"><input type="checkbox" id="pwNoMag"> <span>Запись магнитометра не нужна</span></label>
+  <label class="f" for="pwMt">Способ крепления стика</label>
+  <select id="pwMt"><option value="bolt">Магнит на головке болта</option><option value="wedge">Пластиковый клин между рёбрами (запасной)</option><option value="washer">Магнит на стальной шайбе</option><option value="hand">Рукой</option><option value="other">Другое</option></select>
+  <div id="pwPic"></div>
+  <div class="hint" id="pwMount"></div>
+  <div class="hint">Магнитное поле в отчёте только справка, без выводов. Звук в замер не входит.</div>
+</div>
+</section>
+
 <section class="fsec" id="f1">
 <div class="card">
-  <div class="hide alarm" id="tNoHw">У Cardputer ADV нет ИК-приёмника: оборотомер работает только на M5StickS3.</div>
+  <div class="hide alarm" id="tNoHw">У Cardputer ADV нет ИК-приёмника: тахометр работает только на M5StickS3.</div>
   <div class="bigrow">
     <div><span class="big" id="tRpm">—</span> <span class="unit">об/мин</span><div class="unit">сейчас</div></div>
     <div><span class="rpm" id="tAvg">—</span><div class="unit">среднее за минуту</div></div>
     <div><span class="rpm" id="tSpread">—</span><div class="unit">разброс, об/мин</div></div>
   </div>
   <canvas class="live" id="lTacho"></canvas>
-  <div class="row"><span class="chip" id="tEcho">отражение: —</span><span class="chip" id="tRevs">оборотов: —</span></div>
+  <div class="row"><span class="chip" id="tEcho">отражение: —</span><span class="chip" id="tRevs">оборотов: —</span><span class="chip hide" id="tSig" style="color:#ffb300">нет устойчивого сигнала</span></div>
   <div class="hint">Наклейте на вал светлую отражающую метку и держите прибор ИК-окном к валу на 2–10 см. Один проход метки — один оборот. Пока открыт этот режим, прибор меряет обороты, а не вибрацию.</div>
   <div class="hint" id="tTest"></div>
   <div class="row"><button class="btn pri" id="tSave">Сохранить запись</button></div>
@@ -388,42 +409,49 @@ details.more{margin:8px 0 0}
   <canvas class="live" id="lSound"></canvas>
   <div class="hint hide" id="sQuiet">Тихо: полосы загораются, когда шум громче 42 дБ(A).</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="sSave">Сохранить запись</button><button class="btn" id="sBg">Записать фон / сбросить</button><span class="hint" id="sBgInfo"></span></div>
-  <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум машинного отделения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
+  <div class="hint">Поднесите микрофон прибора к насосу на 5–20 см. Шкалы от 0 до 1: чем больше, тем сильнее признак в звуке. Фон — шум помещения без этого агрегата: запишите его, чтобы признаки считались относительно фона.</div>
 </div>
 </section>
 
 <section class="fsec" id="f3">
+<div class="card hide" id="bMode">
+  <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap"><button class="btn" id="bModeBtn">Включить режим «Инклинометр»</button><span class="l unit" id="bModeSt"></span></div>
+  <div class="hint">Замер наклона длительный и идёт непрерывно. Подключите прибор к зарядке или повербанку, на одной батарее его надолго не хватит. Автовыключение в этом режиме отключено.</div>
+</div>
 <div class="card">
   <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
     <div style="flex:1;min-width:200px">
-      <div class="l unit">Крен</div><div><span class="big" id="bHeel">—</span> <span class="unit" id="bHeelS"></span></div>
-      <div class="l unit" style="margin-top:8px">Дифферент</div><div><span class="big" id="bTrim">—</span> <span class="unit" id="bTrimS"></span></div>
+      <div class="l unit">Наклон вбок</div><div><span class="big" id="bHeel">—</span> <span class="unit" id="bHeelS"></span></div>
+      <div class="l unit" style="margin-top:8px">Наклон вперёд-назад</div><div><span class="big" id="bTrim">—</span> <span class="unit" id="bTrimS"></span></div>
       <div class="hint" id="bNow"></div>
       <div class="row" style="margin-top:8px"><button class="btn" id="bHere">Принять положение за 0</button></div>
     </div>
-    <svg class="scheme" id="bScheme" viewBox="0 0 150 200"></svg>
+    <svg class="scheme" id="bScheme" viewBox="-10 0 180 200"></svg>
   </div>
   <canvas class="live" id="lBridge"></canvas>
-  <div class="alarm hide" id="bRes"></div>
+  <div class="alarm hide shiponly" id="bRes"></div>
   <div class="grid" style="margin-top:10px">
-    <div class="m"><div class="l">Бортовая качка</div><div class="v" id="bRoll">—</div><div class="s" id="bRollS">период, амплитуда</div></div>
-    <div class="m"><div class="l">Килевая качка</div><div class="v" id="bPitch">—</div><div class="s">период, амплитуда</div></div>
-    <div class="m"><div class="l">Период встречи с волной</div><div class="v" id="bHeave">—</div><div class="s">по вертикальной качке</div></div>
+    <div class="m"><div class="l">Боковая качка</div><div class="v" id="bRoll">—</div><div class="s" id="bRollS">период, амплитуда</div></div>
+    <div class="m"><div class="l">Продольная качка</div><div class="v" id="bPitch">—</div><div class="s">период, амплитуда</div></div>
+    <div class="m shiponly"><div class="l">Период встречи с волной</div><div class="v" id="bHeave">—</div><div class="s">по вертикальной качке</div></div>
     <div class="m"><div class="l">Вертикальное ускорение</div><div class="v" id="bAz">—</div><div class="s" id="bAzS">RMS, максимум</div></div>
-    <div class="m"><div class="l">Удары о волну</div><div class="v" id="bSlam">—</div><div class="s">за последний час (больше 0,3 g)</div></div>
-    <div class="m"><div class="l">GM, грубая оценка</div><div class="v" id="bGm">—</div><div class="s" id="bGmS">по периоду качки</div></div>
-    <div class="m"><div class="l">Ускорение в носу</div><div class="v" id="bBow">—</div><div class="s">от килевой качки</div></div>
+    <div class="m"><div class="l">Удары</div><div class="v" id="bSlam">—</div><div class="s">за последний час (больше 0,3 g)</div></div>
+    <div class="m shiponly"><div class="l">GM, грубая оценка</div><div class="v" id="bGm">—</div><div class="s" id="bGmS">по периоду качки</div></div>
+    <div class="m shiponly"><div class="l">Ускорение в носу</div><div class="v" id="bBow">—</div><div class="s">от килевой качки</div></div>
   </div>
-  <div class="hint">GM ≈ (2·C·B / T)², где B — ширина судна, T — период бортовой качки, C ≈ 0,37–0,5 по формуле ИМО (из ширины, длины и осадки). Это грубая оценка, ошибка 20–30 % и больше: она показывает тенденцию (остойчивость падает, когда период качки растёт), но не заменяет расчёт остойчивости по информации капитану. Качка считается за последние 2 минуты.</div>
-  <div class="hint">Параметрический резонанс: опасен, когда период бортовой качки примерно вдвое больше периода встречи с волной (особенно на встречной и попутной волне). Совпадение периодов — обычный резонанс. При предупреждении меняйте курс или скорость.</div>
-  <div class="hint">Вибрация корпуса от ГД и винта (лопастная частота) — на третьем экране Мостика на приборе и на спектре в Виброметре, когда ниже заданы обороты и число лопастей.</div>
+  <div class="hint shiponly">GM ≈ (2·C·B / T)², где B — ширина судна, T — период бортовой качки, C ≈ 0,37–0,5 по формуле ИМО (из ширины, длины и осадки). Это грубая оценка, ошибка 20–30 % и больше: она показывает тенденцию (остойчивость падает, когда период качки растёт), но не заменяет расчёт остойчивости по информации капитану. Качка считается за последние 2 минуты.</div>
+  <div class="hint shiponly">Параметрический резонанс: опасен, когда период бортовой качки примерно вдвое больше периода встречи с волной (особенно на встречной и попутной волне). Совпадение периодов — обычный резонанс. При предупреждении меняйте курс или скорость.</div>
+  <div class="hint shiponly">Вибрация основания от двигателя и винта (лопастная частота) — на третьем экране раздела «Инклинометр» на приборе и на спектре в Виброметре, когда ниже заданы обороты и число лопастей.</div>
 </div>
 
 <div class="card">
-  <h3 style="margin-top:0">Судно и установка прибора</h3>
-  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, палубу) в рубке, ближе к диаметральной плоскости, экраном вверх. Яркая кромка на схеме — перед прибора: у стика торец с ИК-передатчиком (напротив USB), у Cardputer верх экрана. Выберите, куда он смотрит. Обычно стик кладут USB к корме.</div>
+  <h3 style="margin-top:0">Установка прибора</h3>
+  <div class="hint">Положите прибор плашмя на жёсткую горизонтальную поверхность (стол, пол, платформу), экраном вверх. Яркая кромка на схеме — перед прибора: у стика торец с ИК-передатчиком (напротив USB), у Cardputer верх экрана. Выберите, куда он смотрит.</div>
   <div class="two">
-    <div><label class="f">Перед прибора смотрит</label><select id="vMount"><option value="0">в нос</option><option value="1">на правый борт</option><option value="2">в корму</option><option value="3">на левый борт</option></select></div>
+    <div><label class="f">Перед прибора смотрит</label><select id="vMount"><option value="0">вперёд</option><option value="1">вправо</option><option value="2">назад</option><option value="3">влево</option></select></div>
+    <div><label class="f">Сеть питания</label><select id="vMains"><option value="0">не знаю (найти по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
+  </div>
+  <div class="two shiponly">
     <div><label class="f">Ширина судна B, м</label><input id="vBeam" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Длина L, м</label><input id="vLen" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">Осадка средняя, м</label><input id="vDraught" type="number" step="0.01" inputmode="decimal" placeholder="—"></div>
@@ -432,7 +460,8 @@ details.more{margin:8px 0 0}
     <div><label class="f">От прибора до носа, м</label><input id="vToBow" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">От прибора до кормы, м</label><input id="vToStern" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
   </div>
-  <div class="hint">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу.</div>
+  <div class="hint shiponly">Ширина нужна для GM; длина и осадка уточняют коэффициент C. Расстояние до носа — для ускорений в носу.</div>
+  <div class="shiponly">
   <h3>Крен и дифферент: привязка к судну</h3>
   <div class="hint">Качка, её период, GM, резонанс и удары считаются от среднего положения и привязки не требуют. Привязка нужна только для статического крена и дифферента. Без неё они показываются относительно поверхности, на которой стоит прибор.</div>
   <div class="hint">Один раз на стоянке введите крен по судовому креномеру и осадки носом и кормой, затем нажмите «Привязать». Прибор возьмёт своё среднее положение за последние 30 секунд и запомнит поправку места установки. Переставили прибор — привяжите заново.</div>
@@ -444,20 +473,18 @@ details.more{margin:8px 0 0}
   <div class="hint" id="zTrimInfo">Дифферент считается по осадкам и длине L. Без осадок — 0°.</div>
   <div class="row"><button class="btn pri" id="bZero">Привязать</button><button class="btn" id="bUnzero">Отвязать</button></div>
   <div class="hint" id="bZeroInfo"></div>
+  </div>
   <details><summary class="hint">Калибровка датчика (один раз для прибора)</summary>
-    <div class="hint">У датчика есть собственный небольшой наклон (до 1–2°). Его убирают один раз, на берегу или у причала, одним из двух способов. Прибор должен лежать неподвижно 30 секунд перед каждым нажатием.</div>
+    <div class="hint">У датчика есть собственный небольшой наклон (до 1–2°). Его убирают один раз, на ровном месте, одним из двух способов. Прибор должен лежать неподвижно 30 секунд перед каждым нажатием.</div>
     <div class="hint"><b>По уровню:</b> положите прибор на поверхность, выставленную по уровню в 0°, и нажмите кнопку.</div>
     <div class="row"><button class="btn" id="cLevel">Прибор лежит ровно по уровню</button></div>
     <div class="hint"><b>Разворотом на 180°:</b> на любой ровной неподвижной поверхности. Отметьте место, нажмите «Шаг 1», разверните прибор на 180° на том же месте, подождите 30 секунд и нажмите «Шаг 2». Потом верните прибор как было.</div>
     <div class="row"><button class="btn" id="cTurn1">Шаг 1</button><button class="btn" id="cTurn2">Шаг 2</button></div>
     <div class="hint" id="cCalInfo"></div>
   </details>
-<div id="p-ship">
+<div id="p-ship" class="shiponly">
   <h3 style="margin-top:0">Механизмы судна</h3>
   <div class="hint">Механизмы, чья вибрация идёт по корпусу. В Виброметре их линии на спектре серые и не входят в оценку насоса; в Мостике по ним считается вибрация корпуса от ГД и винта. Пустое поле — механизм не учитывается.</div>
-  <div class="two">
-    <div><label class="f">Сеть судна</label><select id="vMains"><option value="0">не знаю (найти по спектру)</option><option value="50">50 Гц</option><option value="60">60 Гц</option></select></div>
-  </div>
   <fieldset><legend>Главный двигатель (ГД)</legend><div class="three">
     <div><label class="f">об/мин</label><input id="vMeRpm" type="number" inputmode="decimal" placeholder="—"></div>
     <div><label class="f">цилиндров</label><input id="vMeCyl" type="number" inputmode="numeric" placeholder="—"></div>
@@ -476,6 +503,37 @@ details.more{margin:8px 0 0}
 
 </section>
 
+<section class="fsec" id="f7">
+<div class="card">
+  <div class="row" style="margin-bottom:10px"><span class="seg" id="mSub"><button data-v="view" class="on">Просмотр</button><button data-v="sol">Соленоид / катушка</button></span><span class="chip" id="mChip">—</span></div>
+  <div class="alarm hide" id="mNo">Подключите датчик. Проверьте провода: SCL G1, SDA G2.</div>
+  <div class="hint hide" id="mZeroing">Берём ноль… катушку пока не подносите.</div>
+  <div id="mView">
+    <div class="bigrow">
+      <div><span class="big" id="mB">—</span> <span class="unit">Гс</span><div class="unit">Поле</div></div>
+      <div><span class="rpm" id="mType">—</span><div class="unit">Тип</div></div>
+      <div><span class="rpm" id="mHz">—</span><div class="unit">Частота, Гц</div></div>
+    </div>
+    <div class="three" style="margin:10px 0"><div><span class="rpm" id="mX">—</span><div class="unit">X, Гс</div></div><div><span class="rpm" id="mY">—</span><div class="unit">Y, Гс</div></div><div><span class="rpm" id="mZ">—</span><div class="unit">Z, Гс</div></div></div>
+    <div class="alarm hide" id="mSat">Поле слишком сильное: датчик за пределом диапазона.</div>
+    <canvas class="live" id="lMag"></canvas>
+    <div class="row" style="margin-top:10px"><button class="btn" id="mZero">Обнулить</button><button class="btn pri" id="mRec">Запись сырых данных</button><button class="btn" id="mCsv">Сохранить CSV</button><span class="hint" id="mRecInfo"></span></div>
+    <div class="hint">Ноль берётся сам за первую секунду, пока катушку к датчику не подносили: из поля вычитается магнитное поле Земли. Поле — размер вектора за вычетом нуля. Переменное: 50 или 60 Гц.</div>
+  </div>
+  <div id="mSol" class="hide">
+    <div class="big" id="mVerdict">—</div>
+    <div class="unit" id="mV1" style="margin-top:6px"></div>
+    <div class="unit" id="mV2"></div>
+    <div class="unit" id="mV3"></div>
+    <div class="row" style="margin:12px 0 4px"><select id="mRefSel" style="max-width:260px"></select><button class="btn" id="mRefDel">Удалить эталон</button></div>
+    <div class="row"><input id="mRefName" placeholder="Клапан 1" style="max-width:200px"><button class="btn pri" id="mRefSave">Запомнить как исправную</button></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="mJAdd">Записать замер</button><button class="btn" id="mJCsv">Сохранить CSV журнала</button><button class="btn" id="mJClr">Очистить журнал</button></div>
+    <div style="overflow-x:auto"><table id="mJ"></table></div>
+    <div class="hint">Поле не доказывает, что шток двигается.</div>
+    <div class="hint">Плату — только в изолированном щупе.</div>
+  </div>
+</div>
+</section>
 <section class="fsec" id="f5">
 <div class="card" id="p-list">
   <h3 style="margin-top:0">Сохранённые замеры</h3>
@@ -492,14 +550,14 @@ details.more{margin:8px 0 0}
   <div id="aiForm">
     <div class="unit" id="aiSelTxt" style="margin:8px 0 2px"></div>
     <div class="two">
-      <div><label class="f">Судно</label><input id="aiVessel" placeholder="Т/х «Северная звезда»"></div>
-      <div><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
+      <div><label class="f">Объект</label><input id="aiVessel" placeholder="Насосная станция, цех 2"></div>
+      <div class="shiponly"><label class="f">IMO</label><input id="aiImo" inputmode="numeric" maxlength="7" placeholder="9123456"></div>
     </div>
     <label class="f">Заметка для ИИ</label><input id="aiNote" maxlength="1000" placeholder="что беспокоит, что меняли, где стоял стик">
     <details class="more"><summary class="hint">Механизм, фото таблички, язык отчёта</summary>
       <div class="hint">Чем больше данных, тем точнее разбор. Не знаете — оставьте пустым: ИИ подскажет, что стоит найти. Одинаково названные агрегаты сервер собирает в историю.</div>
       <div class="two">
-        <div><label class="f">Система</label><input id="aiSystem" placeholder="Охлаждение ВТ"></div>
+        <div><label class="f">Система</label><input id="aiSystem" placeholder="Охлаждение"></div>
         <div><label class="f">Агрегат</label><input id="aiUnit" placeholder="Насос охлаждения ВТ"></div>
         <div><label class="f">Номер</label><input id="aiNo" placeholder="1"></div>
         <div><label class="f">Язык отчёта</label><select id="aiLang"></select></div>
@@ -570,7 +628,7 @@ details.more{margin:8px 0 0}
     <button class="btn" id="nMon">Следить за связью…</button>
     <button class="btn hide" id="nStop">Остановить</button>
   </div>
-  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: не запускайте их в сети мостика, ECDIS и управления машиной без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
+  <div class="hint">Поиск сетей Wi-Fi только слушает эфир и ничего не отправляет. Поиск устройств, подсетей и портов, проверка связи и слежение за ней отправляют запросы: запускайте их только в своей сети, не в чужих и не в промышленных (управление оборудованием), без разрешения. Всё найденное записывается на карту microSD в папку /Vibroscope/net.</div>
 </div>
 <div class="card hide" id="nMonC"><h3>Связь со шлюзом</h3><div id="nMonT" class="unit"></div><svg id="nSpark" viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div id="nDayT" class="unit" style="margin-top:8px"></div><svg id="nDay" viewBox="0 0 288 60" preserveAspectRatio="none" style="width:100%;height:60px"></svg><div style="overflow-x:auto"><table id="nOut"></table></div>
   <div class="two" style="margin-top:8px"><div><label class="f">Спутниковый терминал, IP</label><input id="nSat" placeholder="192.168.100.1" inputmode="decimal"></div><div><label class="f">Проверять интернет каждые, с</label><input id="nEvery" type="number" min="15" max="3600"></div></div>
@@ -593,21 +651,28 @@ details.more{margin:8px 0 0}
     <div><label class="f">Имя в сети (.local)</label><input id="cHost" placeholder="kamerton"></div>
     <div><label class="f">Пароль сети KAMERTON</label><input id="cAp" placeholder="пусто = случайный, он на экране прибора"></div>
   </div>
+  <h3 style="margin:18px 0 4px">Профиль «Судно»</h3>
+  <label class="hint"><input type="checkbox" id="cShip"> включить профиль «Судно»</label>
+  <div class="hint">Добавляет судовые расчёты: GM, параметрический резонанс, период встречи с волной, ускорение в носу, данные судна, механизмы судна (главный двигатель, дизель-генераторы, валопровод, винт), IMO и судовые системы в паспорте. Выключен по умолчанию. Введённые данные сохраняются и снова появятся при включении; если они уже были введены, профиль включится сам.</div>
+  <h3 style="margin:18px 0 4px">Ожидание стика</h3>
+  <div class="two">
+    <div><label class="f">На экране ожидания</label><select id="cITips"><option value="1">советы и время</option><option value="0">только время</option></select></div>
+  </div>
+  <div class="hint">Через 5 минут без нажатий стик переходит в ожидание: экран тускнеет, датчики отключаются. Через 10 минут он выключается (включить: кнопка питания); на зарядке по USB гаснет экран и Wi-Fi, любая кнопка включает всё назад. Пока страница стика открыта на телефоне, стик не засыпает (не дольше 15 минут без нажатий на самом приборе). Время на экране берётся с телефона, когда страница открыта.</div>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="cSave">Сохранить</button><span class="hint" id="cMsg"></span></div>
 
   <h3 style="margin:18px 0 4px">Wi-Fi</h3>
-  <div class="hint">Своя сеть <b>KAMERTON</b> (http://192.168.4.1) работает всегда: на судне другой нет.
-    Подключение к Wi-Fi из списка — по желанию (дома, в порту): тогда стик доступен и по адресу из этой сети.</div>
+  <div class="hint">Своя сеть <b>KAMERTON</b> (http://192.168.4.1) работает всегда, даже там, где другой сети нет. Подключение к Wi-Fi из списка — по желанию (дома, в мастерской): тогда стик доступен и по адресу из этой сети.</div>
   <label class="f">Режим</label>
   <select id="cSta"><option value="0">только своя сеть KAMERTON</option><option value="1">своя сеть + Wi-Fi из списка</option></select>
   <div class="hint" id="wNow"></div>
   <table id="wList"></table>
-  <div class="two"><div><label class="f">Сеть</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
+  <div class="two"><div><label class="f">Имя сети</label><input id="wSsid" autocapitalize="none" autocorrect="off"></div><div><label class="f">Пароль</label><input id="wPass" type="password"></div></div>
   <div class="row"><button class="btn pri" id="wAdd">Сохранить и подключить</button><button class="btn" id="wScanB">Найти сети</button></div>
   <table id="wFound"></table>
 
   <h3 style="margin:18px 0 4px">Ярлык на экран «Домой»</h3>
-  <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в Wi-Fi судна, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
+  <div class="hint">Откройте <b>http://kamerton.local</b> в Safari или Chrome, нажмите «Поделиться» → «На экран „Домой“». Ярлык со значком откроет прибор по имени и в своей сети, и в вашей сети Wi-Fi, без поиска адреса. Если имя не открывается (бывает на Android), используйте http://192.168.4.1 в своей сети.</div>
   <h3 style="margin:18px 0 4px">Прошивка</h3>
   <div class="row"><button class="btn pri" id="upChk">Проверить обновление</button><button class="btn pri hide" id="upGo">Обновить</button></div>
   <div class="hint" id="upMsg">Телефон берёт новую прошивку с сайта Камертона и сам загружает её в прибор. Нужен интернет на телефоне (мобильные данные), прибор при этом остаётся в своей сети.</div>
@@ -620,7 +685,7 @@ details.more{margin:8px 0 0}
 
 </section>
 
-<footer class="foot">Сделано бесплатно и безвозмездно для судовых механиков.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
+<footer class="foot">Сделано бесплатно и безвозмездно для всех, кто чинит и обслуживает механизмы.<br>Исходный код — на <a href="https://github.com/chemobook/Kamerton" target="_blank">GitHub</a>.<br>Связь: <a href="mailto:chemabook@gmail.com">chemabook@gmail.com</a></footer>
 </div>
 <div class="toast" id="toast"></div>
 <script src="/uplot.js"></script>
@@ -673,7 +738,8 @@ async function api(u,body,ms,quiet){const o=body===undefined?{}:{method:'POST',h
     if(!r.ok)throw new Error(errTxt(await r.text()));return await r.json()}finally{clearTimeout(tm)}}
 // What the device answers in English.
 const DEVERR={'this firmware is for another device':'Это прошивка для другого прибора.','wrong file size':'Этот файл не похож на прошивку.','image invalid':'Этот файл не похож на прошивку.',
-  'password required':'Нужен пароль сети KAMERTON, он на экране прибора.','upload failed':'Загрузка прервалась, повторите.','step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд'};
+  'password required':'Нужен пароль сети KAMERTON, он на экране прибора.','upload failed':'Загрузка прервалась, повторите.','step 1 first':'Сначала нажмите «Шаг 1».','too early: less than 12 s of data':'Подождите: прибор лежит меньше 30 секунд',
+  'too big':'Слишком большой запрос.','bad json':'Прибор не принял данные.','bad json or too big':'Прибор не принял данные.','not on this device':'Этого нет на этом приборе.','no action':'Прибор не знает такого действия.','unknown action':'Прибор не знает такого действия.','measuring':'Идёт замер: подождите.','not now':'Сейчас нельзя.','no sensor':'Датчик не найден.','bad format':'Прибор не принял фон.','bad size':'Прибор не принял фон.','bad background':'Прибор не принял фон.','sensor is not running':'Датчик не запущен.','sensor not running':'Датчик не запущен.','no memory':'Не хватает памяти прибора.','no recording':'Записи нет.','no screen':'У прибора нет экрана.','name?':'Неверное имя файла.','bad name':'Неверное имя файла.','no SD card':'Нет карты SD.','no SD slot':'У прибора нет слота SD.','no such file':'Такого файла нет.','no data yet':'Данных пока нет.','bad time':'Неверное время.','ota begin failed':'Не удалось начать обновление.','busy: another CSV is being sent':'Занято: уже отправляется другой CSV.','no vibration meter on this device':'На этом приборе нет виброметра.','SD: not FAT32 or damaged':'SD: не FAT32 или повреждена.','no SD: long recordings off':'Нет SD: длинных записей нет.'};
 function errTxt(t){t=String(t||'').trim();return DEVERR[t]?T(DEVERR[t]):t}
 // ---------- login: through another Wi-Fi the device wants its own network's password ----------
 // SHA-256 and HMAC over bytes: the browser's own are off on pages without https.
@@ -813,7 +879,7 @@ function drawSpec(){
       ys[3+a].push(st.axes[a]&&sub?lg(v*w):null);
       ys[6+a].push(st.axes[a]&&showBg?lg(b*w):null)}}
   uSpec.setData([x,...ys.slice(0,3),...(sub?ys.slice(3,6):[]),...(showBg?ys.slice(6,9):[])]);
-  if(m)$('specInfo').textContent=(coh?T('Когерентность γ²: 1 — этот тон целиком приходит с фундамента (судна), 0 — свой у насоса.')+' ':st.view==='clean'?T('Очищенный = исходный × (1 − γ²).')+' ':'')+
+  if(m)$('specInfo').textContent=(coh?T('Когерентность γ²: 1 — этот тон целиком приходит с фундамента (основания), 0 — свой у насоса.')+' ':st.view==='clean'?T('Очищенный = исходный × (1 − γ²).')+' ':'')+
     T('Разрешение {0} Гц · БПФ {1} · усреднено {2} · полоса {3}–{4} Гц · опрос {5} Гц · высота линии = RMS',df.toFixed(2),m.n,m.avg,m.f_lo,Math.round(m.f_hi),m.rate.toFixed(1))+(sub?' · '+T('фон вычтен (бледно — до вычитания)'):'')}
 
 // waveform ring (last 4 s)
@@ -889,7 +955,7 @@ function showMetrics(m){
   $('mPump').textContent=vf(a.vp)+' '+T('мм/с');
   let ps=[];if(Math.abs(a.vp-a.v)>0.005)ps.push(T('общая {0}',vf(a.v)));
   if(m.bg&&m.bg.sub)ps.push(T('без фона {0} (было {1})',vf(a.ve),vf(a.v)));else if(m.dual)ps.push(T('очищено {0} (было {1})',vf(a.ve),vf(a.v)));
-  $('mPumpS').textContent=ps.length?ps.join(' · '):T('чужих линий нет или судно не задано');
+  $('mPumpS').textContent=ps.length?ps.join(' · '):T('чужих линий нет или они не заданы');
   const pk=m.peak||{};$('mPeak').textContent=pk.hz>0?f(pk.hz,1)+' '+T('Гц'):'—';
   let s=pk.hz>0?vf(pk.v)+' '+T('мм/с'):T('нет явного пика: только шум');if(r.hz>0&&pk.hz>0)s+=' · '+T('{0}× оборотной',(pk.hz/r.hz).toFixed(2));$('mPeakS').textContent=s;
   $('mOrd').textContent=r.hz>0?`${vf(m.o1)} / ${vf(m.o2)}`:'—';
@@ -909,7 +975,7 @@ function showMetrics(m){
   if(state&&state.notice)notes.push(['',FW(state.notice)]);
   if(m.over)notes.push(['',T('Перегрузка датчика: значение занижено')+'. '+T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')]);
   if(g&&g.above)notes.push(['',T('Зубцовая частота выше полосы датчика — оценка по боковым и эксцессу.')]);
-  if(m.dual&&m.coh1x>0.5)notes.push(['',T('На 1× насоса когерентность с фундаментом высокая (γ² = {0}): эта вибрация во многом приходит с судна, очищенный спектр её занижает.',f(m.coh1x,2))]);
+  if(m.dual&&m.coh1x>0.5)notes.push(['',T('На 1× насоса когерентность с фундаментом высокая (γ² = {0}): эта вибрация во многом приходит с основания, очищенный спектр её занижает.',f(m.coh1x,2))]);
   if(m.dual&&m.cohN<16)notes.push(['info',T('Подавление по второму датчику набирает статистику: {0} из 16 блоков.',m.cohN)]);
   if(m.bg&&m.bg.have&&!m.bg.match)notes.push(['',T('Записанный фон снят с другим числом точек БПФ — не вычитается. Запишите заново.')]);
   if(r.src==='none')notes.push(['info',T('Обороты не найдены: нет чёткой линии 1× с гармониками около синхронных скоростей. Задайте номинал или обороты на вкладке «Насос».')]);
@@ -948,7 +1014,7 @@ function sensDown(why){metrics=null;spec=null;$('zone').textContent='–';$('zon
   $('notes').innerHTML=`<li>${esc(why[0].toUpperCase()+why.slice(1))}</li>`}
 let pollP=null;
 function poll(){if(updating)return Promise.resolve();return pollP||(pollP=poll1().finally(()=>{pollP=null}))}   // one request at a time
-async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
+async function poll1(){try{const s=await api('/api/state',undefined,8000);state=s;boardUi(s);const sb=!!s.standby;$('sbBar').hidden=!sb;document.body.classList.toggle('sb',sb);if(fCur!==0){$('dot').classList.add('on');$('conn').textContent=T('онлайн')}
   const sn=s.sensor,tagTxt=s.main==='ext'?(s.dual?T('2 датчика'):T('внешний')):T('встроенный');
   $('sens').textContent=sn.running?`${tagTxt} · ${sn.rate.toFixed(0)} ${T('Гц')} · ±${sn.range_g} g`:T('датчик')+': '+(FW(sn.error)||T('не запущен'));
   if(s.vibro!==false&&!sn.running&&!frozen)sensDown(FW(sn.error)||T('датчик не запущен'));
@@ -959,50 +1025,80 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;
-  bgState(s.bg);vibroShow(s);guideShow(s);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);fFollow(s);
+  bgState(s.bg);vibroShow(s);guideShow(s);pwDraw();tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);magShow(s);fFollow(s);
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 // ---------- step-by-step measurement: the steps are the device's own (main/guide.cpp), the page shows them larger ----------
 const G_OPT=['Насос горизонтальный','Насос вертикальный','Юнит','Назад','Мерить','Пропустить','Итог','Дальше','Ещё раз','Новый замер'];
 const G_VERD=['','Можно работать','Можно работать','Следить, готовить ремонт','Нужен ремонт'],G_ZONE=['-','A','B','C','D'];
 const G_HINT=['','Прибор сдвинули, отсчёт начат заново','Поставьте стик вдоль вала, как на картинке','Датчик не отвечает','Поставьте стик стоймя: USB вниз, экраном к себе'];
-function gPt(k,i){return k===0?[T('мотор A'),T('мотор B'),T('насос A'),T('насос B')][i]:T('юнит')}
+// A unit: one point by default ("unit"), "point 2" when several are chosen. Records saved before 0.5.0 (no pf) keep their two readings, vertical and horizontal.
+function gPt(k,i,n,old){return k===0?[T('мотор, у муфты'),T('мотор, с торца'),T('насос, у муфты'),T('насос, с торца')][i]:old?[T('юнит, вертикально'),T('юнит, горизонтально')][i]||T('юнит'):n>1?T('точка')+' '+(i+1):T('юнит')}
 const gR=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 const G_XY=[[50,-20],[14,-20],[74,-11],[113,-9]];
 function gMach(){const M='#9292aa',D='#494955';return gR(2,-15,8,30,D)+gR(10,-19,42,38,M)+[0,1,2,3].map(i=>gR(13,-14+i*8,36,2,D)).join('')+gR(10,-20,4,40,'#fff')+gR(48,-20,4,40,'#fff')+gR(52,-3,18,6,'#fff')+gR(56,-8,8,16,D)+gR(68,-11,12,22,M)+gR(98,-30,12,16,M)+`<circle cx="93" cy="2" r="19" fill="${M}"/><circle cx="93" cy="2" r="11" fill="${D}"/>`+gR(109,-9,9,18,M)}
 function gPic(k,vert,pt){const M='#9292aa',D='#494955',B='#242455';
-  if(k===1)return`<svg viewBox="0 0 120 92">${gR(6,78,108,6,B)}<rect x="14" y="18" width="92" height="60" rx="6" fill="${M}"/>${[0,1,2,3,4].map(i=>gR(24,44+i*6,34,2,D)).join('')}<circle cx="84" cy="54" r="14" fill="${D}"/><rect x="50" y="24" width="22" height="44" rx="3" fill="#2ee6b0"/><rect x="53" y="27" width="16" height="27" rx="2" fill="#000"/>${gR(57,67,8,5,'#ff3b30')}<text x="76" y="74" font-size="7" fill="#fff">USB</text></svg>`;
+  if(k===1)return`<svg viewBox="0 0 120 92">${gR(6,78,108,6,B)}<rect x="14" y="18" width="92" height="60" rx="6" fill="${M}"/>${[0,1,2,3,4].map(i=>gR(24,44+i*6,34,2,D)).join('')}<circle cx="84" cy="54" r="14" fill="${D}"/><rect x="50" y="24" width="22" height="44" rx="3" fill="#2ee6b0"/><rect x="53" y="27" width="16" height="27" rx="2" fill="#000"/></svg>`;
   const[x,y]=G_XY[pt]||G_XY[0],s=gMach()+`<rect x="${x-12}" y="${y-10}" width="24" height="10" rx="3" fill="#2ee6b0"/><circle cx="${x}" cy="${y-5}" r="4" fill="#ff3b30"/>`;
   return vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${s}</g>${gR(-40,120,80,6,B)}</svg>`:`<svg viewBox="0 -36 120 76">${gR(4,24,112,7,B)}${s}</svg>`}
+// Numbered red dot and the legend list under a picture: the names never go inside an SVG (they lay on the machine and on each other).
+const gDotN=(cx,cy,n,r)=>`<circle cx="${cx}" cy="${cy}" r="${r||6.5}" fill="#ff3b30"/><text class="gdp" x="${cx}" y="${cy+3}" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">${n}</text>`;
+const gBadge=(t,c)=>`<b style="display:inline-block;min-width:20px;height:20px;line-height:20px;border-radius:10px;background:${c};color:#fff;text-align:center;margin-right:8px;font-size:12px">${t}</b>`;
+const gLeg=items=>`<ol class="gleg" style="list-style:none;margin:8px 0 0;padding:0">${items.map(([b,c,l])=>`<li style="margin:3px 0">${gBadge(b,c)}${esc(l)}</li>`).join('')}</ol>`;
 // What A and B mean, for someone new on board: the machine with all four points named.
-function gHelp(k,vert){if(k===1)return`<li>${T('Юнит меряют только так: стик стоймя, разъём USB к земле, экраном к вам. Прижмите или привяжите его к корпусу, чтобы не болтался.')}</li><li>${T('Мощность в кВт нужна для оценки. Не знаете точно, выберите близкую: ошибка на 5 кВт обычно ничего не меняет.')}</li>`;
-  const dot=(i,l)=>{const[x,y]=G_XY[i];return vert?`<circle cx="${-y+2}" cy="${x}" r="5" fill="#ff3b30"/><text x="${-y+10}" y="${x+3}" font-size="8" fill="#fff">${l}</text>`:`<circle cx="${x}" cy="${y}" r="5" fill="#ff3b30"/><text x="${x}" y="${i===1||i===0?-28:i===2?-20:-17}" font-size="8" text-anchor="middle" fill="#fff">${l}</text>`};
-  const L=[T('мотор A'),T('мотор B'),T('насос A'),T('насос B')];
-  return`<div class="gd" style="margin-bottom:8px">${vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${gMach()}</g>${gR(-40,120,80,6,'#242455')}${L.map((l,i)=>dot(i,l)).join('')}</svg>`:`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${dot(0,'A')}${dot(1,'B')}${dot(2,'A')}${dot(3,'B')}<text x="31" y="38" font-size="7" text-anchor="middle" fill="#fff">${T('мотор')}</text><text x="93" y="38" font-size="7" text-anchor="middle" fill="#fff">${T('насос')}</text></svg>`}</div>`+
-    `<li>${T('<b>A</b> — подшипник у муфты, там, где мотор соединён с насосом.')}</li><li>${T('<b>B</b> — подшипник с дальнего конца: у мотора со стороны вентилятора, у насоса с другой стороны.')}</li>`+
-    `<li>${T('Лучше пройти все 4 точки: видно, что болит, мотор или насос. Нет доступа, хватит двух: A и B.')}</li><li>${T('Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист.')}</li>`}
+function gHelp(k,vert){if(k===1)return`<li>${T('Поставьте стик на корпус как можно ближе к подшипнику или опоре. Прижмите или привяжите его, чтобы не болтался. Как он лежит, не важно: прибор берёт наибольшее из трёх осей.')}</li><li>${T('Мощность в кВт нужна для оценки. Не знаете точно, выберите близкую: ошибка на 5 кВт обычно ничего не меняет.')}</li><li>${T('Полный замер юнита: по умолчанию одна точка. Выберите до четырёх, если можно поставить стик в разные места: так видно, какое хуже. В следующий раз мерьте в тех же местах. У закрытого компрессора подшипники внутри кожуха, точек «у муфты» и «с торца» снаружи нет.')}</li>`;
+  // Numbers on the dots, the names in a list under the picture: a name inside the picture lay on the machine and on its neighbour (390 px wide, longer words in de/fil).
+  const dot=i=>{const[x,y]=G_XY[i];return gDotN(vert?-y+2:x,vert?x:y,i+1)};
+  const L=[T('мотор, у муфты'),T('мотор, с торца'),T('насос, у муфты'),T('насос, с торца')];
+  const leg=gLeg(L.map((l,i)=>[i+1,'#ff3b30',l]));
+  return`<div class="gd" style="margin-bottom:8px;display:block" id="gHelpPic">${vert?`<svg viewBox="-50 -4 120 132"><g transform="rotate(90)">${gMach()}</g>${gR(-40,120,80,6,'#242455')}${[0,1,2,3].map(dot).join('')}</svg>`:`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${[0,1,2,3].map(dot).join('')}</svg>`}${leg}</div>`+
+    `<li>${T('<b>У муфты</b>: подшипник рядом с муфтой, там, где мотор соединён с насосом.')}</li><li>${T('<b>С торца</b>: подшипник с дальнего конца: у мотора со стороны вентилятора, у насоса с другой стороны.')}</li>`+
+    `<li>${T('Лучше пройти все 4 точки: видно, что болит, мотор или насос. Нет доступа, хватит двух: «у муфты» и «с торца».')}</li><li>${T('Ставьте стик на твёрдый металл у подшипника, вдоль вала. Не на кожух вентилятора и не на тонкий лист.')}</li>`}
 let gHtml='',gHelpK='';
 function gAct(a,n){api('/api/control',{action:a,seconds:n||0}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message))}
 function gBtn(n,pri){return`<button class="btn${pri?' pri':''}" data-g="${n}">${T(G_OPT[n])}</button>`}
 function guideShow(s){const g=s.guide;$('gCard').classList.toggle('hide',!g);if(!g)return;
-  const name=gPt(g.kind,g.pt),cap=name[0].toUpperCase()+name.slice(1),done=g.pts.some(p=>p.v!=null),dirs=g.vert?['поперёк вала 1','поперёк вала 2','вдоль вала']:['вертикально','поперёк вала','вдоль вала'];let p=gPic(g.kind,g.vert,g.pt),b='';
-  const chips=g.kind===0?`<div class="gch">${g.pts.map((q,i)=>`<button class="btn${i===g.pt?' on':''}" data-pt="${i}">${esc(gPt(0,i))}${q.v!=null?' ✓':''}</button>`).join('')}</div>`:'';
+  const name=gPt(g.kind,g.pt,g.n),cap=name[0].toUpperCase()+name.slice(1),done=g.pts.some(p=>p.v!=null),dirs=g.vert?['поперёк вала 1','поперёк вала 2','вдоль вала']:['вертикально','поперёк вала','вдоль вала'];let p=gPic(g.kind,g.vert,g.pt),b='';
+  const chips=`<div class="gch">${g.pts.map((q,i)=>`<button class="btn${i===g.pt?' on':''}" data-pt="${i}">${esc(gPt(g.kind,i,g.n))}${q.v!=null?' ✓':''}</button>`).join('')}</div>`;
   const bad=w=>w.z?ZC[G_ZONE[w.z]]:'inherit',say=q=>q.o&&q.z!==4?`<span class="warn">${T('Перегрузка датчика: значение занижено')}</span><div class="hint">${T('Поставьте в настройках диапазон ±8 или ±16 g и померьте ещё раз.')}</div>`:q.z?T(G_VERD[q.z])+(g.kind===1?` <span class="hint">(${T('ориентир по мощности')})</span>`:''):g.kind===1?T('Укажите мощность ниже, и появится оценка'):'';
-  if(g.step===0){p='';b=`<h3>${T('Замер по шагам')}</h3><div class="hint" style="margin-bottom:8px">${T('Что меряем?')}</div><div class="gt3">${[0,1,2].map(i=>`<button class="btn" data-g="${i}">${gPic(i===2?1:0,i===1,0)}<span>${T(G_OPT[i])}</span></button>`).join('')}</div>`}
-  else if(g.step===1)b=chips+`<h3>${esc(cap)}</h3><div class="hint" style="margin-bottom:8px">${g.kind===1?T('Закрепите стик на юните стоймя: USB вниз, экраном к себе.'):T('Поставьте стик на красную точку, вдоль вала.')}</div>`+gBtn(4,1)+(g.kind===0?gBtn(5):'')+(done?gBtn(6):gBtn(3))+
+  if(g.step===0){p='';b=`<h3>${T('Пошаговый замер вибрации')}</h3><div class="gtm" style="margin:0 0 8px"><button class="btn${g.want_ex?' on':''}" data-gm="1">${T('Быстрый, 1 точка')}</button><button class="btn${g.want_ex?'':' on'}" data-gm="0">${T('Полный')}</button></div><div class="hint" style="margin-bottom:8px">${T(g.want_ex?'Одна точка по вашему выбору, без паспорта и отчёта.':'Все точки по очереди, итог и отчёт.')}</div><div class="gt3">${[0,1,2].map(i=>`<button class="btn" data-g="${i}">${gPic(i===2?1:0,i===1,0)}<span>${T(G_OPT[i])}</span></button>`).join('')}</div>`}
+  else if(g.step===1)b=chips+`<h3>${esc(cap)}</h3><div class="hint" style="margin-bottom:8px">${g.kind===1?T('Поставьте стик на корпус юнита и прижмите или привяжите его. Как он лежит, не важно.'):T('Поставьте стик на красную точку, вдоль вала.')}</div>`+(g.kind===1&&!done&&!g.express?`<div class="gtm" style="margin:0 0 8px">${T('Точек на юните')}: ${[1,2,3,4].map(n=>`<button class="btn${g.n===n?' on':''}" data-un="${n}">${n}</button>`).join('')}</div>`:'')+gBtn(4,1)+(g.express?gBtn(3):gBtn(5)+(done?gBtn(6):gBtn(3)))+
     `<div class="gtm">${T('Отсчёт перед замером')}: ${[10,30,60].map(n=>`<button class="btn${g.cnt===n?' on':''}" data-tm="${n}">${n} ${T('с')}</button>`).join('')}</div>`+(g.cnt>10?`<div class="hint">${T('Успеете отойти и включить механизм, который работает недолго.')}</div>`:'');
   else if(g.step===2)b=(g.hint?`<div class="gdh">${T(G_HINT[g.hint])}</div>`:'')+`<h3>${esc(cap)}</h3><div class="gdn">${g.left}</div><div style="margin:6px 0 10px">${T('Уберите руку')}</div><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
   else if(g.step===3)b=`<h3>${esc(cap)}</h3><div class="gbl">${T('Идёт замер')}</div><div style="margin:6px 0">${T('Не трогайте прибор')}</div><progress max="1" value="${g.pr}" style="width:100%;margin-bottom:10px"></progress><button class="btn" data-ga="guide_cancel">${T('Отмена')}</button>`;
   else if(g.step===4){const q=g.pts[g.pt]||{},z=G_ZONE[q.z||0];b=chips+`<div class="good" style="font-weight:600">${T('Замер завершён')}</div><h3>${esc(cap)}</h3><div style="margin-bottom:6px">${q.z?`<span class="gdz" style="background:${ZC[z]}">${z}</span> `:''}<span class="big">${vf(q.v)}</span> <span class="unit">${T('мм/с')}</span></div><div style="margin-bottom:8px;font-weight:600;color:${bad(q)}">${say(q)}</div>`+
-    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">';gCapture(s);const kept=gKept(s),ai=p=>`<button class="btn${p?' pri':''}" data-ai="1">${T('Отправить на анализ')}</button>`;
-    b+=kept?`<div class="good" style="font-weight:600;margin-bottom:6px">✓ ${T(g.kind===1?'Сохранено. Дальше: отправьте на анализ или нажмите «Итог».':g.pt+1<g.n?'Сохранено. Дальше: следующая точка, «Итог» или отправка на анализ.':'Сохранено. Дальше: «Итог» или отправка на анализ.')}</div>`:`<button class="btn pri" data-keep="1">${T('Сохранить замер')}</button>`;
-    b+=(g.kind===1?(kept?ai(1):'')+gBtn(6):gBtn(7,kept))+gBtn(8)+(g.kind===0&&g.pt+1<g.n?gBtn(6):'')+(kept&&g.kind===0?ai():'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`}
-  else{const w=gWorst(g);p='';b=`<h3>${T('Итог замера')}</h3><table>${g.pts.map((q,i)=>`<tr class="${i===w?'w':''}"><td>${esc(gPt(g.kind,i))}</td><td style="text-align:right">${q.v!=null?vf(q.v)+' '+T('мм/с'):'—'}</td><td>${q.z?`<span class="gdz" style="background:${ZC[G_ZONE[q.z]]}">${G_ZONE[q.z]}</span>`:''}</td></tr>`).join('')}</table>`+
-    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать судно и IMO.')}</div>`+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на анализ')}</button>`;gSave(s,w)}
+    (q.c!=null?`<table>${[q.a,q.b,q.c].map((v,i)=>`<tr><td>${T(dirs[i])}</td><td style="text-align:right">${vf(v)}</td></tr>`).join('')}</table>`:`<div class="hint">${T('Наибольшая из трёх осей.')}</div>`)+'<div style="margin-top:10px">';if(!g.express)gCapture(s);const kept=!g.express&&gKept(s),ai=p=>`<button class="btn${p?' pri':''}" data-ai="1">${T('Отправить на анализ')}</button>`;
+    if(g.express)b+=gBtn(8,1)+gBtn(9)+`<div class="hint">${T('Другая точка: выберите её сверху. Быстрый замер не сохраняется.')}</div>`;else{b+=kept?`<div class="good" style="font-weight:600;margin-bottom:6px">✓ ${T(g.pt+1<g.n?'Сохранено. Дальше: следующая точка, «Итог» или отправка на анализ.':'Сохранено. Дальше: «Итог» или отправка на анализ.')}</div>`:`<button class="btn pri" data-keep="1">${T('Сохранить замер')}</button>`;
+    b+=gBtn(7,kept)+gBtn(8)+(g.pt+1<g.n?gBtn(6):'')+(kept?ai():'')+`</div><div class="hint">${T('Стик отвалился или помешали? Нажмите «Ещё раз».')}</div>`}}
+  else{const w=gWorst(g);p='';b=`<h3>${T('Итог замера')}</h3><table>${g.pts.map((q,i)=>`<tr class="${i===w?'w':''}"><td>${esc(gPt(g.kind,i,g.n))}</td><td style="text-align:right">${q.v!=null?vf(q.v)+' '+T('мм/с'):'—'}</td>${g.pts.some(x=>x.mb!=null)?`<td class="hint" style="text-align:right">${q.mb!=null?String(q.mb).replace('.',',')+' '+T('Гс'):''}</td>`:''}<td>${q.z?`<span class="gdz" style="background:${ZC[G_ZONE[q.z]]}">${G_ZONE[q.z]}</span>`:''}</td></tr>`).join('')}</table>`+
+    (w>=0?`<div style="margin:10px 0;font-size:18px;font-weight:600;color:${bad(g.pts[w])}">${say(g.pts[w])}</div>`:'')+`<div class="hint" style="margin-bottom:8px">${T('Сохранено в этом браузере. Отправить на ИИ: вкладка «Анализ данных», там останется вписать объект.')}</div>`+(g.kind===0?pwMagNote(s,g):'')+gBtn(9,1)+`<button class="btn" data-ai="1">${T('Отправить на анализ')}</button><button class="btn" data-file="1">${T('Сохранить в файл')}</button>`;gSave(s,w)}
   const html=`<div class="gd">${p}<div>${b}</div></div>`;if(html!==gHtml){gHtml=html;$('gBody').innerHTML=html}
   $('gSet').classList.toggle('hide',g.kind!==0||g.step!==1);if(document.activeElement!==$('gShaft'))$('gShaft').value=cfg.shaft>0&&cfg.shaft<3?cfg.shaft:0;
   $('gHelp').classList.toggle('hide',g.step!==1);const hk=g.kind+'/'+g.vert;if(hk!==gHelpK){gHelpK=hk;$('gHelpB').innerHTML=gHelp(g.kind,g.vert)}
   passShow(g)}
+// ---------- the pump measurement page: what is measured, where the sensors go ----------
+// How the stick is fixed is one replaceable element: the choice, its text and its picture. It goes into every record and the report:
+// a wedge damps the high frequencies, so measurements with different fixing are not comparable.
+const PW_MT={bolt:'Стик с неодимовым магнитом на головку стального болта крышки подшипника или лапы мотора. Не на болты кожуха вентилятора. Магнитометр сбоку на корпусе, в 10–15 см от магнита, закрепите его неподвижно.',
+  wedge:'Запасной способ: клин из пластика между рёбрами мотора как можно ближе к крышке подшипника, стик на клин. Магнитометр в соседних рёбрах, в 10–15 см от стика. Высокие частоты на клине слабее.',
+  washer:'Магнит на стальную шайбу, приложенную к корпусу у подшипника. Магнитометр в 10–15 см от магнита, закрепите его неподвижно.',
+  hand:'Прижмите стик рукой у подшипникового щита, вдоль вала. Рука гасит высокие частоты: замер приблизительный.',other:'Прижмите или закрепите стик у подшипникового щита, вдоль вала. Запишите в замечании, как закреплён.'};
+const pwMt=()=>{let v=null;try{v=localStorage.getItem('kam_mount')}catch(e){}return PW_MT[v]?v:'bolt'};
+let pwK='';
+function pwMagNote(s,g){const has=g.pts.some(q=>q.mb!=null);if(has)return`<div class="hint" style="margin-bottom:8px">${T('Магнитное поле: справка, без выводов. Датчики снимали вместе, на каждой точке.')}</div>`;
+  return g.mag_skip?`<div class="hint" style="margin-bottom:8px">${T('Магнитометр в этом замере не нужен.')}</div>`:`<div class="hint" style="margin-bottom:8px">${T('Магнитометр не подключён: замер только по вибрации.')}</div>`}
+function pwDraw(force){const g=state&&state.guide;if(!g)return;const m=state.mag,skip=!!g.mag_skip,found=!!(m&&m.found),k=[skip,found,g.kind,g.vert,pwMt()].join();if(!force&&k===pwK)return;pwK=k;
+  $('pwNoMag').checked=skip;$('pwNoMagL').classList.toggle('hide',!state.mag_hw);document.querySelector('#pwMagS').textContent=!state.mag_hw?T('нет на этом приборе'):skip?T('в этом замере не нужен'):found?T('подключён, запись идёт сама'):T('не найден: замер будет только по вибрации');
+  const mt=pwMt(),W='#e8a33d',bolt=x=>mt==='bolt'||mt==='washer'?`<circle cx="${x}" cy="-17" r="4" fill="#ddd"/><rect x="${x-3}" y="-22" width="6" height="4" fill="#2a5bd7"/>`:'',wedge=x=>mt==='wedge'?`<polygon points="${x-8},-20 ${x+8},-20 ${x+3},-6 ${x-3},-6" fill="${W}"/>`:'',B='#4ea1ff';
+  // The magnetometer sensor sits by the motor frame; the stick goes to the red dots one by one.
+  const L=[T('мотор, у муфты'),T('мотор, с торца'),T('насос, у муфты'),T('насос, с торца')],hasMag=state.mag_hw&&!skip;
+  $('pwPic').innerHTML=g.kind===1?'':`<svg viewBox="-6 -40 138 80">${gR(4,24,112,7,'#242455')}${gMach()}${wedge(50)}${wedge(14)}${bolt(50)}${bolt(14)}${G_XY.map((q,i)=>gDotN(q[0],q[1],i+1,5.5)).join('')}${hasMag?`<rect x="24" y="19" width="14" height="9" rx="2" fill="${B}"/>`:''}</svg>`+gLeg(L.map((l,i)=>[i+1,'#ff3b30',l]).concat(hasMag?[['',B,T('магнитометр')]]:[]));
+  $('pwMount').textContent=T(PW_MT[pwMt()]);$('pwMt').value=pwMt()}
+$('pwMt').onchange=e=>{try{localStorage.setItem('kam_mount',e.target.value)}catch(x){}pwDraw(true)};
+$('pwNoMag').onchange=e=>gAct('pump_mag',e.target.checked?1:0);
+// The finished walk as a file: the summaries and spectra of the points, nothing from the raw magnetometer record.
+function pwFile(s){const g=s.guide,w=gWorst(g);if(w<0)return;const r=gRec(g,w,passCur(g),null);r.device=s.device_id;r.mag_skip=!!g.mag_skip;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json'}));a.download='pump-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function gWorst(g){const d=g.pts.some(q=>q.z===4),k=q=>q.v+(q.o&&!d?1e5:0);let w=-1;g.pts.forEach((q,i)=>{if(q.v!=null&&(w<0||k(q)>k(g.pts[w])))w=i});return w}
 // The spectrum and the rest of the figures of a point, taken while its result is on the screen: the AI sees more by them.
 let gCap={},gCapK='';
@@ -1018,10 +1114,10 @@ function gSave(s,w){const g=s.guide,key=JSON.stringify([s.device_id,g.walk,g.kin
   if(old){Object.assign(old,gBase(g,q,pr));old.walk.forEach((p,i)=>{if(g.pts[i])p.z=g.pts[i].z})}
   else{rec=gRec(g,w,pr,kept);if(!kept)h.push(rec);gCap={}}
   if(histPut(h)){try{localStorage.setItem('vibro_walk',JSON.stringify({key,sig,t:rec.t}))}catch(e){}if(!old&&!kept)toast(T('Замер сохранён'))}}
-function gBase(g,q,pr){return{pump:pr?pr.name:T(g.kind===1?'Юнит':'Насос без паспорта'),prof:pr?{...pr}:null,zone:G_ZONE[q.z||0],iso:g.ab>0?{ab:g.ab,bc:g.bc,cd:g.cd}:null}}
+function gBase(g,q,pr){return{mount:pwMt(),pump:pr?pr.name:T(g.kind===1?'Юнит':'Насос без паспорта'),prof:pr?{...pr}:null,zone:G_ZONE[q.z||0],iso:g.ab>0?{ab:g.ab,bc:g.bc,cd:g.cd}:null}}
 // The walk as one saved measurement; rec = the one already saved from it with the button.
 function gRec(g,w,pr,rec){const q=g.pts[w],x=gCap[w],was=rec&&rec.walk||[];rec=rec||{t:Date.now()};
-  Object.assign(rec,gBase(g,q,pr),{kind:g.kind,g2:1,walk:g.pts.map((p,i)=>{const c=p.v==null?null:gCap[i]||(was[i]&&was[i].v===p.v?was[i].x:null);return c?{...p,x:c}:p}),v:q.v,pt:w+1,vert:!!g.vert});
+  Object.assign(rec,gBase(g,q,pr),{kind:g.kind,g2:1,pf:2,walk:g.pts.map((p,i)=>{const c=p.v==null?null:gCap[i]||(was[i]&&was[i].v===p.v?was[i].x:null);return c?{...p,x:c}:p}),v:q.v,pt:w+1,vert:!!g.vert});
   if(g.pts.some(p=>p.o))rec.over=1;else delete rec.over;
   if(x&&x.rpm)rec.rpm=x.rpm;if(q.c!=null)Object.assign(rec,gDirs(q,g.vert));return rec}
 // "Save" under the result of a point: this walk so far. The rest of the walk goes into the same record.
@@ -1033,17 +1129,17 @@ function gKeep(s){const g=s.guide,w=gWorst(g);if(w<0)return;const h=hist(),d=gDr
   if(!histPut(h))return;try{localStorage.setItem('vibro_draft',JSON.stringify({id:gWalkId(s),t:rec.t,v:gVs(g)}))}catch(e){}toast(T('Замер сохранён'));guideShow(s)}
 function gDirs(q,vert){return vert?{vh2:q.a,vh:q.b,va:q.c}:{vv:q.a,vh:q.b,va:q.c}}
 // A walk as separate measurements, the way the report to the AI wants them.
-function walkRecs(r){return r.walk.map((q,i)=>q.v==null?null:{...(q.x||{}),t:q.x&&q.x.t||r.t+i,pump:r.pump,prof:r.prof||null,v:q.v,zone:G_ZONE[q.z||0],iso:r.iso,pt:i+1,place:r.kind===1?'unit casing':['motor, drive end (A)','motor, non-drive end (B)','pump, drive end (A)','pump, non-drive end (B)'][i],vert:!!r.vert,...(q.c!=null?gDirs(q,r.vert):{})}).filter(x=>x)}
+function walkRecs(r){return r.walk.map((q,i)=>q.v==null?null:{...(q.x||{}),t:q.x&&q.x.t||r.t+i,mount:r.mount||'bolt',pump:r.pump,prof:r.prof||null,v:q.v,zone:G_ZONE[q.z||0],iso:r.iso,pt:i+1,place:r.kind===1?(r.pf?(r.walk.length>1?'unit casing, point '+(i+1):'unit casing'):['unit casing, vertical','unit casing, horizontal'][i]||'unit casing'):['motor, drive end (A)','motor, non-drive end (B)','pump, drive end (A)','pump, non-drive end (B)'][i],vert:!!r.vert,...(q.c!=null?gDirs(q,r.vert):{})}).filter(x=>x)}
 $('gBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.keep)gKeep(state);else if(d.ai){aiSel.clear();fShow(5)}else gAct('guide_take',+d.g)};
+  if(d.un)gAct('guide_units',+d.un);else if(d.gm!==undefined)gAct('guide_mode',+d.gm);else if(d.ga)gAct(d.ga);else if(d.pt)gAct('guide_point',+d.pt);else if(d.tm)gAct('guide_timer',+d.tm);else if(d.keep)gKeep(state);else if(d.ai){aiSel.clear();fShow(5)}else if(d.file)pwFile(state);else gAct('guide_take',+d.g)};
 
 // ---------- the passport of the machine in the guide: an ordinary pump profile, filled in with a few taps ----------
-const PS_SYS=['HT','LT','SW','Fuel','Oil','Ballast','Sewage','Hydraulic','Cooling','Other'],PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Fuel:2,Oil:2,Hydraulic:1};
+const PS_SYS=['Cooling','Fuel','Oil','Hydraulic','Water','Ventilation','Other'],PS_SYS_SHIP=['HT','LT','SW','Ballast','Sewage'],PS_SYS_RU={Cooling:'Охлаждение',Fuel:'Топливо',Oil:'Масло',Hydraulic:'Гидравлика',Water:'Вода',Ventilation:'Вентиляция',Other:'Другое'},PS_TYPE={HT:0,LT:0,SW:0,Ballast:0,Cooling:0,Water:0,Ventilation:0,Fuel:2,Oil:2,Hydraulic:1};
 const PS_KW=[5,10,15,20,25,30,35,40,45,50,60,75,100,150,200,300,500];
 let psEdit=-1,psOpen=false,psKey='',psKind=0,psTyped=false;   // psEdit: the profile in the form, -1 = a new one
 function passOf(p,kind){return p&&!!p.unit===(kind===1)}
 function passCur(g){const p=profiles.find(x=>x.active);return passOf(p,g.kind)?p:null}
-function passShow(g){const on=g.step===1||g.step>=4;$('gPass').classList.toggle('hide',!on);if(!on)return;
+function passShow(g){const on=!g.express&&(g.step===1||g.step>=4);$('gPass').classList.toggle('hide',!on);if(!on)return;
   const cur=passCur(g),key=JSON.stringify([g.kind,g.step>=4,psOpen,psEdit,profiles.map(p=>[p.name,!!p.active])]);if(key===psKey)return;psKey=key;
   if(psKind!==g.kind){psKind=g.kind;psOpen=false}
   $('psTitle').textContent=g.step>=4?T('Чей это замер?'):g.kind===1?T('Какой юнит?'):T('Какой насос?');
@@ -1051,12 +1147,12 @@ function passShow(g){const on=g.step===1||g.step>=4;$('gPass').classList.toggle(
   $('psList').innerHTML=list.map(([p,i])=>`<button class="btn${p.active?' on':''}" data-p="${i}">${esc(p.name)}</button>`).join('')+`<button class="btn" data-p="new">+ ${T('Новый')}</button>`+(cur?`<button class="btn" data-p="edit">${T('Изменить')}</button><button class="btn" data-p="none">${T('Без паспорта')}</button>`:'');
   $('psInfo').textContent=cur?[cur.kw?cur.kw+' '+T('кВт'):'',cur.nom?cur.nom+' '+T('об/мин'):'',!cur.unit&&cur.sys?T(['центробежный','шестерённый','винтовой','тип неизвестен'][cur.type||0]):''].filter(x=>x).join(' · '):T('Можно пропустить и мерить сразу. С паспортом оценка и отчёт точнее.');
   $('psForm').classList.toggle('hide',!psOpen);document.querySelectorAll('.psP').forEach(x=>x.classList.toggle('hide',g.kind===1))}
-function psOpts(id,list,none){const s=$(id);s.innerHTML=`<option value="">${none}</option>`+list.map(v=>`<option value="${v}">${v}</option>`).join('')+`<option value="*">${T('Ввести вручную')}</option>`}
+function psOpts(id,list,none,lab){const s=$(id);s.innerHTML=`<option value="">${none}</option>`+list.map(v=>`<option value="${v}">${lab?lab(v):v}</option>`).join('')+`<option value="*">${T('Ввести вручную')}</option>`}
 function psSet(id,v){const s=$(id),m=$(id+'M');v=v==null?'':String(v);if(v===''||[...s.options].some(o=>o.value===v&&v!=='*')){s.value=v;m.value=''}else{s.value='*';m.value=v}m.classList.toggle('hide',s.value!=='*')}
 function psGet(id){return($(id).value==='*'?$(id+'M').value:$(id).value).trim()}
 function psNum(id){const v=parseFloat(psGet(id).replace(',','.'));return v>0&&isFinite(v)?v:null}
 function psFill(p,kind){p=p||{};psTyped=p.type!=null;
-  psOpts('psSys',PS_SYS,T('не выбрана'));psOpts('psNo',[1,2,3,4,5,6].map(i=>(kind===1?'Unit ':'Pump ')+i),T('не выбран'));
+  psOpts('psSys',PS_SYS.slice(0,-1).concat(shipOn()||PS_SYS_SHIP.includes(p.sys)?PS_SYS_SHIP:[],['Other']),T('не выбрана'),v=>PS_SYS_RU[v]?T(PS_SYS_RU[v]):v);psOpts('psNo',[1,2,3,4,5,6].map(i=>(kind===1?'Unit ':'Pump ')+i),T('не выбран'));
   psOpts('psKw',PS_KW,T('не знаю'));const hz=(vessel&&vessel.mains)||(metrics&&metrics.mains&&Math.round(metrics.mains.hz/10)*10)||0;
   psOpts('psRpm',hz===60?[3550,1750,1180,880]:hz===50?[2950,1450,980,730]:[2950,1450,980,730,3550,1750,1180,880],T('не знаю'));
   psSet('psSys',p.sys);psSet('psNo',p.no||(p.name&&!p.sys?p.name:''));psSet('psKw',p.kw);psSet('psRpm',p.nom);$('psType').value=p.type==null?3:p.type;psPic()}
@@ -1133,7 +1229,7 @@ function measRec(){const m=metrics,a=m.axes[m.worst],corr={};for(const[n,lo,hi,a
 $('bSave').onclick=()=>{if(!metrics)return toast(T('Нет данных'));const h=hist();h.push(measRec());if(histPut(h))toast(T('Замер сохранён'));drawHist();lsDraw()};
 let cmpA=null,cmpB=null;
 // point and the direction of the headline: "2 Г"
-function ptTxt(x){if(x.walk)return esc(x.g2?T('обход, худшая: {0}',gPt(x.kind,x.pt-1)):T('обход, худшая: {0}',x.pt));return esc([x.pt||'',x.axis||''].join(' ').trim())}
+function ptTxt(x){if(x.walk)return esc(x.g2?T('обход, худшая: {0}',gPt(x.kind,x.pt-1,x.walk.length,!x.pf)):T('обход, худшая: {0}',x.pt));return esc([x.pt||'',x.axis||''].join(' ').trim())}
 function drawHist(){const all=hist(),sel=$('hFilter'),pumps=[...new Set(all.map(h=>h.pump||''))];
   const cur=sel.value;sel.innerHTML=`<option value="*">${T('все насосы')}</option>`+pumps.map(p=>`<option value="${esc(p)}">${esc(p||T('без названия'))}</option>`).join('');
   sel.value=pumps.includes(cur)||cur==='*'?cur:(activeProf&&pumps.includes(activeProf.name)?activeProf.name:'*');
@@ -1236,6 +1332,14 @@ $('pSave').onclick=()=>{const p=profRead();p.active=true;const i=+$('pSel').valu
   const was=i>=0&&profiles[i]?!!profiles[i].vshaft:null;
   if(i>=0&&profiles[i])profiles[i]=p;else profiles.push(p);activeProf=p;saveProfiles();profList();if(was!==p.vshaft)shaftAuto()};
 
+// ---------- the "Ship" profile: off by default, on by itself when ship data was entered before ----------
+const SHIP_KEYS=['beam','length','draught','speed','height','to_bow','to_stern','me','dg','sh_rpm','sh_ratio','prop','z_tied'];
+function shipOn(){try{return localStorage.getItem('vibro_prof_ship')==='1'}catch(e){return false}}
+function shipApply(on){document.body.classList.toggle('ship',!!on);$('cShip').checked=!!on}
+function shipAuto(v){let s=null;try{s=localStorage.getItem('vibro_prof_ship')}catch(e){}
+  if(s==null&&(SHIP_KEYS.some(k=>v&&v[k])||localStorage.getItem('vibro_ship'))){try{localStorage.setItem('vibro_prof_ship','1')}catch(e){}}
+  shipApply(shipOn())}
+$('cShip').onchange=e=>{try{localStorage.setItem('vibro_prof_ship',e.target.checked?'1':'0')}catch(err){}shipApply(e.target.checked)};
 // ---------- the ship ----------
 $('vDg').innerHTML=[0,1,2].map(i=>`<div class="three"><div><label class="f">${T('ДГ{0}, об/мин',i+1)}</label><input id="vDg${i}Rpm" type="number" inputmode="decimal" placeholder="—"></div>
   <div><label class="f">${T('цилиндров')}</label><input id="vDg${i}Cyl" type="number" inputmode="numeric" placeholder="—"></div>
@@ -1267,7 +1371,7 @@ function cfgForm(){const c=cfg;$('cSensor').value=c.sensor;$('cRange').value=c.r
   $('cFlo').value=c.f_lo;$('cFhi').value=c.f_hi;$('cHf').value=c.hf_lo;$('cAxis').value=c.axis;$('cShaft').value=c.shaft??3;$('cAB').value=+(+c.zone_ab).toFixed(2);$('cBC').value=+(+c.zone_bc).toFixed(2);$('cCD').value=+(+c.zone_cd).toFixed(2);
   const iso=[c.zone_ab,c.zone_bc,c.zone_cd].map(x=>+(+x).toFixed(2)).join(',');$('cIso').value=[...$('cIso').options].some(o=>o.value===iso)?iso:'custom';
   $('cSck').value=c.pin_sck;$('cMosi').value=c.pin_mosi;$('cMiso').value=c.pin_miso;$('cCs').value=c.pin_cs;
-  $('cBright').value=c.brightness;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
+  $('cBright').value=c.brightness;$('cITips').value=c.idle_tips===false?0:1;$('cFlip').value=c.flip?1:0;$('cHost').value=c.hostname;$('cAp').value=c.ap_pass||'';$('cSta').value=c.sta?1:0;fftInfo()}
 function fftInfo(){const n=+$('cFft').value,fs=1600;$('fftInfo').textContent=T('Разрешение {0} Гц, блок {1} с, обновление каждые {2} с. Чем больше точек — тем точнее частоты (и обороты), но медленнее отклик.',(fs/n).toFixed(2),(n/fs).toFixed(2),(n/2/fs).toFixed(2))}
 $('cFft').onchange=fftInfo;
 $('cIso').onchange=e=>{if(e.target.value==='custom')return;const[a,b,c]=e.target.value.split(',');$('cAB').value=a;$('cBC').value=b;$('cCD').value=c};
@@ -1276,7 +1380,7 @@ $('cSave').onclick=async()=>{const pw=$('cAp').value,pwN=new TextEncoder().encod
   const c={sensor:+$('cSensor').value,range_g:+$('cRange').value,fft_n:+$('cFft').value,averages:+$('cAvg').value,
   f_lo:+$('cFlo').value,f_hi:+$('cFhi').value,hf_lo:+$('cHf').value,axis:+$('cAxis').value,shaft:+$('cShaft').value,zone_ab:+$('cAB').value,zone_bc:+$('cBC').value,zone_cd:+$('cCD').value,
   pin_sck:+$('cSck').value,pin_mosi:+$('cMosi').value,pin_miso:+$('cMiso').value,pin_cs:+$('cCs').value,
-  brightness:+$('cBright').value,flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
+  brightness:+$('cBright').value,idle_tips:$('cITips').value==='1',flip:$('cFlip').value==='1',hostname:$('cHost').value.trim()};
   // not logged in: the page does not know the password and must not wipe it
   if(pw||cfg.ap_pass!==undefined)c.ap_pass=pw;
   if(c.sensor===0&&c.range_g===6)c.range_g=8;
@@ -1415,10 +1519,10 @@ const lsPick=a=>a.filter(q=>aiSel.has(q.k));
 function lsDraw(){if(fCur!==5)return;const a=lsAll();
   for(const k of[...aiSel])if(!a.some(q=>q.k===k))aiSel.delete(k);
   aiP=(lsPick(a).find(q=>q.p)||{p:''}).p;
-  const place=q=>q.rec?(q.x.kind==='tacho'?T('Оборотомер'):T('Звукометр')):q.x.walk?q.x.walk.filter(w=>w.v!=null).length>1?T('обход, точек: {0}',q.x.walk.filter(w=>w.v!=null).length):'':ptTxt(q.x);
+  const place=q=>q.rec?(q.x.kind==='tacho'?T('Тахометр'):T('Шумомер')):q.x.walk?q.x.walk.filter(w=>w.v!=null).length>1?T('обход, точек: {0}',q.x.walk.filter(w=>w.v!=null).length):'':ptTxt(q.x);
   const val=q=>q.rec?(q.x.kind==='tacho'?Math.round(q.x.rpm||0)+' '+T('об/мин'):Math.round(q.x.dba||0)+' '+T('дБ(A)')):vf(q.x.v)+' '+T('мм/с');
   const z=q=>q.rec?'':`<span class="gdz" style="background:${ZC[q.x.zone]||'#444'}">${esc(q.x.zone||'-')}</span>`;
-  $('lsBox').innerHTML=a.length?a.slice(0,lsN).map(q=>`<div class="ls"><label><input type="checkbox" data-k="${q.k}" ${aiSel.has(q.k)?'checked':''} ${q.no?'disabled':''}>${z(q)}<span class="n"><b>${esc(q.p||T('без названия'))}</b><span>${dt(q.x.t)}${place(q)?' · '+place(q):''}${q.no?' · '+T('старый вид, на ИИ не уходит'):''}${q.x.over?` · <span class="warn">${T('перегрузка')}</span>`:''}${q.x.sent?` · <span class="good">✓ ${T('отправлен')}</span>`:''}</span></span><span class="v">${val(q)}</span></label><button class="btn sm" data-del="${q.k}" title="${T('Удалить')}">✕</button></div>`).join(''):`<div class="hint">${T('Пока пусто. Замер сохраняется сам в конце «Замера по шагам» или кнопкой «Сохранить замер».')}</div>`;
+  $('lsBox').innerHTML=a.length?a.slice(0,lsN).map(q=>`<div class="ls"><label><input type="checkbox" data-k="${q.k}" ${aiSel.has(q.k)?'checked':''} ${q.no?'disabled':''}>${z(q)}<span class="n"><b>${esc(q.p||T('без названия'))}</b><span>${dt(q.x.t)}${place(q)?' · '+place(q):''}${q.no?' · '+T('старый вид, на ИИ не уходит'):''}${q.x.over?` · <span class="warn">${T('перегрузка')}</span>`:''}${q.x.sent?` · <span class="good">✓ ${T('отправлен')}</span>`:''}</span></span><span class="v">${val(q)}</span></label><button class="btn sm" data-del="${q.k}" title="${T('Удалить')}">✕</button></div>`).join(''):`<div class="hint">${T('Пока пусто. Замер сохраняется сам в конце «Замера вибрации» или кнопкой «Сохранить замер».')}</div>`;
   $('lsMore').classList.toggle('hide',a.length<=lsN);$('lsMore').textContent=T('Показать ещё {0}',Math.max(0,a.length-lsN));
   $('lsClear').classList.toggle('hide',!a.length);$('lsClear').textContent=T('Удалить всё ({0})',a.length);
   $('lsWhere').textContent=a.length?T('Список хранится только в этом браузере и отдельно для каждого адреса прибора. Сейчас открыт адрес {0}.',location.host):'';
@@ -1539,15 +1643,17 @@ Live.prototype.draw=function(now){const c=this.c;if(!c||!c.offsetParent)return;c
   g.restore();g.textAlign='left';this.ser.forEach((s,k)=>{g.fillStyle=s.color;g.fillText(s.name,L+6*dpr+k*80*dpr,Tp+10*dpr)})};
 const LV={1:new Live('lTacho',60,[{name:T('об/мин'),color:'#2ee6b0'}],{min:0,minSpan:10,unit:T('об/мин')}),
   2:new Live('lSound',60,[{name:T('дБ(A)'),color:'#2ee6b0'}],{minSpan:10,unit:T('дБ(A)')}),
-  3:new Live('lBridge',120,[{name:T('Крен'),color:'#2ee6b0'},{name:T('Дифферент'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
+  7:new Live('lMag',10,[{name:T('Гс'),color:'#2ee6b0'}],{min:0,minSpan:0.2,unit:T('Гс')}),
+  3:new Live('lBridge',120,[{name:T('Наклон вбок'),color:'#2ee6b0'},{name:T('Наклон вперёд-назад'),color:'#ffb300'}],{sym:true,symMin:1,unit:'°'})};
 let liveAt=0;
 function liveReset(){for(const k in LV)LV[k].clear()}
 function liveIn(m){const now=performance.now()/1000;liveAt=Date.now();const lv=LV[m.f];
   if(m.f===1){lv.push(now,[m.rpm>0?m.rpm:null]);$('tRpm').textContent=m.rpm>0?f(m.rpm,m.rpm<100?1:0):'—';
-    $('tEcho').textContent=T('отражение')+': '+(m.echo?T('есть'):T('нет'));$('tEcho').style.color=m.echo?'var(--A)':'';$('tRevs').textContent=T('оборотов')+': '+m.revs}
+    $('tEcho').textContent=T('отражение')+': '+(m.echo?T('есть'):T('нет'));$('tEcho').style.color=m.echo?'var(--A)':'';$('tRevs').textContent=T('оборотов')+': '+m.revs;tSig(m.ok)}
   else if(m.f===2){lv.push(now,[m.dba]);$('sDba').textContent=f(m.dba,0);$('sQuiet').classList.toggle('hide',!(m.dba<42));
     for(const[k,id]of[['cav','sCav'],['bear','sBear'],['imp','sImp']]){const v=m[k]||0;$(id).textContent=f(v,2);$(id+'B').style.width=Math.min(100,v*100)+'%';
       $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}}
+  else if(m.f===7){lv.push(now,[m.b]);magDraw({b:m.b,x:m.x,y:m.y,z:m.z,ac:m.ac,hz:m.hz,ac_type:!!m.ty,sat:!!m.sat})}
   else if(m.f===3){lv.push(now,[m.r,m.p]);bridgeNow(m.r,m.p);const c=$('bBub');if(c){const hw=34,x=Math.max(-hw+6,Math.min(hw-6,m.r*3)),y=Math.max(-50,Math.min(50,m.p*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}}}
 function liveLoop(){requestAnimationFrame(liveLoop);const lv=LV[fCur];if(lv)lv.draw(performance.now()/1000)}
 requestAnimationFrame(liveLoop);   // starts after the whole script ran
@@ -1576,30 +1682,36 @@ $('wake').onclick=()=>{wake.on=!wakeRuns();localStorage.setItem('kam_wake2',wake
   if(wake.on){wakeStart();toast(T('Экран телефона не гаснет'))}else{wakeStop();toast(T('Экран гаснет как обычно'))}};
 for(const n of['click','touchend'])document.addEventListener(n,e=>{if(!e.target.closest||!e.target.closest('#wake'))wakeStart()},true);
 // Back on the tab: the lock and the stream were dropped while it was hidden.
+$('sbWake').onclick=()=>{api('/api/wake',{}).then(()=>poll(),()=>{})};
+const pingNow=()=>{if(document.visibilityState==='visible')api('/api/ping',{t:Math.floor(Date.now()/1000)},5000,true).catch(()=>{})};   // the stick has no clock of its own: the phone tells it the time
+pingNow();setInterval(pingNow,30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;wakeStart();
   if(!ws||ws.readyState>1){clearTimeout(wsTimer);connect()}poll()});
 
+$('bModeBtn').onclick=()=>{api('/api/control',{action:'bridge_mode',seconds:bridgeMode?0:1},0,true).then(()=>poll(),e=>toast(e.message))};
 // ---------- functions, as on the device: the tab switches the device too ----------
-// Device functions: 0 vibration, 1 tachometer, 2 sound meter, 3 bridge, 4 link.
+// Device functions: 0 vibration, 1 tachometer, 2 sound level meter, 3 bridge, 4 link.
 let fCur=0,fClick=0;
 // A device without a vibration meter (the Cardputer): its tab only says so, the device stays as it is.
 let noVibro=false,fStay=false;
-function vibroShow(s){noVibro=s.vibro===false;$('f0').classList.toggle('nov',noVibro);$('vNo').classList.toggle('hide',!noVibro);$('p-hist').classList.toggle('hide',noVibro)}
+let isStick=false,bridgeMode=false;   // the Bridge tab shows the Bridge screens on the stick; the button on the tab starts the long Bridge mode (no standby)
+function vibroShow(s){noVibro=s.vibro===false;isStick=s.model==='M5StickS3';$('bMode').classList.toggle('hide',!isStick);document.querySelector('#ftabs [data-f="8"]').classList.toggle('hide',noVibro);$('f0').classList.toggle('nov',noVibro);$('vNo').classList.toggle('hide',!noVibro);$('p-hist').classList.toggle('hide',noVibro)}
 function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('on',+x.dataset.f===n);
   document.querySelectorAll('.fsec').forEach(e=>e.classList.toggle('on',e.id==='f'+n));
   // One live stream for every function: the device sends what the open function measures.
-  if(n===0)resize();if(!ws||ws.readyState>1)connect();liveReset()
+  if(n===0)resize();if(n===8)pwDraw(true);if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();lsOpen();aiOpen()}
   if(n===6){netPoll();netCfg()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
   fStay=noVibro&&n===0;if(fStay)return;
-  if(n<=4||n===6)api('/api/control',{action:'func',seconds:n===6?5:n},0,true).catch(()=>{})};
+  if(n<=4||n===6||n===7||n===8)api('/api/control',{action:'func',seconds:n===6?5:n===7?6:n===8?7:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
-function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func;if((n<=4||n===6)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func===6?7:s.func===7?8:s.func;if((n<=4||n===6||n===7||n===8)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
 
-// ---------- records of the tachometer and the sound meter (browser) ----------
+
+// ---------- records of the tachometer and the sound level meter (browser) ----------
 function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}
 function recPut(r){try{localStorage.setItem('kam_rec',JSON.stringify(r.slice(-1000)));return true}catch(e){toast(T('Память браузера заполнена'));return false}}
 function recAdd(o){const r=recs();r.push({t:Date.now(),pump:activeProf?activeProf.name:'',...o});if(recPut(r))toast(T('Запись сохранена'));lsDraw()}
@@ -1629,7 +1741,7 @@ function netDraw(){const d=netData;if(!d)return;
     const load=c=>w.list.reduce((s,a)=>s+(a.c<=14&&Math.abs(a.c-c)<5?Math.pow(10,(a.r+100)/40)/(1+Math.abs(a.c-c)):0),0);
     const best=[1,6,11].sort((x,y)=>load(x)-load(y))[0];
     $('nCh').textContent=T('Найдено сетей: {0} ({1}). Занятость каналов 2,4 ГГц: {2}. Свободнее всего канал {3}.',w.list.length,w.t||'',Object.keys(ch).map(c=>c+': '+ch[c]).join(', ')||'—',best);
-    $('nWifiT').innerHTML=`<tr><th>${T('Сеть')}</th><th>${T('Канал')}</th><th>${T('дБм')}</th><th>${T('Защита')}</th><th>802.11</th><th>BSSID</th></tr>`+
+    $('nWifiT').innerHTML=`<tr><th>${T('Имя сети')}</th><th>${T('Канал')}</th><th>${T('дБм')}</th><th>${T('Защита')}</th><th>802.11</th><th>BSSID</th></tr>`+
       w.list.map(a=>`<tr><td>${a.s?esc(a.s):'<i>'+T('скрытая')+'</i>'}</td><td>${a.c}</td><td>${a.r}</td><td class="${a.a==='open'||a.a==='WEP'?'bad':''}">${esc(a.a==='open'?T('открытая'):a.a)}</td><td>${esc(a.p)}</td><td>${esc(a.b)}</td></tr>`).join('')}
   // devices
   const h=d.hosts;$('nHostsC').classList.toggle('hide',!h);
@@ -1661,24 +1773,26 @@ $('nSet').onclick=async()=>{const ip=$('nSat').value.trim();if(ip&&!(/^\d+(\.\d+
 $('nHostsT').onclick=e=>{const d=e.target.dataset||{};if(d.known)netDo('known',0,d.known);if(d.forget)netDo('forget',0,d.forget)};
 $('nAll').onclick=()=>netDo('known');
 async function netDo(action,on,mac){try{const j=await api('/api/net',{action,on,mac});if(j&&j.busy)toast(T('Прибор занят, подождите'));setTimeout(netPoll,400)}catch(e){toast(T('Ошибка')+': '+e.message)}}
-const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в сети мостика, ECDIS и управления машиной без разрешения. Продолжить?';
+const NWARN='Запросы уйдут во все адреса сети {0}. Не запускайте это в чужой или промышленной сети без разрешения. Продолжить?';
 const NPORT={21:'FTP',22:'SSH',23:'Telnet',25:'SMTP',53:'DNS',80:'HTTP',102:'S7',139:'NetBIOS',143:'IMAP',443:'HTTPS',445:'SMB',502:'Modbus',515:'LPD',548:'AFP',554:'RTSP',631:'IPP',1433:'MSSQL',1883:'MQTT',2404:'IEC 104',3306:'MySQL',3389:'RDP',5000:'UPnP',5060:'SIP',5432:'PostgreSQL',5900:'VNC',8080:'HTTP',8291:'MikroTik',8443:'HTTPS',9100:'JetDirect',10110:'NMEA',20000:'DNP3',44818:'EtherNet/IP'};
 $('nWifi').onclick=()=>netDo('wifi');
 $('nLink').onclick=()=>netDo('link');
 $('nStop').onclick=()=>netDo('stop');
-$('nPorts').onclick=()=>{if(confirm(T('Активный скан, только в своей сети. Прибор попробует подключиться к портам всех найденных устройств. В сети мостика, ECDIS и управления машиной этого делать нельзя. Продолжить?')))netDo('ports')};
+$('nPorts').onclick=()=>{if(confirm(T('Активный скан, только в своей сети. Прибор попробует подключиться к портам всех найденных устройств. В чужих и промышленных сетях этого делать нельзя. Продолжить?')))netDo('ports')};
 $('nHosts').onclick=()=>{if(confirm(T(NWARN,netData&&netData.joined?netData.ssid:'KAMERTON')))netDo('hosts')};
 $('nSub').onclick=()=>{if(confirm(T('Прибор пропингует адреса .1 соседних и типовых частных подсетей через шлюз. Продолжить?')))netDo('subnets')};
 $('nMon').onclick=()=>{const on=!(netData&&netData.mon&&netData.mon.on);if(!on||confirm(T('Прибор будет пинговать шлюз каждые 2 с и записывать обрывы на карту. Продолжить?')))netDo('monitor',on)};
 function netShow(s){document.querySelector('#ftabs [data-f="6"]').classList.toggle('hide',!s.net_hw)}
+// no number without a steady signal: a lone answer of the receiver (light, a table) is no revolution
+function tSig(ok){$('tSig').classList.toggle('hide',ok!==false)}
 function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);document.querySelector('#ftabs [data-f="1"]').classList.toggle('hide',s.tacho_hw===false);const t=s.tacho;
   if(!t){$('tRpm').textContent='—';return}
   if(Date.now()-liveAt>1500)$('tRpm').textContent=t.rpm>0?f(t.rpm,t.rpm<100?1:0):'—';$('tAvg').textContent=t.avg>0?f(t.avg,t.avg<100?1:0):'—';$('tSpread').textContent=t.avg>0?f(t.spread,1):'—';
   $('tEcho').textContent=T('отражение')+': '+(t.echo?T('есть'):T('нет'));$('tEcho').style.color=t.echo?'var(--A)':'';
-  $('tRevs').textContent=T('оборотов')+': '+t.revs;
+  $('tRevs').textContent=T('оборотов')+': '+t.revs;tSig(t.ok);
   const x=t.test;$('tTest').textContent=x?T('Тест диском бота: {0} оборотов, угол {1}°, {2} об/мин, разброс {3} %',x.revs,f(x.angle,1),f(x.rpm,0),f(x.spread,1))+(x.phase==='done'?' — '+(x.passed?T('пройден'):T('не пройден')):''):''}
 
-// ---------- sound meter ----------
+// ---------- sound level meter ----------
 function soundShow(s){const o=s.sound;
   if(!o){$('sDba').textContent='—';return}
   $('sBgInfo').textContent=o.bg_wait?T('Не трогайте прибор: через {0} с запись фона',o.bg_wait):o.learning?T('Не трогайте прибор: запись фона…'):o.background?T('фон записан, признаки считаются относительно фона'):T('фон не записан');
@@ -1688,6 +1802,60 @@ function soundShow(s){const o=s.sound;
     $(id+'B').style.background=v>0.6?'var(--D)':v>0.3?'var(--C)':'var(--accent)'}
   }
 $('sBg').onclick=()=>{const o=state&&state.sound,had=!!(o&&(o.background||o.learning||o.bg_wait));api('/api/control',{action:'sound_bg'}).then(()=>{toast(had?T('Фон сброшен'):T('Не трогайте прибор: через {0} с запись фона',2));poll()})};
+
+
+// ---------- magnetometer (stick) ----------
+// Same limits as the stick (config.h): under 0.05 G no field, 20 % under the reference is weak.
+const MAG_NONE=0.05,MAG_WEAK=0.2;
+let magNow=null,magSub='view';
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const lsPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast(T('Память браузера заполнена'));return false}};
+function magRefs(){return lsGet('kam_magref','[]')}
+function magJrn(){return lsGet('kam_magjrn','[]')}
+function magRef(){const a=magRefs(),i=+$('mRefSel').value;return a[i]?a[i].gs:0}
+function magVerdict(b,ref){if(b<MAG_NONE)return{v:'none'};if(ref>0&&b<ref*(1-MAG_WEAK))return{v:'weak',pct:Math.round((1-b/ref)*100)};return{v:'ok'}}
+function magTypeTxt(d){return d.ac_type?T('Переменное'):T('Постоянное')}
+function magTypeLong(d){return d.ac_type?T('Переменное {0} Гц',Math.round(d.hz)):T('Постоянное')}
+function magDraw(d){magNow=d;
+  $('mB').textContent=f(d.b,2);$('mType').textContent=magTypeTxt(d);$('mHz').textContent=d.ac_type?f(d.hz,1):'—';
+  $('mX').textContent=f(d.x,2);$('mY').textContent=f(d.y,2);$('mZ').textContent=f(d.z,2);$('mSat').classList.toggle('hide',!d.sat);
+  const ref=magRef(),j=magVerdict(d.b,ref),V=$('mVerdict'),l1=$('mV1'),l2=$('mV2'),l3=$('mV3');
+  if(j.v==='none'){V.textContent=T('ПОЛЯ НЕТ');V.style.color='var(--D)';l1.textContent=T('меньше 0,05 Гс');l2.textContent=T('Возможно: нет питания, обрыв катушки, датчик далеко');l3.textContent=''}
+  else if(j.v==='weak'){V.textContent=T('СЛАБОЕ ПОЛЕ');V.style.color='var(--C)';l1.textContent=T('Поле {0} Гс',f(d.b,2))+' · '+T('Эталон {0} Гс',f(ref,2));l2.textContent=T('Слабее на {0} %',j.pct);l3.textContent=T('Проверьте питание и катушку')}
+  else{V.textContent=T('ПОЛЕ ЕСТЬ');V.style.color='var(--A)';l1.textContent=magTypeLong(d);l2.textContent=d.sat?T('Поле слишком сильное: датчик за пределом диапазона.'):T('Поле {0} Гс',f(d.b,2));l3.textContent=ref>0?T('Эталон {0} Гс',f(ref,2)):T('Эталона нет')}}
+function magShow(s){const tab=document.querySelector('#ftabs [data-f="7"]');tab.classList.toggle('hide',!s.mag_hw);
+  const o=s.mag;if(!o){return}
+  magFound=!!o.found;$('mSub').classList.toggle('hide',!magFound);magSubShow(magSub);   // no sensor: only the plug (the alarm), no sub-pages
+  $('mChip').textContent=o.found?T('Датчик')+': '+o.chip:'—';
+  $('mNo').classList.toggle('hide',o.found);$('mZeroing').classList.toggle('hide',!(o.found&&o.zeroing));
+  const rec=$('mRec');rec.textContent=o.rec?T('Остановить запись'):T('Запись сырых данных');rec.classList.toggle('on',!!o.rec);
+  $('mRecInfo').textContent=o.rec?T('Запись идёт: {0} из {1}',o.rec_n,o.rec_max):o.rec_have?T('Запись готова: {0} отсчётов',o.rec_n):'';
+  $('mCsv').disabled=!o.rec_have;
+  if(!o.found||o.zeroing){magNow=null;if(!o.found)$('mB').textContent='—';return}
+  if(Date.now()-liveAt<1500)return;   // the live stream draws the figures
+  magDraw({b:o.b,x:o.x,y:o.y,z:o.z,ac:o.ac,hz:o.hz,ac_type:o.ac_type,sat:o.sat})}
+function magRefDraw(keep){const a=magRefs(),s=$('mRefSel');const cur=keep!=null?keep:s.value;
+  s.innerHTML=`<option value="-1">${T('Эталона нет')}</option>`+a.map((r,i)=>`<option value="${i}">${esc(r.name)}: ${f(r.gs,2)} ${T('Гс')}</option>`).join('');
+  s.value=a[cur]?String(cur):(a.length?String(a.length-1):'-1')}
+function magJDraw(){const a=magJrn();
+  $('mJ').innerHTML=a.length?`<tr><th>${T('Время')}</th><th>${T('Название')}</th><th>${T('Поле')}, ${T('Гс')}</th><th>${T('Тип')}</th><th>${T('Результат')}</th></tr>`+a.slice().reverse().map(r=>`<tr><td>${dt(r.t)}</td><td>${esc(r.name)}</td><td>${f(r.b,2)}</td><td>${r.ac?T('Переменное {0} Гц',Math.round(r.hz)):T('Постоянное')}</td><td>${T(r.v==='ok'?'ПОЛЕ ЕСТЬ':r.v==='weak'?'СЛАБОЕ ПОЛЕ':'ПОЛЯ НЕТ')}</td></tr>`).join(''):`<tr><td class="unit">${T('Журнал пуст')}</td></tr>`}
+let magFound=false;
+function magSubShow(v){magSub=v;segSet('mSub',v);$('mView').classList.toggle('hide',!magFound||v!=='view');$('mSol').classList.toggle('hide',!magFound||v!=='sol')}
+seg('mSub',b=>magSubShow(b.dataset.v));
+$('mZero').onclick=()=>api('/api/control',{action:'mag_zero'}).then(()=>{toast(T('Берём ноль…'));poll()}).catch(e=>toast(T('Ошибка')+': '+e.message));
+$('mRec').onclick=()=>api('/api/control',{action:'mag_rec'}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message));
+$('mCsv').onclick=()=>{const a=document.createElement('a');a.href='/api/mag.csv';a.download='kamerton-mag.csv';a.click()};
+$('mRefSave').onclick=()=>{if(!magNow||magNow.b<MAG_NONE)return toast(T('Нет данных'));const a=magRefs(),name=$('mRefName').value.trim()||T('Клапан 1');
+  const i=a.findIndex(r=>r.name===name);if(i>=0)a[i]={name,gs:magNow.b,t:Date.now()};else a.push({name,gs:magNow.b,t:Date.now()});
+  if(lsPut('kam_magref',a)){magRefDraw(i>=0?i:a.length-1);toast(T('Эталон принят'))}};
+$('mRefDel').onclick=()=>{const a=magRefs(),i=+$('mRefSel').value;if(!a[i])return;a.splice(i,1);lsPut('kam_magref',a);magRefDraw(a.length-1)};
+$('mRefSel').onchange=()=>{if(magNow)magDraw(magNow)};
+$('mJAdd').onclick=()=>{if(!magNow)return toast(T('Нет данных'));const ref=magRef(),j=magVerdict(magNow.b,ref),a=magJrn(),i=+$('mRefSel').value,r=magRefs()[i];
+  a.push({t:Date.now(),name:r?r.name:'',b:magNow.b,ac:magNow.ac_type,hz:magNow.hz,v:j.v,ref});if(lsPut('kam_magjrn',a.slice(-500))){magJDraw();toast(T('Запись сохранена'))}};
+$('mJClr').onclick=()=>{if(!magJrn().length)return;if(confirm(T('Очистить журнал')+'?')){lsPut('kam_magjrn',[]);magJDraw()}};
+$('mJCsv').onclick=()=>{const a=magJrn(),csv=['t','name','field_gs','type','hz','verdict','ref_gs'].join(',')+'\n'+a.map(r=>[new Date(r.t).toISOString(),csvQ(r.name),r.b.toFixed(3),r.ac?'ac':'dc',r.hz||'',r.v,r.ref||''].join(',')).join('\n');
+  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='kamerton-magnetometer.csv';l.click()};
+magRefDraw();magJDraw();
 
 // ---------- bridge ----------
 const deg=v=>v==null||!isFinite(v)?'—':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'°';
@@ -1701,10 +1869,10 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,stick=!
   if(key!==schemeKey){schemeKey=key;
     const dw=m%2===(stick?0:1)?22:36,dh=dw===22?36:22,dx=cx-dw/2,dy=105-dh/2;
     const edge=[[dx,dy,dw,4],[dx+dw-4,dy,4,dh],[dx,dy+dh-4,dw,4],[dx,dy,4,dh]][m]||[dx,dy,dw,4];
-    $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('НОС')}</text>
-     <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('КОРМА')}</text>
-     <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛБ')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПБ')}</text>
-     <path d="${hullPath(cx,top,bot,hw)}" fill="#141c33" stroke="#8a93a6" stroke-width="1.5" stroke-linejoin="round"/>
+    $('bScheme').innerHTML=`<text x="${cx}" y="16" fill="#2ee6b0" font-size="13" text-anchor="middle">${T('ПЕРЕД')}</text>
+     <text x="${cx}" y="192" fill="#8a93a6" font-size="13" text-anchor="middle">${T('ЗАД')}</text>
+     <text x="${cx-hw-6}" y="110" fill="#8a93a6" font-size="12" text-anchor="end">${T('ЛЕВО')}</text><text x="${cx+hw+6}" y="110" fill="#8a93a6" font-size="12">${T('ПРАВО')}</text>
+     <rect x="${cx-hw}" y="${top}" width="${2*hw}" height="${bot-top}" rx="14" fill="#141c33" stroke="#8a93a6" stroke-width="1.5"/>
      <line x1="${cx}" y1="${top+6}" x2="${cx}" y2="${bot-4}" stroke="#2a3040" stroke-dasharray="3 4"/>
      <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="3" fill="#242455"/><rect x="${edge[0]}" y="${edge[1]}" width="${edge[2]}" height="${edge[3]}" fill="#2ee6b0"/>
      <circle id="bBub" cx="${cx}" cy="105" r="6" fill="none" stroke="#ffb300" stroke-width="2" style="transition:transform .12s linear;opacity:0"/>`}
@@ -1712,12 +1880,13 @@ function scheme(b){const m=+(vessel.mount||0),cx=75,top=30,bot=170,hw=34,stick=!
   if(b&&b.ready&&Date.now()-liveAt<1500)return;
   if(b&&b.ready){const x=Math.max(-hw+6,Math.min(hw-6,b.roll_now*3)),y=Math.max(-50,Math.min(50,b.pitch_now*3));c.style.opacity=1;c.style.transform=`translate(${x}px,${y}px)`}
   else c.style.opacity=0}
-function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('на правый борт'):T('на левый борт');
-  $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('на корму'):T('на нос')}
+function bridgeNow(r,p){$('bHeel').textContent=deg(r);$('bHeelS').textContent=Math.abs(r)<0.1?'':r>0?T('вправо'):T('влево');
+  $('bTrim').textContent=deg(p);$('bTrimS').textContent=Math.abs(p)<0.1?'':p>0?T('назад'):T('вперёд')}
 function bridgeShow(s){const b=s.bridge;scheme(b);if(!b)return;
+  bridgeMode=!!b.mode;$('bModeBtn').textContent=T(bridgeMode?'Выключить режим «Инклинометр»':'Включить режим «Инклинометр»');$('bModeSt').textContent=bridgeMode?T('Режим включён: экран ожидания и автовыключение отключены'):'';
   if(!b.ready){$('bHeel').textContent=$('bTrim').textContent='—';$('bNow').textContent=T('Прибор успокаивается: положите его неподвижно, 10 с.');return}
   if(Date.now()-liveAt>1500)bridgeNow(b.roll_now,b.pitch_now);   // else the live stream shows them
-  $('bNow').textContent=T('Среднее без качки: крен {0}, дифферент {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('на правый борт'):T('на левый борт'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('на корму'):T('на нос'))))+(b.zeroing?' '+T('Уточняю ноль по качке: {0} с.',b.zeroing):'');
+  $('bNow').textContent=T('Среднее без качки: вбок {0}, вперёд-назад {1}. Крупно — положение в эту секунду.',deg(b.heel)+(Math.abs(b.heel)<0.1?'':' '+(b.heel>0?T('вправо'):T('влево'))),deg(b.trim)+(Math.abs(b.trim)<0.1?'':' '+(b.trim>0?T('назад'):T('вперёд'))))+(b.zeroing?' '+T('Уточняю ноль по качке: {0} с.',b.zeroing):'');
   const per=(t,a)=>(t>0?f(t,1)+' '+T('с'):'—')+' · ±'+deg(a);
   $('bRoll').textContent=per(b.roll_t,b.roll_amp);$('bPitch').textContent=per(b.pitch_t,b.pitch_amp);
   $('bHeave').textContent=b.heave_t>0?f(b.heave_t,1)+' '+T('с'):'—';
@@ -1744,7 +1913,7 @@ $('bZero').onclick=()=>{if(!still30())return;
   bridgeCmd({action:'bridge_zero',heel:num('zHeel'),trim:zTrim()},T('Привязано к судну'))};
 $('bHere').onclick=()=>bridgeCmd({action:'bridge_here'},T('Это положение принято за 0'));
 $('bUnzero').onclick=()=>bridgeCmd({action:'bridge_unzero'},T('Привязка снята'));
-$('cLevel').onclick=()=>{if(still30()&&confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка к судну будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
+$('cLevel').onclick=()=>{if(still30()&&confirm(T('Прибор лежит неподвижно на поверхности, выставленной по уровню в 0°? Привязка будет снята.')))bridgeCmd({action:'bridge_cal_level'},T('Датчик откалиброван'))};
 $('cTurn1').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:1},T('Шаг 1 записан: разверните прибор на 180°, подождите 30 с и нажмите «Шаг 2»'));
 $('cTurn2').onclick=()=>still30()&&bridgeCmd({action:'bridge_cal_turn',seconds:2},T('Датчик откалиброван: верните прибор как было'));
 $('cSave2').onclick=()=>$('cSave').click();
@@ -1755,7 +1924,7 @@ $('cSave2').onclick=()=>$('cSave').click();
     const sl=LANG==='ru'?'ru':'en';if(cfg.lang!==sl){await api('/api/config',{lang:sl},0,true);cfg.lang=sl}}catch(e){}
   try{profiles=await api('/api/profiles')}catch(e){profiles=[]}
   try{vessel=await api('/api/vessel')}catch(e){vessel={}}
-  profList();shipForm(vessel);
+  shipAuto(vessel);profList();shipForm(vessel);
   buildSpec();buildWave();buildTrend();
   connect();poll().then(()=>{
     // The device has just started and shows its address: the phone is here, both go to the vibration meter.

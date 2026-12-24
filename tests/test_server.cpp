@@ -7,13 +7,16 @@
 #include "acq.h"
 #include "analysis.h"
 #include "bridge.h"
+#include "bridge_mode.h"
 #include "config.h"
+#include "guide.h"
 #include "log_ring.h"
 #include "net.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "settings.h"
+#include "mag.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "tacho.h"
@@ -68,10 +71,20 @@ void zero(float, float) { called = "zero"; }
 void unzero() {}
 void zero_here() {}
 }  // namespace bridge
-namespace tacho { bool enabled() { return false; } State state() { return {}; } Test test() { return {}; } }
+namespace tacho { bool enabled() { return false; } State state(bool) { return {}; } Test test() { return {}; } }
 namespace soundmeter { State state() { return {}; } bool background_toggle() { return false; } }
 namespace soundtest { State state() { return {}; } }
+namespace mag {
+bool enabled() { return false; }
+State state() { return {}; }
+void zero() {}
+bool rec_toggle() { return false; }
+bool rec_running() { return false; }
+std::string rec_csv_head() { return ""; }
+int rec_csv_rows(std::string &, uint32_t &, int) { return 0; }
+}
 namespace power { State state() { return {}; } }
+namespace idle { static int64_t g_time = 0; void set_time(int64_t t) { g_time = t; } void touch() {} void keepalive() {} bool active() { return false; } float chip_c() { return 41.5f; } }
 namespace safe_boot { bool safe_mode() { return false; } std::string last_reset() { return "power-on"; } std::string crash_info() { return ""; } }
 namespace net {
 void reload() { ++s_reloads; }
@@ -82,13 +95,14 @@ int rssi() { return 0; }
 std::string scan_json() { return "[]"; }
 }  // namespace net
 namespace ui {
-void show_func(int f) { called = "func " + std::to_string(f); }
+void show_func(int f, bool) { called = "func " + std::to_string(f); }
 int func() { return 0; }
 void snapshot_rows(const std::function<bool(const uint8_t *, int, int, int)> &fn) {
     uint8_t px[5] = {0xFF, 0, 0xE0, 0x1C, 0x03};
     for (int y = 0; y < 2; ++y) fn(px, 5, 2, y);
 }
 void show_page(int) {}
+void bridge_mode(bool on) { called = on ? "bridge on" : "bridge off"; bridge::set_mode(on); }
 int page() { return 0; }
 bool boot_link() { return false; }
 }  // namespace ui
@@ -97,7 +111,7 @@ State state() { return NOT_BUILT; }
 uint32_t free_mb() { return 0; }
 bool use() { return false; }
 void release() {}
-bool rec_start(std::string &e) { e = "no SD card"; return false; }
+bool rec_start(std::string &e, bool) { e = "no SD card"; return false; }
 void rec_stop() {}
 bool recording() { return false; }
 int rec_seconds() { return 0; }
@@ -174,6 +188,16 @@ TEST("server: settings are saved; values out of range are limited, nonsense is i
     CHECK(c.range_g == 8 && c.averages == 32 && c.f_lo == 10 && c.pin_cs == cfg::LIS_CS && c.fft_n == cfg::DEFAULT_FFT);
     CHECK(nvs["vibro/cfg"].find("\"range_g\":8") != std::string::npos);
 }
+TEST("server: standby settings: tips and time (default) or only the time; the old settings are gone; nonsense is ignored") {
+    boot();
+    CHECK(settings::get().idle_tips);
+    CHECK(post("/api/config", "{\"idle_tips\":false,\"idle_min\":5,\"idle_deep\":false}") == 200);
+    CHECK(!settings::get().idle_tips);
+    auto j = settings::config_json(true);
+    CHECK(j.find("\"idle_tips\":false") != std::string::npos && j.find("idle_min") == std::string::npos && j.find("idle_deep") == std::string::npos);
+    CHECK(post("/api/config", "{\"idle_tips\":\"no\"}") == 200 && !settings::get().idle_tips);
+    CHECK(post("/api/config", "{\"idle_tips\":true}") == 200 && settings::get().idle_tips);
+}
 TEST("server: broken or oversized requests are refused and change nothing") {
     boot();
     auto before = settings::config_json(true);
@@ -184,6 +208,11 @@ TEST("server: broken or oversized requests are refused and change nothing") {
     CHECK(post("/api/profiles", "{}") == 400);
     CHECK(post("/api/profiles", "[\"" + std::string(4000, 'x') + "\"]") == 400);
     CHECK(post("/api/vessel", "[]") == 400);
+    CHECK(post("/api/ping", "") == 200 && post("/api/wake", "") == 200);
+    CHECK(post("/api/time", "{\"t\":1800000000}") == 200 && idle::g_time == 1800000000);
+    CHECK(post("/api/time", "{\"t\":5}") == 400 && post("/api/time", "nonsense") == 400 && post("/api/time", "{}") == 400 && idle::g_time == 1800000000);
+    CHECK(post("/api/ping", "{\"t\":1800000100}") == 200 && idle::g_time == 1800000100);
+    CHECK(post("/api/ping", "{\"t\":-1}") == 200 && idle::g_time == 1800000100);
     CHECK(post("/api/control", "") == 400);
     CHECK(post("/api/control", "{\"action\":\"nope\"}") == 400);
     CHECK(settings::config_json(true) == before);
@@ -195,11 +224,27 @@ TEST("server: a body that breaks off is dropped") {
 }
 TEST("server: commands reach the device") {
     CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":2}") == 200 && called == "func 2");
+    if (board::HAS_VIBRO) {   // a countdown is not given up for a page on a phone that switches the screen
+        guide::cancel(), guide::reset();
+        CHECK(guide::choose(guide::O_HORIZ, 1) && guide::choose(guide::O_GO, 1) && guide::state().step == guide::COUNT);
+        called.clear();
+        CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":7}") == 400 && called.empty());
+        CHECK(post("/api/control", "{\"action\":\"page\",\"seconds\":23}") == 400 && called.empty());
+        CHECK(post("/api/control", "{\"action\":\"guide_cancel\"}") == 200);
+        CHECK(post("/api/control", "{\"action\":\"func\",\"seconds\":2}") == 200 && called == "func 2");
+        guide::reset();
+    }
     CHECK(post("/api/control", "{\"action\":\"bg_record\",\"seconds\":20}") == 200 && called == "bg_record 20");
     CHECK(post("/api/control", "{\"action\":\"freeze\"}") == 200 && s_frozen);
     CHECK(post("/api/control", "{\"action\":\"run\"}") == 200 && !s_frozen);
     called.clear();
     CHECK(post("/api/control", "{\"action\":\"bridge_zero\"}") == 400 && called.empty());   // no data yet
+    CHECK(post("/api/control", "{\"action\":\"bridge_mode\",\"seconds\":1}") == (board::CARDPUTER ? 400 : 200));   // only the stick has the Bridge mode
+    if (!board::CARDPUTER) {
+        CHECK(called == "bridge on" && bridge::mode());
+        CHECK(post("/api/control", "{\"action\":\"bridge_mode\",\"seconds\":0}") == 200 && called == "bridge off" && !bridge::mode());
+    }
+    called.clear();
 }
 TEST("server: Wi-Fi networks: passwords are never sent back, an old one is kept, bad entries are skipped") {
     CHECK(post("/api/wifi", "[{\"ssid\":\"ship\",\"pass\":\"secret-77\"},{\"ssid\":\"\"},{\"ssid\":\"" + std::string(33, 'a') + "\"}]") == 200);

@@ -1,7 +1,8 @@
 #pragma once
-// Step-by-step measurement (the stick): what to measure -> the points one by one, each with a countdown,
-// a measurement and a verdict -> a summary. On a pump as many points as can be reached, better all four. No screens and no hardware here: the
-// device's buttons and the web page both drive it with the same commands, ui.cpp and the page draw it.
+// Step-by-step measurement: what to measure -> the points one by one, each with a countdown, a measurement and a verdict ->
+// a summary. On a pump as many points as can be reached, better all four. No screens and no hardware here.
+// The stick is driven only by the web page (the stick's screens show the step and take no buttons but "top: leave"); the Cardputer
+// is driven by its keyboard too, with the same commands. ui.cpp and the page draw it.
 // Directions: on a pump the stick lies with its long side along the shaft (or as the shaft setting says);
 // on a unit it is always fixed upright, the USB port down, the screen to the user.
 #include <cstdint>
@@ -11,7 +12,7 @@
 namespace guide {
 
 enum Kind : uint8_t { PUMP, UNIT, KINDS };
-enum Step : uint8_t { CHOOSE, POINT, COUNT, MEASURE, RESULT, SUMMARY };
+enum Step : uint8_t { CHOOSE, POINT, COUNT, MEASURE, RESULT, SUMMARY };   // the numbers the page knows
 enum Hint : uint8_t { H_NONE, H_MOVED, H_ALONG, H_NO_SENSOR, H_UPRIGHT };
 // moved during the countdown / turn the long side along the shaft / the sensor is silent / a unit: upright, the USB down
 // What a step offers; a short press goes through them, a long one takes it.
@@ -26,6 +27,10 @@ struct Point {
     float dir[3] = {-1, -1, -1};       // vertical (or the second horizontal one), across the shaft, along it; -1 = unknown
     uint8_t zone = 0;                  // analysis::Zone; 0 on a unit of unknown power, or if overloaded (unless D)
     bool over = false;                 // the sensor hit its range: the velocity is too low
+    // The magnetometer at the same point (stick only, only if it is on the header and not switched off for this walk):
+    // averages over the measurement. A reference, not a verdict.
+    bool mag = false;
+    float mag_b = 0, mag_ac = 0, mag_hz = 0;   // gauss, gauss RMS of the varying part, mains frequency (0 = none)
 };
 
 struct State {
@@ -40,18 +45,37 @@ struct State {
     Hint hint = H_NONE;
     Point pts[MAX_POINTS];
     float ab = 0, bc = 0, cd = 0;      // zone limits used
+    bool express = false;              // the express check (the page: "quick, 1 point"): one point of the user's choice, no summary, no saving
+    bool want_express = false;         // the page chose "express" before the object (the stick only); the walk after it is an express check
     uint32_t walk = 0;                 // goes up with every finished walk (the page saves it once)
+    int units = 1;                     // a full walk on a unit: how many points the page chose (1..4, one by default; kept between walks)
 };
 
 State state();
-int points(Kind k);                    // 4 on a pump (motor A, motor B, pump A, pump B; A = at the coupling), 1 on a unit
+int points(const State &s);            // 4 on a pump (motor at the coupling, motor far end, pump at the coupling, pump far end); on a unit 1 (express) or the number the page chose, 1 by default
+bool set_units(int n);                 // the page: points of a full walk on a unit, 1..4; not once a point is measured; false: not now
 int options(const State &s, Opt out[3]);
+// The page chose "quick" or "full" (before the object); only on the stick, only before an object is chosen.
+bool set_mode(bool express);
+bool express_mode();
+// The page went quiet: the stick on a measurement screen does not stay there for ever. A countdown and a measurement end by themselves
+// (a phone goes dark in a pocket: the point is finished, the result waits on the stick); out only when the page has said nothing
+// for QUIET_US and nothing is measured. page_seen_us = the page's last request, entered_us = when the stick came to this screen.
+constexpr int64_t QUIET_US = 180LL * 1000000;
+bool abandoned(const State &s, int64_t now_us, int64_t page_seen_us, int64_t entered_us);
 int worst(const State &s);             // index of the worst measured point, -1 = none
 // true: the press was used; false: past the last option of the first step (the device then shows its next page)
 bool click(int64_t now_us);
 void hold(int64_t now_us);
-// A choice by name, from the web page; false if this step does not offer it.
+// A choice by name, from the web page; false if this step does not offer it. (Cardputer: the keyboard uses click and hold.)
 bool choose(Opt o, int64_t now_us);
+// The Magnetometer in the pump measurement: fed every ~50 ms with what it reads (valid = a field is known), and
+// switched off for the whole walk when the page's box "no magnetometer record needed" is ticked.
+void mag_feed(bool valid, float b, float ac, float hz);
+void mag_skip(bool skip);
+// The stick entered the function again from another one: an express check or a walk with nothing in it starts from the first question.
+void enter();
+bool mag_skipped();
 bool point(int i);                     // go to this point of the pump (the page); false: not now
 void timer(int seconds);               // the length of the countdown, 5..120 s
 void cancel();                         // stops a countdown or a measurement

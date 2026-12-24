@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.4.0**. Обновляется при каждом релизе. / Current for **0.4.0**. Updated with every release.
+Актуально для **0.5.0**. Обновляется при каждом релизе. / Current for **0.5.0**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -17,6 +17,26 @@
 - **Долговременная работа 24–72 часа** на обоих приборах ещё не проверена. Тест под нагрузкой дольше часа был только на 0.3.5.
 - Веб-интерфейс: защита от перебора пароля есть (5 неверных попыток — блокировка на 30 с, тесты в tests/test_server.cpp). Отладочная сборка (`sdkconfig.debug`) в релизы не входит.
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
+
+## Новое в 0.5.0, не проверено на железе / New in 0.5.0, not yet checked on hardware
+- **QR-код сети** (в «Настройках», модуль 4 px) читается камерой телефона: проверено владельцем на стике.
+  *The Wi-Fi QR code in Settings is read by a phone camera: checked by the owner on the stick.*
+- **Тахометр:** критерии «устойчивого сигнала» проверены только на синтетических потоках, на настоящем стике с меткой не проверены; задержка первого числа и ложные числа при сильном солнце или лампе неизвестны. Раз в час возможно одно короткое ложное число в очень шумных условиях.
+  *The steady-signal criteria of the tachometer were tested on synthetic streams only, not on a real stick with a mark.*
+- **«Инклинометр» на стике** открывается только командой со страницы; открытие и живой график на железе не проверены.
+  *The Inclinometer screens open from the page only; not verified on the device.*
+- **Профиль «Судно»** хранится в браузере (localStorage); в другом браузере он включится сам, только если данные судна есть в приборе.
+  *The "Ship" profile is kept in the browser; another browser switches it on only if ship data is stored on the device.*
+- **Юнит:** число точек выбирается на странице и не хранится на приборе между перезапусками.
+  *The number of unit points is chosen on the page; it is not kept across restarts.*
+- **Замер вибрации ведёт страница:** экраны стика («Работа с браузера» с адресом, отсчёт, ход, результат) показываются по команде страницы; на железе не проверены. Если страница замолчала (телефон погас) в начатой точке, точка доводится до конца, результат ждёт страницу; если страница молчит больше 3 минут и ничего не мерится, стик возвращается к «Виброметру». Сторож времени проверен только тестом на компьютере.
+  *The page drives the vibration test: the stick shows "controlled from the browser" with the address, then the countdown, the progress and the result; not verified on the device. A started point finishes even if the phone goes dark, and the result waits for the page; after more than 3 minutes of silence with nothing measured the stick goes back to the Vibration screen. The timer is tested on a computer only.*
+- **Магнитометр:** на настоящем насосе (поле от двигателя, шум от питания) не проверялся. Частота выборки около 260 Гц (по замеру), а не 200 Гц.
+  *Magnetometer: not yet checked on a real pump (motor field, supply noise). The sample rate is about 260 Hz (measured), not 200 Hz.*
+- **Cardputer ADV:** в 0.5.0 у него нет новых функций (замера вибрации, магнитометра, графиков, режима ожидания; виброметра на нём нет с 0.3.6). Обновилась только веб-страница; прошивка собирается и проходит тесты на компьютере, но на самом приборе эту версию не запускали.
+  *Cardputer ADV: no new functions in 0.5.0 (no Vibration test, Magnetometer, graphs or standby on it; no vibration meter since 0.3.6). Only the web page is updated; the firmware builds and passes the computer tests, but this version has not been run on the device.*
+- **Режим ожидания** (5 минут: экран тускнеет, датчики стоят, 80 МГц; 10 минут: на батарее выключение, на USB заглушка без радио и экрана): долговременная работа (часы и сутки) не проверялась; что делает микросхема питания на USB при выключении, неизвестно, поэтому на USB стик не выключается, а только гасит экран и радио.
+  *Standby (5 min: screen dims, sensors stop, 80 MHz; 10 min: off on the battery, a radio-and-screen-off stub on USB): long runs have not been checked; what the power chip does on USB when told to switch off is not known, so on USB the stick only turns the screen and radio off.*
 
 ## Сеть и безопасность / Network and security
 - Пароль собственной сети генерируется при первом запуске каждой прошивки и показывается на экране (см. 0.3.5 в CHANGELOG).

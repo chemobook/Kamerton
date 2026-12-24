@@ -177,12 +177,12 @@ std::string status_text(bool en) {
     }
 }
 
-bool rec_start(std::string &err) {
+bool rec_start(std::string &err, bool en) {
 #if defined(BOARD_CARDPUTER)
     if (s_rec) return true;
-    if (!board::HAS_VIBRO) { err = settings::en() ? "no vibration meter on this device" : "на этом приборе нет виброметра"; return false; }
-    if (!acq::status(acq::main_ch()).running) { err = settings::en() ? "sensor not running" : "датчик не запущен"; return false; }
-    if (!use()) { err = status_text(settings::en()); return false; }
+    if (!board::HAS_VIBRO) { err = en ? "no vibration meter on this device" : "на этом приборе нет виброметра"; return false; }
+    if (!acq::status(acq::main_ch()).running) { err = en ? "sensor not running" : "датчик не запущен"; return false; }
+    if (!use()) { err = status_text(en); return false; }
     time_t now = time(nullptr);
     tm t;
     localtime_r(&now, &t);
@@ -199,7 +199,7 @@ bool rec_start(std::string &err) {
     if (xTaskCreatePinnedToCore(rec_task, "sdrec", 4096, nullptr, 2, nullptr, 0) != pdPASS) {
         release();
         s_rec = false;
-        err = settings::en() ? "no memory" : "нет памяти";
+        err = en ? "no memory" : "нет памяти";
         return false;
     }
     return true;

@@ -13,8 +13,14 @@ import render_stick_pages as sp
 def up2(px, w, h):
     return [[px[y * w + x] for x in range(w) for _ in (0, 1)] for y in range(h) for _ in (0, 1)]
 
+HIRES = "--hires" in sys.argv
+if HIRES:
+    sys.argv.remove("--hires")
+    import hires; hires.install()
+
 def save(path, fb, w=None, h=None):
     w, h = fb.w, fb.h
+    if HIRES: hires.save(fb, path); return
     rm.png_write(path, w * 2, h * 2, up2(fb.px, w, h))
 
 def main():

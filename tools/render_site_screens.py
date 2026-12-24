@@ -19,13 +19,12 @@ def save(path, fb, w=None, h=None):
 
 def main():
     out = Path(sys.argv[1]); n = 0
-    meas = {"choose": "meas-choose", "how": "meas-how", "point-pump": "meas-point-pump", "unit-set": "meas-point-unit", "count": "meas-countdown",
-            "measuring": "meas-running", "result": "meas-result-express", "phone-qr": "meas-full-qr", "moved": "meas-moved",
-            "result-axes": "meas-result-axes", "next": "meas-next", "choose-v": "meas-choose-vertical", "choose-u": "meas-choose-unit",
-            "unit-result": "meas-result-unit", "phone-on": "meas-full-connected", "phone-open": "meas-full-open", "unit-2": "meas-point-unit-3", "tacho-stub": "tacho-magplug"}
+    meas = {"choose": "meas-idle", "point-pump": "meas-point-pump", "unit-set": "meas-point-unit", "count": "meas-countdown",
+            "measuring": "meas-running", "result": "meas-result", "moved": "meas-moved", "done": "meas-done",
+            "unit-result": "meas-result-unit", "unit-2": "meas-point-unit-3", "tacho-stub": "tacho-magplug"}
     for lang in ("ru", "en"):
         d = out / lang; d.mkdir(parents=True, exist_ok=True)
-        for scr in rm.build(lang, rm.LIST_T6 + rm.LIST_REST + [x for x in rm.EXTRA if x[0] == 'phone-open']):
+        for scr in rm.build(lang, rm.LIST_T6 + rm.LIST_REST):
             name = scr.f.name.split("/")[1]
             if name in meas: save(d / (meas[name] + ".png"), scr.f); n += 1
         en = lang == "en"

@@ -34,7 +34,7 @@ State s_state;
 Ship s_ship;
 uint32_t s_ship_rev = ~0u;
 // The stick keeps the bridge running all the time. The Cardputer (no PSRAM) only while the bridge
-// screens are open: its 10 KB would starve the analysis and the sound meter.
+// screens are open: its 10 KB would starve the analysis and the sound level meter.
 std::atomic<bool> s_want{!board::CARDPUTER};
 std::atomic<int64_t> s_want_since{0};
 // Requests to the task: 1 tie to the ship, 2 untie, 3 level calibration, 4 turn step 1, 5 turn step 2, 6 zero here.
@@ -216,7 +216,7 @@ void task(void *) {
             continue;
         }
         if (!s_roll) {
-            // Give the analysis a second to take its blocks back first (it may be coming back from the sound meter).
+            // Give the analysis a second to take its blocks back first (it may be coming back from the sound level meter).
             if (t_now - s_want_since < 1500000 || t_now < retry_at) continue;
             if (!alloc_bufs()) {
                 retry_at = t_now + 5000000;

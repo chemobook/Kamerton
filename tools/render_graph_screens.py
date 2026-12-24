@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Graph pages (Magnetometer, Vibration, Sound meter, Tachometer; ru and en) drawn with the stick's real fonts at the
+"""Graph pages (Magnetometer, Vibration, Sound level meter, Tachometer; ru and en) drawn with the stick's real fonts at the
 positions of main/ui.cpp (page_g_*), with made-up data. Reports text that does not fit or overlaps.
     python3 tools/render_graph_screens.py [out.png]"""
 import math, sys
@@ -155,7 +155,7 @@ def vib(en, sc):
 def snd(en, sc):
     GX, GW = 4, 232   # no axis letters: the plot takes the whole width
     f = Fb(240, 135); f.name = f"snd {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Звукометр", "Sound meter"), 3, 1, sc); scale_row(f, en, 4, sc)
+    top(f, en, tr(en, "Шумомер", "Sound level meter"), 3, 1, sc); scale_row(f, en, 4, sc)
     def pos(hz):   # same bands as soundmeter.cpp (N=1024)
         e = []
         for i in range(59):
@@ -200,7 +200,7 @@ def snd(en, sc):
 def tacho(en, sc):
     GX, GW = 4, 232   # no axis letters: the plot takes the whole width
     f = Fb(240, 135); f.name = f"tacho {'en' if en else 'ru'} s{sc}"
-    top(f, en, tr(en, "Оборотомер", "Tachometer"), 3, 1, sc); scale_row(f, en, 3, sc)
+    top(f, en, tr(en, "Тахометр", "Tachometer"), 3, 1, sc); scale_row(f, en, 3, sc)
     avg = 1480; span = 0.02 * avg; vy = lambda v: GY + GH // 2 - int(max(-1, min(1, (v - avg) / span)) * (GH // 2 - 1))
     f.rect(GX, vy(avg * 1.01), GW, vy(avg * .99) - vy(avg * 1.01), 0x002400)
     for x in range(GX, GX + GW, 6): f.rect(x, vy(avg), 3, 1, MUTED)

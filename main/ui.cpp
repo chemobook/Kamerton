@@ -25,6 +25,7 @@
 #include "mag.h"
 #include "mag_text.h"
 #include "mag_pages.h"
+#include "names.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "fonts/font_14.h"
@@ -59,15 +60,15 @@ constexpr uint32_t ZONE_COL[5] = {0x494955u, 0x49DB55u, 0xB6DB00u, 0xFFB600u, 0x
 constexpr uint32_t AXIS_COL[3] = {0xFF4955u, 0x49DB55u, 0x4992FFu};
 const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // Pages (ids used by /api/screen.bmp?page=N): 0 overview, 1 spectrum, 2 signal, 3 network, 4 Telegram,
-// 5 IR tachometer (stick only), 6 sound meter.
-// 7, 8, 9: tests of the vibration meter, the sound meter and the tachometer with the bot's files.
+// 5 IR tachometer (stick only), 6 sound level meter.
+// 7, 8, 9: tests of the vibration meter, the sound level meter and the tachometer with the bot's files.
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
 constexpr int PAGES = 29, PAGE_GUIDE = 18, PAGE_HELP = 19;
 // 20, 21, 22: Magnetometer (stick only): Recording, Live view, Solenoid (shown in the order 21, 22, 20).
 constexpr int PAGE_MAG_REC = 20, PAGE_MAG_VIEW = 21, PAGE_MAG_SOL = 22;   // 19: the key hint again, the last page of Settings
-// 25..28: graph pages (stick only), after the main page of the Magnetometer, Vibration, Sound meter and Tachometer.
+// 25..28: graph pages (stick only), after the main page of the Magnetometer, Vibration, Sound level meter and Tachometer.
 constexpr int PAGE_G_MAG = 25, PAGE_G_VIB = 26, PAGE_G_SND = 27, PAGE_G_TACHO = 28;
 constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
@@ -81,20 +82,20 @@ struct Func {
     int n;
 };
 const Func FUNCS_ALL[] = {
-    {"Виброметр", "Vibration", {0, board::CARDPUTER ? PAGE_GUIDE : PAGE_G_VIB}, 2},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
-    {"Оборотомер", "Tachometer", {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
-    {"Звукометр", "Sound meter", {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
-    {"Наклон и качка", "Tilt and motion", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
-    {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
+    {KMTN_FUNC_VIBRO_RU, KMTN_FUNC_VIBRO_EN, {0, board::CARDPUTER ? PAGE_GUIDE : PAGE_G_VIB}, 2},   // stick: only the live vibration, the pump walk is its own function; Cardputer: as before
+    {KMTN_FUNC_TACHO_RU, KMTN_FUNC_TACHO_EN, {PAGE_TACHO, PAGE_G_TACHO}, 2},   // stick only
+    {KMTN_FUNC_SOUND_RU, KMTN_FUNC_SOUND_EN, {PAGE_SOUND, PAGE_G_SND}, board::CARDPUTER ? 1 : 2},   // the tests (7, 8, 9) are not on the buttons: the browser opens them
+    {KMTN_FUNC_TILT_RU, KMTN_FUNC_TILT_EN, {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
+    {KMTN_FUNC_SET_RU, KMTN_FUNC_SET_EN, {PAGE_LINK, PAGE_WIFI_QR, 4, PAGE_HELP}, 4},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
-    {"Магнитометр", "Magnetometer", {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
+    {KMTN_FUNC_MAG_RU, KMTN_FUNC_MAG_EN, {PAGE_MAG_VIEW, PAGE_G_MAG, PAGE_MAG_SOL, PAGE_MAG_REC}, 4},   // stick only
     {"Замер вибрации", "Vibration test", {PAGE_GUIDE}, 1},   // one screen at a time: what, how (express or full), the point, the countdown, the result
 };
 constexpr int NFUNCS = 8, FUNC_MAG = 6, FUNC_PUMP = 7;
-// The order the side button goes through: the Magnetometer right after the Sound meter. The numbers above stay
+// The order the side button goes through: the Magnetometer right after the Sound level meter. The numbers above stay
 // (the web page and the keys use them); on the Cardputer the Magnetometer is off, so its order is as before.
-// Stick: Settings, Pump check, Vibration, Tachometer, Magnetometer, Sound meter, and round again (the Bridge and Network are off there).
-// Cardputer: as it was, Vibration, Tachometer, Sound meter, Bridge, Settings, Network (Magnetometer and Pump check are off there).
+// Stick: Settings, Pump check, Vibration, Tachometer, Magnetometer, Sound level meter, and round again (the Bridge and Network are off there).
+// Cardputer: as it was, Vibration, Tachometer, Sound level meter, Bridge, Settings, Network (Magnetometer and Pump check are off there).
 constexpr bool CP = board::CARDPUTER;
 constexpr int FUNC_ORDER[NFUNCS] = {CP ? 0 : 4, CP ? 1 : FUNC_PUMP, CP ? 2 : 0, CP ? 3 : 1, CP ? 4 : FUNC_MAG, CP ? 5 : 2, CP ? FUNC_MAG : 3, CP ? FUNC_PUMP : 5};
 bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 3 ? board::CARDPUTER : f == 5 ? netscan::AVAILABLE : f == FUNC_MAG ? mag::AVAILABLE : f == FUNC_PUMP ? board::HAS_VIBRO && !board::CARDPUTER : true; }
@@ -618,8 +619,6 @@ const char *guide_opt(guide::Opt o, bool express = false) {
     case O_NEXT: return L("Дальше", "Next");
     case O_AGAIN: return L("Ещё раз", "Again");
     case O_NEW: return express ? L("Заново", "Restart") : L("Новый замер", "New one");
-    case O_EXPRESS: return L("Экспресс", "Express");
-    case O_FULL: return L("Полный", "Full");
     default: return "";
     }
 }
@@ -721,79 +720,6 @@ void page_guide_tall(const guide::State &g) {
     s_c.setRotation(0);
 }
 
-// What the stick knows about the phone (guide.h phone_link): the page is open / a phone is on the network / nobody.
-bool net_only_home() { return net::connected() && !net::ap_active(); }   // only a home network: phones in it cannot be counted
-guide::Link phone_link() { return guide::phone_link(web::page_open(), net::ap_stations(), net_only_home()); }
-std::string page_addr() {   // where the page is: the own network, or the stick's address on the home one
-    std::string ip = net_only_home() ? net::ip() : std::string();
-    return ip.empty() ? "192.168.4.1" : ip;
-}
-
-// A full pump walk is driven from the phone: the stick says so, and shows the Wi-Fi code for a phone that is not connected yet.
-void page_guide_phone(bool tall = false) {
-    const guide::Link link = phone_link();
-    auto esc = [](const std::string &v) {
-        std::string o;
-        for (char c : v) {
-            if (strchr("\\;,:\"", c)) o += '\\';
-            o += c;
-        }
-        return o;
-    };
-    const std::string addr = page_addr();
-    const std::string wifi = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-    const std::string page = "http://" + addr + "/";
-    if (tall) {   // a unit's stick hangs upright: portrait, 135 x 240
-        s_c.setRotation((4 - landscape(settings::get().flip)) & 3);
-        auto mid = [&](const char *t, int y, const lgfx::IFont *f, uint32_t c) { text(t, 67, y, f, c, textdatum_t::top_center); };
-        if (link == guide::LINK_PAGE) {
-            mid(L("Продолжите", "Continue"), 6, &F18, ACCENT);
-            mid(L("на телефоне", "on the phone"), 28, &F18, ACCENT);
-            mid(L("верхняя: выход", "top: exit"), 216, &F14, MUTED);
-        } else if (link == guide::LINK_NET) {
-            mid(L("Откройте", "Open"), 6, &F18, ACCENT);
-            mid(L("страницу", "the page"), 28, &F18, ACCENT);
-            mid(L("на телефоне", "on the phone"), 50, &F14, MUTED);
-            s_c.qrcode(page.c_str(), 15, 74, 105, 3);
-            mid(addr.c_str(), 188, &F14, TEXT);
-            mid(L("верхняя: выход", "top: exit"), 216, &F14, MUTED);
-        } else {
-            mid(L("Работайте", "Work from"), 6, &F18, ACCENT);
-            mid(L("с телефона", "the phone"), 28, &F18, ACCENT);
-            s_c.qrcode(wifi.c_str(), 15, 54, 105, 3);
-            mid(SETUP_AP_SSID, 164, &F14, ACCENT);
-            mid(L("Пароль", "Password"), 184, &F14, MUTED);
-            mid(settings::ap_pass().c_str(), 200, &F14, TEXT);
-            mid(L("верхняя: выход", "top: exit"), 220, &F14, MUTED);
-        }
-        s_c.setRotation(0);
-        return;
-    }
-    status_bar("");
-    if (link == guide::LINK_PAGE) {   // the page is open: nothing else to say
-        text(L("Продолжите", "Continue"), 120, 30, &F18, ACCENT, textdatum_t::top_center);
-        text(L("на телефоне", "on the phone"), 120, 54, &F18, ACCENT, textdatum_t::top_center);
-        text(L("шаги и старт: на странице прибора", "steps and start: on the device page"), 120, 88, &F14, MUTED, textdatum_t::top_center);
-        text(L("верхняя: выход", "top: exit"), 120, 117, &F14, MUTED, textdatum_t::top_center);
-        return;
-    }
-    if (link == guide::LINK_NET) {   // a phone is on the network, the page is not open
-        s_c.qrcode(page.c_str(), 6, 24, 105, 3);
-        text(L("Откройте", "Open"), 122, 18, &F18, ACCENT);
-        text(L("страницу", "the page"), 122, 40, &F18, ACCENT);
-        text(L("на телефоне", "on the phone"), 122, 66, &F14, MUTED);
-        text(ellipsize(addr, 240 - 122, &F14), 122, 84, &F14, TEXT);
-        return;
-    }
-    s_c.qrcode(wifi.c_str(), 6, 24, 105, 3);   // the same code, size and place as on the Wi-Fi page
-    text(L("Работайте", "Work from"), 122, 18, &F18, ACCENT);
-    text(L("с телефона", "the phone"), 122, 40, &F18, ACCENT);
-    text(L("Сеть", "Network"), 122, 66, &F14, MUTED);
-    text(SETUP_AP_SSID, 122, 80, &F14, ACCENT);
-    text(L("Пароль", "Password"), 122, 96, &F14, MUTED);
-    text(settings::ap_pass(), 122, 110, &F14, TEXT);
-}
-
 // ---------- The stick's measurement screens: one grid (main/guide_art.h), texts in main/guide_text.h ----------
 // No status bar (no Wi-Fi, no battery): a low battery shows as a red battery in the corner of the heading line.
 const char *gt(gtext::Id id) {
@@ -811,7 +737,6 @@ const char *gt(gtext::Id id) {
 }
 #define GT(id) gt(gtext::id)
 
-std::atomic<int> s_rview{0};   // the result of an express check: 0 the verdict, 1 the axes (a pump), 2 "What next?"
 
 void gp_batt(int right, int y) {
     if (!power::state().low) return;
@@ -833,39 +758,6 @@ std::string gp_num(float v) {
 
 void gp_title(const char *t) { text(t, gart::RX, gart::TITLE_Y, &F18, TEXT); }
 void gp_foot(gtext::Id id) { text(gt(id), 120, gart::FOOT_Y, &F14, MUTED, textdatum_t::top_center); }
-
-void gp_items(const char *const *rows, int n, int sel) {
-    for (int i = 0; i < n; ++i) {
-        const int y = gart::ITEM_Y + i * gart::ITEM_STEP;
-        if (i == sel) s_c.fillRoundRect(gart::BAR_X0, y, gart::BAR_X1 - gart::BAR_X0, gart::BAR_H, 4, ACCENT);
-        text(rows[i], gart::RX, y, &F18, i == sel ? BG : MUTED);
-    }
-}
-
-const char *gp_opt(guide::Opt o) {
-    using namespace guide;
-    switch (o) {
-    case O_HORIZ: return GT(HORIZ);
-    case O_VERT: return GT(VERT);
-    case O_UNIT: return GT(UNIT);
-    case O_BACK: return GT(BACK);
-    case O_GO: return GT(GO);
-    case O_SKIP: return GT(OTHER);
-    case O_AGAIN: return GT(AGAIN);
-    case O_NEW: return GT(RESTART);
-    case O_EXPRESS: return GT(EXPRESS);
-    case O_FULL: return GT(FULL);
-    default: return "";
-    }
-}
-
-void gp_options(const guide::State &g) {
-    guide::Opt o[3];
-    const int n = guide::options(g, o);
-    const char *rows[3] = {"", "", ""};
-    for (int i = 0; i < n; ++i) rows[i] = gp_opt(o[i]);
-    gp_items(rows, n, g.sel);
-}
 
 // The plate with the machine on it. dot: the point (0..3) of the red dot, -1 none; stick: 1 a unit's stick upright (USB down), 2 on its side.
 void gp_plate(bool tall, uint32_t col = SURF) {
@@ -948,16 +840,6 @@ void gp_verdict(const guide::Point &p) {
     if (l2) text(l2, gart::RX, 102, &F14, MUTED);
 }
 
-void gp_axes(const guide::State &g, const guide::Point &p) {
-    const char *w[3] = {g.vertical ? GT(AX_X1) : GT(AX_V), g.vertical ? GT(AX_X2) : GT(AX_X), GT(AX_A)};
-    const int big = p.dir[1] > p.dir[0] ? 1 : 0;   // the headline: the larger of the two radial ones
-    for (int i = 0; i < 3; ++i) {
-        const bool hi = i == big;
-        text(w[i], gart::RX, 38 + i * 26, &F14, hi ? TEXT : MUTED);
-        text(gp_num(std::max(0.f, p.dir[i])), 150, 34 + i * 26, &F18, hi ? ACCENT : MUTED, textdatum_t::top_right);
-    }
-}
-
 // A unit: where to put the stick: on the casing, any way up (the largest of the three axes counts). With more than one point: which.
 std::string gp_unit_count(const guide::State &g) {
     return std::string(GT(PT_N)) + std::to_string(g.point + 1) + GT(PT_OF) + std::to_string(guide::points(g));
@@ -974,54 +856,8 @@ void gp_unit_place(const guide::State &g) {
     if (many) text(gp_unit_count(g), gart::RX, 28, &F14, ACCENT);
     const char *l[2] = {GT(UNIT_1), GT(UNIT_2)};
     gp_lines(l, 2, many ? 48 : 34, 24, &F18, TEXT);
-    gp_foot(gtext::F_GO);
-}
-
-// The phone: "continue on the phone" once the page is open; how to open it while a phone is on the network; else the QR of the network.
-void gp_phone(const guide::State &g) {
-    const guide::Link link = phone_link();
-    if (link == guide::LINK_PAGE) {
-        gp_art(gp_kind(g), true, -1);
-        gp_title(GT(CONN));
-        text(GT(CONN_0), gart::RX, 26, &F18, TEXT);
-        text(GT(CONN_1), gart::RX, 56, &F14, MUTED);
-        text(GT(CONN_2), gart::RX, 72, &F14, MUTED);
-        gp_foot(gtext::F_EXIT);
-        return;
-    }
-    auto esc = [](const std::string &v) {
-        std::string o;
-        for (char c : v) {
-            if (strchr("\\;,:\"", c)) o += '\\';
-            o += c;
-        }
-        return o;
-    };
-    // The code takes the whole height (modules 4 px, a white plate round them): a phone's camera reads it at once. The text is
-    // in the narrow column on the right.
-    s_c.fillRoundRect(gart::QR_PX, gart::QR_PY, gart::QR_PS, gart::QR_PS, 6, TEXT);
-    const int x0 = gart::QR_TX;
-    if (link == guide::LINK_NET) {   // a phone is on the network, the page is not open: its address as a code and as text
-        const std::string addr = page_addr();
-        const std::string url = "http://" + addr + "/";
-        s_c.qrcode(url.c_str(), gart::QR_X, gart::QR_Y, gart::QR_W, 3);
-        text(GT(OPEN), x0, gart::TITLE_Y, &F18, TEXT);
-        text(GT(OPEN_1), x0, 24, &F18, TEXT);
-        text(GT(OPEN_2), x0, 47, &F14, MUTED);
-        text(GT(QR_CAM), x0, 65, &F14, MUTED);
-        text(ellipsize(addr, 240 - x0, &F14), x0, 83, &F14, TEXT);
-        text(gt(gtext::F_EXIT), x0, gart::FOOT_Y, &F14, MUTED);
-        return;
-    }
-    const std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-    s_c.qrcode(url.c_str(), gart::QR_X, gart::QR_Y, gart::QR_W, 3);
-    text(GT(PHONE), x0, gart::TITLE_Y, &F18, TEXT);
-    text(GT(QR_CAM), x0, 26, &F14, MUTED);
-    text(GT(NET), x0, 47, &F14, MUTED);
-    text(SETUP_AP_SSID, x0, 61, &F14, TEXT);
-    text(GT(PASS), x0, 79, &F14, MUTED);
-    text(ellipsize(settings::ap_pass(), 240 - x0, &F14), x0, 93, &F14, TEXT);
-    text(gt(gtext::F_EXIT), x0, gart::FOOT_Y, &F14, MUTED);
+    text(GT(START_P), gart::RX, many ? 94 : 84, &F14, MUTED);
+    gp_foot(gtext::F_EXIT);
 }
 
 // The tachometer while the magnetometer sits on the header: it covers the IR port, so nothing is measured.
@@ -1033,43 +869,24 @@ void gp_tacho_stub() {
     gp_batt(236, 1);
 }
 
+// The stick shows the step the page is at; it takes no choices (the top button leaves, and that ends a countdown too).
 void page_guide_screens(const guide::State &g) {
     using namespace guide;
-    if (g.step != RESULT) s_rview = 0;
-    if (phone_only(g)) {
-        if (g.kind == UNIT && g.step == POINT && phone_link() == guide::LINK_PAGE) gp_unit_place(g);   // the phone is here: the stick says where to put itself
-        else gp_phone(g);
-        gp_batt(236, 1);
-        return;
-    }
     switch (g.step) {
-    case CHOOSE: {
-        const int s = g.sel;
-        gp_art(s == 2 ? gart::ART_U : s == 1 ? gart::ART_V : gart::ART_H, true, -1);
-        gp_title(GT(CHOOSE));
-        gp_options(g);
-        gp_foot(gtext::F_SEL);
+    case CHOOSE:   // the page has not chosen yet
+        gp_art(gart::ART_H, true, -1);
+        gp_title(GT(IDLE));
+        text(GT(CONN_1), gart::RX, 30, &F14, MUTED);
+        text(GT(CONN_2), gart::RX, 46, &F14, MUTED);
+        gp_foot(gtext::F_EXIT);
         break;
-    }
-    case HOW: {
-        gp_art(gp_kind(g), false, -1);
-        if (g.sel == 0) gp_caption(GT(CAP_1PT), GT(CAP_10S));
-        else if (g.sel == 1) {
-            const std::string pts = std::string(GT(CAP_PTS)) + std::to_string(g.units);
-            gp_caption(g.kind == UNIT ? pts.c_str() : GT(CAP_4PT), GT(CAP_REPORT));   // a unit: the points the page chose, one by default
-        }
-        gp_title(GT(HOW));
-        gp_options(g);
-        gp_foot(gtext::F_SEL);
-        break;
-    }
     case POINT:
         if (g.kind == UNIT) { gp_unit_place(g); break; }
         gp_art(gp_kind(g), false, g.point);
         gp_point_caption(g.point);
         gp_title(GT(WHERE));
-        gp_options(g);
-        gp_foot(gtext::F_SEL);
+        text(GT(START_P), gart::RX, 34, &F14, MUTED);
+        gp_foot(gtext::F_EXIT);
         break;
     case COUNT:
     case MEASURE: {
@@ -1095,25 +912,20 @@ void page_guide_screens(const guide::State &g) {
     }
     case RESULT: {
         const Point &p = g.pts[g.point];
-        const int v = s_rview;
-        const bool unit = g.kind == UNIT;
-        gp_art(gp_kind(g), false, unit ? -1 : g.point);
-        if (unit) gp_unit_caption(g);
+        gp_art(gp_kind(g), false, g.kind == UNIT ? -1 : g.point);
+        if (g.kind == UNIT) gp_unit_caption(g);
         else gp_point_caption(g.point);
-        if (v == 2) {
-            gp_title(GT(NEXT));
-            gp_options(g);
-            gp_foot(gtext::F_SEL);
-        } else {
-            gp_title(GT(RESULT));
-            if (v == 1 && !unit && p.dir[2] >= 0) gp_axes(g, p);
-            else gp_verdict(p);
-            gp_foot(gtext::F_NEXT);
-        }
+        gp_title(GT(RESULT));
+        gp_verdict(p);
+        gp_foot(gtext::F_EXIT);
         break;
     }
-    default:   // SUMMARY: the phone has it
-        gp_phone(g);
+    default:   // SUMMARY: the page has it
+        gp_art(gp_kind(g), true, -1);
+        gp_title(GT(DONE));
+        text(GT(DONE_1), gart::RX, 30, &F14, MUTED);
+        text(GT(CONN_2), gart::RX, 46, &F14, MUTED);
+        gp_foot(gtext::F_EXIT);
         break;
     }
     gp_batt(236, 1);
@@ -1123,11 +935,7 @@ void page_guide_screens(const guide::State &g) {
 void page_guide_legacy(const acq::Status &, const analysis::Result &) {
     guide::State g = guide::state();
     using namespace guide;
-    if (phone_only(g)) {
-        page_guide_phone(g.kind == UNIT && g.step != POINT);
-        return;
-    }
-    if (g.kind == UNIT && g.step >= COUNT && g.step != HOW) {
+    if (g.kind == UNIT && g.step >= COUNT) {
         page_guide_tall(g);
         return;
     }
@@ -1139,16 +947,6 @@ void page_guide_legacy(const acq::Status &, const analysis::Result &) {
         show.vertical = g.sel == 1;
         guide_pic(show, 0, 0, 17);
         guide_opts(g, 112, 24, 126, &F14, 20, 4);   // no title: what is to be chosen is clear; the longest word is 117 px wide, the picture ends at x 106
-        guide_foot();
-        break;
-    }
-    case HOW: {   // express or full: the same machine as chosen, a line for each way
-        guide_pic(g, 0, 0, 17);
-        text(L("Как меряем?", "Test mode?"), 236, 14, &F18, TEXT, textdatum_t::top_right);
-        text(g.sel == 0 ? L("1 точка, 10 с", "1 point, 10 s")
-             : g.sel == 1 ? (g.kind == UNIT ? L("точек: 1+, отчёт", "points: 1+, report") : L("4 точки, отчёт", "4 points, report")) : "",
-             236, 36, &F14, ACCENT, textdatum_t::top_right);
-        guide_opts(g, 114, 54, 124, &F14, 16, 1);   // clear of the picture (it ends at x 106); the foot starts at y 101
         guide_foot();
         break;
     }
@@ -1621,8 +1419,8 @@ void page_vtest() {
 void page_stest() {
     soundmeter::Test t = soundmeter::test();
     if (t.phase == soundmeter::T_WAIT) {
-        static const char *const RU[] = {"В боте: Проверка устройства →", "Звуковой тест звукометра.", "Включите файл в 20–50 см", "от прибора, громко."};
-        static const char *const EN[] = {"In the bot: Device check ->", "Sound meter test.", "Play the file loudly", "20-50 cm from the device."};
+        static const char *const RU[] = {"В боте: Проверка устройства →", "Звуковой тест шумомера.", "Включите файл в 20–50 см", "от прибора, громко."};
+        static const char *const EN[] = {"In the bot: Device check ->", "Sound level meter test.", "Play the file loudly", "20-50 cm from the device."};
         soundmeter::State m = soundmeter::state();
         test_wait(RU, EN, 4, m.running ? fmt(L("сейчас %.0f дБ(A)", "now %.0f dB(A)"), m.dba) : L("микрофон запускается…", "starting the mic…"), MUTED);
         return;
@@ -1681,7 +1479,7 @@ void page_ttest() {
 }
 
 void page_tacho(const analysis::Result &r) {
-    status_bar(L("Оборотомер", "Tachometer"));
+    status_bar(L("Тахометр", "Tachometer"));
     tacho::State t = tacho::state();
     float vib = r.mo.rpm_hz * 60.f;
     if (t.rpm <= 0 && t.avg <= 0) {
@@ -2168,7 +1966,7 @@ void page_mag_rec() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Graph pages (stick): Magnetometer, Vibration, Sound meter, Tachometer. The scale row sits under the top line,
+// Graph pages (stick): Magnetometer, Vibration, Sound level meter, Tachometer. The scale row sits under the top line,
 // right: now / 1 / 3 / 10 min (the tachometer: up to 3). A long press of the big button goes to the next scale.
 // ---------------------------------------------------------------------------------------------------------
 // One layout for all four graphs: the top line, the scale row under it (right), a column of fixed axis letters on the
@@ -2590,7 +2388,8 @@ void task(void *) {
             bool measuring = page == PAGE_GUIDE && (gs == guide::COUNT || gs == guide::MEASURE);
             bool typing; { std::lock_guard<std::mutex> l(s_mu); typing = s_entry; }
             bool graph_busy = is_graph(page) && idle::since_use_us() < 15LL * 60 * 1000000;   // a graph needs minutes: no standby for 15 minutes after the last press
-            bool busy = graph_busy || s_hold || measuring || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
+            bool on_page = page == PAGE_GUIDE && !board::CARDPUTER && web::page_open();   // the work goes on from the page: no standby behind it
+            bool busy = graph_busy || s_hold || measuring || on_page || typing || web::busy() || soundtest::showing() || (mag::AVAILABLE && mag::rec_running());
             idle::tick(busy);
         }
         {   // the graphs' history belongs to a function: leaving it drops it (and the scales start from "now")
@@ -2602,6 +2401,15 @@ void task(void *) {
                 for (auto &sc : s_gscale) sc = 0;
                 hist_f = f;
             }
+        }
+        {   // the stick on a measurement screen waits for the page; a page that has gone quiet (and nothing measured) lets it go back to the Vibrometer
+            static int64_t entered = 0;
+            static int was_guide = 0;
+            if (page == PAGE_GUIDE && !board::CARDPUTER) {
+                if (!was_guide) entered = now;
+                was_guide = 1;
+                if (guide::abandoned(guide::state(), now, web::state_seen_us(), entered)) s_page = page = 0, ++s_rev, was_guide = 0;
+            } else was_guide = 0;
         }
         if (mag_stub() && page != magpages::show(false, page, PAGE_MAG_VIEW)) s_page = page = PAGE_MAG_VIEW, ++s_rev;   // the sensor went while the stick stood on another page: back to the plug
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
@@ -2709,6 +2517,13 @@ void show_func(int f, bool from_web) {
         ++s_rev;
         return;
     }
+    // The step-by-step measurement is the page's: the stick has no menu for it and shows the step the page is at (the buttons never lead here).
+    if (from_web && !board::CARDPUTER && board::HAS_VIBRO && f == FUNC_PUMP) {
+        s_page = PAGE_GUIDE;
+        s_boot_link = false;
+        ++s_rev;
+        return;
+    }
     if (f < 0 || f >= NFUNCS || !func_on(f)) return;
     s_page = FUNCS_ALL[f].pages[0];
     s_boot_link = false;
@@ -2770,32 +2585,17 @@ bool graph_hold() {
     return true;
 }
 
-// The blue button on the measurement screens. true = used (the screen is drawn again); false = the first step is past its last choice.
+// The blue button on the measurement screens. The Cardputer's keyboard drives the walk; on the stick the page does, and the button does nothing.
+// true = used (the screen is drawn again); false = the first step is past its last choice.
 bool guide_click() {
-    using namespace guide;
-    const int64_t now = esp_timer_get_time();
-    if (board::CARDPUTER) return click(now);
-    State g = state();
-    if (g.step != RESULT) s_rview = 0;
-    if (g.step == RESULT && g.express && s_rview < 2) {   // the verdict, the axes (a pump), then "What next?"
-        s_rview = (s_rview == 0 && g.kind == PUMP && g.pts[g.point].dir[2] >= 0) ? 1 : 2;
-        return true;
-    }
-    if (g.kind == UNIT && g.step == POINT && (g.express || web::page_open())) return choose(O_GO, now);   // "blue: measure"
-    return click(now);
+    if (!board::CARDPUTER) return true;
+    return guide::click(esp_timer_get_time());
 }
 
-// A long press: takes the choice under the cursor. On the verdict screens there is none; nor on a unit's "where to put it"
-// (blue: measure; the top button leaves).
+// A long press: takes the choice under the cursor (the Cardputer only).
 void guide_hold() {
-    using namespace guide;
-    const int64_t now = esp_timer_get_time();
-    if (!board::CARDPUTER) {
-        State g = state();
-        if (g.step == RESULT && g.express && s_rview < 2) return;
-        if (g.kind == UNIT && g.step == POINT) return;
-    }
-    hold(now);
+    if (!board::CARDPUTER) return;
+    guide::hold(esp_timer_get_time());
 }
 
 void show_page(int page) {

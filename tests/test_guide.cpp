@@ -34,7 +34,7 @@ TEST("Guide: short presses go through the choices, past the last one they leave"
     CHECK(!choose(O_GO, 0));             // not offered here
     click(0), hold(0);
     CHECK(state().kind == PUMP);
-    CHECK(state().step == (board::CARDPUTER ? POINT : HOW) && state().vertical);      // the stick asks "express or full" next
+    CHECK(state().step == POINT && state().vertical && !state().express);
 }
 TEST("Guide: a pump point: 10 s, a measurement, zone by the radial directions") {
     to_pump_point();
@@ -175,10 +175,10 @@ TEST("Guide: an overloaded sensor gives no good verdict, zone D stays, the overl
     cancel(), reset();
 }
 
-// The stick's buttons: short presses to the option, a long press takes it (what the user does).
+// What the user does: on the stick the page chooses by name; on the Cardputer the buttons go to the option and a long press takes it.
 static bool dev(Opt want) {
     Opt o[3];
-    if (phone_only(state())) return want == O_BACK ? (hold(s_now), true) : choose(want, s_now);   // a full pump walk: the phone drives it
+    if (!board::CARDPUTER) return choose(want, s_now);
     int n = options(state(), o), at = -1;
     for (int i = 0; i < n; ++i) if (o[i] == want) at = i;
     if (at < 0) return false;
@@ -187,12 +187,12 @@ static bool dev(Opt want) {
     hold(s_now);
     return true;
 }
-static const char *SN[] = {"CHOOSE", "POINT", "COUNT", "MEASURE", "RESULT", "SUMMARY", "HOW"};
+static const char *SN[] = {"CHOOSE", "POINT", "COUNT", "MEASURE", "RESULT", "SUMMARY"};
 static std::string opts_of() {
     Opt o[3];
     int n = options(state(), o);
     std::string s;
-    static const char *ON[] = {"horiz", "vert", "unit", "back", "go", "skip", "finish", "next", "again", "new", "express", "full", "-"};
+    static const char *ON[] = {"horiz", "vert", "unit", "back", "go", "skip", "finish", "next", "again", "new", "-"};
     for (int i = 0; i < n; ++i) s += std::string(i ? "," : "") + ON[o[i]];
     return s;
 }
@@ -203,77 +203,78 @@ static void measure_to_result(int kind) {      // kind 0 horizontal pump, 1 vert
     for (float t = 0; t < 40 && state().step != RESULT; t += 0.25f) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
 }
 
-TEST("Guide: every way through the stick's menu: three objects x express/full x Back from every screen") {
-    if (board::CARDPUTER) return;     // the Cardputer goes straight to the point
+TEST("Guide: every way through the page's steps: three objects x quick/full x Back from every screen") {
+    if (board::CARDPUTER) return;     // the Cardputer's keyboard goes straight to the point
     const Opt what[3] = {O_HORIZ, O_VERT, O_UNIT};
     const char *wn[3] = {"pump horizontal", "pump vertical", "unit"};
     for (int k = 0; k < 3; ++k)
         for (int express = 1; express >= 0; --express) {
             cancel(), reset();
             s_now += 1000000;
-            std::string log = std::string(wn[k]) + (express ? ", express: " : ", full: ");
+            std::string log = std::string(wn[k]) + (express ? ", quick: " : ", full: ");
             auto at = [&](const char *what) { log += std::string(SN[state().step]) + "[" + opts_of() + "] "; (void)what; };
             CHECK(state().step == CHOOSE && opts_of() == "horiz,vert,unit");
+            CHECK(set_mode(express) && express_mode() == !!express);                            // the mode first, then the object
             at("");
-            CHECK(dev(what[k]) && state().step == HOW && opts_of() == "express,full,back");     // the question is asked once, and after the object
+            CHECK(choose(what[k], s_now) && state().step == POINT && state().express == !!express && state().kind == (k == 2 ? UNIT : PUMP) && state().vertical == (k == 1));
             at("");
-            CHECK(dev(O_BACK) && state().step == CHOOSE);                                      // Back from "how" goes to the object
-            CHECK(dev(what[k]) && state().step == HOW);
-            CHECK(dev(express ? O_EXPRESS : O_FULL) && state().step == POINT && state().express == !!express && state().kind == (k == 2 ? UNIT : PUMP) && state().vertical == (k == 1));
+            CHECK(!set_mode(!express) && express_mode() == !!express);                          // not once an object is chosen
+            CHECK(choose(O_BACK, s_now) && state().step == CHOOSE && !state().express);        // Back goes to the object
+            CHECK(set_mode(express) && choose(what[k], s_now) && state().step == POINT);
+            CHECK(choose(O_GO, s_now) && state().step == COUNT);
             at("");
-            CHECK(dev(O_BACK) && state().step == HOW);                                         // Back from the point goes to "how"
-            CHECK(dev(express ? O_EXPRESS : O_FULL) && state().step == POINT);
-            CHECK(dev(O_GO) && state().step == COUNT);
-            at("");
-            CHECK(click(s_now) && state().step == POINT);                                      // a press cancels the countdown
-            CHECK(dev(O_GO) && state().step == COUNT);
+            cancel();
+            CHECK(state().step == POINT);                                                       // the top button cancels the countdown
+            CHECK(choose(O_GO, s_now) && state().step == COUNT);
             measure_to_result(k);
             CHECK(state().step == RESULT && state().pts[state().point].done);
             at("");
             if (express) {
                 CHECK(opts_of() == (k == 2 ? "again,new" : "again,skip,new"));
-                CHECK(dev(O_AGAIN) && state().step == COUNT);
+                CHECK(choose(O_AGAIN, s_now) && state().step == COUNT);
                 measure_to_result(k);
                 CHECK(state().step == RESULT);
-                if (k != 2) CHECK(dev(O_SKIP) && state().step == POINT && state().point == 1);       // another point
-                if (k != 2) CHECK(dev(O_BACK) && state().step == HOW);
-                if (k != 2) CHECK(dev(O_EXPRESS) && state().step == POINT && dev(O_GO));
+                if (k != 2) CHECK(choose(O_SKIP, s_now) && state().step == POINT && state().point == 1);       // another point
+                if (k != 2) CHECK(point(3) && state().point == 3);                                              // or the one the page names
+                if (k != 2) CHECK(choose(O_GO, s_now));
                 if (k != 2) measure_to_result(k);
-                CHECK(dev(O_NEW) && state().step == CHOOSE && !state().express);                // "start over" is the first question
+                CHECK(choose(O_NEW, s_now) && state().step == CHOOSE && !state().express);       // "start over" is the first question
+                CHECK(!choose(O_FINISH, s_now));                                                  // a quick check has no summary
             } else {
                 CHECK(opts_of() == (k == 2 ? "next,again" : "next,again,finish"));   // a unit has one point by default: "next" is the summary
-                CHECK(dev(k == 2 ? O_NEXT : O_FINISH) && state().step == SUMMARY && opts_of() == "new");
+                CHECK(choose(k == 2 ? O_NEXT : O_FINISH, s_now) && state().step == SUMMARY && opts_of() == "new");
                 at("");
-                CHECK(dev(O_NEW) && state().step == CHOOSE);
+                CHECK(choose(O_NEW, s_now) && state().step == CHOOSE);
             }
             printf("   path: %s\n", log.c_str());
         }
+    cancel(), reset(), set_mode(false);
 }
-TEST("Guide: the page's own choice skips the question and is a full walk; entering the function again starts a finished check over") {
+TEST("Guide: entering the function again starts a finished quick check over, a full walk with a point done stays") {
     if (board::CARDPUTER) return;
     cancel(), reset();
-    CHECK(choose(O_HORIZ, 1) && state().step == POINT && !state().express && !state().via_how);
-    CHECK(dev(O_BACK) && state().step == CHOOSE);               // no "how" screen was shown, so Back goes to the object
-    CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && dev(O_GO));
+    CHECK(set_mode(false) && choose(O_HORIZ, 1) && state().step == POINT && !state().express);
+    CHECK(choose(O_BACK, s_now) && state().step == CHOOSE);
+    CHECK(set_mode(true) && choose(O_HORIZ, s_now) && choose(O_GO, s_now));
     measure_to_result(0);
     CHECK(state().step == RESULT && state().express);
     enter();
     CHECK(state().step == CHOOSE && !state().express);
-    CHECK(dev(O_UNIT) && dev(O_FULL) && dev(O_GO));
+    CHECK(set_mode(false) && choose(O_UNIT, s_now) && choose(O_GO, s_now));
     measure_to_result(2);
-    enter();                                                     // a full walk with a point done stays
+    enter();
     CHECK(state().step == RESULT && !state().express);
     cancel(), reset();
 }
 TEST("Guide: express with no norm given shows no zone") {
     if (board::CARDPUTER) return;
     cancel(), reset();
-    CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && dev(O_GO));
+    CHECK(set_mode(true) && dev(O_HORIZ) && dev(O_GO));
     analysis::Result r = lying();
     r.iso_name = "set", r.iso_ab = 1.4f, r.iso_bc = 2.8f, r.iso_cd = 4.5f;      // the norm was never set
     for (float t = 0; t < 40 && state().step != RESULT; t += 0.25f) { r.seq++; s_now += 250000; tick(s_now, r, true, 4, orient::SHAFT_AUTO); }
     CHECK(state().step == RESULT && state().pts[0].done && state().pts[0].zone == 0);
-    cancel(), reset();
+    cancel(), reset(), set_mode(false);
 }
 TEST("Guide: the magnetometer is averaged over the measurement of a point, and can be switched off for the walk") {
     for (bool skip : {false, true}) {
@@ -314,31 +315,12 @@ TEST("Guide: each of the four points is A (coupling) or B (far end): even index 
     for (int i = 0; i < 4; ++i) CHECK((i & 1) == (i == 1 || i == 3));
 }
 
-TEST("Guide: a full pump walk is run from the phone: the stick's buttons only cancel and go back") {
-    if (board::CARDPUTER) return;
+TEST("Guide: the mode is the page's choice: the stick only, before the object, the Cardputer never") {
     cancel(), reset();
-    CHECK(choose(O_HORIZ, 1) && state().step == POINT && phone_only(state()));
-    int sel = state().sel, pt = state().point;
-    CHECK(click(s_now) && state().sel == sel && state().step == POINT && state().point == pt);   // nothing moves
-    CHECK(choose(O_GO, s_now) && state().step == COUNT && !phone_only(state()));          // the phone starts; the stick shows the countdown
-    CHECK(click(s_now) && state().step == POINT);                                            // a press cancels it
-    hold(s_now);
-    CHECK(state().step == CHOOSE);                                                           // a long press: back
-    CHECK(choose(O_HORIZ, 1) && choose(O_GO, s_now));
-    measure_to_result(0);
-    CHECK(state().step == RESULT && phone_only(state()));
-    hold(s_now);
-    CHECK(state().step == CHOOSE);
-    cancel(), reset();
-    CHECK(choose(O_HORIZ, 1) && !phone_only(state()) == false);
-    cancel(), reset();
-    CHECK(choose(O_UNIT, 1) && phone_only(state()) && click(s_now) && state().step == POINT);   // a unit's full walk: the phone too
-    hold(s_now);
-    CHECK(state().step == CHOOSE);
-    cancel(), reset();
-    CHECK(dev(O_UNIT) && dev(O_EXPRESS) && !phone_only(state()));                           // a unit's express stays on the stick
-    cancel(), reset();
-    CHECK(dev(O_HORIZ) && dev(O_EXPRESS) && !phone_only(state()));                           // express stays on the stick
+    CHECK(set_mode(true) == !board::CARDPUTER);
+    CHECK(express_mode() == !board::CARDPUTER);
+    CHECK(set_mode(false) == !board::CARDPUTER && !express_mode());
+    CHECK(choose(O_HORIZ, 1) && !set_mode(true));        // an object is chosen: not now
     cancel(), reset();
 }
 
@@ -382,26 +364,26 @@ TEST("Guide: a full walk on a unit is ONE point by default; the page may ask for
 TEST("Guide: the express check of a unit stays one point (the largest of the three axes)") {
     if (board::CARDPUTER) return;
     cancel(), reset();
-    CHECK(dev(O_UNIT) && dev(O_EXPRESS) && state().express && state().kind == UNIT);
-    CHECK(opts_of() == "go,back");
-    cancel(), reset();
+    CHECK(set_mode(true) && choose(O_UNIT, s_now) && state().express && state().kind == UNIT);
+    CHECK(opts_of() == "go,back" && points(state()) == 1 && !set_units(2));
+    cancel(), reset(), set_mode(false);
 }
 
-TEST("Guide: the phone in a full walk: page open / phone on the own network / nobody") {
-    CHECK(phone_link(true, 0, false) == LINK_PAGE);     // the page is looking: "Continue on the phone"
-    CHECK(phone_link(true, 2, false) == LINK_PAGE);     // a page wins over the count of stations
-    CHECK(phone_link(true, 0, true) == LINK_PAGE);
-    CHECK(phone_link(false, 1, false) == LINK_NET);     // a phone on the network, no page: how to open it
-    CHECK(phone_link(false, 0, true) == LINK_NET);      // only a home network: phones cannot be counted, the address is what helps
-    CHECK(phone_link(false, 0, false) == LINK_NONE);    // nobody: the QR of the own Wi-Fi
-}
-TEST("Guide: the walk is from the phone only in the full walk after the questions") {
-    cancel(), reset();
+TEST("Guide: a page gone quiet lets the stick go, but never in the middle of a point") {
     State s;
-    s.express = true, s.step = POINT;
-    CHECK(!phone_only(s));                              // an express check is done on the stick
-    s.express = false;
-    CHECK(phone_only(s) == !board::CARDPUTER);          // the full walk: the stick only shows the phone screens
-    s.step = COUNT;
-    CHECK(!phone_only(s));                              // a countdown and a measurement are the stick's own
+    const int64_t Q = QUIET_US, t0 = 1000 * 1000000LL;
+    for (Step st : {CHOOSE, POINT, RESULT, SUMMARY}) {
+        s.step = st;
+        CHECK(!abandoned(s, t0 + Q - 1000000, t0, 0));           // a few minutes of quiet are not yet the end
+        CHECK(abandoned(s, t0 + Q + 1000000, t0, 0));            // the page has been silent for longer
+        CHECK(!abandoned(s, t0 + Q + 1000000, t0 + 60 * 1000000LL, 0));   // it spoke a minute ago
+        CHECK(!abandoned(s, t0 + Q + 1000000, 0, t0 + 60 * 1000000LL));   // the stick came to the screen a minute ago
+    }
+    for (Step st : {COUNT, MEASURE}) {
+        s.step = st;
+        CHECK(!abandoned(s, t0 + 10 * Q, t0, 0));                // a started point is finished: the phone dims in a pocket
+    }
+    s.step = RESULT;
+    CHECK(!abandoned(s, t0 + Q / 2, t0, 0) && abandoned(s, t0 + 2 * Q, t0, 0));   // the result waits for the page, then the stick goes back
+    CHECK(Q >= 120 * 1000000LL);                                   // minutes, not seconds
 }

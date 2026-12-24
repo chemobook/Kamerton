@@ -64,9 +64,9 @@ float line_velocity(float hz);
 //   'S', count, u16 bins, f32 df, f32 rate, u32 seq, count*bins f32. Empty if there is none.
 std::vector<uint8_t> spectrum_packet();
 uint32_t seq();
-bool released();                    // idle: the sound meter may run
+bool released();                    // idle: the sound level meter may run
 float *borrow(size_t floats);       // the idle analysis's work block (Cardputer), or nullptr
-void idle(bool on);                // stop analysing for now (memory for the sound meter on the Cardputer)
+void idle(bool on);                // stop analysing for now (memory for the sound level meter on the Cardputer)
 void freeze(bool on);              // keep showing the current result
 bool frozen();
 void restart();                    // drop the averages (after moving the sensor)

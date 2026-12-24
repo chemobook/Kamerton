@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """More stick screens for the site, drawn the way main/ui.cpp draws them (same coordinates, texts, colours; the stick's real fonts):
-splash, hint, standby, Vibration main, Tachometer main (and without a mark), Sound meter main (and the background recording),
+splash, hint, standby, Vibration main, Tachometer main (and without a mark), Sound level meter main (and the background recording),
 Bridge (ship, sea state, hull vibration). Made-up data. Used by tools/render_site_screens.py; run on its own it lists the problems.
 Each function returns an Fb (240x135); text that does not fit is reported in PROBLEMS."""
 import math, re, sys
@@ -141,7 +141,7 @@ def overview(en):
 
 
 def tacho(en, mark=True):
-    f = Fb(); status_bar(f, en, lt(en, "Оборотомер", "Tachometer"), 2, 0)
+    f = Fb(); status_bar(f, en, lt(en, "Тахометр", "Tachometer"), 2, 0)
     if not mark:
         f.text(lt(en, "ИК", "IR"), 4, 22, 18, MUTED); f.text("—", 40, 18, 26, MUTED)
         f.text(lt(en, "по вибрации ", "from vibration ") + "1476", 236, 24, 14, MUTED, "tr")
@@ -175,7 +175,7 @@ def _bar(f, x, y, w, h, v):
 
 
 def sound(en, state="run"):
-    f = Fb(); status_bar(f, en, lt(en, "Звукометр", "Sound meter"), 2, 0)
+    f = Fb(); status_bar(f, en, lt(en, "Шумомер", "Sound level meter"), 2, 0)
     if state == "start":
         f.text(lt(en, "Микрофон запускается…", "Starting the microphone…"), 120, 56, 18, MUTED, "tc", what="starting"); return f
     f.text("74", 4, 16, 44, TEXT, what="dba"); f.text(lt(en, "дБ(A)", "dB(A)"), 8 + mt.width(44, "74"), 38, 18, MUTED)
@@ -226,7 +226,7 @@ def ship_scheme(f, en, mount=0):
 
 
 def bridge(en):
-    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 0); X, Y, hw = ship_scheme(f, en)
+    f = Fb(); status_bar(f, en, lt(en, "Инклинометр", "Inclinometer"), 3, 0); X, Y, hw = ship_scheme(f, en)
     heel, roll_now, trim, pitch_now = 1.2, 2.4, -0.6, 0.8
     deg = lambda v: (f"{abs(v):.1f}" if abs(v) < 10 else f"{abs(v):.0f}") + "°"
     f.text(lt(en, "Вбок", "Side") + lt(en, ", ср. ", ", avg ") + deg(heel) + lt(en, " вправо", " right"), 4, 18, 14, MUTED, what="heel line")
@@ -240,7 +240,7 @@ def bridge(en):
 
 
 def sea(en):
-    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 1)
+    f = Fb(); status_bar(f, en, lt(en, "Инклинометр", "Inclinometer"), 3, 1)
     row = lambda y, n, v, c=TEXT: (f.text(n, 4, y, 14, MUTED, what="row name"), f.text(v, 236, y, 14, c, "tr", what="row value"))
     row(20, lt(en, "Боковая", "Side roll"), "8.4" + lt(en, " с  ±", " s  ±") + "5.2°")
     row(37, lt(en, "Продольная", "Fore-aft"), "6.1" + lt(en, " с  ±", " s  ±") + "1.8°")
@@ -250,7 +250,7 @@ def sea(en):
 
 
 def hull(en):
-    f = Fb(); status_bar(f, en, lt(en, "Наклон и качка", "Tilt and motion"), 3, 2)
+    f = Fb(); status_bar(f, en, lt(en, "Инклинометр", "Inclinometer"), 3, 2)
     f.text(lt(en, "Вибрация основания", "Base vibration"), 4, 18, 18, ACCENT, what="hull title")
     y = 44
     for n, hz, v in ((lt(en, "ГД 1×", "ME 1×"), 10.0, "1.2"), (lt(en, "Зажигание ГД", "ME firing"), 30.0, "2.3"), (lt(en, "Лопастная", "Blade rate"), 40.0, "0.9")):

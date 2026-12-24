@@ -18,6 +18,8 @@ for board in "" "-DBOARD_CARDPUTER=1"; do
 done
 echo "== standby screen texts (real font widths)"
 python3 tools/check_standby_text.py
+echo "== function names (old names left in the sources)"
+python3 tools/check_names.py
 echo "== web page translations (en, de, fil)"
 python3 tools/check_i18n.py
 echo "== maths"

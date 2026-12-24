@@ -566,9 +566,9 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(go, "walk", g.walk);
         cJSON_AddNumberToObject(go, "n", guide::points(g));
         cJSON_AddBoolToObject(go, "mag_skip", guide::mag_skipped());
-        if (guide::phone_only(g)) cJSON_AddTrueToObject(go, "phone");   // a full walk: the steps are on the page; it opens this tab by itself
         if (g.kind == guide::UNIT) cJSON_AddNumberToObject(go, "units", g.units);   // points chosen for a full walk on a unit
         if (g.express) cJSON_AddTrueToObject(go, "express");
+        if (g.want_express) cJSON_AddTrueToObject(go, "want_ex");   // the mode chosen on the page for the next walk
         num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
         for (int i = 0; i < guide::points(g); ++i) {
@@ -669,7 +669,7 @@ esp_err_t h_state(httpd_req_t *r) {
     }
     {
         soundmeter::State sm = soundmeter::state();
-        if (sm.running) {   // sound meter screen open
+        if (sm.running) {   // sound level meter screen open
             cJSON *so = cJSON_AddObjectToObject(o, "sound");
             cJSON_AddNumberToObject(so, "dba", std::round(sm.dba * 10) / 10);
             cJSON_AddNumberToObject(so, "cavitation", std::round(sm.cav * 100) / 100);
@@ -856,6 +856,7 @@ esp_err_t h_control(httpd_req_t *r) {
         if (act == "guide_reset") guide::reset();
         else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
         else if (act == "guide_units") { if (!guide::set_units(int(seconds))) return bad(r, "not now"); }
+        else if (act == "guide_mode") { if (!guide::set_mode(seconds != 0)) return bad(r, "not now"); }   // 1 = quick, 1 point; 0 = full
         else if (act == "guide_cancel") guide::cancel();
         else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);
@@ -1360,6 +1361,8 @@ int clients() {
     std::lock_guard<std::mutex> l(s_ws_mu);
     return int(s_ws.size());
 }
+
+int64_t state_seen_us() { return s_last_state.load(); }
 
 bool page_open() {
     const int64_t t = s_last_state.load();

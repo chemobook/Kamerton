@@ -24,11 +24,11 @@
       "In the stick's Settings there is a QR code: point the phone camera at it to join the stick's Wi-Fi") \
     X("Виброметр без гайда: живая вибрация, когда нужно просто посмотреть", \
       "Vibration meter without the guide: live vibration, when you just want to look") \
-    X("Оборотомер: направьте ИК-луч на метку на валу и смотрите обороты", \
+    X("Тахометр: направьте ИК-луч на метку на валу и смотрите обороты", \
       "Tachometer: aim the IR beam at a mark on the shaft and read the speed") \
-    X("Оборотомер показывает среднее и разброс: ровные ли обороты", \
+    X("Тахометр показывает среднее и разброс: ровные ли обороты", \
       "The tachometer shows the average and the spread: is the speed steady") \
-    X("Для асинхронного двигателя оборотомер оценивает скольжение", \
+    X("Для асинхронного двигателя тахометр оценивает скольжение", \
       "For an induction motor the tachometer estimates the slip") \
     X("Магнитометр, если он подключён, пишется сам во время замера", \
       "A magnetometer, if connected, records by itself during a check") \
@@ -46,8 +46,8 @@
       "The vibration of the base can be recorded as a background and subtracted: a setting on the page") \
     X("Мерьте регулярно, в одном и том же месте: тренд по одному агрегату важнее одной цифры", \
       "Measure regularly, at the same place: the trend of one machine matters more than one number") \
-    X("Звукометр: сравнивайте шум с прошлым замером того же агрегата", \
-      "Sound meter: compare the noise with the last check of the same machine") \
+    X("Шумомер: сравнивайте шум с прошлым замером того же агрегата", \
+      "Sound level meter: compare the noise with the last check of the same machine") \
     X("Экран можно повернуть на 180° в настройках на странице стика", \
       "The screen can be turned by 180° in the settings on the stick's page") \
     X("Яркость экрана меняется в настройках на странице стика", \

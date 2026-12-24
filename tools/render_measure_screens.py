@@ -213,23 +213,6 @@ class Screen:
         return s.replace(".", ",") if self.lang == "ru" else s
 
 
-def opt_name(s, o):
-    return s.gt({"HORIZ": "HORIZ", "VERT": "VERT", "UNIT": "UNIT", "BACK": "BACK", "GO": "GO", "SKIP": "OTHER", "AGAIN": "AGAIN", "NEW": "RESTART", "EXPRESS": "EXPRESS", "FULL": "FULL"}[o])
-
-
-def options(st):
-    step, kind, express = st["step"], st["kind"], st.get("express", True)
-    if step == "CHOOSE": return ["HORIZ", "VERT", "UNIT"]
-    if step == "HOW": return ["EXPRESS", "FULL", "BACK"]
-    if step == "POINT": return ["GO", "BACK"] if kind == "UNIT" and express else ["GO", "SKIP", "BACK"]
-    if step == "RESULT": return ["AGAIN", "NEW"] if kind == "UNIT" else ["AGAIN", "SKIP", "NEW"]
-    return []
-
-
-def gp_options(s, st):
-    o = options(st); s.items([opt_name(s, x) for x in o], st.get("sel", 0))
-
-
 def verdict(s, p):
     f = s.f
     c = ZONE_COL[1 if p["zone"] == 2 else p["zone"]] if p["zone"] else TEXT
@@ -250,16 +233,6 @@ def verdict(s, p):
     if l2: f.text(s.gt(l2), RX, 102, 14, MUTED, what="verdict 2", limit=RX + RW + 2)
 
 
-def axes(s, st, p):
-    vert = st.get("vertical")
-    names = ["AX_X1" if vert else "AX_V", "AX_X2" if vert else "AX_X", "AX_A"]
-    big = 1 if p["dir"][1] > p["dir"][0] else 0
-    for i in range(3):
-        hi = i == big
-        s.f.text(s.gt(names[i]), RX, 38 + i * 26, 14, TEXT if hi else MUTED, what="axis")
-        s.f.text(s.num(max(0, p["dir"][i])), 150, 34 + i * 26, 18, ACCENT if hi else MUTED, "tr", what="axis value")
-
-
 def kind_art(st): return "U" if st["kind"] == "UNIT" else "V" if st.get("vertical") else "H"
 
 
@@ -274,41 +247,8 @@ def unit_place(s, st):
     s.title(s.gt("UNIT"))
     if many: s.f.text(unit_count(s, st), RX, 28, 14, ACCENT, what="counter")
     s.lines([s.gt("UNIT_1"), s.gt("UNIT_2")], 48 if many else 34, 24, 18, TEXT)
-    s.foot("F_GO")
-
-
-QR_PLACEHOLDER = True
-def phone(s, st, clients):
-    f = s.f
-    if clients == 1:   # the page is open
-        s.art(kind_art(st), True, -1); s.title(s.gt("CONN"))
-        f.text(s.gt("CONN_0"), RX, 26, 18, TEXT, what="conn 0")
-        f.text(s.gt("CONN_1"), RX, 56, 14, MUTED, what="conn 1"); f.text(s.gt("CONN_2"), RX, 72, 14, MUTED, what="conn 2")
-        s.foot("F_EXIT"); return
-    f.rrect(QR_PX, QR_PY, QR_PS, QR_PS, 6, TEXT)
-    f.plates.append((QR_PX, QR_PY, QR_PX + QR_PS - 1, QR_PY + QR_PS - 1))
-    n = 29; th = QR_W // n; off = (QR_W - n * th) // 2   # the way LovyanGFX's qrcode() lays it out (version 3, no margin)
-    import random
-    rnd = random.Random(5)
-    def finder(i, j): return (i < 7 and j < 7) or (i > n - 8 and j < 7) or (i < 7 and j > n - 8)
-    for j in range(n):
-        for i in range(n):
-            if finder(i, j):
-                ii = i if i < 7 else i - (n - 7); jj = j if j < 7 else j - (n - 7)
-                on = ii in (0, 6) or jj in (0, 6) or (2 <= ii <= 4 and 2 <= jj <= 4)
-            else: on = rnd.random() < .5
-            if on: f.rect(QR_X + off + i * th, QR_Y + off + j * th, th, th, BG)
-    x0 = QR_TX
-    if clients == 2:   # a phone is on the network, the page is not open: the address as a code
-        f.text(s.gt("OPEN"), x0, TITLE_Y, 18, TEXT, what="open"); f.text(s.gt("OPEN_1"), x0, 24, 18, TEXT, what="open 1")
-        f.text(s.gt("OPEN_2"), x0, 47, 14, MUTED, what="open 2"); f.text(s.gt("QR_CAM"), x0, 65, 14, MUTED, what="qr")
-        f.text("192.168.4.1", x0, 83, 14, TEXT, what="addr"); f.text(s.gt("F_EXIT"), x0, FOOT_Y, 14, MUTED, what="foot exit")
-        return
-    f.text(s.gt("PHONE"), x0, TITLE_Y, 18, TEXT, what="phone title")
-    f.text(s.gt("QR_CAM"), x0, 26, 14, MUTED, what="qr")
-    f.text(s.gt("NET"), x0, 47, 14, MUTED, what="net"); f.text("KAMERTON", x0, 61, 14, TEXT, what="ssid")
-    f.text(s.gt("PASS"), x0, 79, 14, MUTED, what="pass label"); f.text(FAKE_PASS, x0, 93, 14, TEXT, what="pass")
-    f.text(s.gt("F_EXIT"), x0, FOOT_Y, 14, MUTED, what="foot exit")
+    s.f.text(s.gt("START_P"), RX, 94 if many else 84, 14, MUTED, what="start on the page")
+    s.foot("F_EXIT")
 
 
 def tacho_stub(s, low):
@@ -348,28 +288,21 @@ def tall(lang, name, step, left=7, full=False, hint=None, progress=.55):
     return s
 
 
-def draw(lang, name, st, low=False, clients=0, phone_only=False):
+def draw(lang, name, st, low=False):
     s = Screen(lang, name); f = s.f
     step = st["step"]
     if name == "tacho-stub":
         tacho_stub(s, low); return s
-    if phone_only:
-        if st["kind"] == "UNIT" and step == "POINT" and clients == 1: unit_place(s, st)
-        else: phone(s, st, clients)
-        s.batt(low); return s
-    if step == "CHOOSE":
-        s.art("U" if st["sel"] == 2 else "V" if st["sel"] == 1 else "H", True, -1)
-        s.title(s.gt("CHOOSE")); gp_options(s, st); s.foot("F_SEL")
-    elif step == "HOW":
-        s.art(kind_art(st), False, -1)
-        if st["sel"] == 0: s.caption(s.gt("CAP_1PT"), s.gt("CAP_10S"))
-        elif st["sel"] == 1: s.caption(s.gt("CAP_PTS") + str(st.get("units", 1)) if st["kind"] == "UNIT" else s.gt("CAP_4PT"), s.gt("CAP_REPORT"))
-        s.title(s.gt("HOW")); gp_options(s, st); s.foot("F_SEL")
+    if step == "CHOOSE":   # the page has not chosen yet
+        s.art("H", True, -1)
+        s.title(s.gt("IDLE"))
+        f.text(s.gt("CONN_1"), RX, 30, 14, MUTED, what="idle 1"); f.text(s.gt("CONN_2"), RX, 46, 14, MUTED, what="idle 2")
+        s.foot("F_EXIT")
     elif step == "POINT":
         if st["kind"] == "UNIT": unit_place(s, st)
         else:
             s.art(kind_art(st), False, st["point"]); s.point_caption(st["point"])
-            s.title(s.gt("WHERE")); gp_options(s, st); s.foot("F_SEL")
+            s.title(s.gt("WHERE")); f.text(s.gt("START_P"), RX, 34, 14, MUTED, what="start on the page"); s.foot("F_EXIT")
     elif step in ("COUNT", "MEASURE"):
         unit = st["kind"] == "UNIT"
         s.art(kind_art(st), False, -1 if unit else st["point"])
@@ -388,17 +321,15 @@ def draw(lang, name, st, low=False, clients=0, phone_only=False):
             f.rect_outline(RX, 64, 138, 9, MUTED); f.rect(RX, 64, max(2, int(138 * st["progress"])), 9, ACCENT)
         s.foot("F_CANCEL")
     elif step == "RESULT":
-        p = st["p"]; v = st["rview"]; unit = st["kind"] == "UNIT"
+        p = st["p"]; unit = st["kind"] == "UNIT"
         s.art(kind_art(st), False, -1 if unit else st["point"])
         if unit: unit_caption(s, st)
         else: s.point_caption(st["point"])
-        if v == 2:
-            s.title(s.gt("NEXT")); gp_options(s, st); s.foot("F_SEL")
-        else:
-            s.title(s.gt("RESULT"))
-            if v == 1 and not unit and p["dir"][2] >= 0: axes(s, st, p)
-            else: verdict(s, p)
-            s.foot("F_NEXT")
+        s.title(s.gt("RESULT")); verdict(s, p); s.foot("F_EXIT")
+    else:   # SUMMARY: the page has it
+        s.art(kind_art(st), True, -1)
+        s.title(s.gt("DONE")); f.text(s.gt("DONE_1"), RX, 30, 14, MUTED, what="done 1"); f.text(s.gt("CONN_2"), RX, 46, 14, MUTED, what="done 2")
+        s.foot("F_EXIT")
     s.batt(low)
     return s
 
@@ -410,34 +341,27 @@ LIST_T6 = [
     ("choose", dict(S1, step="CHOOSE")),
     ("point", dict(S1, step="POINT")),
     ("count", dict(S1, step="COUNT", left=7)),
-    ("result", dict(S1, step="RESULT", p=P_B, rview=0)),
-    ("next", dict(S1, step="RESULT", p=P_B, rview=2)),
+    ("result", dict(S1, step="RESULT", p=P_B)),
+    ("done", dict(S1, step="SUMMARY")),
 ]
 LIST_REST = [
-    ("choose-v", dict(S1, step="CHOOSE", sel=1)),
-    ("choose-u", dict(S1, step="CHOOSE", sel=2)),
-    ("how", dict(S1, step="HOW")),
     ("point-pump", dict(S1, step="POINT", point=3)),
     ("point-vertical", dict(S1, step="POINT", vertical=True)),
     ("count-vertical", dict(S1, step="COUNT", vertical=True, left=7)),
     ("moved", dict(S1, step="COUNT", hint="MOVED", left=7)),
     ("measuring", dict(S1, step="MEASURE", progress=.55)),
-    ("result-axes", dict(S1, step="RESULT", p=P_B, rview=1)),
-    ("phone-qr", dict(S1, step="POINT", phone=True, clients=0)),
-    ("phone-on", dict(S1, step="POINT", phone=True, clients=1)),
     ("unit-set", dict(S1, kind="UNIT", step="POINT")),
-    ("unit-2", dict(S1, kind="UNIT", express=False, units=3, step="POINT", point=1, phone=True, clients=1)),
-    ("unit-result", dict(S1, kind="UNIT", step="RESULT", p=P_A_UNIT, rview=0)),
+    ("unit-2", dict(S1, kind="UNIT", express=False, units=3, step="POINT", point=1)),
+    ("unit-result", dict(S1, kind="UNIT", step="RESULT", p=P_A_UNIT)),
     ("tacho-stub", dict(S1, step="POINT")),
 ]
-EXTRA = [   # not in the approved sheets: the other warnings, a zone C pump, no norm, overload, the low battery, a phone on the network without the page
-    ("phone-open", dict(S1, step="POINT", phone=True, clients=2)),
+EXTRA = [   # the other warnings, a zone C pump, no norm, overload, the low battery
     ("extra-along", dict(S1, step="COUNT", hint="ALONG", left=7)),
     ("extra-nosensor", dict(S1, step="COUNT", hint="NOSENS", left=7)),
-    ("extra-zone-c", dict(S1, step="RESULT", p=dict(zone=3, v=5.8, dir=[5.8, 4.0, 1.0]), rview=0)),
-    ("extra-zone-d", dict(S1, step="RESULT", p=dict(zone=4, v=12.4, dir=[12.4, 4.0, 1.0]), rview=0)),
-    ("extra-overload", dict(S1, step="RESULT", p=dict(zone=0, over=True, v=3.5, dir=[3.5, 2.0, 1.0]), rview=0)),
-    ("extra-nonorm", dict(S1, kind="UNIT", step="RESULT", p=dict(zone=0, v=3.4, dir=[-1, -1, -1]), rview=0)),
+    ("extra-zone-c", dict(S1, step="RESULT", p=dict(zone=3, v=5.8, dir=[5.8, 4.0, 1.0]))),
+    ("extra-zone-d", dict(S1, step="RESULT", p=dict(zone=4, v=12.4, dir=[12.4, 4.0, 1.0]))),
+    ("extra-overload", dict(S1, step="RESULT", p=dict(zone=0, over=True, v=3.5, dir=[3.5, 2.0, 1.0]))),
+    ("extra-nonorm", dict(S1, kind="UNIT", step="RESULT", p=dict(zone=0, v=3.4, dir=[-1, -1, -1]))),
     ("extra-low-battery", dict(S1, step="POINT", point=2, low=True)),
     ("extra-vertical-b", dict(S1, step="POINT", vertical=True, point=3)),
 ]
@@ -470,7 +394,7 @@ def sheet_tall(screens, cols=3, gap=20, bg=0x282828):
 def build(lang, items):
     out = []
     for name, st in items:
-        out.append(draw(lang, name, st, low=st.get("low", False), clients=st.get("clients", 0), phone_only=st.get("phone", False)))
+        out.append(draw(lang, name, st, low=st.get("low", False)))
     return out
 
 

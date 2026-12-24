@@ -143,7 +143,7 @@ def state():
 
 
 def extra_state():
-    """Tachometer, sound meter and Bridge figures (made up), so that their pages show something."""
+    """Tachometer, sound level meter and Bridge figures (made up), so that their pages show something."""
     if ARGS.cardputer: return {}
     return dict(tacho_hw=True, tacho=dict(rpm=1480, avg=1480, spread=6.2, echo=True, revs=4120, test=None),
                 sound=dict(dba=74, cavitation=.30, bearings=.55, impacts=.20, background=False, learning=False, bg_wait=0),
@@ -151,7 +151,7 @@ def extra_state():
                             pitch_t=6.1, pitch_amp=1.8, heave_t=9.2, az_rms=.12, az_max=.38, slams_h=2, gm=.85, a_bow=.21, resonance=0, zeroing=0))
 BRIDGE = dict(mode=False)
 
-GD = dict(units=1, step=0, kind=0, vert=False, pt=0, left=0, cnt=10, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
+GD = dict(want_ex=False, express=False, units=1, step=0, kind=0, vert=False, pt=0, left=0, cnt=10, pr=0, hint=0, walk=0, pts=[{}] * 4, t=0)
 def guide():
     """The step-by-step measurement of main/guide.cpp, roughly: a short countdown, made-up figures."""
     g = GD
@@ -169,14 +169,16 @@ def guide():
     ab, bc, cd = (0, 0, 0) if g['kind'] and not kw else ((.71, 1.8, 4.5) if kw <= 15 else (1.12, 2.8, 7.1) if kw <= 75 else (1.8, 4.5, 11.2)) if g['kind'] else (3.2, 5.1, 8.5)
     for p in g['pts']:
         if 'v' in p: p['z'] = 0 if not ab else 1 + (p['v'] >= ab) + (p['v'] >= bc) + (p['v'] >= cd)
-    return dict({k: v for k, v in g.items() if k != 't'}, ab=ab, bc=bc, cd=cd, n=[4, g['units']][g['kind']])
+    return dict({k: v for k, v in g.items() if k != 't'}, ab=ab, bc=bc, cd=cd, n=npts())
+def npts():
+    return [4, 1 if GD['express'] else GD['units']][GD['kind']]
 def guide_take(n):
     g = GD
     def nxt():
-        if g['pt'] + 1 < [4, g['units']][g['kind']]: g.update(pt=g['pt'] + 1, step=1)
+        if g['pt'] + 1 < npts(): g.update(pt=g['pt'] + 1, step=1)
         else: g.update(step=5, walk=g['walk'] + 1)
-    if n < 3: g.update(kind=n // 2, pt=0, vert=n == 1, pts=[{} for _ in range([4, g['units']][n // 2])], step=1)
-    elif n in (3, 9): g['step'] = 0
+    if n < 3: g.update(kind=n // 2, pt=0, vert=n == 1, express=g['want_ex'], step=1); g['pts'] = [{} for _ in range(npts())]
+    elif n in (3, 9): g.update(step=0, express=False)
     elif n in (4, 8): g.update(step=2, t=time.time(), left=g['cnt'])
     elif n in (5, 7): nxt()
     elif n == 6: g.update(step=5, walk=g['walk'] + 1)
@@ -305,9 +307,10 @@ class H(BaseHTTPRequestHandler):
                 threading.Thread(target=done, daemon=True).start()
             elif a == 'guide_take': guide_take(int(o['seconds']))
             elif a == 'pump_mag': GD['mag_skip'] = bool(int(o['seconds']))
+            elif a == 'guide_mode' and GD['step'] == 0: GD['want_ex'] = bool(int(o['seconds']))
             elif a == 'guide_cancel': GD['step'] = 1
             elif a == 'guide_timer': GD['cnt'] = int(o['seconds'])
-            elif a == 'guide_units' and GD['kind'] == 1 and not any('v' in p for p in GD['pts']) and 1 <= int(o['seconds']) <= 4: GD.update(units=int(o['seconds']), pts=[{} for _ in range(int(o['seconds']))])
+            elif a == 'guide_units' and GD['kind'] == 1 and not GD['express'] and not any('v' in p for p in GD['pts']) and 1 <= int(o['seconds']) <= 4: GD.update(units=int(o['seconds']), pts=[{} for _ in range(int(o['seconds']))])
             elif a == 'guide_point': GD.update(pt=int(o['seconds']), step=1)
             elif a == 'mag_rec': MAG['rec'] = not MAG['rec']; MAG['n'] = MAG['n'] + 1000 if not MAG['rec'] else 0
             elif a == 'bg_clear': bg['data'] = None

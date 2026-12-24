@@ -333,7 +333,7 @@ void task(void *) {
                 continue;
             }
             if (!get_bufs()) {
-                ESP_LOGE(TAG, "No memory for the sound meter");
+                ESP_LOGE(TAG, "No memory for the sound level meter");
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }

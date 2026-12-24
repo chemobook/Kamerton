@@ -216,8 +216,8 @@ def screens(en):
     f.text(tr(en, "синяя: мерить", "blue: measure"), 120, 101, 14, MUTED, "tc", what="foot1"); foot_exit(f, en)
 
     # ---- 8. the tachometer with the magnetometer plugged in ---------------------------------------------------------
-    f = new("8 Оборотомер: магнитометр подключён")
-    title(f, en, tr(en, "Оборотомер", "Tachometer"))
+    f = new("8 Тахометр: магнитометр подключён")
+    title(f, en, tr(en, "Тахометр", "Tachometer"))
     f.text(tr(en, "Отключите", "Unplug the"), 120, 28, 18, WARN, "tc", what="plug1")
     f.text(tr(en, "магнитометр:", "magnetometer:"), 120, 50, 18, WARN, "tc", what="plug2")
     f.text(tr(en, "он закрывает", "it blocks the"), 120, 72, 18, TEXT, "tc", what="plug3")

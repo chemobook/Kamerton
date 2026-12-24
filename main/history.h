@@ -1,6 +1,6 @@
 #pragma once
 // History for the graph pages (the stick only): a background sampler keeps the last 10 minutes of the
-// Magnetometer, the Vibration meter and the Sound meter, one record a second, in PSRAM, plus the last seconds
+// Magnetometer, the Vibration meter and the Sound level meter, one record a second, in PSRAM, plus the last seconds
 // of the magnetometer live (20 a second). The tachometer keeps its own 3 minutes (tacho.h).
 // The history of a function is kept while any page of that function is open and dropped when the user leaves it.
 #include <cstdint>

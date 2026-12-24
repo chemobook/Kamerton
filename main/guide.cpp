@@ -22,10 +22,8 @@ int s_mn = 0;        // result seen when the measurement started
 
 constexpr float MOVED_COS = 0.966f;      // 15 degrees
 
-constexpr bool ASK_HOW = !board::CARDPUTER;   // the stick asks "express or full"; the Cardputer goes on as before
-
 void go(Step st) {
-    if (st == CHOOSE) s.express = false, s.via_how = false;
+    if (st == CHOOSE) s.express = false;
     s.step = st;
     s.sel = 0;
     s.hint = H_NONE;
@@ -58,10 +56,10 @@ void begin(Kind k) {
     for (auto &p : s.pts) p = Point();
 }
 
-// web = the page chose it: it has its own way to say express or full (a full walk), so the question is for the stick's buttons only.
+// The object is chosen: the point comes next. On the stick the page said before whether it is a quick check or a full walk.
 void after_choice(bool web) {
-    if (ASK_HOW && !web) s.via_how = true, go(HOW);
-    else go(POINT);
+    go(POINT);
+    s.express = web && s.want_express;
 }
 
 void take(Opt o, int64_t now, bool web) {
@@ -69,9 +67,7 @@ void take(Opt o, int64_t now, bool web) {
     case O_HORIZ: begin(PUMP); after_choice(web); break;
     case O_VERT: begin(PUMP); s.vertical = true; after_choice(web); break;
     case O_UNIT: begin(UNIT); after_choice(web); break;
-    case O_EXPRESS: s.express = true; go(POINT); break;
-    case O_FULL: s.express = false; go(POINT); break;
-    case O_BACK: go(s.step == POINT && s.via_how ? HOW : CHOOSE); break;
+    case O_BACK: go(CHOOSE); break;
     case O_GO: case O_AGAIN: count(now); break;
     case O_NEXT:
         while (s.point + 1 < points(s) && s.pts[s.point + 1].done) ++s.point;   // the page may go out of order
@@ -91,7 +87,6 @@ int opts(const State &st, Opt o[3]) {
     auto set = [&](Opt a, Opt b, Opt c) { o[0] = a, o[1] = b, o[2] = c; return c != O_NONE ? 3 : b != O_NONE ? 2 : a != O_NONE ? 1 : 0; };
     switch (st.step) {
     case CHOOSE: return set(O_HORIZ, O_VERT, O_UNIT);
-    case HOW: return set(O_EXPRESS, O_FULL, O_BACK);
     case POINT: {
         if (st.kind == UNIT && st.express) return set(O_GO, O_BACK, O_NONE);
         if (st.express) return set(O_GO, O_SKIP, O_BACK);
@@ -163,7 +158,7 @@ int points(const State &st) {
 bool set_units(int n) {
     std::lock_guard<std::mutex> l(s_mu);
     if (n < 1 || n > MAX_POINTS) return false;
-    if (s.kind != UNIT || s.express || (s.step != POINT && s.step != HOW)) return false;
+    if (s.kind != UNIT || s.express || s.step != POINT) return false;
     for (auto &p : s.pts) if (p.done) return false;
     s.units = n;
     return true;
@@ -171,13 +166,17 @@ bool set_units(int n) {
 
 int options(const State &st, Opt o[3]) { return opts(st, o); }
 
-bool phone_only(const State &st) {
-    return ASK_HOW && !st.express && (st.step == POINT || st.step == RESULT || st.step == SUMMARY);
+bool set_mode(bool express) {
+    std::lock_guard<std::mutex> l(s_mu);
+    if (board::CARDPUTER || s.step != CHOOSE) return false;
+    s.want_express = express;
+    return true;
 }
+bool express_mode() { std::lock_guard<std::mutex> l(s_mu); return s.want_express; }
 
-Link phone_link(bool page_open, int ap_stations, bool sta_only) {
-    if (page_open) return LINK_PAGE;
-    return ap_stations > 0 || sta_only ? LINK_NET : LINK_NONE;
+bool abandoned(const State &st, int64_t now_us, int64_t page_seen_us, int64_t entered_us) {
+    if (st.step == COUNT || st.step == MEASURE) return false;
+    return now_us - std::max(page_seen_us, entered_us) > QUIET_US;
 }
 
 int worst(const State &st) {
@@ -194,17 +193,15 @@ int worst(const State &st) {
 bool click(int64_t) {
     std::lock_guard<std::mutex> l(s_mu);
     if (s.step == COUNT || s.step == MEASURE) { stop(); return true; }
-    if (phone_only(s)) return true;   // the points, start, repeat and summary: from the phone
     Opt o[3];
     int n = opts(s, o);
-    if ((s.step == CHOOSE || s.step == HOW) && s.sel + 1 >= n) { s.sel = 0; return false; }
+    if (s.step == CHOOSE && s.sel + 1 >= n) { s.sel = 0; return false; }
     s.sel = (s.sel + 1) % n;
     return true;
 }
 
 void hold(int64_t now) {
     std::lock_guard<std::mutex> l(s_mu);
-    if (phone_only(s)) { take(O_BACK, now, false); return; }   // the only thing the stick does here: out, back
     Opt o[3];
     int n = opts(s, o);
     if (n) take(o[s.sel], now, false);

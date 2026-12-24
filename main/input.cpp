@@ -103,13 +103,13 @@ void front_click() {
     else ui::page_step(1);
 }
 
-// Long press (Enter on the Cardputer): pause, or a new reading; on the sound meter it records the
+// Long press (Enter on the Cardputer): pause, or a new reading; on the sound level meter it records the
 // background instead (or forgets it), on the Bridge it takes the position now for 0.
 void front_hold() {
     if (bridge::mode()) {   // a long press of the big button leaves the Bridge mode
         if (bridge::key_in_mode(true, true) == bridge::Key::EXIT) {
             ui::bridge_mode(false);
-            ui::toast(settings::en() ? "Tilt and motion mode off" : "Режим «Наклон и качка» выключен");
+            ui::toast(settings::en() ? "Inclinometer mode off" : "Режим «Инклинометр» выключен");
         }
         return;
     }
@@ -145,7 +145,7 @@ void front_hold() {
         if (board::KEYBOARD) ui::page_step(1);   // stick a short press does, and a long one does nothing.
         return;
     }
-    if (ui::func() == 2) return;   // sound meter test: nothing to pause
+    if (ui::func() == 2) return;   // sound level meter test: nothing to pause
     if (ui::func() == 1) {         // tachometer: the vibration analysis is not shown here, so only a new reading
         tacho::reset();
         ui::toast(settings::en() ? "New reading" : "Новый замер");

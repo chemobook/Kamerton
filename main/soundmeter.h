@@ -1,5 +1,5 @@
 #pragma once
-// Sound meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
+// Sound level meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
 // Runs only while its screen is shown. Every ~0.1 s a 1024-sample block at 16 kHz is analysed:
 //   level     A-weighted level, a guide only (the microphone is not calibrated: about ±5 dB);
 //   cavitation  how broadband and flat the 1-7 kHz noise is (cavitation hiss);
@@ -24,7 +24,7 @@ struct State {
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
 State state();
-// Test of the microphone with the file from the Telegram bot ("Sound meter test"), on the test page
+// Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.
 constexpr int TEST_CHECKS = 5;   // microphone, cavitation, bearings, impacts, level step

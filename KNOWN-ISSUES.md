@@ -19,18 +19,18 @@
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
 
 ## Новое в 0.5.0, не проверено на железе / New in 0.5.0, not yet checked on hardware
-- **QR-код сети в полном замере** (модуль 4 px) читается камерой телефона: проверено владельцем на стике.
-  *The Wi-Fi QR code of the full walk is read by a phone camera: checked by the owner on the stick.*
-- **Оборотомер:** критерии «устойчивого сигнала» проверены только на синтетических потоках, на настоящем стике с меткой не проверены; задержка первого числа и ложные числа при сильном солнце или лампе неизвестны. Раз в час возможно одно короткое ложное число в очень шумных условиях.
+- **QR-код сети** (в «Настройках», модуль 4 px) читается камерой телефона: проверено владельцем на стике.
+  *The Wi-Fi QR code in Settings is read by a phone camera: checked by the owner on the stick.*
+- **Тахометр:** критерии «устойчивого сигнала» проверены только на синтетических потоках, на настоящем стике с меткой не проверены; задержка первого числа и ложные числа при сильном солнце или лампе неизвестны. Раз в час возможно одно короткое ложное число в очень шумных условиях.
   *The steady-signal criteria of the tachometer were tested on synthetic streams only, not on a real stick with a mark.*
-- **«Наклон и качка» на стике** открывается только командой со страницы; открытие и живой график на железе не проверены.
-  *The Tilt and motion screens open from the page only; not verified on the device.*
+- **«Инклинометр» на стике** открывается только командой со страницы; открытие и живой график на железе не проверены.
+  *The Inclinometer screens open from the page only; not verified on the device.*
 - **Профиль «Судно»** хранится в браузере (localStorage); в другом браузере он включится сам, только если данные судна есть в приборе.
   *The "Ship" profile is kept in the browser; another browser switches it on only if ship data is stored on the device.*
 - **Юнит:** число точек выбирается на странице и не хранится на приборе между перезапусками.
   *The number of unit points is chosen on the page; it is not kept across restarts.*
-- **Какой экран стик показывает в полном замере:** «Продолжите на телефоне» (страница открыта и опрашивает прибор), «Откройте страницу на телефоне» с QR-адресом (телефон в сети стика, страницы нет) или QR сети (никого). Страница, которую телефон усыпил, через 6 секунд считается закрытой. Стик не видит телефоны в домашней сети (он считает только подключённых к его собственной сети KAMERTON), поэтому в домашней сети без собственной показывает «Откройте страницу» всегда, пока страница не откроется. Автопереход страницы на вкладку замера и три экрана на приборе не проверены.
-  *The stick tells three cases apart in a full walk: the page is open and polling ("Continue on the phone"), a phone on its own network without the page ("Open the page on the phone", a QR with the address), or nobody (the Wi-Fi QR). A page the phone put to sleep counts as closed after 6 s. The stick cannot see phones on a home network (it counts only stations of its own KAMERTON network), so on a home network alone it shows "Open the page" until the page is open. The page's jump to the measurement tab and the three screens have not been checked on the device.*
+- **Замер вибрации ведёт страница:** экраны стика (куда поставить, отсчёт, ход, результат) показываются по команде страницы; на железе не проверены. Если страница замолчала (телефон погас) в начатой точке, точка доводится до конца, результат ждёт страницу; если страница молчит больше 3 минут и ничего не мерится, стик возвращается к «Виброметру». Сторож времени проверен только тестом на компьютере.
+  *The page drives the vibration test: the stick shows the step the page is at; not verified on the device. A started point finishes even if the phone goes dark, and the result waits for the page; after more than 3 minutes of silence with nothing measured the stick goes back to the Vibration screen. The timer is tested on a computer only.*
 - **Магнитометр:** на настоящем насосе (поле от двигателя, шум от питания) не проверялся. Частота выборки около 260 Гц (по замеру), а не 200 Гц.
   *Magnetometer: not yet checked on a real pump (motor field, supply noise). The sample rate is about 260 Hz (measured), not 200 Hz.*
 - **Cardputer ADV:** в 0.5.0 у него нет новых функций (замера вибрации, магнитометра, графиков, режима ожидания; виброметра на нём нет с 0.3.6). Обновилась только веб-страница; прошивка собирается и проходит тесты на компьютере, но на самом приборе эту версию не запускали.

@@ -65,6 +65,7 @@ void task(void *) {
     int prev = -1;
     int64_t t_sec = esp_timer_get_time();
     uint32_t last_seq = 0;
+    int64_t t_res = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(50));
         int f = s_func.load();
@@ -108,8 +109,10 @@ void task(void *) {
         VibSec vs = {};
         if (f == VIB) {
             analysis::Result r = analysis::latest(false);
-            ok = r.seq != 0 && r.seq != last_seq;   // a fresh result in this second (not while standing still in standby)
-            last_seq = r.seq;
+            // The analysis gives a result about every 1.2 s, so one second in four or five has none of its own: that second
+            // took the last result, otherwise the minute graph had a hole there. Stale for 3 s (standby) = no data.
+            if (r.seq != last_seq) last_seq = r.seq, t_res = now;
+            ok = r.seq != 0 && now - t_res < 3000000;
             for (int a = 0; a < 3; ++a) vs.v[a] = r.v_eff[a];
             vs.ok = ok;
         }

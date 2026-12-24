@@ -24,6 +24,7 @@
 #include "config.h"
 #include "mag.h"
 #include "mag_text.h"
+#include "mag_pages.h"
 #include "soundmeter.h"
 #include "soundtest.h"
 #include "fonts/font_14.h"
@@ -129,6 +130,8 @@ int g_nscales(int g) { return g == 3 ? 3 : 4; }
 std::atomic<int> s_page{PAGE_TITLE};        // the title, the key hint, then the address to open on the phone
 // The magnetometer on the header covers the IR port: while it is there the tachometer shows only a plug (gp_tacho_stub) and measures nothing.
 bool tacho_blocked() { return tacho::AVAILABLE && mag::AVAILABLE && func_of(s_page.load()) == 1 && mag::plugged(); }
+// No sensor on the wires: the Magnetometer is one plug screen (no pages to turn); the sensor comes, the pages come.
+bool mag_stub() { if constexpr (!mag::AVAILABLE) return false; else return func_of(s_page.load()) == FUNC_MAG && magpages::stub(mag::state().found); }
 std::atomic<bool> s_boot_link{false};       // that address still shows, nobody has changed the page
 int64_t s_boot_us = 0;
 std::atomic<uint32_t> s_rev{1};
@@ -221,9 +224,10 @@ void status_bar(const char *) {
     const char *title = settings::en() ? fn.en : fn.ru;
     text(title, 4, 2, &F14, TEXT);
     int x = 4 + (int)s_c.textWidth(title, &F14) + 8;
-    if (fn.n > 1) {
+    const int npages = magpages::count(!mag_stub(), fn.n);   // the Magnetometer's plug has one page: no dots
+    if (npages > 1) {
         int cur = index_in(f, page);
-        for (int i = 0; i < fn.n; ++i) {
+        for (int i = 0; i < npages; ++i) {
             if (i == cur) s_c.fillCircle(x + 3, 10, 3, ACCENT);
             else s_c.drawCircle(x + 3, 10, 3, DIM);
             x += 10;
@@ -2059,7 +2063,7 @@ std::string gs(float v, bool sign = false) {
     return r;
 }
 // Bottom line (the same place and colour as the foot of the choice screens and the graphs): what a long press of the big button does here.
-void mag_foot(MagText t) { text(mt(t), 120, 117, &F14, MUTED, textdatum_t::top_center); }
+void mag_foot(MagText t) { if (!mag_stub()) text(mt(t), 120, 117, &F14, MUTED, textdatum_t::top_center); }
 
 // The field on a log scale from 0.05 G to 8 G.
 float mag_level(float g) {
@@ -2069,12 +2073,12 @@ float mag_level(float g) {
 
 // No sensor on the wires (also while the zero point is being taken): says what to check.
 bool mag_wait(const mag::State &m) {
-    if (!m.found) {
-        text(mt(MT_NO_DATA), 120, 20, &F18, WARN, textdatum_t::top_center);
-        text(mt(MT_NOT_CONN), 120, 42, &F18, TEXT, textdatum_t::top_center);
-        text(mt(MT_WIRES_0), 120, 68, &F14, MUTED, textdatum_t::top_center);
-        text(mt(MT_WIRES_1), 120, 84, &F14, MUTED, textdatum_t::top_center);
-        text(mt(MT_WIRES_3), 120, 100, &F14, MUTED, textdatum_t::top_center);
+    if (!m.found) {   // the plug: what to do, what to check
+        text(mt(MT_STUB), 120, 22, &F18, WARN, textdatum_t::top_center);
+        text(mt(MT_WIRES_0), 120, 52, &F14, MUTED, textdatum_t::top_center);
+        text(mt(MT_WIRES_1), 120, 68, &F14, MUTED, textdatum_t::top_center);
+        text(mt(MT_WIRES_3), 120, 84, &F14, MUTED, textdatum_t::top_center);
+        gp_foot(gtext::F_FUNC);
         return true;
     }
     if (m.r.zeroing || !m.r.valid) {
@@ -2597,6 +2601,7 @@ void task(void *) {
                 hist_f = f;
             }
         }
+        if (mag_stub() && page != magpages::show(false, page, PAGE_MAG_VIEW)) s_page = page = PAGE_MAG_VIEW, ++s_rev;   // the sensor went while the stick stood on another page: back to the plug
         // Sensors of a function run only while its pages are shown; a test waits only on its own page.
         bool ir = (page == PAGE_TACHO || page == PAGE_G_TACHO || page == PAGE_TTEST) && !s_hold && !standby && !tacho_blocked(), mic = (page == PAGE_SOUND || page == PAGE_G_SND || page == PAGE_STEST) && !s_hold && !standby;
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
@@ -2667,7 +2672,7 @@ void task(void *) {
 }  // namespace
 
 void page_step(int dir) {
-    if (tacho_blocked()) return;   // the plug has no pages: the blue button does nothing, the top one changes the function
+    if (tacho_blocked() || mag_stub()) return;   // a plug has no pages: the blue button does nothing, the top one changes the function
     if (is_test(s_page)) {   // a button leaves a test: back to where it was opened from
         int b = s_test_back;
         s_page = (b > 0 && !is_test(b)) ? b : FUNCS_ALL[func_of(s_page)].pages[0];
@@ -2733,11 +2738,11 @@ void show_func_key(int n) {
 
 int func() { return func_of(s_page); }
 bool boot_link() { return s_boot_link; }
-int pages_in_func() { return FUNCS_ALL[func_of(s_page)].n; }
+int pages_in_func() { return magpages::count(!mag_stub(), FUNCS_ALL[func_of(s_page)].n); }
 
 // Long press of the big button on a Magnetometer page: the page's action (zero / reference / recording).
 void mag_hold() {
-    if (!mag::AVAILABLE || func_of(s_page) != FUNC_MAG) return;
+    if (!mag::AVAILABLE || func_of(s_page) != FUNC_MAG || mag_stub()) return;
     switch (s_page) {
     case PAGE_MAG_VIEW: mag::zero(); toast(mt(MT_TOAST_ZERO)); break;
     case PAGE_MAG_SOL: toast(mt(mag::ref_set_now() ? MT_TOAST_REF : MT_TOAST_NOREF)); break;

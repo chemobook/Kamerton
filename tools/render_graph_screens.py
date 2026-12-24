@@ -109,10 +109,11 @@ def mag(en, sc):
 
 def mag_none(en):
     f = Fb(240, 135); f.name = f"mag {'en' if en else 'ru'} no sensor"
-    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 4, 1, 0)
-    for t, y, sz, c in [(tr(en, "Нет данных", "No data"), 20, 18, WARN), (tr(en, "Датчик не подключён", "Sensor not connected"), 42, 18, TEXT),
-                        (tr(en, "Проверьте провода:", "Check the wires:"), 68, 14, MUTED), ("SCL G1, SDA G2", 84, 14, MUTED),
-                        (tr(en, "питание: 3V3_L2 и GND", "power: 3V3_L2 and GND"), 100, 14, MUTED)]:
+    top(f, en, tr(en, "Магнитометр", "Magnetometer"), 0, 0)   # the plug has one page: no dots
+    for t, y, sz, c in [(tr(en, "Подключите датчик", "Connect the sensor"), 22, 18, WARN),
+                        (tr(en, "Проверьте провода:", "Check the wires:"), 52, 14, MUTED), ("SCL G1, SDA G2", 68, 14, MUTED),
+                        (tr(en, "питание: 3V3_L2 и GND", "power: 3V3_L2 and GND"), 84, 14, MUTED),
+                        (tr(en, "верхняя: другая функция", "top: other function"), 117, 14, MUTED)]:
         txt(f, t, 120, y, sz, c, "tc", what="nosensor " + t)
     return f
 

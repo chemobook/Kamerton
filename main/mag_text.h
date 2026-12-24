@@ -16,8 +16,7 @@
     X(TOO_STRONG,  18, "Поле слишком сильное",      "Field too strong") \
     X(ZERO_STRONG, 14, "ноль возьмём при слабом поле", "zero is taken at a weaker field") \
     X(NO_SENSOR,   18, "Датчик не найден",          "Sensor not found") \
-    X(NO_DATA,     18, "Нет данных",                "No data") \
-    X(NOT_CONN,    18, "Датчик не подключён",       "Sensor not connected") \
+    X(STUB,        18, "Подключите датчик",         "Connect the sensor") \
     X(WIRES_0,     14, "Проверьте провода:",         "Check the wires:") \
     X(WIRES_1,     14, "SCL G1, SDA G2",            "SCL G1, SDA G2") \
     X(WIRES_2,     14, "G1 у наклейки, G2 у экрана", "G1 by the label, G2 by the screen") \

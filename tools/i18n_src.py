@@ -981,7 +981,7 @@ TR = {
 'Магнитометр': ('Magnetometer', 'Magnetometer', 'Magnetometer'),
 'Просмотр': ('Live view', 'Ansicht', 'Tingnan'),
 'Соленоид / катушка': ('Solenoid / coil', 'Magnetspule / Spule', 'Solenoid / coil'),
-'Датчик не найден. Проверьте провода: SCL G1, SDA G2.': ('Sensor not found. Check the wires: SCL G1, SDA G2.', 'Sensor nicht gefunden. Kabel prüfen: SCL G1, SDA G2.', 'Hindi nakita ang sensor. Suriin ang mga wire: SCL G1, SDA G2.'),
+'Подключите датчик. Проверьте провода: SCL G1, SDA G2.': ('Connect the sensor. Check the wires: SCL G1, SDA G2.', 'Sensor anschließen. Kabel prüfen: SCL G1, SDA G2.', 'Ikonekta ang sensor. Suriin ang mga wire: SCL G1, SDA G2.'),
 'Берём ноль… катушку пока не подносите.': ('Zeroing… keep the coil away for now.', 'Nullpunkt wird genommen… Spule noch nicht heranführen.', 'Kumukuha ng zero… ilayo muna ang coil.'),
 'Берём ноль…': ('Zeroing…', 'Nullpunkt…', 'Kumukuha ng zero…'),
 'Гс': ('G', 'G', 'G'),

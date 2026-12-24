@@ -506,7 +506,7 @@ details.more{margin:8px 0 0}
 <section class="fsec" id="f7">
 <div class="card">
   <div class="row" style="margin-bottom:10px"><span class="seg" id="mSub"><button data-v="view" class="on">Просмотр</button><button data-v="sol">Соленоид / катушка</button></span><span class="chip" id="mChip">—</span></div>
-  <div class="alarm hide" id="mNo">Датчик не найден. Проверьте провода: SCL G1, SDA G2.</div>
+  <div class="alarm hide" id="mNo">Подключите датчик. Проверьте провода: SCL G1, SDA G2.</div>
   <div class="hint hide" id="mZeroing">Берём ноль… катушку пока не подносите.</div>
   <div id="mView">
     <div class="bigrow">
@@ -1824,6 +1824,7 @@ function magDraw(d){magNow=d;
   else{V.textContent=T('ПОЛЕ ЕСТЬ');V.style.color='var(--A)';l1.textContent=magTypeLong(d);l2.textContent=d.sat?T('Поле слишком сильное: датчик за пределом диапазона.'):T('Поле {0} Гс',f(d.b,2));l3.textContent=ref>0?T('Эталон {0} Гс',f(ref,2)):T('Эталона нет')}}
 function magShow(s){const tab=document.querySelector('#ftabs [data-f="7"]');tab.classList.toggle('hide',!s.mag_hw);
   const o=s.mag;if(!o){return}
+  magFound=!!o.found;$('mSub').classList.toggle('hide',!magFound);magSubShow(magSub);   // no sensor: only the plug (the alarm), no sub-pages
   $('mChip').textContent=o.found?T('Датчик')+': '+o.chip:'—';
   $('mNo').classList.toggle('hide',o.found);$('mZeroing').classList.toggle('hide',!(o.found&&o.zeroing));
   const rec=$('mRec');rec.textContent=o.rec?T('Остановить запись'):T('Запись сырых данных');rec.classList.toggle('on',!!o.rec);
@@ -1837,7 +1838,8 @@ function magRefDraw(keep){const a=magRefs(),s=$('mRefSel');const cur=keep!=null?
   s.value=a[cur]?String(cur):(a.length?String(a.length-1):'-1')}
 function magJDraw(){const a=magJrn();
   $('mJ').innerHTML=a.length?`<tr><th>${T('Время')}</th><th>${T('Название')}</th><th>${T('Поле')}, ${T('Гс')}</th><th>${T('Тип')}</th><th>${T('Результат')}</th></tr>`+a.slice().reverse().map(r=>`<tr><td>${dt(r.t)}</td><td>${esc(r.name)}</td><td>${f(r.b,2)}</td><td>${r.ac?T('Переменное {0} Гц',Math.round(r.hz)):T('Постоянное')}</td><td>${T(r.v==='ok'?'ПОЛЕ ЕСТЬ':r.v==='weak'?'СЛАБОЕ ПОЛЕ':'ПОЛЯ НЕТ')}</td></tr>`).join(''):`<tr><td class="unit">${T('Журнал пуст')}</td></tr>`}
-function magSubShow(v){magSub=v;segSet('mSub',v);$('mView').classList.toggle('hide',v!=='view');$('mSol').classList.toggle('hide',v!=='sol')}
+let magFound=false;
+function magSubShow(v){magSub=v;segSet('mSub',v);$('mView').classList.toggle('hide',!magFound||v!=='view');$('mSol').classList.toggle('hide',!magFound||v!=='sol')}
 seg('mSub',b=>magSubShow(b.dataset.v));
 $('mZero').onclick=()=>api('/api/control',{action:'mag_zero'}).then(()=>{toast(T('Берём ноль…'));poll()}).catch(e=>toast(T('Ошибка')+': '+e.message));
 $('mRec').onclick=()=>api('/api/control',{action:'mag_rec'}).then(poll).catch(e=>toast(T('Ошибка')+': '+e.message));

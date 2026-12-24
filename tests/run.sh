@@ -12,6 +12,9 @@ echo "== page: firmware update check"
 node tests/ota_check.js
 echo "== page: device card"
 node tests/card_check.js
+echo "== echo ranging (simulated pipe)"
+node tests/echo_check.js > "$T/echo.log" || { grep FAIL "$T/echo.log"; exit 1; }
+tail -1 "$T/echo.log"
 for board in "" "-DBOARD_CARDPUTER=1"; do
     echo "== ${board:+Cardputer ADV}${board:-M5StickS3}" | sed 's/-DBOARD.*//'
     ${CXX:-c++} -std=gnu++17 $F $board -I tests/stubs -I tests -I main -I "$CJ" \

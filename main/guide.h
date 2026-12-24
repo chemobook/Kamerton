@@ -54,6 +54,14 @@ int points(Kind k);                    // 4 on a pump (motor at the coupling, mo
 int options(const State &s, Opt out[3]);
 // A full walk (a pump or a unit) on the stick is run from the phone: the stick's buttons then only cancel a running measurement or go back.
 bool phone_only(const State &s);
+// What the stick says about the phone in a full walk (what it can know, and no more):
+//   LINK_PAGE: the device page is open and looking (it asked the state in the last seconds): "Continue on the phone";
+//   LINK_NET:  no page, but a phone is on the own network (stations > 0), or the stick is only on a home network where
+//              no phones can be counted (sta_only): how to open the page (a QR with its address);
+//   LINK_NONE: nobody: the QR of the own Wi-Fi.
+// Not told apart: a phone on a home network next to a stick that also keeps its own one (the stick does not see those).
+enum Link : uint8_t { LINK_NONE, LINK_NET, LINK_PAGE };
+Link phone_link(bool page_open, int ap_stations, bool sta_only);
 int worst(const State &s);             // index of the worst measured point, -1 = none
 // true: the press was used; false: past the last option of the first step (the device then shows its next page)
 bool click(int64_t now_us);

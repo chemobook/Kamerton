@@ -365,3 +365,22 @@ TEST("Guide: the express check of a unit stays one point (the largest of the thr
     CHECK(opts_of() == "go,back");
     cancel(), reset();
 }
+
+TEST("Guide: the phone in a full walk: page open / phone on the own network / nobody") {
+    CHECK(phone_link(true, 0, false) == LINK_PAGE);     // the page is looking: "Continue on the phone"
+    CHECK(phone_link(true, 2, false) == LINK_PAGE);     // a page wins over the count of stations
+    CHECK(phone_link(true, 0, true) == LINK_PAGE);
+    CHECK(phone_link(false, 1, false) == LINK_NET);     // a phone on the network, no page: how to open it
+    CHECK(phone_link(false, 0, true) == LINK_NET);      // only a home network: phones cannot be counted, the address is what helps
+    CHECK(phone_link(false, 0, false) == LINK_NONE);    // nobody: the QR of the own Wi-Fi
+}
+TEST("Guide: the walk is from the phone only in the full walk after the questions") {
+    cancel(), reset();
+    State s;
+    s.express = true, s.step = POINT;
+    CHECK(!phone_only(s));                              // an express check is done on the stick
+    s.express = false;
+    CHECK(phone_only(s) == !board::CARDPUTER);          // the full walk: the stick only shows the phone screens
+    s.step = COUNT;
+    CHECK(!phone_only(s));                              // a countdown and a measurement are the stick's own
+}

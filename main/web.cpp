@@ -469,7 +469,9 @@ static std::string refused_version() {
     return std::string(d.version, strnlen(d.version, sizeof d.version));
 }
 
+static std::atomic<int64_t> s_last_state{0};
 esp_err_t h_state(httpd_req_t *r) {
+    s_last_state = esp_timer_get_time();
     analysis::Result res = analysis::latest(false);
     Json o(cJSON_CreateObject());
     cJSON_AddStringToObject(o, "version", VIBRO_VERSION);
@@ -564,6 +566,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(go, "walk", g.walk);
         cJSON_AddNumberToObject(go, "n", guide::points(g.kind));
         cJSON_AddBoolToObject(go, "mag_skip", guide::mag_skipped());
+        if (guide::phone_only(g)) cJSON_AddTrueToObject(go, "phone");   // a full walk: the steps are on the page; it opens this tab by itself
         if (g.express) cJSON_AddTrueToObject(go, "express");
         num(go, "ab", g.ab, 2), num(go, "bc", g.bc, 2), num(go, "cd", g.cd, 2);
         cJSON *pa = cJSON_AddArrayToObject(go, "pts");
@@ -1353,6 +1356,11 @@ int64_t last_request_us() { return s_last_req.load(); }
 int clients() {
     std::lock_guard<std::mutex> l(s_ws_mu);
     return int(s_ws.size());
+}
+
+bool page_open() {
+    const int64_t t = s_last_state.load();
+    return t != 0 && esp_timer_get_time() - t < 6000000;
 }
 
 void start() {

@@ -717,28 +717,46 @@ void page_guide_tall(const guide::State &g) {
     s_c.setRotation(0);
 }
 
+// What the stick knows about the phone (guide.h phone_link): the page is open / a phone is on the network / nobody.
+bool net_only_home() { return net::connected() && !net::ap_active(); }   // only a home network: phones in it cannot be counted
+guide::Link phone_link() { return guide::phone_link(web::page_open(), net::ap_stations(), net_only_home()); }
+std::string page_addr() {   // where the page is: the own network, or the stick's address on the home one
+    std::string ip = net_only_home() ? net::ip() : std::string();
+    return ip.empty() ? "192.168.4.1" : ip;
+}
+
 // A full pump walk is driven from the phone: the stick says so, and shows the Wi-Fi code for a phone that is not connected yet.
 void page_guide_phone(bool tall = false) {
+    const guide::Link link = phone_link();
+    auto esc = [](const std::string &v) {
+        std::string o;
+        for (char c : v) {
+            if (strchr("\\;,:\"", c)) o += '\\';
+            o += c;
+        }
+        return o;
+    };
+    const std::string addr = page_addr();
+    const std::string wifi = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
+    const std::string page = "http://" + addr + "/";
     if (tall) {   // a unit's stick hangs upright: portrait, 135 x 240
         s_c.setRotation((4 - landscape(settings::get().flip)) & 3);
         auto mid = [&](const char *t, int y, const lgfx::IFont *f, uint32_t c) { text(t, 67, y, f, c, textdatum_t::top_center); };
-        mid(L("Работайте", "Work from"), 6, &F18, ACCENT);
-        mid(L("с телефона", "the phone"), 28, &F18, ACCENT);
-        if (web::clients() > 0) {
-            mid(L("Телефон", "Phone"), 90, &F14, TEXT);
-            mid(L("подключён", "connected"), 106, &F14, TEXT);
+        if (link == guide::LINK_PAGE) {
+            mid(L("Продолжите", "Continue"), 6, &F18, ACCENT);
+            mid(L("на телефоне", "on the phone"), 28, &F18, ACCENT);
+            mid(L("верхняя: выход", "top: exit"), 216, &F14, MUTED);
+        } else if (link == guide::LINK_NET) {
+            mid(L("Откройте", "Open"), 6, &F18, ACCENT);
+            mid(L("страницу", "the page"), 28, &F18, ACCENT);
+            mid(L("на телефоне", "on the phone"), 50, &F14, MUTED);
+            s_c.qrcode(page.c_str(), 15, 74, 105, 3);
+            mid(addr.c_str(), 188, &F14, TEXT);
             mid(L("верхняя: выход", "top: exit"), 216, &F14, MUTED);
         } else {
-            auto esc = [](const std::string &v) {
-                std::string o;
-                for (char c : v) {
-                    if (strchr("\\;,:\"", c)) o += '\\';
-                    o += c;
-                }
-                return o;
-            };
-            std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-            s_c.qrcode(url.c_str(), 15, 54, 105, 3);
+            mid(L("Работайте", "Work from"), 6, &F18, ACCENT);
+            mid(L("с телефона", "the phone"), 28, &F18, ACCENT);
+            s_c.qrcode(wifi.c_str(), 15, 54, 105, 3);
             mid(SETUP_AP_SSID, 164, &F14, ACCENT);
             mid(L("Пароль", "Password"), 184, &F14, MUTED);
             mid(settings::ap_pass().c_str(), 200, &F14, TEXT);
@@ -748,23 +766,22 @@ void page_guide_phone(bool tall = false) {
         return;
     }
     status_bar("");
-    if (web::clients() > 0) {   // the phone is here: nothing else to say
-        text(L("Работайте с телефона", "Work from the phone"), 120, 36, &F18, ACCENT, textdatum_t::top_center);
-        text(L("Телефон подключён", "Phone connected"), 120, 70, &F14, TEXT, textdatum_t::top_center);
-        text(L("шаги и старт: на телефоне", "steps and start: on the phone"), 120, 88, &F14, MUTED, textdatum_t::top_center);
+    if (link == guide::LINK_PAGE) {   // the page is open: nothing else to say
+        text(L("Продолжите", "Continue"), 120, 30, &F18, ACCENT, textdatum_t::top_center);
+        text(L("на телефоне", "on the phone"), 120, 54, &F18, ACCENT, textdatum_t::top_center);
+        text(L("шаги и старт: на странице прибора", "steps and start: on the device page"), 120, 88, &F14, MUTED, textdatum_t::top_center);
         text(L("верхняя: выход", "top: exit"), 120, 117, &F14, MUTED, textdatum_t::top_center);
         return;
     }
-    auto esc = [](const std::string &v) {
-        std::string o;
-        for (char c : v) {
-            if (strchr("\\;,:\"", c)) o += '\\';
-            o += c;
-        }
-        return o;
-    };
-    std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
-    s_c.qrcode(url.c_str(), 6, 24, 105, 3);   // the same code, size and place as on the Wi-Fi page
+    if (link == guide::LINK_NET) {   // a phone is on the network, the page is not open
+        s_c.qrcode(page.c_str(), 6, 24, 105, 3);
+        text(L("Откройте", "Open"), 122, 18, &F18, ACCENT);
+        text(L("страницу", "the page"), 122, 40, &F18, ACCENT);
+        text(L("на телефоне", "on the phone"), 122, 66, &F14, MUTED);
+        text(ellipsize(addr, 240 - 122, &F14), 122, 84, &F14, TEXT);
+        return;
+    }
+    s_c.qrcode(wifi.c_str(), 6, 24, 105, 3);   // the same code, size and place as on the Wi-Fi page
     text(L("Работайте", "Work from"), 122, 18, &F18, ACCENT);
     text(L("с телефона", "the phone"), 122, 40, &F18, ACCENT);
     text(L("Сеть", "Network"), 122, 66, &F14, MUTED);
@@ -953,13 +970,15 @@ void gp_unit_place(const guide::State &g) {
     gp_foot(gtext::F_GO);
 }
 
-// The phone: the QR code of the network while no phone is here, then "Connected".
+// The phone: "continue on the phone" once the page is open; how to open it while a phone is on the network; else the QR of the network.
 void gp_phone(const guide::State &g) {
-    if (web::clients() > 0) {
+    const guide::Link link = phone_link();
+    if (link == guide::LINK_PAGE) {
         gp_art(gp_kind(g), true, -1);
         gp_title(GT(CONN));
-        text(GT(CONN_1), gart::RX, 34, &F14, MUTED);
-        text(GT(CONN_2), gart::RX, 54, &F14, MUTED);
+        text(GT(CONN_0), gart::RX, 26, &F18, TEXT);
+        text(GT(CONN_1), gart::RX, 56, &F14, MUTED);
+        text(GT(CONN_2), gart::RX, 72, &F14, MUTED);
         gp_foot(gtext::F_EXIT);
         return;
     }
@@ -972,11 +991,23 @@ void gp_phone(const guide::State &g) {
         return o;
     };
     // The code takes the whole height (modules 4 px, a white plate round them): a phone's camera reads it at once. The text is
-    // in the narrow column on the right; the password stays in view, as a line.
+    // in the narrow column on the right.
     s_c.fillRoundRect(gart::QR_PX, gart::QR_PY, gart::QR_PS, gart::QR_PS, 6, TEXT);
+    const int x0 = gart::QR_TX;
+    if (link == guide::LINK_NET) {   // a phone is on the network, the page is not open: its address as a code and as text
+        const std::string addr = page_addr();
+        const std::string url = "http://" + addr + "/";
+        s_c.qrcode(url.c_str(), gart::QR_X, gart::QR_Y, gart::QR_W, 3);
+        text(GT(OPEN), x0, gart::TITLE_Y, &F18, TEXT);
+        text(GT(OPEN_1), x0, 24, &F18, TEXT);
+        text(GT(OPEN_2), x0, 47, &F14, MUTED);
+        text(GT(QR_CAM), x0, 65, &F14, MUTED);
+        text(ellipsize(addr, 240 - x0, &F14), x0, 83, &F14, TEXT);
+        text(gt(gtext::F_EXIT), x0, gart::FOOT_Y, &F14, MUTED);
+        return;
+    }
     const std::string url = std::string("WIFI:T:WPA;S:") + esc(SETUP_AP_SSID) + ";P:" + esc(settings::ap_pass()) + ";;";
     s_c.qrcode(url.c_str(), gart::QR_X, gart::QR_Y, gart::QR_W, 3);
-    const int x0 = gart::QR_TX;
     text(GT(PHONE), x0, gart::TITLE_Y, &F18, TEXT);
     text(GT(QR_CAM), x0, 26, &F14, MUTED);
     text(GT(NET), x0, 47, &F14, MUTED);
@@ -999,7 +1030,7 @@ void page_guide_screens(const guide::State &g) {
     using namespace guide;
     if (g.step != RESULT) s_rview = 0;
     if (phone_only(g)) {
-        if (g.kind == UNIT && g.step == POINT && web::clients() > 0) gp_unit_place(g);   // the phone is here: the stick says where to put itself
+        if (g.kind == UNIT && g.step == POINT && phone_link() == guide::LINK_PAGE) gp_unit_place(g);   // the phone is here: the stick says where to put itself
         else gp_phone(g);
         gp_batt(236, 1);
         return;
@@ -2730,7 +2761,7 @@ bool guide_click() {
         s_rview = (s_rview == 0 && g.kind == PUMP && g.pts[g.point].dir[2] >= 0) ? 1 : 2;
         return true;
     }
-    if (g.kind == UNIT && g.step == POINT && (g.express || web::clients() > 0)) return choose(O_GO, now);   // "blue: measure"
+    if (g.kind == UNIT && g.step == POINT && (g.express || web::page_open())) return choose(O_GO, now);   // "blue: measure"
     return click(now);
 }
 

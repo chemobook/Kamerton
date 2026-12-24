@@ -57,9 +57,13 @@
     X(NET,        14, "Сеть",                       "Network") \
     X(QR_CAM,     14, "Камеру на QR",               "Camera on QR") \
     X(PASS,       14, "Пароль",                     "Password") \
-    X(CONN,       18, "Подключено",                 "Connected") \
+    X(CONN,       18, "Продолжите",                 "Continue") \
+    X(CONN_0,     18, "на телефоне",                "on the phone") \
     X(CONN_1,     14, "Шаги и старт замера",        "Steps and start") \
-    X(CONN_2,     14, "на телефоне",                "on the phone") \
+    X(CONN_2,     14, "на странице прибора",        "on the device page") \
+    X(OPEN,       18, "Откройте",                   "Open") \
+    X(OPEN_1,     18, "страницу",                   "the page") \
+    X(OPEN_2,     14, "на телефоне",                "on the phone") \
     X(UNIT_1,     18, "Поставьте стик",             "Stand the stick") \
     X(UNIT_2,     18, "USB вниз",                   "USB port down") \
     X(UNIT2_N,    14, "замер 2 из 2",               "measurement 2 of 2") \

@@ -1020,7 +1020,7 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;
-  bgState(s.bg);vibroShow(s);guideShow(s);pwDraw();tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);magShow(s);fFollow(s);
+  bgState(s.bg);vibroShow(s);guideShow(s);pwDraw();tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);magShow(s);fFollow(s);gAuto(s);
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 // ---------- step-by-step measurement: the steps are the device's own (main/guide.cpp), the page shows them larger ----------
@@ -1690,6 +1690,10 @@ $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+
   if(n<=4||n===6||n===7||n===8)api('/api/control',{action:'func',seconds:n===6?5:n===7?6:n===8?7:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
 function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;if(fCur===3&&isStick&&!bridgeMode)return;const n=s.func===5?6:s.func===6?7:s.func===7?8:s.func;if((n<=4||n===6||n===7||n===8)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+
+// A full walk goes on from the phone: the page opens its tab once (the stick says "Continue on the phone"), even from the history; after that it leaves you where you are.
+let gAutoK='';
+function gAuto(s){const g=s.guide;if(!g||!g.phone){gAutoK='';return}const k=g.walk+'/'+g.kind;if(k===gAutoK||noVibro)return;gAutoK=k;if(fCur!==8)fShow(8)}
 
 // ---------- records of the tachometer and the sound meter (browser) ----------
 function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}

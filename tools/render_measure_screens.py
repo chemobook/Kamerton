@@ -278,9 +278,10 @@ def unit_place(s, st):
 QR_PLACEHOLDER = True
 def phone(s, st, clients):
     f = s.f
-    if clients > 0:
+    if clients == 1:   # the page is open
         s.art(kind_art(st), True, -1); s.title(s.gt("CONN"))
-        f.text(s.gt("CONN_1"), RX, 34, 14, MUTED, what="conn 1"); f.text(s.gt("CONN_2"), RX, 54, 14, MUTED, what="conn 2")
+        f.text(s.gt("CONN_0"), RX, 26, 18, TEXT, what="conn 0")
+        f.text(s.gt("CONN_1"), RX, 56, 14, MUTED, what="conn 1"); f.text(s.gt("CONN_2"), RX, 72, 14, MUTED, what="conn 2")
         s.foot("F_EXIT"); return
     f.rrect(QR_PX, QR_PY, QR_PS, QR_PS, 6, TEXT)
     f.plates.append((QR_PX, QR_PY, QR_PX + QR_PS - 1, QR_PY + QR_PS - 1))
@@ -296,6 +297,11 @@ def phone(s, st, clients):
             else: on = rnd.random() < .5
             if on: f.rect(QR_X + off + i * th, QR_Y + off + j * th, th, th, BG)
     x0 = QR_TX
+    if clients == 2:   # a phone is on the network, the page is not open: the address as a code
+        f.text(s.gt("OPEN"), x0, TITLE_Y, 18, TEXT, what="open"); f.text(s.gt("OPEN_1"), x0, 24, 18, TEXT, what="open 1")
+        f.text(s.gt("OPEN_2"), x0, 47, 14, MUTED, what="open 2"); f.text(s.gt("QR_CAM"), x0, 65, 14, MUTED, what="qr")
+        f.text("192.168.4.1", x0, 83, 14, TEXT, what="addr"); f.text(s.gt("F_EXIT"), x0, FOOT_Y, 14, MUTED, what="foot exit")
+        return
     f.text(s.gt("PHONE"), x0, TITLE_Y, 18, TEXT, what="phone title")
     f.text(s.gt("QR_CAM"), x0, 26, 14, MUTED, what="qr")
     f.text(s.gt("NET"), x0, 47, 14, MUTED, what="net"); f.text("KAMERTON", x0, 61, 14, TEXT, what="ssid")
@@ -346,7 +352,7 @@ def draw(lang, name, st, low=False, clients=0, phone_only=False):
     if name == "tacho-stub":
         tacho_stub(s, low); return s
     if phone_only:
-        if st["kind"] == "UNIT" and step == "POINT" and clients > 0: unit_place(s, st)
+        if st["kind"] == "UNIT" and step == "POINT" and clients == 1: unit_place(s, st)
         else: phone(s, st, clients)
         s.batt(low); return s
     if st["kind"] == "UNIT" and step in ("COUNT", "MEASURE"):
@@ -421,7 +427,8 @@ LIST_REST = [
     ("unit-result", dict(S1, kind="UNIT", step="RESULT", p=P_A_UNIT, rview=0)),
     ("tacho-stub", dict(S1, step="POINT")),
 ]
-EXTRA = [   # not in the approved sheets: the other warnings, a zone C pump, no norm, overload, the low battery
+EXTRA = [   # not in the approved sheets: the other warnings, a zone C pump, no norm, overload, the low battery, a phone on the network without the page
+    ("phone-open", dict(S1, step="POINT", phone=True, clients=2)),
     ("extra-along", dict(S1, step="COUNT", hint="ALONG", left=7)),
     ("extra-nosensor", dict(S1, step="COUNT", hint="NOSENS", left=7)),
     ("extra-zone-c", dict(S1, step="RESULT", p=dict(zone=3, v=5.8, dir=[5.8, 4.0, 1.0]), rview=0)),

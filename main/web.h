@@ -10,5 +10,8 @@ namespace web {
 void start();
 int64_t last_request_us();   // when the last HTTP request came, of any kind (esp_timer us; 0 = none yet)
 int clients();     // open WebSocket connections (shown on the stick)
+// A page that is open and looking now: it asked /api/state in the last 6 s (the page asks every second while it is on screen).
+// A WebSocket alone says less: a phone that went to sleep or a closed tab leaves its socket in the list until the next send fails.
+bool page_open();
 bool busy();       // a firmware upload or a capture runs: the stick must not go to standby
 }

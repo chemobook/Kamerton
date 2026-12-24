@@ -171,6 +171,11 @@ bool phone_only(const State &st) {
     return ASK_HOW && !st.express && (st.step == POINT || st.step == RESULT || st.step == SUMMARY);
 }
 
+Link phone_link(bool page_open, int ap_stations, bool sta_only) {
+    if (page_open) return LINK_PAGE;
+    return ap_stations > 0 || sta_only ? LINK_NET : LINK_NONE;
+}
+
 int worst(const State &st) {
     // An overloaded point is worse than its figure says: first, unless another one is in D already.
     bool d = false;

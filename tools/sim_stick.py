@@ -421,7 +421,7 @@ class H(BaseHTTPRequestHandler):
                     if fn == 1: m = dict(t='l', f=1, rpm=round(rpm_at(now), 1), echo=1, revs=int(now) % 9999, ok=1)
                     elif fn == 2:
                         d, b = snd_at(now); m = dict(t='l', f=2, dba=round(d, 1), cav=.3, bear=.55, imp=.2)
-                        if tick % 2 == 0: m['bd'] = [int(x * 2) for x in b]
+                        m['bd'] = [int(x * 2) for x in b]
                     elif fn == 6:
                         x, y, z = mag_at(now); m = dict(t='l', f=7, b=round(math.sqrt(x * x + y * y + z * z), 3), x=round(x, 3), y=round(y, 3), z=round(z, 3), ac=0, hz=0, ty=0, sat=0)
                     else: m = None

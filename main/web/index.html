@@ -1621,14 +1621,16 @@ const HS={mag:{},vib:{},snd:{},tac:{}},RING={mag:[],snd:[],tac:[]},GXC={},GXK={m
 const nowS=()=>Date.now()/1000;
 const hsPrune=(k,sec)=>{const h=HS[k];for(const s in h)if(+s<sec-620)delete h[s]};
 const ringIn=(k,t,o,keep)=>{const r=RING[k];o.t=t;r.push(o);while(r.length&&r[0].t<t-keep)r.shift()};
+// the live views are drawn when data arrives (at most once a frame), not on the 200 ms timer that moves the long scales
+function gxKick(k){const c=GXC[k];if(c&&c.sc===0&&!c.raf)c.raf=requestAnimationFrame(()=>{c.raf=0;gxDraw(k)})}
 function gxLive(m){const t=nowS(),sec=Math.floor(t);
   if(m.f===2){ringIn('snd',t,{v:m.dba},70);const c=GXC.snd;
     if(m.bd){const b=m.bd.map(x=>x/2);if(c){c.b=b;if(!c.pk)c.pk=new Float32Array(NB);for(let i=0;i<NB;i++)c.pk[i]=Math.max(c.pk[i],b[i])}
       let r=HS.snd[sec];if(!r)r=HS.snd[sec]={n:0,d:0,b:new Float32Array(NB)};r.n++;r.d+=m.dba;for(let i=0;i<NB;i++)r.b[i]+=b[i]}
-    hsPrune('snd',sec)}
+    hsPrune('snd',sec);gxKick('snd')}
   else if(m.f===7){ringIn('mag',t,{v:[m.x,m.y,m.z]},20);let r=HS.mag[sec];if(!r)r=HS.mag[sec]={n:0,s:[0,0,0],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]};
-    r.n++;[m.x,m.y,m.z].forEach((v,a)=>{r.s[a]+=v;r.mn[a]=Math.min(r.mn[a],v);r.mx[a]=Math.max(r.mx[a],v)});hsPrune('mag',sec)}
-  else if(m.f===1&&m.rpm>0){ringIn('tac',t,{v:m.rpm},70);let r=HS.tac[sec];if(!r)r=HS.tac[sec]={n:0,s:0};r.n++;r.s+=m.rpm;hsPrune('tac',sec)}}
+    r.n++;[m.x,m.y,m.z].forEach((v,a)=>{r.s[a]+=v;r.mn[a]=Math.min(r.mn[a],v);r.mx[a]=Math.max(r.mx[a],v)});hsPrune('mag',sec);gxKick('mag')}
+  else if(m.f===1&&m.rpm>0){ringIn('tac',t,{v:m.rpm},70);let r=HS.tac[sec];if(!r)r=HS.tac[sec]={n:0,s:0};r.n++;r.s+=m.rpm;hsPrune('tac',sec);gxKick('tac')}}
 function gxVib(m){if(!m.axes)return;const sec=Math.floor(nowS());HS.vib[sec]={n:1,v:m.axes.map(a=>a.ve!=null?a.ve:a.v)};hsPrune('vib',sec)}
 const backAt={};
 async function gxBack(k,force){const now=Date.now();if(!force&&now-(backAt[k]||0)<15000)return;backAt[k]=now;
@@ -1686,8 +1688,8 @@ function gxSnd(c,g,w,h){const sp=c.sc,now=nowS(),L=42,R=w-8,T0=6,axH=16,stH=Math
       c.tip=gxHz(BAND_HZ(i))+' – '+gxHz(BAND_HZ(i+1))+' · '+Math.round(b[i])+' '+T('дБ')}
   }else{
     const sec1=Math.floor(now),cols=sp,off=c.off||(c.off=document.createElement('canvas'));
-    if(c.offK!==sec1+'/'+sp+'/'+Math.floor(now*2)){c.offK=sec1+'/'+sp+'/'+Math.floor(now*2);
-      const vals=[];for(let j=0;j<cols;j++){const r=recAt('snd',sec1-(cols-1-j));if(r&&r.b&&r.n)for(let i=0;i<NB;i++)vals.push(r.b[i]/r.n)}
+    if(c.offK!==sec1+'/'+sp){c.offK=sec1+'/'+sp;
+      const vals=[];for(let j=0;j<cols;j++){const r=recAt('snd',sec1-(cols-1-j));if(r&&r.b&&r.n)for(let i=(j+sec1)%3;i<NB;i+=3)vals.push(r.b[i]/r.n)}   // a third of the values is enough for the colour range
       vals.sort((a,b)=>a-b);let lo=vals.length?vals[Math.floor(vals.length*.1)]:30,hi=vals.length?vals[Math.floor(vals.length*.995)]:80;hi=Math.max(hi,lo+20);
       c.lo=c.lo==null?lo:c.lo+(lo-c.lo)*.3;c.hi=c.hi==null?hi:c.hi+(hi-c.hi)*.3;
       off.width=cols;off.height=NB;const oc=off.getContext('2d'),im=oc.createImageData(cols,NB),d=im.data;

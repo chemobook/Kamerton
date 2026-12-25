@@ -299,8 +299,9 @@ bool mic(bool on) {
     c.noise_filter_level = 0;
     c.over_sampling = 1;
     if (!board::HAS_PSRAM) c.dma_buf_count = 4, c.left_channel = true;   // less memory; the slot it was measured on
-    // The stick lost ~8 ms (one DMA descriptor) of sound between blocks (14 blocks a second instead of 15.6; the Cardputer has none):
-    // the capture task (priority 2, any core) is above nothing but idle. Put it above the sound task (4) and the page's tasks.
+    // The stick lost ~8 ms (one DMA descriptor) of sound between blocks (14 blocks a second instead of 15.6; the Cardputer has
+    // none): the capture task (priority 2, any core) was kept off the processor by the other tasks. Above the sound task (4) it
+    // gives 15.5 blocks and 31 frames a second, nothing lost (measured on the stick, 2026-12-25).
     if (board::HAS_PSRAM) c.task_priority = 6;
     M5.Mic.config(c);
     if (!M5.Mic.begin()) return false;

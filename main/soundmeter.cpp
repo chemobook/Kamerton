@@ -81,6 +81,7 @@ void drop_bufs() {
 std::atomic<int64_t> s_fine_until{0};
 // How long process() takes, by parts (EMA, us), for /api/state: measuring beats guessing.
 std::atomic<int> s_us_total{0}, s_us_fft{0}, s_us_fine{0}, s_us_bands{0}, s_us_max{0};
+uint32_t s_heap0 = 0, s_heap_bufs = 0, s_heap_mic = 0;   // guarded by s_mu
 std::atomic<uint32_t> s_n_blocks{0}, s_n_frames{0}, s_n_late{0};
 inline void ema(std::atomic<int> &a, int64_t v) { a = int(a.load() + (v - a.load()) / 8); }
 std::atomic<int> s_fine_fps{10};
@@ -528,18 +529,25 @@ void task(void *) {
                 vTaskDelay(pdMS_TO_TICKS(50));
                 continue;
             }
+            const uint32_t h0 = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (!get_bufs()) {
                 ESP_LOGE(TAG, "No memory for the sound level meter");
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }
             reset_bufs();
+            const uint32_t h1 = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (!mic(true)) {
                 ESP_LOGE(TAG, "Microphone did not start");
                 drop_bufs();
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }
+            {
+                std::lock_guard<std::mutex> l(s_mu);
+                s_heap0 = h0, s_heap_bufs = h1, s_heap_mic = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+            }
+            ESP_LOGI(TAG, "internal heap: %u at open, %u after buffers, %u after the microphone driver", unsigned(h0), unsigned(h1), unsigned(s_heap_mic));
             running = true;
             s_active = true;
             std::fill(s_spec, s_spec + H, 0.f);
@@ -625,6 +633,7 @@ State state() {
         std::lock_guard<std::mutex> l(s_mu);
         s = s_state;
     }
+    s.heap0 = s_heap0, s.heap_bufs = s_heap_bufs, s.heap_mic = s_heap_mic;
     s.proc_us = s_us_total, s.proc_fft_us = s_us_fft, s.proc_fine_us = s_us_fine, s.proc_bands_us = s_us_bands, s.proc_max_us = s_us_max;
     s.blocks = s_n_blocks, s.frames = s_n_frames, s.late = s_n_late;
     return s;

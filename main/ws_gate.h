@@ -7,7 +7,7 @@
 
 namespace wsgate {
 constexpr int WAIT_US = 40000;
-constexpr int64_t LAG_US = 1000000;
+constexpr int64_t LAG_US = 2000000;   // the 40 ms wait costs the server task at most 20 ms a second per lagging client
 
 struct Gate {
     int64_t lag_until = 0;

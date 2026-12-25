@@ -66,7 +66,7 @@ TEST("Fine spectrum: each frame comes back with its own lines, not shifted by it
 }
 
 #include "ws_gate.h"
-TEST("WebSocket send gate: a ready client is waited for, a lagging one is only looked at, and it is looked at again after a second") {
+TEST("WebSocket send gate: a ready client is waited for, a lagging one is only looked at, and it is waited for again after 2 s") {
     wsgate::Gate g;
     CHECK(g.wait_us(0) == wsgate::WAIT_US);                    // new client: waits a little for a full buffer
     g.result(true, 1000);

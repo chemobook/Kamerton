@@ -94,7 +94,7 @@ float s_prevp[H];            // line power (before the background is taken out) 
 float s_pA[H], s_pB[H];      // this block's frame and the half-shifted one before it
 int16_t s_praw[N];           // the previous block's samples
 bool s_have_praw = false;
-uint8_t s_fq[FQ][H];         // frames, lines 1..H-1 at 0..H-2
+uint8_t s_fq[FQ][H - 1];     // frames, lines 1..H-1 at 0..H-2: the row is exactly `lines` long, as fine_copy() steps through it
 int64_t s_ft[FQ];            // when each frame is centred (us)
 uint32_t s_fq_n = 0;         // frames written so far
 int s_learn_n = 0;

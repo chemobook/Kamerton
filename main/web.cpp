@@ -337,8 +337,8 @@ void send_job(void *arg) {
         int fd = fds[i];
         const int64_t t0 = esp_timer_get_time();
         // A client that does not read must not hold the only server task for the 10 s of
-        // send_wait_timeout: wait 400 ms at most, then drop it (the page reconnects).
-        struct timeval tv = {0, 400000};
+        // send_wait_timeout: wait 1.5 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
+        struct timeval tv = {1, 500000};
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;

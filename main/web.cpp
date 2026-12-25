@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "idle.h"
+#include "ws_gate.h"
 #include "acq.h"
 #include "analysis.h"
 #include "bus.h"
@@ -79,7 +80,7 @@ struct WsStat {
     std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
     std::atomic<int64_t> t_last_w{0};
-    struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; } cl[8];   // per client: last good send, slowest send
+    struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; wsgate::Gate gate; } cl[8];   // per client: last good send, slowest send
 } s_ws_stat;
 std::atomic<int> s_big_sends{0};            // the page or a script is being sent right now
 
@@ -338,13 +339,21 @@ void send_job(void *arg) {
         int fd = fds[i];
         const int64_t t0 = esp_timer_get_time();
         {
-            // Zero-wait writability check: a client whose socket buffer is full (it does not read) is skipped
-            // for this packet, nobody waits for it. Closed only after 10 s without one successful send.
+            // Writability check: a client whose socket buffer stays full (it does not read) is skipped for this packet and
+            // looked at without waiting for the next second; a ready client may be waited for 40 ms (ws_gate.h). Closed only
+            // after 10 s without one successful send.
+            WsStat::Cl *g = nullptr;
+            for (auto &x : s_ws_stat.cl) if (x.fd == fd) { g = &x; break; }
+            if (!g) for (auto &x : s_ws_stat.cl) if (x.fd < 0) { x.fd = fd; x.max_ms = 0; x.gate = wsgate::Gate(); g = &x; break; }
             fd_set wf;
             FD_ZERO(&wf);
             FD_SET(fd, &wf);
-            struct timeval z = {0, 0};
-            if ((j->type == HTTPD_WS_TYPE_BINARY || j->type == HTTPD_WS_TYPE_TEXT) && select(fd + 1, nullptr, &wf, nullptr, &z) <= 0) {
+            const int wait = g ? g->gate.wait_us(t0) : 0;
+            struct timeval z = {0, wait};
+            const bool text_or_bin = j->type == HTTPD_WS_TYPE_BINARY || j->type == HTTPD_WS_TYPE_TEXT;
+            const bool ready = !text_or_bin || select(fd + 1, nullptr, &wf, nullptr, &z) > 0;
+            if (g) g->gate.result(ready, esp_timer_get_time());
+            if (!ready) {
                 ++s_ws_stat.w_cl_skip;
                 bool dead = false;
                 for (auto &x : s_ws_stat.cl)

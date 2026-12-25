@@ -64,3 +64,18 @@ TEST("Fine spectrum: each frame comes back with its own lines, not shifted by it
             if (buf[size_t(i) * (2 + LN) + 2 + k] != uint8_t((4 + i) * 7 + k * 3)) ok = false;
     CHECK(ok);
 }
+
+#include "ws_gate.h"
+TEST("WebSocket send gate: a ready client is waited for, a lagging one is only looked at, and it is looked at again after a second") {
+    wsgate::Gate g;
+    CHECK(g.wait_us(0) == wsgate::WAIT_US);                    // new client: waits a little for a full buffer
+    g.result(true, 1000);
+    CHECK(g.wait_us(2000) == wsgate::WAIT_US);
+    g.result(false, 5000000);                                  // the buffer stayed full
+    CHECK(g.wait_us(5000100) == 0);                            // no more waiting: nobody holds the server task
+    CHECK(g.wait_us(5000000 + wsgate::LAG_US - 1) == 0);
+    CHECK(g.wait_us(5000000 + wsgate::LAG_US) == wsgate::WAIT_US);   // a second later it may be waited for again
+    g.result(false, 6000000);
+    g.result(true, 6000200);                                   // it caught up
+    CHECK(g.wait_us(6000300) == wsgate::WAIT_US);
+}

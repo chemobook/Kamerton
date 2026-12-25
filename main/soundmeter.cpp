@@ -80,6 +80,7 @@ void drop_bufs() {
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
 // How long process() takes, by parts (EMA, us), for /api/state: measuring beats guessing.
+std::atomic<int> s_us_wait{0}, s_us_period{0};   // the loop: waiting for the microphone per block, and start-to-start of two blocks
 std::atomic<int> s_us_total{0}, s_us_fft{0}, s_us_fine{0}, s_us_bands{0}, s_us_max{0};
 uint32_t s_heap0 = 0, s_heap_bufs = 0, s_heap_mic = 0;   // guarded by s_mu
 std::atomic<uint32_t> s_n_blocks{0}, s_n_frames{0}, s_n_late{0};
@@ -510,6 +511,7 @@ void process() {
 void task(void *) {
     bool running = false;
     int np = 0;   // the block that was queued first, the next to be worked on
+    int64_t t_idle = 0, t_prev = 0;   // end of the last block's work, start of its work
     while (true) {
         if (!s_on) {
             if (running) {
@@ -556,7 +558,7 @@ void task(void *) {
             // Two blocks are queued at all times: while one is worked on the other is being recorded, so the microphone never
             // stops between blocks (it did, for the work and a tick: 14 blocks a second instead of 15.6, and the half-shifted
             // frame of a block did not join its neighbour).
-            np = 0;
+            np = 0, t_idle = t_prev = 0;
             M5.Mic.record(s_rawb[0], N, RATE);
             M5.Mic.record(s_rawb[1], N, RATE);
         }
@@ -564,10 +566,15 @@ void task(void *) {
             vTaskDelay(1);
             continue;
         }
+        const int64_t t_go = esp_timer_get_time();
+        if (t_idle) ema(s_us_wait, t_go - t_idle);
+        if (t_prev) ema(s_us_period, t_go - t_prev);
+        t_prev = t_go;
         s_raw = s_rawb[np];
         process();   // a pause on the vibration meter is not a pause here
         for (int tries = 0; !M5.Mic.record(s_rawb[np], N, RATE) && tries < 100; ++tries) vTaskDelay(1);   // queue it again
         np ^= 1;
+        t_idle = esp_timer_get_time();
     }
 }
 }  // namespace
@@ -634,6 +641,7 @@ State state() {
         s = s_state;
     }
     s.heap0 = s_heap0, s.heap_bufs = s_heap_bufs, s.heap_mic = s_heap_mic;
+    s.wait_us = s_us_wait, s.period_us = s_us_period;
     s.proc_us = s_us_total, s.proc_fft_us = s_us_fft, s.proc_fine_us = s_us_fine, s.proc_bands_us = s_us_bands, s.proc_max_us = s_us_max;
     s.blocks = s_n_blocks, s.frames = s_n_frames, s.late = s_n_late;
     return s;

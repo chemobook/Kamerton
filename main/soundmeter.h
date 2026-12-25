@@ -35,6 +35,7 @@ struct State {
     // Free internal heap (bytes) when the screen opened, after the buffers and tables, after the microphone driver started:
     // where the first start of the sound level meter spends internal memory. 0 = not started yet.
     uint32_t heap0 = 0, heap_bufs = 0, heap_mic = 0;
+    int wait_us = 0, period_us = 0;   // per block, EMA: waiting for the microphone, and from the start of one block's work to the next
     uint32_t blocks = 0, frames = 0, late = 0;   // late: blocks that took longer than the 64 ms they last
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };

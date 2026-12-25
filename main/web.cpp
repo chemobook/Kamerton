@@ -801,6 +801,8 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "heap_open", sm.heap0);   // free internal heap at the first start: before / after buffers / after the microphone driver
             cJSON_AddNumberToObject(so, "heap_bufs", sm.heap_bufs);
             cJSON_AddNumberToObject(so, "heap_mic", sm.heap_mic);
+            cJSON_AddNumberToObject(so, "wait_us", sm.wait_us);   // waiting for the microphone per block, EMA
+            cJSON_AddNumberToObject(so, "period_us", sm.period_us);   // start to start of two blocks: 64000 if the microphone really runs at 16 kHz
             cJSON_AddNumberToObject(so, "blocks", sm.blocks);
             cJSON_AddNumberToObject(so, "frames", sm.frames);
             cJSON_AddNumberToObject(so, "late", sm.late);

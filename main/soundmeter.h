@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 // Sound level meter: the built-in microphone (ES8311 codec on both the M5StickS3 and the Cardputer ADV).
-// Runs only while its screen is shown. Every ~0.1 s a 1024-sample block at 16 kHz is analysed:
+// Runs only while its screen is shown. Every ~0.06 s a 1024-sample block (the Cardputer: 512 when two pages are open or memory is short) at 16 kHz is analysed:
 //   level     A-weighted level, a guide only (the microphone is not calibrated: about ±5 dB);
 //   cavitation  how broadband and flat the 1-7 kHz noise is (cavitation hiss);
 //   bearings  share of the 3-8 kHz band in the sound (friction, bearing noise);
@@ -17,6 +17,7 @@ bool active();                      // the microphone and its buffers are (still
 
 struct State {
     bool running = false;        // the microphone gives data
+    int fft_n = 0;               // block size: 1024 (15.6 Hz a line) or 512 (31 Hz: the Cardputer with two pages open or little memory)
     float dba = 0;               // A-weighted level, dB
     float cav = 0, bear = 0, imp = 0;   // 0..1 each
     bool bg = false;             // a background is subtracted
@@ -51,7 +52,7 @@ void fine_want();
 void fine_rate(int fps);   // 10..30 frames a second asked by the page (10: one frame per block, 30: two); 10 until a page asks
 int fine_lines();
 int fine_pending(uint32_t seq);
-int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames);   // never more than max_frames: the caller's buffer holds that many
+int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames, int lines);   // never more than max_frames; 0 if lines (what the caller sized for) is no longer the line count
 // Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.

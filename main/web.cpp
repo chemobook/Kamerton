@@ -465,7 +465,7 @@ void stream_task(void *) {
                 int nf = soundmeter::fine_pending(fseq), lines = soundmeter::fine_lines();
                 if (nf > 0 && s_pending < 3 && room_for(size_t(8 + nf * (2 + lines)))) {
                     std::vector<uint8_t> b(size_t(8 + nf * (2 + lines)));
-                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h, nf);
+                    int h = 0, n = soundmeter::fine(b.data() + 8, fseq, h, nf, lines);
                     if (n > 0 && n <= nf) {
                         b.resize(size_t(8 + n * (2 + lines)));
                         b[0] = 'F', b[1] = 2;
@@ -888,6 +888,7 @@ esp_err_t h_state(httpd_req_t *r) {
             cJSON_AddNumberToObject(so, "gain_db", sm.gain_db);
             cJSON_AddNumberToObject(so, "gain_max_db", sm.gain_max_db);
             cJSON_AddNumberToObject(so, "peak_db", std::round(sm.peak_db * 10) / 10);
+            cJSON_AddNumberToObject(so, "fft_n", sm.fft_n);
             cJSON_AddNumberToObject(so, "proc_us", sm.proc_us);   // process() per block, EMA: total and by parts
             cJSON_AddNumberToObject(so, "proc_fft_us", sm.proc_fft_us);
             cJSON_AddNumberToObject(so, "proc_fine_us", sm.proc_fine_us);

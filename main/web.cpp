@@ -586,6 +586,18 @@ bool ws_add(int fd) {
     return true;
 }
 
+// A page that does not fit gets one line before the server closes it, so that it can say "too many pages"
+// (and retry slowly) instead of flashing "online" / "offline" every two seconds.
+void ws_busy(httpd_req_t *r) {
+    char js[40];
+    int n = snprintf(js, sizeof js, "{\"t\":\"busy\",\"max\":%u}", unsigned(MAX_LIVE));
+    httpd_ws_frame_t f = {};
+    f.type = HTTPD_WS_TYPE_TEXT;
+    f.payload = reinterpret_cast<uint8_t *>(js);
+    f.len = size_t(n);
+    httpd_ws_send_frame_async(r->handle, httpd_req_to_sockfd(r), &f);
+}
+
 // ESP-IDF 5.5 does not call the handler on the handshake (0.1 counted on that
 // and never streamed on the real stick): the client is registered by the
 // post-handshake callback and, as a fallback, by its first message ("hi").
@@ -595,7 +607,11 @@ esp_err_t ws_post_handshake(httpd_req_t *r) {
 }
 
 esp_err_t h_ws(httpd_req_t *r) {
-    if (r->method == HTTP_GET) return ws_add(httpd_req_to_sockfd(r)) ? ESP_OK : ESP_FAIL;   // FAIL closes it
+    if (r->method == HTTP_GET) {
+        if (ws_add(httpd_req_to_sockfd(r))) return ESP_OK;
+        ws_busy(r);
+        return ESP_FAIL;   // FAIL closes it
+    }
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
     if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border
@@ -612,7 +628,10 @@ esp_err_t h_ws(httpd_req_t *r) {
             if (local) s_ws_local.push_back(fd);
         }
     }
-    if (f.type != HTTPD_WS_TYPE_CLOSE && !ws_add(httpd_req_to_sockfd(r))) return ESP_FAIL;
+    if (f.type != HTTPD_WS_TYPE_CLOSE && !ws_add(httpd_req_to_sockfd(r))) {
+        ws_busy(r);
+        return ESP_FAIL;
+    }
     return ESP_OK;
 }
 

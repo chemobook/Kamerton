@@ -98,7 +98,7 @@ enum { HTTPD_SOCK_ERR_TIMEOUT = -3 };
 enum httpd_ws_type_t { HTTPD_WS_TYPE_TEXT = 1, HTTPD_WS_TYPE_BINARY = 2, HTTPD_WS_TYPE_CLOSE = 8 };
 enum { HTTPD_WS_CLIENT_WEBSOCKET = 2 };
 struct httpd_ws_frame_t { bool final, fragmented; httpd_ws_type_t type; uint8_t *payload; size_t len; };
-struct httpd_req_t { int method; char uri[513]; size_t content_len; void *user_ctx; };
+struct httpd_req_t { httpd_handle_t handle; int method; char uri[513]; size_t content_len; void *user_ctx; };
 struct httpd_config_t {
     int stack_size, max_uri_handlers, max_open_sockets, recv_wait_timeout, send_wait_timeout, core_id;
     bool lru_purge_enable;

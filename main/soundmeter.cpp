@@ -20,14 +20,19 @@
 #include "dsp.h"
 #include "fine_ring.h"
 #include "gain_logic.h"
+#include "web.h"
 
 namespace soundmeter {
 namespace {
 const char *TAG = "sound";
 
 constexpr int RATE = 16000;
-constexpr int N = board::HAS_PSRAM ? 1024 : 512;   // 64 ms, 15.6 Hz per line (Cardputer: 32 ms, 31 Hz: little memory)
-constexpr int H = N / 2;
+// Block size: 1024 points = 64 ms, 15.6 Hz per line. The stick always works so. The Cardputer (no PSRAM) takes 1024 as well
+// while at most one page is watching and the heap has room (see pick_n()), and falls back to 512 (32 ms, 31 Hz) otherwise.
+constexpr int NMAX = 1024, N_SMALL = 512;
+constexpr size_t BIG_KEEP_FREE = 56 * 1024;   // the Cardputer takes 1024 only if this much internal heap is left after its buffers and the microphone driver
+int N = board::HAS_PSRAM ? NMAX : N_SMALL;     // the block size now; changes only while the microphone is off
+int H = N / 2;
 // Full-scale sine (0 dBFS) to dB SPL, a rough figure: the ES8311 runs at 0 dB gain on both boards, and a
 // quiet room reads about 30 dB(A), a laptop speaker at half volume about 70 dB(A) at 30 cm.
 constexpr float SPL_OFFSET = board::HAS_PSRAM ? 132.f : 108.f;   // rough: the Cardputer runs +24 dB of amplifier gain
@@ -38,45 +43,86 @@ std::mutex s_mu;
 State s_state;
 bool s_task = false;
 
-// Work buffers. The stick takes them once from PSRAM; the Cardputer has no memory to spare and
-// borrows the vibration analysis's block while that stands idle.
-int16_t *s_raw = nullptr;            // the block process() works on
+// Work buffers, one allocation each (the biggest is 4 KB: the Cardputer's heap is fragmented). The stick takes them once and keeps
+// them (the sample blocks and the FFT in PSRAM, the small arrays in internal memory, as they were when they were static); the
+// Cardputer takes them when the screen opens and gives them back when it closes, so that they cost nothing the rest of the time.
+int16_t *s_raw = nullptr;                  // the block process() works on
 int16_t *s_rawb[2] = {nullptr, nullptr};   // the two blocks the microphone fills in turn
 float *s_re = nullptr, *s_im = nullptr;
-float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
-constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2 + N / 2;   // + a second block of samples: two are in flight, one is being worked on
-// Per-line factors that do not change, made once (A-weighting is in double, with square roots) instead of for every line of
-// every block: the Hann window, the A-weighting power divided by the microphone lift, and the lift. On the stick they live in
-// PSRAM next to the buffers; the Cardputer keeps them in .bss.
-constexpr size_t TAB_FLOATS = N + 2 * H;
+float *s_spec = nullptr, *s_bg = nullptr;  // the background is summed in s_bg while it is learnt
 struct Tables {
-    float *win = nullptr, *aw_noeq = nullptr, *eqk = nullptr;
+    float *win = nullptr, *aw_noeq = nullptr, *eqk = nullptr;   // Hann window (first half: it is symmetric), A-weighting / lift, lift
 } T;
+constexpr int FQ_MAX = 16;
+int FQ = FQ_MAX;             // frames kept for the reader (the Cardputer's 1024 mode keeps fewer: memory)
+float *s_prevp = nullptr;    // line power (before the background is taken out) of the previous frame
+float *s_pA = nullptr, *s_pB = nullptr;   // this block's frame and the half-shifted one before it
+int16_t *s_praw = nullptr;   // the previous block's samples
+uint8_t *s_ft2 = nullptr;    // the frames of this block, 2 x (H - 1) bytes
+uint8_t *s_fq = nullptr;     // the ring of frames, FQ rows of H - 1 bytes (lines 1..H-1 at 0..H-2): a row is exactly `lines`, as fine_copy() steps
+void *s_mem[16];
+int s_nmem = 0;
+bool s_mem_ready = false;
+
+void *take(size_t bytes, bool psram) {
+    uint32_t caps = psram && board::HAS_PSRAM ? MALLOC_CAP_SPIRAM : (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    void *p = s_nmem < 16 ? heap_caps_malloc(bytes, caps) : nullptr;
+    if (p) memset(p, 0, bytes), s_mem[s_nmem++] = p;
+    return p;
+}
+void free_all() {
+    for (int i = 0; i < s_nmem; ++i) heap_caps_free(s_mem[i]);
+    s_nmem = 0, s_mem_ready = false;
+    s_re = s_im = s_spec = s_bg = s_prevp = s_pA = s_pB = nullptr;
+    s_raw = s_rawb[0] = s_rawb[1] = nullptr, s_praw = nullptr, s_ft2 = s_fq = nullptr;
+    T = Tables();
+}
+// Takes the buffers for blocks of n points.
+bool alloc_for(int n) {
+    if (board::HAS_PSRAM && s_mem_ready) return true;   // the stick keeps its buffers
+    free_all();
+    N = n, H = n / 2;
+    FQ = !board::HAS_PSRAM && n >= NMAX ? 8 : FQ_MAX;
+    const size_t fl = sizeof(float);
+    s_re = static_cast<float *>(take(N * fl, true)), s_im = static_cast<float *>(take(N * fl, true));
+    s_spec = static_cast<float *>(take(H * fl, true)), s_bg = static_cast<float *>(take(H * fl, true));
+    s_rawb[0] = static_cast<int16_t *>(take(N * 2, true)), s_rawb[1] = static_cast<int16_t *>(take(N * 2, true));
+    s_raw = s_rawb[0];
+    T.win = static_cast<float *>(take(H * fl, true)), T.aw_noeq = static_cast<float *>(take(H * fl, true)), T.eqk = static_cast<float *>(take(H * fl, true));
+    s_prevp = static_cast<float *>(take(H * fl, false)), s_pA = static_cast<float *>(take(H * fl, false)), s_pB = static_cast<float *>(take(H * fl, false));
+    s_praw = static_cast<int16_t *>(take(N * 2, false));
+    s_ft2 = static_cast<uint8_t *>(take(2 * (H - 1), false)), s_fq = static_cast<uint8_t *>(take(size_t(FQ) * (H - 1), false));
+    if (!(s_re && s_im && s_spec && s_bg && s_rawb[0] && s_rawb[1] && T.win && T.aw_noeq && T.eqk && s_prevp && s_pA && s_pB && s_praw && s_ft2 && s_fq)) {
+        free_all();
+        return false;
+    }
+    s_mem_ready = true;
+    return true;
+}
 
 bool make_tables();   // below, after the functions it uses
 
+// Which block size to run now. The Cardputer's 1024 costs ~14 KB of heap more than 512 while the screen is open, which a second
+// page watching at the same time does not leave (it had 44 KB at the lowest with 512): then 512, and from a running 1024 too.
+int pick_n() {
+    if (board::HAS_PSRAM) return NMAX;
+    return web::clients() >= 2 ? N_SMALL : NMAX;
+}
+
 bool get_bufs() {
-    float *p = nullptr;
-    if (board::HAS_PSRAM) {
-        static float *own = static_cast<float *>(heap_caps_malloc(BUF_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
-        p = own;
-    } else if (!board::HAS_VIBRO) {   // no analysis to borrow from: own, while the screen is open
-        p = static_cast<float *>(heap_caps_malloc(BUF_FLOATS * sizeof(float), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
-    } else {
-        p = analysis::borrow(BUF_FLOATS);
+    int n = pick_n();
+    if (!alloc_for(n)) {
+        if (n == N_SMALL || !alloc_for(N_SMALL)) return false;
+    } else if (!board::HAS_PSRAM && n == NMAX && heap_caps_get_free_size(MALLOC_CAP_INTERNAL) < BIG_KEEP_FREE) {
+        ESP_LOGW(TAG, "heap left %u after the 1024 buffers: below %u, working with 512", unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), unsigned(BIG_KEEP_FREE));
+        if (!alloc_for(N_SMALL)) return false;
     }
-    if (!p) return false;
     if (!make_tables()) return false;
-    s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
-    s_rawb[0] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
-    s_rawb[1] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H + N / 2);
-    s_raw = s_rawb[0];
     return true;
 }
 void drop_bufs() {
-    if (board::HAS_PSRAM || board::HAS_VIBRO) return;
-    heap_caps_free(s_re);
-    s_re = s_im = s_spec = s_bg = nullptr, s_raw = s_rawb[0] = s_rawb[1] = nullptr;
+    if (board::HAS_PSRAM) return;
+    free_all();
 }
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
@@ -89,14 +135,10 @@ inline void ema(std::atomic<int> &a, int64_t v) { a = int(a.load() + (v - a.load
 std::atomic<int> s_fine_fps{10};
 float s_bacc = 0;            // the share of blocks that also give the half-shifted frame
 // Two frames per block: the block's own window and one shifted by half a block (50 % overlap), ~30 a second.
-constexpr int FQ = 16;       // frames kept for the reader
-float s_prevp[H];            // line power (before the background is taken out) of the previous frame
-float s_pA[H], s_pB[H];      // this block's frame and the half-shifted one before it
-int16_t s_praw[N];           // the previous block's samples
 bool s_have_praw = false;
-uint8_t s_fq[FQ][H];         // frames, lines 1..H-1 at 0..H-2
-int64_t s_ft[FQ];            // when each frame is centred (us)
+int64_t s_ft[FQ_MAX];        // when each frame is centred (us)
 uint32_t s_fq_n = 0;         // frames written so far
+uint32_t s_fq_base = 0;      // the frames before this were made with another block size: the reader skips them
 int s_learn_n = 0;
 constexpr int64_t BG_WAIT_US = 2000000;
 constexpr int BG_SECONDS = 3;
@@ -162,7 +204,8 @@ struct Edges {
         e[NBANDS] = H;
     }
 };
-const Edges &edges() { static const Edges ed; return ed; }
+Edges s_ed;   // made again with the block size in make_tables()
+const Edges &edges() { return s_ed; }
 
 float clamp01(float v) { return std::min(1.f, std::max(0.f, v)); }
 float cav_of(float flat) { return clamp01((flat - 0.25f) / 0.45f); }
@@ -267,18 +310,17 @@ inline float eq(int k) {
 }
 
 bool make_tables() {
-    static float *tab = nullptr;   // built once, with the buffers, never inside process()
-    if (tab) return true;
-    if (board::HAS_PSRAM) tab = static_cast<float *>(heap_caps_malloc(TAB_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
-    else { static float bss[TAB_FLOATS]; tab = bss; }
-    if (!tab) return false;
-    T.win = tab, T.aw_noeq = tab + N, T.eqk = tab + N + H;
-    for (int i = 0; i < N; ++i) T.win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
+    static int built_n = 0;   // the stick builds them once; the Cardputer after every allocation
+    if (board::HAS_PSRAM && built_n == N) return true;
+    if (!T.win || !T.aw_noeq || !T.eqk) return false;
+    for (int i = 0; i < H; ++i) T.win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
     for (int k = 0; k < H; ++k) {
         T.eqk[k] = eq(k);
         T.aw_noeq[k] = a_weight2(float(k) * RATE / N) / T.eqk[k];
     }
+    s_ed = Edges();
     dsp::fft_prepare(N);
+    built_n = N;
     return true;
 }
 
@@ -286,6 +328,9 @@ void reset_bufs() {
     std::fill(s_spec, s_spec + H, 0.f);
     s_have_bg = false;
     s_learning = 0;
+    s_have_praw = false, s_bacc = 0;   // no previous block: the first frame has nothing to share a window with
+    std::fill(s_prevp, s_prevp + H, 0.f);
+    s_fq_base = s_fq_n;
 }
 
 bool mic(bool on) {
@@ -338,6 +383,8 @@ void gain_step(bool over) {
     if (want != s_pga) set_pga(want);
 }
 
+inline float win(int i) { return T.win[i < H ? i : N - 1 - i]; }   // the Hann window is symmetric: only its first half is kept
+
 void process() {
     const int64_t t_start = esp_timer_get_time();
     int64_t t_fft = 0, t_fine = 0, t_bands = 0;
@@ -376,7 +423,7 @@ void process() {
     if (use_b) {   // the window shifted by half a block: the second half of the last block and the first of this
         for (int i = 0; i < N; ++i) {
             int16_t v = i < N / 2 ? s_praw[N / 2 + i] : s_raw[i - N / 2];
-            s_re[i] = (float(v) - mean) * (1.f / 32768.f) * T.win[i];
+            s_re[i] = (float(v) - mean) * (1.f / 32768.f) * win(i);
             s_im[i] = 0;
         }
         int64_t f0 = esp_timer_get_time();
@@ -386,7 +433,7 @@ void process() {
         for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * T.eqk[k];
     }
     for (int i = 0; i < N; ++i) {
-        s_re[i] = (float(s_raw[i]) - mean) * (1.f / 32768.f) * T.win[i];
+        s_re[i] = (float(s_raw[i]) - mean) * (1.f / 32768.f) * win(i);
         s_im[i] = 0;
     }
     {
@@ -447,7 +494,6 @@ void process() {
         test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
     }
     // The fine spectrum for the page: each frame averaged with the one before it, the background out, dB x 2 in a byte.
-    static uint8_t ft2[2][H];
     int nfr = 0;
     const int64_t t_f0 = esp_timer_get_time();
     if (want_fine) {
@@ -461,8 +507,8 @@ void process() {
             }
         };
         const bool had_b = use_b;
-        if (had_b) frame(ft2[nfr++], s_pB, s_prevp);
-        frame(ft2[nfr++], s_pA, had_b ? s_pB : s_prevp);
+        if (had_b) frame(s_ft2 + size_t(nfr++) * (H - 1), s_pB, s_prevp);
+        frame(s_ft2 + size_t(nfr++) * (H - 1), s_pA, had_b ? s_pB : s_prevp);
         std::copy(s_pA + 1, s_pA + H, s_prevp + 1);
     }
     t_fine = esp_timer_get_time() - t_f0;
@@ -484,6 +530,7 @@ void process() {
     std::lock_guard<std::mutex> l(s_mu);
     State &s = s_state;
     s.running = true;
+    s.fft_n = N;
     s.dba = s.dba <= 0 ? dba : s.dba + 0.3f * (dba - s.dba);
     s.quiet = s.dba < QUIET_DBA;
     float gate = clamp01((s.dba - QUIET_DBA) / 6.f);
@@ -498,7 +545,7 @@ void process() {
     if (nfr) {
         int64_t tend = esp_timer_get_time(), blk = int64_t(N) * 1000000 / RATE;
         for (int i = 0; i < nfr; ++i) {
-            memcpy(s_fq[s_fq_n % FQ], ft2[i], H - 1);
+            memcpy(s_fq + size_t(s_fq_n % FQ) * (H - 1), s_ft2 + size_t(i) * (H - 1), H - 1);
             s_ft[s_fq_n % FQ] = tend - (nfr - i) * blk / 2;   // B at the start of the block, A at its middle
             ++s_fq_n;
         }
@@ -513,6 +560,18 @@ void process() {
     if (total > int64_t(N) * 1000000 / RATE) ++s_n_late;
 }
 
+// The microphone and the buffers go; the readers of the fine spectrum are told first, under the lock, so that none is left holding them.
+void stop_run() {
+    {
+        std::lock_guard<std::mutex> l(s_mu);
+        s_state.running = false, s_state.learning = false, s_state.waiting = 0;
+    }
+    mic(false);
+    drop_bufs();
+    s_active = false;
+    s_wait_until = 0, s_learning = 0;   // left the screen: no recording when it comes back
+}
+
 void task(void *) {
     bool running = false;
     int np = 0;   // the block that was queued first, the next to be worked on
@@ -520,13 +579,8 @@ void task(void *) {
     while (true) {
         if (!s_on) {
             if (running) {
-                mic(false);
-                drop_bufs();
+                stop_run();
                 running = false;
-                s_active = false;
-                s_wait_until = 0, s_learning = 0;   // left the screen: no recording when it comes back
-                std::lock_guard<std::mutex> l(s_mu);
-                s_state.running = false, s_state.learning = false, s_state.waiting = 0;
             }
             vTaskDelay(pdMS_TO_TICKS(100));
             continue;
@@ -566,6 +620,12 @@ void task(void *) {
             np = 0, t_idle = t_prev = 0;
             M5.Mic.record(s_rawb[0], N, RATE);
             M5.Mic.record(s_rawb[1], N, RATE);
+        }
+        if (N >= NMAX && !board::HAS_PSRAM && web::clients() >= 2) {   // a second page came: the 1024 mode gives its memory back, 512 starts again
+            ESP_LOGI(TAG, "second page: 1024 -> 512");
+            stop_run();
+            running = false;
+            continue;
         }
         if (M5.Mic.isRecording() >= 2) {   // both slots busy: the older block is not finished yet
             vTaskDelay(1);
@@ -614,15 +674,17 @@ int fine_lines() { return H - 1; }
 int fine_pending(uint32_t seq) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
+    if (int32_t(s_fq_base - seq) > 0) seq = s_fq_base;   // frames of an earlier run (another block size) are not offered
     uint32_t n = s_fq_n - seq;
     return int(std::min<uint32_t>(n, FQ));
 }
 
-int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames) {
+int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames, int lines) {
     std::lock_guard<std::mutex> l(s_mu);
-    if (!s_state.running) return 0;
+    if (!s_state.running || lines != H - 1) return 0;   // the block size changed since the caller sized its buffer: next time
+    if (int32_t(s_fq_base - seq) > 0) seq = s_fq_base;
     h = H;
-    return fine_copy(out, &s_fq[0][0], s_ft, FQ, H - 1, s_fq_n, seq, max_frames, esp_timer_get_time());
+    return fine_copy(out, s_fq, s_ft, FQ, H - 1, s_fq_n, seq, max_frames, esp_timer_get_time());
 }
 
 State state() {

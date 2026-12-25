@@ -1,20 +1,66 @@
 #!/usr/bin/env python3
 """Hardware check of the live stream (the 'W' waveform packets on /ws, no login needed).
 
-  python3 tools/ws_gap_test.py <stick-ip> <seconds> [--slow-after S --slow-hold H]
+  python3 tools/ws_gap_test.py <stick-ip> <seconds> [--slow-after S --slow-hold H] [--delay 0.25]
 
 One fast client reads the stream and reports the intervals between W packets. With --slow-after the script
 also connects a client that does not read for H seconds (a stalled browser tab); the fast client must not
 freeze (every interval below ~0.6 s) and the stalled client is dropped by the stick.
 """
-import argparse, base64, os, socket, struct, subprocess, sys, threading, time
+import argparse, base64, os, socket, struct, subprocess, sys, threading, time, collections
 
 
-def connect(host, rcvbuf=None):
+def delay_proxy(host, delay):
+    """Local TCP proxy that holds every chunk for `delay` seconds each way (a laggy Wi-Fi). Returns its port."""
+    ls = socket.socket()
+    ls.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    ls.bind(("127.0.0.1", 0)); ls.listen(8)
+
+    def pipe(src, dst):
+        q = collections.deque()
+        done = threading.Event()
+
+        def reader():
+            try:
+                while True:
+                    c = src.recv(65536)
+                    if not c:
+                        break
+                    q.append((time.time() + delay, c))
+            except OSError:
+                pass
+            done.set()
+        threading.Thread(target=reader, daemon=True).start()
+        try:
+            while not (done.is_set() and not q):
+                if q and q[0][0] <= time.time():
+                    dst.sendall(q.popleft()[1])
+                else:
+                    time.sleep(0.005)
+        except OSError:
+            pass
+        for x in (src, dst):
+            try: x.close()
+            except OSError: pass
+
+    def accept():
+        while True:
+            c, _ = ls.accept()
+            try:
+                u = socket.create_connection((host, 80), timeout=5)
+            except OSError:
+                c.close(); continue
+            threading.Thread(target=pipe, args=(c, u), daemon=True).start()
+            threading.Thread(target=pipe, args=(u, c), daemon=True).start()
+    threading.Thread(target=accept, daemon=True).start()
+    return ls.getsockname()[1]
+
+
+def connect(host, rcvbuf=None, port=80):
     s = socket.socket()
     if rcvbuf:
         s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, rcvbuf)
-    s.connect((host, 80))
+    s.connect((host if port == 80 else "127.0.0.1", port))
     key = base64.b64encode(os.urandom(16)).decode()
     s.send(f"GET /ws HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
            f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n".encode())
@@ -47,10 +93,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("host"); ap.add_argument("seconds", type=float)
     ap.add_argument("--slow-after", type=float); ap.add_argument("--slow-hold", type=float, default=60)
+    ap.add_argument("--delay", type=float, default=0, help="hold every chunk this many seconds each way (0.25 = 0.5 s round trip)")
     a = ap.parse_args()
+    port = delay_proxy(a.host, a.delay) if a.delay > 0 else 80
     if a.slow_after is not None:
         threading.Thread(target=slow, args=(a.host, a.slow_after, a.slow_hold), daemon=True).start()
-    s, buf = connect(a.host)
+    s, buf = connect(a.host, port=port)
     s.settimeout(15)
 
     def rd(n):

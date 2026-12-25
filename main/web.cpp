@@ -75,7 +75,8 @@ std::atomic<int> s_pending{0};              // send jobs queued in the server ta
 // Where the live stream loses time (/api/state "ws"): how many waveform packets went out, how often the loop found the
 // server's queue full, how many frames were skipped ahead, how long one send took and the longest gap between two waveform packets.
 struct WsStat {
-    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, push_fail{0}, closed{0}, pending_max{0};
+    std::atomic<char> slow_kind{'0'};
+    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
     std::atomic<int64_t> t_last_w{0};
     struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; } cl[8];   // per client: last good send, slowest send
@@ -343,7 +344,7 @@ void send_job(void *arg) {
             FD_ZERO(&wf);
             FD_SET(fd, &wf);
             struct timeval z = {0, 0};
-            if (j->type == HTTPD_WS_TYPE_BINARY && select(fd + 1, nullptr, &wf, nullptr, &z) <= 0) {
+            if ((j->type == HTTPD_WS_TYPE_BINARY || j->type == HTTPD_WS_TYPE_TEXT) && select(fd + 1, nullptr, &wf, nullptr, &z) <= 0) {
                 ++s_ws_stat.w_cl_skip;
                 bool dead = false;
                 for (auto &x : s_ws_stat.cl)
@@ -359,14 +360,18 @@ void send_job(void *arg) {
             }
         }
         // A client that does not read must not hold the only server task for the 10 s of
-        // send_wait_timeout: wait 1.5 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
-        struct timeval tv = {1, 500000};
+        // send_wait_timeout: wait 0.7 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
+        struct timeval tv = {0, 700000};
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
         const int ms = int((esp_timer_get_time() - t0) / 1000);
         s_ws_stat.send_last_ms = ms;
-        if (ms > s_ws_stat.send_max_ms) s_ws_stat.send_max_ms = ms;
+        if (ms > s_ws_stat.send_max_ms) {
+            s_ws_stat.send_max_ms = ms;
+            s_ws_stat.slow_len = uint32_t(f.len);          // which packet was the slowest: kind and size
+            s_ws_stat.slow_kind = f.len ? (j->type == HTTPD_WS_TYPE_BINARY ? char(j->data[0]) : 'j') : '0';
+        }
         {
             WsStat::Cl *c = nullptr;
             for (auto &x : s_ws_stat.cl) if (x.fd == fd) { c = &x; break; }
@@ -694,6 +699,8 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(w, "w_pend_skip", s_ws_stat.w_pend_skip);    // loop turns that found the server queue full
         cJSON_AddNumberToObject(w, "w_skipped_frames", s_ws_stat.w_skipped_frames);   // samples left out when the link was slow
         cJSON_AddNumberToObject(w, "w_room_drop", s_ws_stat.w_room_drop);
+        { char k[2] = {s_ws_stat.slow_kind.load(), 0}; cJSON_AddStringToObject(w, "slow_kind", k); }
+        cJSON_AddNumberToObject(w, "slow_len", s_ws_stat.slow_len);
         cJSON_AddNumberToObject(w, "w_cl_skip", s_ws_stat.w_cl_skip);   // packets not sent to a client whose socket was full
         cJSON_AddNumberToObject(w, "push_fail", s_ws_stat.push_fail);
         cJSON_AddNumberToObject(w, "closed", s_ws_stat.closed);

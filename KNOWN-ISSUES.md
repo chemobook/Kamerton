@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.5.1**. Обновляется при каждом релизе. / Current for **0.5.1**. Updated with every release.
+Актуально для **0.5.2**. Обновляется при каждом релизе. / Current for **0.5.2**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -17,6 +17,18 @@
 - **Долговременная работа 24–72 часа** на обоих приборах ещё не проверена. Тест под нагрузкой дольше часа был только на 0.3.5.
 - Веб-интерфейс: защита от перебора пароля есть (5 неверных попыток — блокировка на 30 с, тесты в tests/test_server.cpp). Отладочная сборка (`sdkconfig.debug`) в релизы не входит.
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
+
+## Новое в 0.5.2 / New in 0.5.2
+- **Подвисания живого графика вибрации:** в сборке 0.5.2-c8 раз в ~5 минут поток замирал на 0,7–3,9 с при чистом пинге; в последнем прогоне (0.5.2, 30 минут) не повторилось, кроме паузы, когда Chrome усыпил скрытую вкладку. Причина не доказана. Расчёт замера вибрации это не затрагивает.
+  *Live vibration graph stalls: in build c8 the stream froze for 0.7–3.9 s about every 5 minutes with clean ping; not seen in the last 30-minute run except when Chrome put a hidden tab to sleep. Cause not proven; measurements are not affected.*
+- **Cardputer:** две открытые страницы держит, третья переподключается каждые 2 секунды (правка готова, будет в следующей версии). Шаг спектра звука 31,25 Гц (на стике 15,6 Гц).
+  *Cardputer keeps two open pages; a third reconnects every 2 s (fix is ready for the next version). Sound spectrum step is 31.25 Hz (stick: 15.6 Hz).*
+- **Стик:** при открытии второй страницы свободная память кратковременно падает примерно до 10 КБ.
+  *Stick: opening a second page briefly drops free memory to about 10 KB.*
+- **Не проверено:** обновление по воздуху 0.5.1 → 0.5.2 (проверим после публикации); частота магнитометра; перегруз микрофона на железе.
+  *Not checked: over-the-air update 0.5.1 → 0.5.2; magnetometer rate; microphone overload on hardware.*
+- **Ожидание при открытой странице:** стик уходит в ожидание через 15 минут после последнего действия на самом стике или на странице (открытая страница сверх этого срока его не держит); страница пишет «Стик в ожидании: графики остановлены» и кнопку «Разбудить». Так задумано (бережёт от нагрева), но для длинной записи с одной открытой страницей это неудобно. Наблюдали на сборке 0.5.2-c8.
+  *With a page open the stick still enters standby 15 minutes after the last action on the stick or in the page; the page shows "Разбудить" (wake). By design (heat), but inconvenient for a long unattended recording.*
 
 ## Новое в 0.5.1, не проверено / New in 0.5.1, not yet checked
 - **Проверено владельцем на стике:** графики страницы (сборка 0.5.1-c12). Остальное ниже на живом приборе не проверялось или проверялось не до конца.

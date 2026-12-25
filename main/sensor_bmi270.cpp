@@ -5,6 +5,7 @@
 // per frame). The FIFO holds ~210 ms, read every 10 ms.
 #include <M5Unified.h>
 #include <esp_log.h>
+#include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 
 #include <algorithm>
@@ -67,17 +68,32 @@ public:
 
     int read(float *xyz, int max_frames, bool &overflow) override {
         overflow = false;
+        have_clock_ = false;
         uint8_t buf[CHUNK];
         int total = 0;
         std::lock_guard<std::recursive_mutex> l(bus::i2c);
         uint8_t len_raw[2];
+        const int64_t t_len = esp_timer_get_time();   // just before the FIFO length is read
         if (!M5.In_I2C.readRegister(addr_, REG_FIFO_LEN0, len_raw, 2, I2C_HZ)) return -1;
         int avail = (len_raw[0] | (len_raw[1] << 8)) & 0x3FFF;
         if (avail >= FIFO_BYTES - 2 * FRAME) overflow = true;   // stream mode dropped old data
+        // Frames produced so far = those already given out + those waiting now, and the host clock at that very moment.
+        // (The sample rate then follows from frames over seconds, without the jitter of when the polling happens to run.
+        // The sensor's own SENSORTIME would not do: the same oscillator sets it and the sample rate, so it says 1600 Hz
+        // however far the oscillator is off; the crystal of the ESP32 is the reference.)
+        if (!overflow) {
+            clock_s_ = double(t_len) * 1e-6;
+            clock_frames_ = given_ + uint64_t(avail / FRAME);
+            have_clock_ = true;
+        }
         int want = std::min(avail / FRAME, max_frames) * FRAME;
         while (want > 0) {
             int n = std::min(want, CHUNK);
-            if (!M5.In_I2C.readRegister(addr_, REG_FIFO_DATA, buf, n, I2C_HZ)) return total ? total : -1;
+            if (!M5.In_I2C.readRegister(addr_, REG_FIFO_DATA, buf, n, I2C_HZ)) {
+                given_ += uint64_t(total);
+                have_clock_ = false;
+                return total ? total : -1;
+            }
             for (int i = 0; i < n; i += FRAME) {
                 int16_t x = int16_t(buf[i] | (buf[i + 1] << 8));
                 int16_t y = int16_t(buf[i + 2] | (buf[i + 3] << 8));
@@ -90,7 +106,14 @@ public:
             }
             want -= n;
         }
+        given_ += uint64_t(total);
         return total;
+    }
+
+    bool clock(double &seconds, uint64_t &frames) override {
+        if (!have_clock_) return false;
+        seconds = clock_s_, frames = clock_frames_;
+        return true;
     }
 
     void end() override {
@@ -120,6 +143,9 @@ private:
     }
 
     uint8_t addr_ = 0;
+    uint64_t given_ = 0, clock_frames_ = 0;   // frames handed out; frames produced at the last stamp
+    double clock_s_ = 0;                      // host clock of that stamp, s
+    bool have_clock_ = false;
     int range_g_ = 4;
     float scale_ = 4.0f / 32768.0f;
 };

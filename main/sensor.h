@@ -29,6 +29,10 @@ public:
     // overflow is set when the FIFO overflowed since the last call.
     virtual int read(float *xyz, int max_frames, bool &overflow) = 0;
     virtual void end() {}
+    // For an exact sample rate: the host clock (s) at the moment the FIFO was looked at and the number of frames the sensor had
+    // produced by then. A fresh pair comes from every read() that could take one (true); a read that saw an overflow or a bus error
+    // gives none (false), and the caller starts its window again. Sensors without such a clock always say false.
+    virtual bool clock(double & /*seconds*/, uint64_t & /*frames*/) { return false; }
     virtual Info info() const = 0;
 };
 

@@ -18,6 +18,7 @@
 #include "board.h"
 #include "bus.h"
 #include "dsp.h"
+#include "fine_ring.h"
 #include "gain_logic.h"
 
 namespace soundmeter {
@@ -39,10 +40,20 @@ bool s_task = false;
 
 // Work buffers. The stick takes them once from PSRAM; the Cardputer has no memory to spare and
 // borrows the vibration analysis's block while that stands idle.
-int16_t *s_raw = nullptr;
+int16_t *s_raw = nullptr;            // the block process() works on
+int16_t *s_rawb[2] = {nullptr, nullptr};   // the two blocks the microphone fills in turn
 float *s_re = nullptr, *s_im = nullptr;
 float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
-constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2;
+constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2 + N / 2;   // + a second block of samples: two are in flight, one is being worked on
+// Per-line factors that do not change, made once (A-weighting is in double, with square roots) instead of for every line of
+// every block: the Hann window, the A-weighting power divided by the microphone lift, and the lift. On the stick they live in
+// PSRAM next to the buffers; the Cardputer keeps them in .bss.
+constexpr size_t TAB_FLOATS = N + 2 * H;
+struct Tables {
+    float *win = nullptr, *aw_noeq = nullptr, *eqk = nullptr;
+} T;
+
+bool make_tables();   // below, after the functions it uses
 
 bool get_bufs() {
     float *p = nullptr;
@@ -55,19 +66,24 @@ bool get_bufs() {
         p = analysis::borrow(BUF_FLOATS);
     }
     if (!p) return false;
+    if (!make_tables()) return false;
     s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
-    s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    s_rawb[0] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    s_rawb[1] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H + N / 2);
+    s_raw = s_rawb[0];
     return true;
 }
 void drop_bufs() {
     if (board::HAS_PSRAM || board::HAS_VIBRO) return;
     heap_caps_free(s_re);
-    s_re = s_im = s_spec = s_bg = nullptr, s_raw = nullptr;
+    s_re = s_im = s_spec = s_bg = nullptr, s_raw = s_rawb[0] = s_rawb[1] = nullptr;
 }
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
 // How long process() takes, by parts (EMA, us), for /api/state: measuring beats guessing.
+std::atomic<int> s_us_wait{0}, s_us_period{0};   // the loop: waiting for the microphone per block, and start-to-start of two blocks
 std::atomic<int> s_us_total{0}, s_us_fft{0}, s_us_fine{0}, s_us_bands{0}, s_us_max{0};
+uint32_t s_heap0 = 0, s_heap_bufs = 0, s_heap_mic = 0;   // guarded by s_mu
 std::atomic<uint32_t> s_n_blocks{0}, s_n_frames{0}, s_n_late{0};
 inline void ema(std::atomic<int> &a, int64_t v) { a = int(a.load() + (v - a.load()) / 8); }
 std::atomic<int> s_fine_fps{10};
@@ -250,6 +266,22 @@ inline float eq(int k) {
     return f > 1000.f ? std::pow(f / 1000.f, 1.33f) : 1.f;
 }
 
+bool make_tables() {
+    static float *tab = nullptr;   // built once, with the buffers, never inside process()
+    if (tab) return true;
+    if (board::HAS_PSRAM) tab = static_cast<float *>(heap_caps_malloc(TAB_FLOATS * sizeof(float), MALLOC_CAP_SPIRAM));
+    else { static float bss[TAB_FLOATS]; tab = bss; }
+    if (!tab) return false;
+    T.win = tab, T.aw_noeq = tab + N, T.eqk = tab + N + H;
+    for (int i = 0; i < N; ++i) T.win[i] = 0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1));
+    for (int k = 0; k < H; ++k) {
+        T.eqk[k] = eq(k);
+        T.aw_noeq[k] = a_weight2(float(k) * RATE / N) / T.eqk[k];
+    }
+    dsp::fft_prepare(N);
+    return true;
+}
+
 void reset_bufs() {
     std::fill(s_spec, s_spec + H, 0.f);
     s_have_bg = false;
@@ -268,6 +300,10 @@ bool mic(bool on) {
     c.noise_filter_level = 0;
     c.over_sampling = 1;
     if (!board::HAS_PSRAM) c.dma_buf_count = 4, c.left_channel = true;   // less memory; the slot it was measured on
+    // The stick lost ~8 ms (one DMA descriptor) of sound between blocks (14 blocks a second instead of 15.6; the Cardputer has
+    // none): the capture task (priority 2, any core) was kept off the processor by the other tasks. Above the sound task (4) it
+    // gives 15.5 blocks and 31 frames a second, nothing lost (measured on the stick, 2026-12-25).
+    if (board::HAS_PSRAM) c.task_priority = 6;
     M5.Mic.config(c);
     if (!M5.Mic.begin()) return false;
     // Cardputer ADV: M5.begin() leaves the codec's data line (GPIO46) an output, and the I2S
@@ -320,16 +356,17 @@ void process() {
         s_too_loud = s_over && s_pga == 0;   // clips at the lowest gain: nothing left to lower
     }
     // Mean, then a time-domain impact measure: kurtosis of the first difference (a high-pass).
-    double mean = 0;
-    for (int i = 0; i < N; ++i) mean += s_raw[i];
-    mean /= N;
-    double m2 = 0, m4 = 0;
+    int32_t isum = 0;
+    for (int i = 0; i < N; ++i) isum += s_raw[i];
+    const float mean = float(isum) / N;
+    // The differences are scaled to full scale = 1, so that d^4 and its sum fit a float (the ESP32-S3 has no double hardware).
+    float m2 = 0, m4 = 0;
     for (int i = 1; i < N; ++i) {
-        double d = double(s_raw[i]) - s_raw[i - 1];
-        m2 += d * d, m4 += d * d * d * d;
+        float d = float(int(s_raw[i]) - int(s_raw[i - 1])) * (1.f / 32768.f), d2 = d * d;
+        m2 += d2, m4 += d2 * d2;
     }
     m2 /= (N - 1), m4 /= (N - 1);
-    float kurt = m2 > 1e-9 ? float(m4 / (m2 * m2)) : 3.f;
+    float kurt = m2 > 1e-9f * (1.f / 1073741824.f) ? m4 / (m2 * m2) : 3.f;
     const bool want_fine = esp_timer_get_time() < s_fine_until;
     bool use_b = false;
     if (want_fine && s_have_praw) {   // 15 frames a second need no second window; 30 need it in every block
@@ -339,17 +376,17 @@ void process() {
     if (use_b) {   // the window shifted by half a block: the second half of the last block and the first of this
         for (int i = 0; i < N; ++i) {
             int16_t v = i < N / 2 ? s_praw[N / 2 + i] : s_raw[i - N / 2];
-            s_re[i] = float((v - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+            s_re[i] = (float(v) - mean) * (1.f / 32768.f) * T.win[i];
             s_im[i] = 0;
         }
         int64_t f0 = esp_timer_get_time();
         dsp::fft(s_re, s_im, N);
         t_fft += esp_timer_get_time() - f0;
         const float nf = 2.f / (float(N) * (3.f * N / 8.f));
-        for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * eq(k);
+        for (int k = 1; k < H; ++k) s_pB[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * nf * T.eqk[k];
     }
     for (int i = 0; i < N; ++i) {
-        s_re[i] = float((s_raw[i] - mean) / 32768.0) * (0.5f - 0.5f * std::cos(2 * float(M_PI) * i / (N - 1)));
+        s_re[i] = (float(s_raw[i]) - mean) * (1.f / 32768.f) * T.win[i];
         s_im[i] = 0;
     }
     {
@@ -367,7 +404,7 @@ void process() {
         s_learning = BG_SECONDS * RATE / N, s_learn_n = 0, std::fill(s_bg, s_bg + H, 0.f);
     }
     for (int k = 1; k < H; ++k) {
-        float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
         if (s_reseed) s_spec[k] = p;
         else s_spec[k] += (N >= 1024 ? 0.25f : 0.13f) * (p - s_spec[k]);   // ~0.4 s smoothing
         if (s_learning) s_bg[k] += p;
@@ -382,31 +419,31 @@ void process() {
     // The spectrum with the background taken out (what is left of each line, never below zero).
     auto net = [&](int k) { return s_have_bg ? std::max(0.f, s_spec[k] - 1.1f * s_bg[k]) : s_spec[k]; };
     auto bin = [](float hz) { return std::clamp(int(hz * N / RATE), 1, H - 1); };
-    double pa = 0, ptot = 0, phf = 0, lsum = 0, asum = 0;
+    float pa = 0, ptot = 0, phf = 0, lsum = 0, asum = 0;
     int b1 = bin(1000), b2 = bin(7000), b3 = bin(3000), b4 = bin(7900), b0 = bin(100);
     for (int k = 1; k < H; ++k) {
         float p = net(k);
-        pa += p * a_weight2(float(k) * RATE / N) / eq(k);   // the level as heard: no lift
+        pa += p * T.aw_noeq[k];   // the level as heard: no lift
         if (k >= b0 && k <= b4) ptot += p;
         if (k >= b3 && k <= b4) phf += p;
-        if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14), asum += p;
+        if (k >= b1 && k <= b2) lsum += std::log(p + 1e-14f), asum += p;
     }
     s_reseed = false;
     int nb = b2 - b1 + 1;
     // Raw block figures for the test: no background, no smoothing.
     {
-        double r_tot = 0, r_hf = 0, r_ls = 0, r_as = 0, r_mark = 0, r_all = 0;
+        float r_tot = 0, r_hf = 0, r_ls = 0, r_as = 0, r_mark = 0, r_all = 0;
         int m1 = bin(1900), m2 = bin(2100);
         for (int k = 1; k < H; ++k) {
-            float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+            float p = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
             if (k >= b0 && k <= b4) r_tot += p, r_all += p;
             if (k >= b3 && k <= b4) r_hf += p;
-            if (k >= b1 && k <= b2) r_ls += std::log(p + 1e-14), r_as += p;
+            if (k >= b1 && k <= b2) r_ls += std::log(p + 1e-14f), r_as += p;
             if (k >= m1 && k <= m2) r_mark += p;
         }
-        float r_flat = r_as > 0 ? float(std::exp(r_ls / nb) / (r_as / nb)) : 0.f;
+        float r_flat = r_as > 0 ? float(std::exp(float(r_ls) / nb) / (r_as / nb)) : 0.f;
         float r_hfdb = r_tot > 0 ? 10.f * std::log10(float(r_hf / r_tot) + 1e-9f) : -60.f;
-        bool mark = r_all > 1e-9 && r_mark > 0.7 * r_all;
+        bool mark = r_all > 1e-9f && r_mark > 0.7f * r_all;
         test_feed(float(r_tot), r_flat, r_hfdb, kurt, mark);
     }
     // The fine spectrum for the page: each frame averaged with the one before it, the background out, dB x 2 in a byte.
@@ -414,7 +451,7 @@ void process() {
     int nfr = 0;
     const int64_t t_f0 = esp_timer_get_time();
     if (want_fine) {
-        for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * eq(k);
+        for (int k = 1; k < H; ++k) s_pA[k] = (s_re[k] * s_re[k] + s_im[k] * s_im[k]) * norm * T.eqk[k];
         auto frame = [&](uint8_t *o, const float *cur, const float *prev) {
             for (int k = 1; k < H; ++k) {
                 float pn = 0.5f * (cur[k] + prev[k]);
@@ -434,7 +471,7 @@ void process() {
     const int64_t t_b0 = esp_timer_get_time();
     float bands[NBANDS];   // dB per band: the mean power of its lines times the line count of the whole range (white noise reads flat)
     for (int b = 0; b < NBANDS; ++b) {
-        double sum = 0;
+        float sum = 0;
         int k0 = edges().e[b], k1 = std::max(k0 + 1, edges().e[b + 1]);
         for (int k = k0; k < k1 && k < H; ++k) sum += net(k);
         float p = float(sum / (k1 - k0)) * H;
@@ -478,6 +515,8 @@ void process() {
 
 void task(void *) {
     bool running = false;
+    int np = 0;   // the block that was queued first, the next to be worked on
+    int64_t t_idle = 0, t_prev = 0;   // end of the last block's work, start of its work
     while (true) {
         if (!s_on) {
             if (running) {
@@ -497,36 +536,56 @@ void task(void *) {
                 vTaskDelay(pdMS_TO_TICKS(50));
                 continue;
             }
+            const uint32_t h0 = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (!get_bufs()) {
                 ESP_LOGE(TAG, "No memory for the sound level meter");
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }
             reset_bufs();
+            const uint32_t h1 = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
             if (!mic(true)) {
                 ESP_LOGE(TAG, "Microphone did not start");
                 drop_bufs();
                 vTaskDelay(pdMS_TO_TICKS(2000));
                 continue;
             }
+            {
+                std::lock_guard<std::mutex> l(s_mu);
+                s_heap0 = h0, s_heap_bufs = h1, s_heap_mic = uint32_t(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+            }
+            ESP_LOGI(TAG, "internal heap: %u at open, %u after buffers, %u after the microphone driver", unsigned(h0), unsigned(h1), unsigned(s_heap_mic));
             running = true;
             s_active = true;
             std::fill(s_spec, s_spec + H, 0.f);
-            M5.Mic.record(s_raw, N, RATE);   // the first block after start is a click: dropped
+            M5.Mic.record(s_rawb[0], N, RATE);   // the first block after start is a click: dropped
             while (M5.Mic.isRecording()) vTaskDelay(1);
+            // Two blocks are queued at all times: while one is worked on the other is being recorded, so the microphone never
+            // stops between blocks (it did, for the work and a tick: 14 blocks a second instead of 15.6, and the half-shifted
+            // frame of a block did not join its neighbour).
+            np = 0, t_idle = t_prev = 0;
+            M5.Mic.record(s_rawb[0], N, RATE);
+            M5.Mic.record(s_rawb[1], N, RATE);
         }
-        if (!M5.Mic.record(s_raw, N, RATE)) {
-            vTaskDelay(pdMS_TO_TICKS(20));
+        if (M5.Mic.isRecording() >= 2) {   // both slots busy: the older block is not finished yet
+            vTaskDelay(1);
             continue;
         }
-        while (M5.Mic.isRecording()) vTaskDelay(1);
+        const int64_t t_go = esp_timer_get_time();
+        if (t_idle) ema(s_us_wait, t_go - t_idle);
+        if (t_prev) ema(s_us_period, t_go - t_prev);
+        t_prev = t_go;
+        s_raw = s_rawb[np];
         process();   // a pause on the vibration meter is not a pause here
+        for (int tries = 0; !M5.Mic.record(s_rawb[np], N, RATE) && tries < 100; ++tries) vTaskDelay(1);   // queue it again
+        np ^= 1;
+        t_idle = esp_timer_get_time();
     }
 }
 }  // namespace
 
 void start() {
-    if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", 4096, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
+    if (!s_task) s_task = xTaskCreatePinnedToCoreWithCaps(task, "sound", board::HAS_PSRAM ? 8192 : 5120, nullptr, 4, nullptr, 1, board::big_caps()) == pdPASS;
     if (!s_task) ESP_LOGE(TAG, "No memory for the sound task");
 }
 
@@ -559,22 +618,11 @@ int fine_pending(uint32_t seq) {
     return int(std::min<uint32_t>(n, FQ));
 }
 
-int fine(uint8_t *out, uint32_t &seq, int &h) {
+int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
-    int n = int(std::min<uint32_t>(s_fq_n - seq, FQ));
-    int64_t now = esp_timer_get_time();
-    for (int i = 0; i < n; ++i) {
-        uint32_t idx = (s_fq_n - n + i) % FQ;
-        int64_t age = (now - s_ft[idx]) / 1000;
-        uint16_t a = uint16_t(std::clamp<int64_t>(age, 0, 65535));
-        memcpy(out, &a, 2);
-        memcpy(out + 2, s_fq[idx], H - 1);
-        out += 2 + H - 1;
-    }
-    seq = s_fq_n;
     h = H;
-    return n;
+    return fine_copy(out, &s_fq[0][0], s_ft, FQ, H - 1, s_fq_n, seq, max_frames, esp_timer_get_time());
 }
 
 State state() {
@@ -583,6 +631,8 @@ State state() {
         std::lock_guard<std::mutex> l(s_mu);
         s = s_state;
     }
+    s.heap0 = s_heap0, s.heap_bufs = s_heap_bufs, s.heap_mic = s_heap_mic;
+    s.wait_us = s_us_wait, s.period_us = s_us_period;
     s.proc_us = s_us_total, s.proc_fft_us = s_us_fft, s.proc_fine_us = s_us_fine, s.proc_bands_us = s_us_bands, s.proc_max_us = s_us_max;
     s.blocks = s_n_blocks, s.frames = s_n_frames, s.late = s_n_late;
     return s;

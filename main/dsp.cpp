@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <mutex>
 
 namespace dsp {
 
@@ -61,22 +63,47 @@ void Analyzer::reset() {
     for (int a = 0; a < 3; ++a) m_[a] = AxisMetrics();
 }
 
-// Stand-alone radix-2 FFT (used by tests); builds its own twiddles each call.
-void fft(float *re, float *im, int n) {
-    int bits = 0;
-    while ((1 << bits) < n) ++bits;
-    for (int i = 0; i < n; ++i) {
-        int r = 0;
-        for (int b = 0; b < bits; ++b) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
-        if (r > i) { std::swap(re[i], re[r]); std::swap(im[i], im[r]); }
+// Twiddles for the stand-alone FFT: cos(2 pi i / n), i < n/2, computed once in double and kept as floats for the last size used
+// (2 KB for 1024 points; the sine is the same table shifted by a quarter turn). The old version called cosf/sinf in the innermost
+// loop, about 5000 times for 1024 points. Two sizes in turn rebuild the table; a caller holding the old one keeps it alive.
+namespace {
+std::mutex s_tw_mu;
+std::shared_ptr<const std::vector<float>> s_tw;   // size n/2, for s_tw_n
+int s_tw_n = 0;
+
+std::shared_ptr<const std::vector<float>> twiddles(int n) {
+    std::lock_guard<std::mutex> l(s_tw_mu);
+    if (s_tw_n != n || !s_tw) {
+        auto t = std::make_shared<std::vector<float>>(n / 2);
+        for (int i = 0; i < n / 2; ++i) (*t)[i] = float(std::cos(2 * M_PI * i / n));
+        s_tw = t, s_tw_n = n;
     }
-    for (int len = 2; len <= n; len <<= 1) {
-        float ang = -2 * PI / len;
+    return s_tw;
+}
+}  // namespace
+
+void fft_prepare(int n) { twiddles(n); }
+
+// Stand-alone radix-2 FFT (the sound level meter, tests).
+void fft(float *re, float *im, int n) {
+    auto tw = twiddles(n);
+    const float *c = tw->data();
+    const int q = n / 4;
+    // bit-reversal permutation without a table
+    for (int i = 1, j = 0; i < n; ++i) {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); }
+    }
+    for (int len = 2, step = n / 2; len <= n; len <<= 1, step >>= 1) {
+        const int half = len / 2;
         for (int i = 0; i < n; i += len) {
-            for (int j = 0; j < len / 2; ++j) {
-                float c = std::cos(ang * j), s = std::sin(ang * j);
-                int a = i + j, b = i + j + len / 2;
-                float tr = re[b] * c - im[b] * s, ti = re[b] * s + im[b] * c;
+            for (int j = 0; j < half; ++j) {
+                const int k = j * step;                      // angle 2 pi k / n, k < n/2
+                const float cc = c[k], ss = -(k <= q ? c[q - k] : c[k - q]);   // sin(x) = cos(quarter turn - x), and = cos(x - quarter turn) past it
+                int a = i + j, b = a + half;
+                float tr = re[b] * cc - im[b] * ss, ti = re[b] * ss + im[b] * cc;
                 re[b] = re[a] - tr; im[b] = im[a] - ti;
                 re[a] += tr; im[a] += ti;
             }

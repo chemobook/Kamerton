@@ -22,6 +22,7 @@ struct Status {
     std::string error;        // why the sensor is not running (Russian)
     sensor::Info info;
     float rate = 0;           // measured sample rate, Hz (crystal of the sensor)
+    bool rate_exact = false; // the rate comes from frames produced over the ESP32 clock (else from the poll-by-poll estimate, a few seconds later)
     uint64_t frames = 0;      // total frames since this session started
     uint32_t overflows = 0;   // FIFO overflows (lost samples) this session
     uint32_t session = 0;     // bumps when the sensor (re)starts: readers reset

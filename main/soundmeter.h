@@ -32,6 +32,10 @@ struct State {
     float peak_db = -120.f;      // block peak, dB below full scale
     // How long process() takes per block (EMA, us) and how many blocks/frames it has made: where the time goes
     int proc_us = 0, proc_fft_us = 0, proc_fine_us = 0, proc_bands_us = 0, proc_max_us = 0;
+    // Free internal heap (bytes) when the screen opened, after the buffers and tables, after the microphone driver started:
+    // where the first start of the sound level meter spends internal memory. 0 = not started yet.
+    uint32_t heap0 = 0, heap_bufs = 0, heap_mic = 0;
+    int wait_us = 0, period_us = 0;   // per block, EMA: waiting for the microphone, and from the start of one block's work to the next
     uint32_t blocks = 0, frames = 0, late = 0;   // late: blocks that took longer than the 64 ms they last
     float band[NBANDS] = {};     // level of each band, dB (as dB(A) but not weighted; the background is taken out), 0 = nothing
 };
@@ -47,7 +51,7 @@ void fine_want();
 void fine_rate(int fps);   // 10..30 frames a second asked by the page (10: one frame per block, 30: two); 10 until a page asks
 int fine_lines();
 int fine_pending(uint32_t seq);
-int fine(uint8_t *out, uint32_t &seq, int &h);
+int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames);   // never more than max_frames: the caller's buffer holds that many
 // Test of the microphone with the file from the Telegram bot ("Sound level meter test"), on the test page
 // only: a 2 kHz marker for 3 s, then 5 s each: quiet, white noise, 3-8 kHz noise, clicks,
 // 1-4 kHz noise, the same 12 dB louder.

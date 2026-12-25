@@ -1977,7 +1977,8 @@ function magDraw(d){magNow=d;
   $('mB').textContent=f(d.b,2);$('mType').textContent=magTypeTxt(d);$('mHz').textContent=d.ac_type?f(d.hz,1):'—';
   $('mX').textContent=f(d.x,2);$('mY').textContent=f(d.y,2);$('mZ').textContent=f(d.z,2);$('mSat').classList.toggle('hide',!d.sat);
   const ref=magRef(),j=magVerdict(d.b,ref),V=$('mVerdict'),l1=$('mV1'),l2=$('mV2'),l3=$('mV3');
-  if(j.v==='none'){V.textContent=T('ПОЛЯ НЕТ');V.style.color='var(--D)';l1.textContent=T('меньше 0,05 Гс');l2.textContent=T('Возможно: нет питания, обрыв катушки, датчик далеко');l3.textContent=''}
+  if(d.sat){V.textContent=T('ПОЛЕ СЛИШКОМ СИЛЬНОЕ');V.style.color='var(--D)';l1.textContent=T('Выше диапазона датчика (8 Гс)');l2.textContent=T('Отодвиньте датчик от магнита или динамика');l3.textContent=''}
+  else if(j.v==='none'){V.textContent=T('ПОЛЯ НЕТ');V.style.color='var(--D)';l1.textContent=T('меньше 0,05 Гс');l2.textContent=T('Возможно: нет питания, обрыв катушки, датчик далеко');l3.textContent=''}
   else if(j.v==='weak'){V.textContent=T('СЛАБОЕ ПОЛЕ');V.style.color='var(--C)';l1.textContent=T('Поле {0} Гс',f(d.b,2))+' · '+T('Эталон {0} Гс',f(ref,2));l2.textContent=T('Слабее на {0} %',j.pct);l3.textContent=T('Проверьте питание и катушку')}
   else{V.textContent=T('ПОЛЕ ЕСТЬ');V.style.color='var(--A)';l1.textContent=magTypeLong(d);l2.textContent=d.sat?T('Поле слишком сильное: датчик за пределом диапазона.'):T('Поле {0} Гс',f(d.b,2));l3.textContent=ref>0?T('Эталон {0} Гс',f(ref,2)):T('Эталона нет')}}
 function magShow(s){const tab=document.querySelector('#ftabs [data-f="7"]');tab.classList.toggle('hide',!s.mag_hw);

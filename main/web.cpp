@@ -631,7 +631,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddStringToObject(s, "name", st.info.name);
         num(s, "rate", st.rate, 3);
         cJSON_AddNumberToObject(s, "nominal", st.info.rate_hz);
-        cJSON_AddBoolToObject(s, "rate_sensor", st.rate_sensor);
+        cJSON_AddBoolToObject(s, "rate_exact", st.rate_exact);
         cJSON_AddNumberToObject(s, "bandwidth", st.info.bandwidth_hz);
         cJSON_AddNumberToObject(s, "range_g", st.info.range_g);
         num(s, "lsb_mg", st.info.lsb_mg, 4);

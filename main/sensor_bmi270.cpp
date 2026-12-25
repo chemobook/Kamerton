@@ -5,6 +5,7 @@
 // per frame). The FIFO holds ~210 ms, read every 10 ms.
 #include <M5Unified.h>
 #include <esp_log.h>
+#include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 
 #include <algorithm>
@@ -17,7 +18,7 @@ namespace sensor {
 namespace {
 const char *TAG = "bmi270";
 
-constexpr uint8_t REG_CHIP_ID = 0x00, REG_ERR = 0x02, REG_STATUS = 0x03, REG_SENSORTIME0 = 0x18, REG_FIFO_LEN0 = 0x24,
+constexpr uint8_t REG_CHIP_ID = 0x00, REG_ERR = 0x02, REG_STATUS = 0x03, REG_FIFO_LEN0 = 0x24,
                   REG_FIFO_DATA = 0x26, REG_ACC_CONF = 0x40, REG_ACC_RANGE = 0x41, REG_FIFO_DOWNS = 0x45,
                   REG_FIFO_CONFIG0 = 0x48, REG_FIFO_CONFIG1 = 0x49, REG_PWR_CONF = 0x7C, REG_PWR_CTRL = 0x7D,
                   REG_CMD = 0x7E;
@@ -25,7 +26,6 @@ constexpr uint8_t CMD_FIFO_FLUSH = 0xB0;
 constexpr uint32_t I2C_HZ = 400000;
 constexpr int FIFO_BYTES = 2048;
 constexpr int FRAME = 6;
-constexpr double TICK_S = 39.0625e-6;   // SENSORTIME: 24 bit, 39.0625 us a step (1600 Hz = exactly 16 steps a sample)
 constexpr int CHUNK = 42 * FRAME;   // bytes per I2C burst (keeps transactions short)
 
 class Bmi270 : public Driver {
@@ -73,21 +73,18 @@ public:
         int total = 0;
         std::lock_guard<std::recursive_mutex> l(bus::i2c);
         uint8_t len_raw[2];
+        const int64_t t_len = esp_timer_get_time();   // just before the FIFO length is read
         if (!M5.In_I2C.readRegister(addr_, REG_FIFO_LEN0, len_raw, 2, I2C_HZ)) return -1;
         int avail = (len_raw[0] | (len_raw[1] << 8)) & 0x3FFF;
         if (avail >= FIFO_BYTES - 2 * FRAME) overflow = true;   // stream mode dropped old data
-        // The sensor's clock right after the FIFO length: frames produced = those already given out + those waiting now.
-        // (A second or two of this gives the true sample rate; the host's clock only sees it through the polling jitter.)
-        uint8_t tb[3];
-        if (M5.In_I2C.readRegister(addr_, REG_SENSORTIME0, tb, 3, I2C_HZ)) {
-            uint32_t t = tb[0] | (tb[1] << 8) | (tb[2] << 16);
-            if (have_tick_) ticks_ += (t - last_tick_) & 0xFFFFFF;   // unwraps the 24 bit counter (every 655 s)
-            last_tick_ = t, have_tick_ = true;
-            if (!overflow) {
-                clock_s_ = double(ticks_) * TICK_S;
-                clock_frames_ = given_ + uint64_t(avail / FRAME);
-                have_clock_ = true;
-            }
+        // Frames produced so far = those already given out + those waiting now, and the host clock at that very moment.
+        // (The sample rate then follows from frames over seconds, without the jitter of when the polling happens to run.
+        // The sensor's own SENSORTIME would not do: the same oscillator sets it and the sample rate, so it says 1600 Hz
+        // however far the oscillator is off; the crystal of the ESP32 is the reference.)
+        if (!overflow) {
+            clock_s_ = double(t_len) * 1e-6;
+            clock_frames_ = given_ + uint64_t(avail / FRAME);
+            have_clock_ = true;
         }
         int want = std::min(avail / FRAME, max_frames) * FRAME;
         while (want > 0) {
@@ -146,10 +143,9 @@ private:
     }
 
     uint8_t addr_ = 0;
-    uint64_t given_ = 0, ticks_ = 0, clock_frames_ = 0;   // frames handed out; sensor steps since the first read
-    double clock_s_ = 0;
-    uint32_t last_tick_ = 0;
-    bool have_tick_ = false, have_clock_ = false;
+    uint64_t given_ = 0, clock_frames_ = 0;   // frames handed out; frames produced at the last stamp
+    double clock_s_ = 0;                      // host clock of that stamp, s
+    bool have_clock_ = false;
     int range_g_ = 4;
     float scale_ = 4.0f / 32768.0f;
 };

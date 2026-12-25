@@ -83,24 +83,23 @@ TEST("BMI270: overflow and bus errors are noticed") {
     bmi.dead = true;
     CHECK(d->read(v.data(), 400, over) == -1);
 }
-TEST("BMI270: the sensor's own clock gives frames and seconds; the 24 bit counter wraps; an overflow gives nothing") {
+TEST("BMI270: frames produced and the host clock of that moment give the sample rate; an overflow gives nothing") {
     auto d = sensor::make_bmi270();
     Config c; std::string err;
     d->begin(c, err);
-    auto set_ticks = [](uint32_t t) { bmi.regs[0x18] = uint8_t(t), bmi.regs[0x19] = uint8_t(t >> 8), bmi.regs[0x1A] = uint8_t(t >> 16); };
     std::vector<float> v(400 * 3); bool over;
     double s0, s1; uint64_t f0, f1;
     CHECK(!d->clock(s0, f0));                                    // nothing read yet
-    set_ticks(0xFFFF00);                                         // just before the wrap
+    now_us = 5000000;
     for (int i = 0; i < 100; ++i) bmi_frame(1, 1, 1);
     CHECK(d->read(v.data(), 400, over) == 100);
     CHECK(d->clock(s0, f0) && f0 == 100);                        // given out 0 + 100 waiting
-    set_ticks((0xFFFF00 + 16 * 300) & 0xFFFFFF);                 // 300 samples at 1600 Hz later, across the wrap
+    NEAR(s0, 5.0, 1e-6);
+    now_us += int64_t(300 * 1e6 / 1597.0);                       // 300 samples of a sensor whose oscillator runs at 1597 Hz
     for (int i = 0; i < 300; ++i) bmi_frame(1, 1, 1);
     CHECK(d->read(v.data(), 400, over) == 300);
     CHECK(d->clock(s1, f1) && f1 == 400);                        // 100 given + 300 waiting
-    NEAR((f1 - f0) / (s1 - s0), 1600.0, 0.01);
-    set_ticks(0x000100);
+    NEAR((f1 - f0) / (s1 - s0), 1597.0, 0.5);                    // the real rate, not the nominal 1600
     for (int i = 0; i < 341; ++i) bmi_frame(1, 1, 1);
     d->read(v.data(), 400, over);
     CHECK(over && !d->clock(s1, f1));                            // frames were lost: no stamp

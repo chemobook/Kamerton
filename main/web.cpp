@@ -72,6 +72,14 @@ std::vector<int> s_ws;                      // WebSocket client sockets
 std::vector<int> s_ws_local;                // clients that compute the spectrum themselves ("spec0")
 std::atomic<bool> s_updating{false};       // a firmware upload runs: nothing else uses the memory and the radio
 std::atomic<int> s_pending{0};              // send jobs queued in the server task
+// Where the live stream loses time (/api/state "ws"): how many waveform packets went out, how often the loop found the
+// server's queue full, how many frames were skipped ahead, how long one send took and the longest gap between two waveform packets.
+struct WsStat {
+    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, push_fail{0}, closed{0}, pending_max{0};
+    std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
+    std::atomic<int64_t> t_last_w{0};
+    struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; } cl[8];   // per client: last good send, slowest send
+} s_ws_stat;
 std::atomic<int> s_big_sends{0};            // the page or a script is being sent right now
 
 // Boards without PSRAM (the Cardputer): a live packet goes out only with room to spare. Every
@@ -321,13 +329,30 @@ void send_job(void *arg) {
     httpd_ws_frame_t f = {};
     f.type = j->type;
     f.final = true;
+    const uint32_t pend = uint32_t(s_pending.load());
+    if (pend > s_ws_stat.pending_max) s_ws_stat.pending_max = pend;
     f.payload = j->data.data();
     f.len = j->data.size();
     for (int i = 0; i < nfd; ++i) {
         int fd = fds[i];
+        const int64_t t0 = esp_timer_get_time();
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
+        const int ms = int((esp_timer_get_time() - t0) / 1000);
+        s_ws_stat.send_last_ms = ms;
+        if (ms > s_ws_stat.send_max_ms) s_ws_stat.send_max_ms = ms;
+        {
+            WsStat::Cl *c = nullptr;
+            for (auto &x : s_ws_stat.cl) if (x.fd == fd) { c = &x; break; }
+            if (!c) for (auto &x : s_ws_stat.cl) if (x.fd < 0) { x.fd = fd; x.max_ms = 0; c = &x; break; }
+            if (c) {
+                if (ok) c->t_ok = esp_timer_get_time();
+                if (ms > c->max_ms) c->max_ms = ms;
+            }
+        }
         if (!ok) {
+            ++s_ws_stat.closed;
+            for (auto &x : s_ws_stat.cl) if (x.fd == fd) x.fd = -1;
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws.erase(std::remove(s_ws.begin(), s_ws.end(), fd), s_ws.end());
             s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());
@@ -342,6 +367,7 @@ void push(httpd_ws_type_t type, std::vector<uint8_t> &&data) {
     Job *j = new Job{type, std::move(data)};
     ++s_pending;
     if (httpd_queue_work(s_server, send_job, j) != ESP_OK) {
+        ++s_ws_stat.push_fail;
         delete j;
         --s_pending;
     }
@@ -423,13 +449,18 @@ void stream_task(void *) {
         // The Cardputer (no PSRAM) keeps fewer packets in flight: each spectrum is ~6 KB.
         const int max_pending = board::CARDPUTER ? 2 : 4;
         // Waveform: 'W', 0, u16 count, f32 rate, u32 first index, then count*3 f32 (g)
+        if (s_pending >= max_pending - 1) ++s_ws_stat.w_pend_skip;
         if (s_pending < max_pending - 1) {
             uint64_t head = acq::head(mch);
             if (acq::session(mch) != session || mch != ch) { session = acq::session(mch); ch = mch; wave_next = head; }
-            if (head > wave_next + MAX_WAVE) wave_next = head - MAX_WAVE;   // slow link: skip ahead
+            if (head > wave_next + MAX_WAVE) {   // slow link: skip ahead
+                s_ws_stat.w_skipped_frames += uint32_t(head - MAX_WAVE - wave_next);
+                wave_next = head - MAX_WAVE;
+            }
             int n = int(head - wave_next);
             if (n > 0 && !room_for(12 + size_t(n) * 12)) {
                 wave_next = head;   // little memory left: drop this piece of the signal
+                ++s_ws_stat.w_room_drop;
                 n = 0;
             }
             if (n > 0) {
@@ -439,7 +470,12 @@ void stream_task(void *) {
                 put<uint16_t>(b, 2, uint16_t(n));
                 put<float>(b, 4, acq::rate(mch));
                 put<uint32_t>(b, 8, uint32_t(wave_next));
-                if (acq::copy(mch, wave_next, n, reinterpret_cast<float *>(b.data() + 12), session)) push(HTTPD_WS_TYPE_BINARY, std::move(b));
+                if (acq::copy(mch, wave_next, n, reinterpret_cast<float *>(b.data() + 12), session)) {
+                    const int64_t tn = esp_timer_get_time(), tl = s_ws_stat.t_last_w.exchange(tn);
+                    if (tl) { int gap = int((tn - tl) / 1000); if (gap > s_ws_stat.w_gap_max_ms) s_ws_stat.w_gap_max_ms = gap; }
+                    ++s_ws_stat.w_pushed;
+                    push(HTTPD_WS_TYPE_BINARY, std::move(b));
+                }
                 wave_next = head;
             }
         }
@@ -625,6 +661,30 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddBoolToObject(o, "usb", ps.usb);
     cJSON_AddBoolToObject(o, "battery_low", ps.low || ps.shutting_down);
     cJSON_AddNumberToObject(o, "clients", clients());
+    {   // the live stream: where it loses time (see WsStat)
+        cJSON *w = cJSON_AddObjectToObject(o, "ws");
+        cJSON_AddNumberToObject(w, "w_pushed", s_ws_stat.w_pushed);
+        cJSON_AddNumberToObject(w, "w_pend_skip", s_ws_stat.w_pend_skip);    // loop turns that found the server queue full
+        cJSON_AddNumberToObject(w, "w_skipped_frames", s_ws_stat.w_skipped_frames);   // samples left out when the link was slow
+        cJSON_AddNumberToObject(w, "w_room_drop", s_ws_stat.w_room_drop);
+        cJSON_AddNumberToObject(w, "push_fail", s_ws_stat.push_fail);
+        cJSON_AddNumberToObject(w, "closed", s_ws_stat.closed);
+        cJSON_AddNumberToObject(w, "pending", s_pending.load());
+        cJSON_AddNumberToObject(w, "pending_max", s_ws_stat.pending_max);
+        cJSON_AddNumberToObject(w, "send_last_ms", s_ws_stat.send_last_ms);
+        cJSON_AddNumberToObject(w, "send_max_ms", s_ws_stat.send_max_ms);
+        cJSON_AddNumberToObject(w, "w_gap_max_ms", s_ws_stat.w_gap_max_ms);
+        cJSON_AddNumberToObject(w, "since_last_w_ms", s_ws_stat.t_last_w ? int((esp_timer_get_time() - s_ws_stat.t_last_w) / 1000) : -1);
+        cJSON *cl = cJSON_AddArrayToObject(w, "clients");
+        for (auto &x : s_ws_stat.cl) {
+            if (x.fd < 0) continue;
+            cJSON *c = cJSON_CreateObject();
+            cJSON_AddNumberToObject(c, "fd", x.fd);
+            cJSON_AddNumberToObject(c, "last_ok_ago_ms", x.t_ok ? int((esp_timer_get_time() - x.t_ok) / 1000) : -1);
+            cJSON_AddNumberToObject(c, "send_max_ms", x.max_ms);
+            cJSON_AddItemToArray(cl, c);
+        }
+    }
     auto sensor_json = [](cJSON *s, const acq::Status &st) {
         cJSON_AddBoolToObject(s, "running", st.running);
         cJSON_AddStringToObject(s, "error", st.error.c_str());

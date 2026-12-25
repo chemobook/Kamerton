@@ -94,9 +94,7 @@ float s_prevp[H];            // line power (before the background is taken out) 
 float s_pA[H], s_pB[H];      // this block's frame and the half-shifted one before it
 int16_t s_praw[N];           // the previous block's samples
 bool s_have_praw = false;
-uint8_t s_fq[FQ][H - 1];     // frames, lines 1..H-1 at 0..H-2: the row is exactly `lines` long, as fine_copy() steps through it
-int64_t s_ft[FQ];            // when each frame is centred (us)
-uint32_t s_fq_n = 0;         // frames written so far
+FineRing<FQ, H - 1> s_fine;  // frames, lines 1..H-1 at 0..H-2, and when each is centred (us); head = frames written so far
 int s_learn_n = 0;
 constexpr int64_t BG_WAIT_US = 2000000;
 constexpr int BG_SECONDS = 3;
@@ -498,9 +496,7 @@ void process() {
     if (nfr) {
         int64_t tend = esp_timer_get_time(), blk = int64_t(N) * 1000000 / RATE;
         for (int i = 0; i < nfr; ++i) {
-            memcpy(s_fq[s_fq_n % FQ], ft2[i], H - 1);
-            s_ft[s_fq_n % FQ] = tend - (nfr - i) * blk / 2;   // B at the start of the block, A at its middle
-            ++s_fq_n;
+            s_fine.push(ft2[i], tend - (nfr - i) * blk / 2);   // B at the start of the block, A at its middle
         }
     }
     s.learning = s_learning > 0;
@@ -614,15 +610,14 @@ int fine_lines() { return H - 1; }
 int fine_pending(uint32_t seq) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
-    uint32_t n = s_fq_n - seq;
-    return int(std::min<uint32_t>(n, FQ));
+    return s_fine.pending(seq);
 }
 
 int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
     h = H;
-    return fine_copy(out, &s_fq[0][0], s_ft, FQ, H - 1, s_fq_n, seq, max_frames, esp_timer_get_time());
+    return s_fine.copy(out, seq, max_frames, esp_timer_get_time());
 }
 
 State state() {

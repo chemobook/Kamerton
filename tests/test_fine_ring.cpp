@@ -45,3 +45,22 @@ TEST("Fine spectrum: a reader that fell behind gets only the frames still kept, 
     uint16_t age; memcpy(&age, buf.data(), 2);
     CHECK(age == (2000000 - int64_t(24) * 33000) / 1000);
 }
+
+// The real ring (the one soundmeter.cpp uses): every line of every frame comes back where it was put.
+TEST("Fine spectrum: each frame comes back with its own lines, not shifted by its index") {
+    constexpr int LN = 255;
+    soundmeter::FineRing<16, LN> r;
+    uint8_t line[LN];
+    for (int f = 0; f < 20; ++f) {
+        for (int k = 0; k < LN; ++k) line[k] = uint8_t(f * 7 + k * 3);   // a pattern that differs per frame and per line
+        r.push(line, int64_t(f) * 33000);
+    }
+    uint32_t seq = 4;                                          // frames 4..19
+    std::vector<uint8_t> buf(size_t(16) * (2 + LN));
+    CHECK(r.copy(buf.data(), seq, 16, 1000000) == 16);
+    bool ok = true;
+    for (int i = 0; i < 16; ++i)
+        for (int k = 0; k < LN; ++k)
+            if (buf[size_t(i) * (2 + LN) + 2 + k] != uint8_t((4 + i) * 7 + k * 3)) ok = false;
+    CHECK(ok);
+}

@@ -26,4 +26,22 @@ inline int fine_copy(uint8_t *out, const uint8_t *frames, const int64_t *times, 
     return n;
 }
 
+// The ring itself: the row is exactly `LINES` bytes, so the stride the writer uses is the one fine_copy() reads with
+// (0.5.2 declared the rows one byte longer and shifted every frame after the first by its index).
+template <int RING, int LINES>
+struct FineRing {
+    uint8_t frames[RING][LINES];
+    int64_t times[RING];
+    uint32_t head = 0;   // frames written so far
+    void push(const uint8_t *line_values, int64_t t_us) {
+        memcpy(frames[head % RING], line_values, LINES);
+        times[head % RING] = t_us;
+        ++head;
+    }
+    int pending(uint32_t seq) const { return int(std::min<uint32_t>(head - seq, uint32_t(RING))); }
+    int copy(uint8_t *out, uint32_t &seq, int max_frames, int64_t now_us) const {
+        return fine_copy(out, &frames[0][0], times, RING, LINES, head, seq, max_frames, now_us);
+    }
+};
+
 }  // namespace soundmeter

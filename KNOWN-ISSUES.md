@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.5.2**. Обновляется при каждом релизе. / Current for **0.5.2**. Updated with every release.
+Актуально для **0.5.3**. Обновляется при каждом релизе. / Current for **0.5.3**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -19,6 +19,8 @@
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
 
 ## Новое в 0.5.2 / New in 0.5.2
+- **Версия 0.5.2 (не ставьте её): карта частот шумомера сдвинута** (исправлено в 0.5.3). Расчёт дБ(А) и полос не затронут. На Cardputer в 0.5.2 карта шумомера почти не получала кадров (исправлено в 0.5.3).
+  *Version 0.5.2 (do not install): the sound level meter's frequency map is shifted; fixed in 0.5.3. dB(A) and band values are not affected. On the Cardputer the 0.5.2 map also got almost no frames (fixed in 0.5.3).*
 - **Подвисания живого графика вибрации:** в сборке 0.5.2-c8 раз в ~5 минут поток замирал на 0,7–3,9 с при чистом пинге; в последнем прогоне (0.5.2, 30 минут) не повторилось, кроме паузы, когда Chrome усыпил скрытую вкладку. Причина не доказана. Расчёт замера вибрации это не затрагивает.
   *Live vibration graph stalls: in build c8 the stream froze for 0.7–3.9 s about every 5 minutes with clean ping; not seen in the last 30-minute run except when Chrome put a hidden tab to sleep. Cause not proven; measurements are not affected.*
 - **Cardputer:** две открытые страницы держит, третья переподключается каждые 2 секунды (правка готова, будет в следующей версии). Шаг спектра звука 31,25 Гц (на стике 15,6 Гц).

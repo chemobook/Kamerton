@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "idle.h"
+#include "ws_gate.h"
 #include "acq.h"
 #include "analysis.h"
 #include "bus.h"
@@ -76,10 +77,10 @@ std::atomic<int> s_pending{0};              // send jobs queued in the server ta
 // server's queue full, how many frames were skipped ahead, how long one send took and the longest gap between two waveform packets.
 struct WsStat {
     std::atomic<char> slow_kind{'0'};
-    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
+    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, skip_w{0}, skip_f{0}, skip_s{0}, skip_j{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
     std::atomic<int64_t> t_last_w{0};
-    struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; } cl[8];   // per client: last good send, slowest send
+    struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; wsgate::Gate gate; } cl[8];   // per client: last good send, slowest send
 } s_ws_stat;
 std::atomic<int> s_big_sends{0};            // the page or a script is being sent right now
 
@@ -338,14 +339,26 @@ void send_job(void *arg) {
         int fd = fds[i];
         const int64_t t0 = esp_timer_get_time();
         {
-            // Zero-wait writability check: a client whose socket buffer is full (it does not read) is skipped
-            // for this packet, nobody waits for it. Closed only after 10 s without one successful send.
+            // Writability check: a client whose socket buffer stays full (it does not read) is skipped for this packet and
+            // looked at without waiting for the next second; a ready client may be waited for 40 ms (ws_gate.h). Closed only
+            // after 10 s without one successful send.
+            WsStat::Cl *g = nullptr;
+            for (auto &x : s_ws_stat.cl) if (x.fd == fd) { g = &x; break; }
+            if (!g) for (auto &x : s_ws_stat.cl) if (x.fd < 0) { x.fd = fd; x.max_ms = 0; x.t_ok = 0; x.gate = wsgate::Gate(); g = &x; break; }
             fd_set wf;
             FD_ZERO(&wf);
             FD_SET(fd, &wf);
-            struct timeval z = {0, 0};
-            if ((j->type == HTTPD_WS_TYPE_BINARY || j->type == HTTPD_WS_TYPE_TEXT) && select(fd + 1, nullptr, &wf, nullptr, &z) <= 0) {
+            const int wait = g ? g->gate.wait_us(t0) : 0;
+            struct timeval z = {0, wait};
+            const bool text_or_bin = j->type == HTTPD_WS_TYPE_BINARY || j->type == HTTPD_WS_TYPE_TEXT;
+            const bool ready = !text_or_bin || select(fd + 1, nullptr, &wf, nullptr, &z) > 0;
+            if (g) g->gate.result(ready, esp_timer_get_time());
+            if (!ready) {
                 ++s_ws_stat.w_cl_skip;
+                {   // by kind: W waveform, F fine sound spectrum, S spectrum, j text
+                    const char k = j->type == HTTPD_WS_TYPE_BINARY && !j->data.empty() ? char(j->data[0]) : 'j';
+                    ++(k == 'W' ? s_ws_stat.skip_w : k == 'F' ? s_ws_stat.skip_f : k == 'S' ? s_ws_stat.skip_s : s_ws_stat.skip_j);
+                }
                 bool dead = false;
                 for (auto &x : s_ws_stat.cl)
                     if (x.fd == fd && x.t_ok && t0 - x.t_ok > 10000000) dead = true;
@@ -582,6 +595,7 @@ bool ws_add(int fd) {
         return false;
     }
     s_ws.push_back(fd);
+    for (auto &x : s_ws_stat.cl) if (x.fd == fd) x.fd = -1;   // a slot left by an earlier client with this fd must not judge the new one
     ESP_LOGI(TAG, "WebSocket %d open (%u clients)", fd, unsigned(s_ws.size()));
     return true;
 }
@@ -701,6 +715,10 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(w, "w_room_drop", s_ws_stat.w_room_drop);
         { char k[2] = {s_ws_stat.slow_kind.load(), 0}; cJSON_AddStringToObject(w, "slow_kind", k); }
         cJSON_AddNumberToObject(w, "slow_len", s_ws_stat.slow_len);
+        cJSON_AddNumberToObject(w, "skip_w", s_ws_stat.skip_w);
+        cJSON_AddNumberToObject(w, "skip_f", s_ws_stat.skip_f);
+        cJSON_AddNumberToObject(w, "skip_s", s_ws_stat.skip_s);
+        cJSON_AddNumberToObject(w, "skip_j", s_ws_stat.skip_j);
         cJSON_AddNumberToObject(w, "w_cl_skip", s_ws_stat.w_cl_skip);   // packets not sent to a client whose socket was full
         cJSON_AddNumberToObject(w, "push_fail", s_ws_stat.push_fail);
         cJSON_AddNumberToObject(w, "closed", s_ws_stat.closed);

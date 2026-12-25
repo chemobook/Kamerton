@@ -45,3 +45,37 @@ TEST("Fine spectrum: a reader that fell behind gets only the frames still kept, 
     uint16_t age; memcpy(&age, buf.data(), 2);
     CHECK(age == (2000000 - int64_t(24) * 33000) / 1000);
 }
+
+// The real ring (the one soundmeter.cpp uses): every line of every frame comes back where it was put.
+TEST("Fine spectrum: each frame comes back with its own lines, not shifted by its index") {
+    constexpr int LN = 255;
+    soundmeter::FineRing<16, LN> r;
+    uint8_t line[LN];
+    for (int f = 0; f < 20; ++f) {
+        for (int k = 0; k < LN; ++k) line[k] = uint8_t(f * 7 + k * 3);   // a pattern that differs per frame and per line
+        r.push(line, int64_t(f) * 33000);
+    }
+    uint32_t seq = 4;                                          // frames 4..19
+    std::vector<uint8_t> buf(size_t(16) * (2 + LN));
+    CHECK(r.copy(buf.data(), seq, 16, 1000000) == 16);
+    bool ok = true;
+    for (int i = 0; i < 16; ++i)
+        for (int k = 0; k < LN; ++k)
+            if (buf[size_t(i) * (2 + LN) + 2 + k] != uint8_t((4 + i) * 7 + k * 3)) ok = false;
+    CHECK(ok);
+}
+
+#include "ws_gate.h"
+TEST("WebSocket send gate: a ready client is waited for, a lagging one is only looked at, and it is waited for again after 2 s") {
+    wsgate::Gate g;
+    CHECK(g.wait_us(0) == wsgate::WAIT_US);                    // new client: waits a little for a full buffer
+    g.result(true, 1000);
+    CHECK(g.wait_us(2000) == wsgate::WAIT_US);
+    g.result(false, 5000000);                                  // the buffer stayed full
+    CHECK(g.wait_us(5000100) == 0);                            // no more waiting: nobody holds the server task
+    CHECK(g.wait_us(5000000 + wsgate::LAG_US - 1) == 0);
+    CHECK(g.wait_us(5000000 + wsgate::LAG_US) == wsgate::WAIT_US);   // a second later it may be waited for again
+    g.result(false, 6000000);
+    g.result(true, 6000200);                                   // it caught up
+    CHECK(g.wait_us(6000300) == wsgate::WAIT_US);
+}

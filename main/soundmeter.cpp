@@ -39,10 +39,11 @@ bool s_task = false;
 
 // Work buffers. The stick takes them once from PSRAM; the Cardputer has no memory to spare and
 // borrows the vibration analysis's block while that stands idle.
-int16_t *s_raw = nullptr;
+int16_t *s_raw = nullptr;            // the block process() works on
+int16_t *s_rawb[2] = {nullptr, nullptr};   // the two blocks the microphone fills in turn
 float *s_re = nullptr, *s_im = nullptr;
 float *s_spec = nullptr, *s_bg = nullptr;   // the background is summed in s_bg while it is learnt
-constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2;
+constexpr size_t BUF_FLOATS = 2 * N + 2 * H + N / 2 + N / 2;   // + a second block of samples: two are in flight, one is being worked on
 // Per-line factors that do not change, made once (A-weighting is in double, with square roots) instead of for every line of
 // every block: the Hann window, the A-weighting power divided by the microphone lift, and the lift. On the stick they live in
 // PSRAM next to the buffers; the Cardputer keeps them in .bss.
@@ -66,13 +67,15 @@ bool get_bufs() {
     if (!p) return false;
     if (!make_tables()) return false;
     s_re = p, s_im = p + N, s_spec = p + 2 * N, s_bg = p + 2 * N + H;
-    s_raw = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    s_rawb[0] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H);
+    s_rawb[1] = reinterpret_cast<int16_t *>(p + 2 * N + 2 * H + N / 2);
+    s_raw = s_rawb[0];
     return true;
 }
 void drop_bufs() {
     if (board::HAS_PSRAM || board::HAS_VIBRO) return;
     heap_caps_free(s_re);
-    s_re = s_im = s_spec = s_bg = nullptr, s_raw = nullptr;
+    s_re = s_im = s_spec = s_bg = nullptr, s_raw = s_rawb[0] = s_rawb[1] = nullptr;
 }
 // Fine spectrum for the page (see soundmeter.h)
 std::atomic<int64_t> s_fine_until{0};
@@ -505,6 +508,7 @@ void process() {
 
 void task(void *) {
     bool running = false;
+    int np = 0;   // the block that was queued first, the next to be worked on
     while (true) {
         if (!s_on) {
             if (running) {
@@ -539,15 +543,23 @@ void task(void *) {
             running = true;
             s_active = true;
             std::fill(s_spec, s_spec + H, 0.f);
-            M5.Mic.record(s_raw, N, RATE);   // the first block after start is a click: dropped
+            M5.Mic.record(s_rawb[0], N, RATE);   // the first block after start is a click: dropped
             while (M5.Mic.isRecording()) vTaskDelay(1);
+            // Two blocks are queued at all times: while one is worked on the other is being recorded, so the microphone never
+            // stops between blocks (it did, for the work and a tick: 14 blocks a second instead of 15.6, and the half-shifted
+            // frame of a block did not join its neighbour).
+            np = 0;
+            M5.Mic.record(s_rawb[0], N, RATE);
+            M5.Mic.record(s_rawb[1], N, RATE);
         }
-        if (!M5.Mic.record(s_raw, N, RATE)) {
-            vTaskDelay(pdMS_TO_TICKS(20));
+        if (M5.Mic.isRecording() >= 2) {   // both slots busy: the older block is not finished yet
+            vTaskDelay(1);
             continue;
         }
-        while (M5.Mic.isRecording()) vTaskDelay(1);
+        s_raw = s_rawb[np];
         process();   // a pause on the vibration meter is not a pause here
+        for (int tries = 0; !M5.Mic.record(s_rawb[np], N, RATE) && tries < 100; ++tries) vTaskDelay(1);   // queue it again
+        np ^= 1;
     }
 }
 }  // namespace

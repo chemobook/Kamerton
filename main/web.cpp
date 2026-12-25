@@ -75,7 +75,7 @@ std::atomic<int> s_pending{0};              // send jobs queued in the server ta
 // Where the live stream loses time (/api/state "ws"): how many waveform packets went out, how often the loop found the
 // server's queue full, how many frames were skipped ahead, how long one send took and the longest gap between two waveform packets.
 struct WsStat {
-    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, push_fail{0}, closed{0}, pending_max{0};
+    std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
     std::atomic<int64_t> t_last_w{0};
     struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; } cl[8];   // per client: last good send, slowest send
@@ -336,6 +336,28 @@ void send_job(void *arg) {
     for (int i = 0; i < nfd; ++i) {
         int fd = fds[i];
         const int64_t t0 = esp_timer_get_time();
+        {
+            // Zero-wait writability check: a client whose socket buffer is full (it does not read) is skipped
+            // for this packet, nobody waits for it. Closed only after 10 s without one successful send.
+            fd_set wf;
+            FD_ZERO(&wf);
+            FD_SET(fd, &wf);
+            struct timeval z = {0, 0};
+            if (j->type == HTTPD_WS_TYPE_BINARY && select(fd + 1, nullptr, &wf, nullptr, &z) <= 0) {
+                ++s_ws_stat.w_cl_skip;
+                bool dead = false;
+                for (auto &x : s_ws_stat.cl)
+                    if (x.fd == fd && x.t_ok && t0 - x.t_ok > 10000000) dead = true;
+                if (!dead) continue;
+                ++s_ws_stat.closed;
+                httpd_sess_trigger_close(s_server, fd);
+                for (auto &x : s_ws_stat.cl) if (x.fd == fd) x.fd = -1;
+                std::lock_guard<std::mutex> l(s_ws_mu);
+                s_ws.erase(std::remove(s_ws.begin(), s_ws.end(), fd), s_ws.end());
+                s_ws_local.erase(std::remove(s_ws_local.begin(), s_ws_local.end(), fd), s_ws_local.end());
+                continue;
+            }
+        }
         // A client that does not read must not hold the only server task for the 10 s of
         // send_wait_timeout: wait 1.5 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
         struct timeval tv = {1, 500000};
@@ -672,6 +694,7 @@ esp_err_t h_state(httpd_req_t *r) {
         cJSON_AddNumberToObject(w, "w_pend_skip", s_ws_stat.w_pend_skip);    // loop turns that found the server queue full
         cJSON_AddNumberToObject(w, "w_skipped_frames", s_ws_stat.w_skipped_frames);   // samples left out when the link was slow
         cJSON_AddNumberToObject(w, "w_room_drop", s_ws_stat.w_room_drop);
+        cJSON_AddNumberToObject(w, "w_cl_skip", s_ws_stat.w_cl_skip);   // packets not sent to a client whose socket was full
         cJSON_AddNumberToObject(w, "push_fail", s_ws_stat.push_fail);
         cJSON_AddNumberToObject(w, "closed", s_ws_stat.closed);
         cJSON_AddNumberToObject(w, "pending", s_pending.load());

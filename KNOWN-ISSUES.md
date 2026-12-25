@@ -19,6 +19,16 @@
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
 
 ## Новое в 0.5.2 / New in 0.5.2
+- **Паузы живого графика на стике:** до ~1,8 с раз в несколько минут; причина не подтверждена. Расчёт замера не затронут.
+  *Live graph stalls on the stick: up to ~1.8 s every few minutes; cause not confirmed. Measurements are not affected.*
+- **Ожидание стика:** стик засыпает примерно через 20 минут без нажатий, даже на кабеле питания; открытая страница держит его меньше, чем можно ожидать (правка готовится в PR 39).
+  *The stick goes to standby about 20 minutes after the last button press, even on USB power; an open page keeps it awake for less than one would expect (a fix is in preparation).*
+- **Память стика:** минимум свободной внутренней памяти за время работы около 15 КБ (при нескольких открытых страницах).
+  *Stick memory: the lowest free internal memory seen in use is about 15 KB (with several pages open).*
+- **Медленная страница:** большой пакет спектра (S, ~25 КБ) для медленного клиента может задержать отправку до ~0,43 с; клиент, который не читает 10 с, отключается.
+  *Slow page: a large spectrum packet (S, ~25 KB) can delay sending to a slow client by up to ~0.43 s; a client that does not read for 10 s is dropped.*
+- **Обновление по воздуху** 0.5.1 → 0.5.3 на приборе не проверялось.
+  *The over-the-air update 0.5.1 → 0.5.3 has not been tried on a device.*
 - **Версия 0.5.2 (не ставьте её): карта частот шумомера сдвинута** (исправлено в 0.5.3). Расчёт дБ(А) и полос не затронут. На Cardputer в 0.5.2 карта шумомера почти не получала кадров (исправлено в 0.5.3).
   *Version 0.5.2 (do not install): the sound level meter's frequency map is shifted; fixed in 0.5.3. dB(A) and band values are not affected. On the Cardputer the 0.5.2 map also got almost no frames (fixed in 0.5.3).*
 - **Подвисания живого графика вибрации:** в сборке 0.5.2-c8 раз в ~5 минут поток замирал на 0,7–3,9 с при чистом пинге; в последнем прогоне (0.5.2, 30 минут) не повторилось, кроме паузы, когда Chrome усыпил скрытую вкладку. Причина не доказана. Расчёт замера вибрации это не затрагивает.

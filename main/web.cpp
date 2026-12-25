@@ -336,6 +336,10 @@ void send_job(void *arg) {
     for (int i = 0; i < nfd; ++i) {
         int fd = fds[i];
         const int64_t t0 = esp_timer_get_time();
+        // A client that does not read must not hold the only server task for the 10 s of
+        // send_wait_timeout: wait 400 ms at most, then drop it (the page reconnects).
+        struct timeval tv = {0, 400000};
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
         const int ms = int((esp_timer_get_time() - t0) / 1000);
@@ -352,6 +356,7 @@ void send_job(void *arg) {
         }
         if (!ok) {
             ++s_ws_stat.closed;
+            httpd_sess_trigger_close(s_server, fd);   // a half-sent frame leaves the stream unusable
             for (auto &x : s_ws_stat.cl) if (x.fd == fd) x.fd = -1;
             std::lock_guard<std::mutex> l(s_ws_mu);
             s_ws.erase(std::remove(s_ws.begin(), s_ws.end(), fd), s_ws.end());

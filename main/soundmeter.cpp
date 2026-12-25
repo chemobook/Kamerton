@@ -18,6 +18,7 @@
 #include "board.h"
 #include "bus.h"
 #include "dsp.h"
+#include "fine_ring.h"
 #include "gain_logic.h"
 
 namespace soundmeter {
@@ -620,22 +621,8 @@ int fine_pending(uint32_t seq) {
 int fine(uint8_t *out, uint32_t &seq, int &h, int max_frames) {
     std::lock_guard<std::mutex> l(s_mu);
     if (!s_state.running) return 0;
-    // Oldest first, from what the reader has not taken (at most the FQ frames still kept). New frames may have come since the
-    // caller asked fine_pending() and sized its buffer: take no more than max_frames, the rest waits for the next call.
-    uint32_t start = s_fq_n - seq > uint32_t(FQ) ? s_fq_n - uint32_t(FQ) : seq;
-    int n = int(std::min<uint32_t>(s_fq_n - start, uint32_t(std::max(0, max_frames))));
-    int64_t now = esp_timer_get_time();
-    for (int i = 0; i < n; ++i) {
-        uint32_t idx = (start + uint32_t(i)) % FQ;
-        int64_t age = (now - s_ft[idx]) / 1000;
-        uint16_t a = uint16_t(std::clamp<int64_t>(age, 0, 65535));
-        memcpy(out, &a, 2);
-        memcpy(out + 2, s_fq[idx], H - 1);
-        out += 2 + H - 1;
-    }
-    seq = start + uint32_t(n);
     h = H;
-    return n;
+    return fine_copy(out, &s_fq[0][0], s_ft, FQ, H - 1, s_fq_n, seq, max_frames, esp_timer_get_time());
 }
 
 State state() {

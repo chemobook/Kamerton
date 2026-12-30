@@ -5,7 +5,8 @@
 #include "board.h"
 
 // The FIRST definition is the release version: CMakeLists.txt (esp_app_desc), site/build.py and the release workflow read it.
-// Builds that must be told apart from the release override it below (the number in the image header stays the release's).
+// Builds that must be told apart from the release override it below; tools/version.cmake gives the image header the
+// same version, so a rollback of a candidate is reported as such (tests/run.sh checks that the two agree).
 #define VIBRO_VERSION     "0.5.3"
 #ifdef KMTN_MAG_BOOT_TEST
 #undef VIBRO_VERSION

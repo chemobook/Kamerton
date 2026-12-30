@@ -1,4 +1,5 @@
-# On a tag vX.Y.Z: builds both devices, writes SHA-256 sums and publishes a GitHub release from CHANGELOG.md.
+# On a tag vX.Y.Z: runs the tests, builds both devices, writes SHA-256 sums and publishes a GitHub release from CHANGELOG.md.
+# Nothing is built or published if a test fails, so a tag on an untested commit cannot ship a regression.
 name: Release
 on:
   push:
@@ -6,8 +7,17 @@ on:
 permissions:
   contents: write
 jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install -y --no-install-recommends g++ nodejs cmake libasan8 libubsan1
+      - run: bash tests/run.sh
   build:
     name: Build ${{ matrix.device }}
+    needs: tests
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.6
     strategy:

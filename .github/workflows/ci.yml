@@ -36,3 +36,10 @@ jobs:
           F=(); IFS=' ' read -ra F <<< '${{ matrix.flags }}'
           idf.py -B ${{ matrix.dir }} "${F[@]}" set-target esp32s3
           idf.py -B ${{ matrix.dir }} "${F[@]}" build
+      - name: SHA-256 of the image
+        run: sha256sum ${{ matrix.dir }}/kamerton.bin | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.device }}
+          path: ${{ matrix.dir }}/kamerton.bin
+          retention-days: 14

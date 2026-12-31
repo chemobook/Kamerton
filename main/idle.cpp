@@ -1,4 +1,5 @@
 #include "idle.h"
+#include "idle_policy.h"
 
 #include <driver/temperature_sensor.h>
 #include <esp_log.h>
@@ -91,7 +92,7 @@ void leave(int64_t now) {
 void touch() { int64_t n = esp_timer_get_time(); s_real = n; s_last = n; }
 void keepalive() {
     int64_t n = esp_timer_get_time();
-    if (active() || !s_real.load() || n - s_real.load() > 15LL * 60000000) return;
+    if (active() || !keepalive_ok(s_real.load(), n, power::state().usb, chip_c())) return;
     s_last = n;
 }
 int tip(int n) {

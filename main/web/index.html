@@ -1602,6 +1602,7 @@ function gxMap(c,off,W,Hh,sp,now){
     for(let y=0;y<Hh;y++){const w=[];for(let j=Math.max(0,y-kk);j<=Math.min(Hh-1,y+kk);j++)if(rm[j]===rm[j])w.push(rm[j]);w.sort((a,b)=>a-b);env[y]=w.length?w[w.length>>1]:0}}
   const hist=new Uint32Array(512);let tot=0;for(let i=0;i<vals.length;i+=5){const v=vals[i];if(v===v){hist[Math.max(0,Math.min(511,Math.round((v-sb*env[(i/W)|0]+40)*2)))]++;tot++}}
   let lo=30,hi=80;if(tot){let a=0,q=0;for(;q<512&&a<tot*.08;q++)a+=hist[q];lo=q/2-40;a=0;for(q=0;q<512&&a<tot*.997;q++)a+=hist[q];hi=q/2-40}
+  if(!sb){lo=Math.max(20,lo);hi=Math.max(hi+3,70)}   // the same limits as the stick's screen (snd_scale.h): a quiet room stays cool, not red
   hi=Math.max(hi,lo+25);if(c.emaK!==sp+'/'+sb){c.emaK=sp+'/'+sb;c.lo0=c.hi=null}   // the colour range follows slowly, but starts at once after a change
   c.lo0=c.lo0==null?lo:c.lo0+(lo-c.lo0)*.25;c.hi=c.hi==null?hi:c.hi+(hi-c.hi)*.25;c.lo=c.lo0;
   if(c.bgl)c.bgl.textContent=sb?Math.round(sb*100)+' %':T('авто');

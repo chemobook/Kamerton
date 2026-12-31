@@ -131,9 +131,13 @@ bool read_body(httpd_req_t *r, std::string &out, size_t max) {
     if (r->content_len > max) return false;
     out.resize(r->content_len);
     size_t got = 0;
+    int silent = 0;   // a client that stops sending must not hold the only server task for good (2 x recv_wait_timeout)
     while (got < r->content_len) {
         int n = httpd_req_recv(r, out.data() + got, r->content_len - got);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            if (++silent >= 2) return false;
+            continue;
+        }
         if (n <= 0) return false;
         got += n;
     }
@@ -446,7 +450,7 @@ void stream_task(void *) {
                      clients(), s_ws_stat.gap_iv_ms.exchange(0), s_ws_stat.send_iv_ms.exchange(0), s_ws_stat.send_max_ms.load(),
                      unsigned(s_pending.load()), s_ws_stat.pending_max.load(), s_ws_stat.skip_w.load(), s_ws_stat.skip_f.load(), s_ws_stat.skip_s.load(),
                      s_ws_stat.skip_j.load(), s_ws_stat.w_pend_skip.load(), s_ws_stat.push_fail.load(), s_ws_stat.closed.load(),
-                     unsigned(esp_get_free_heap_size()), unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+                     unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
         }
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
@@ -1706,7 +1710,7 @@ esp_err_t h_ota(httpd_req_t *r) {
     while (ok && left) {
         int n = httpd_req_recv(r, buf, std::min<size_t>(left, 4096));
         if (n == HTTPD_SOCK_ERR_TIMEOUT) {
-            if (++silent < 2) continue;
+            if (++silent < 6) continue;   // 6 x 5 s of silence (recv_wait_timeout)
             ok = false;
             break;
         }
@@ -1785,8 +1789,8 @@ void start() {
     c.max_uri_handlers = 44;
     c.max_open_sockets = std::min(board::HAS_PSRAM ? 10 : 8, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
-    c.recv_wait_timeout = 15;
-    c.send_wait_timeout = 10;
+    c.recv_wait_timeout = 5;    // one task serves everybody: a silent client holds it at most this long (the update waits for 6 of them)
+    c.send_wait_timeout = 5;    // per send() call of a page: a phone that takes nothing for 5 s is dropped
     c.core_id = 0;
     if (httpd_start(&s_server, &c) != ESP_OK) {
         ESP_LOGE(TAG, "Web server failed to start");

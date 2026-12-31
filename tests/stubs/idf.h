@@ -128,6 +128,7 @@ esp_err_t httpd_resp_send_err(httpd_req_t *, httpd_err_code_t, const char *);
 esp_err_t httpd_req_async_handler_begin(httpd_req_t *, httpd_req_t **);
 esp_err_t httpd_req_async_handler_complete(httpd_req_t *);
 esp_err_t httpd_sess_trigger_close(httpd_handle_t, int);
+esp_err_t httpd_sess_update_lru_counter(httpd_handle_t, int);
 esp_err_t httpd_queue_work(httpd_handle_t, void (*)(void *), void *);
 int httpd_ws_get_fd_info(httpd_handle_t, int);
 esp_err_t httpd_ws_send_frame_async(httpd_handle_t, int, httpd_ws_frame_t *);

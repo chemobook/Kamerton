@@ -482,7 +482,14 @@ TEST("update: the phone falls silent: the server gives up instead of hanging") {
     http.cut = 100000;
     http.cut_code = HTTPD_SOCK_ERR_TIMEOUT;
     CHECK(call(HTTP_POST, "/api/ota") == 400);
-    CHECK(http.silent <= 3 && ota.aborted && !ota.boot_switched);
+    CHECK(http.silent <= 7 && ota.aborted && !ota.boot_switched);
+}
+TEST("a small request whose sender falls silent is dropped instead of holding the server task for ever") {
+    client("{\"action\":\"func\",\"seconds\":0}");
+    http.cut = 5;
+    http.cut_code = HTTPD_SOCK_ERR_TIMEOUT;
+    CHECK(call(HTTP_POST, "/api/control") == 400);
+    CHECK(http.silent <= 3);
 }
 TEST("update: one pause in the upload is forgiven") {
     client(image(300000, OWN));

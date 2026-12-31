@@ -189,6 +189,7 @@ esp_err_t httpd_resp_send_err(httpd_req_t *, httpd_err_code_t c, const char *m) 
 esp_err_t httpd_req_async_handler_begin(httpd_req_t *r, httpd_req_t **o) { *o = r; return ESP_OK; }
 esp_err_t httpd_req_async_handler_complete(httpd_req_t *) { return ESP_OK; }
 esp_err_t httpd_sess_trigger_close(httpd_handle_t, int) { return ESP_OK; }
+esp_err_t httpd_sess_update_lru_counter(httpd_handle_t, int) { return ESP_OK; }
 esp_err_t httpd_queue_work(httpd_handle_t, void (*f)(void *), void *a) { f(a); return ESP_OK; }
 int httpd_ws_get_fd_info(httpd_handle_t, int) { return HTTPD_WS_CLIENT_WEBSOCKET; }
 esp_err_t httpd_ws_send_frame_async(httpd_handle_t, int, httpd_ws_frame_t *f) { ws_sent.emplace_back(reinterpret_cast<char *>(f->payload), f->len); return ESP_OK; }

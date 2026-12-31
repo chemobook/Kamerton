@@ -378,11 +378,15 @@ void send_job(void *arg) {
             }
         }
         // A client that does not read must not hold the only server task for the 10 s of
-        // send_wait_timeout: wait 0.7 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
-        struct timeval tv = {0, 700000};
+        // send_wait_timeout: wait 0.4 s at most per send call, a frame is two calls (header, payload): 1.3-1.6 s were seen in the 0.5.4 run with 0.7 s, then drop it (the page reconnects).
+        struct timeval tv = {0, 400000};
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
+        // The server purges the least recently used connection when a new one finds the table full (lru_purge_enable). It counts
+        // only what a socket RECEIVES, and a page sends nothing after its first words: without this the live sockets looked the
+        // oldest of all and were closed by every new page load or poll, and the page reconnected (closed 5 -> 15 in 20 minutes).
+        if (ok) httpd_sess_update_lru_counter(s_server, fd);
         const int ms = int((esp_timer_get_time() - t0) / 1000);
         s_ws_stat.send_last_ms = ms;
         if (ms > s_ws_stat.send_iv_ms) s_ws_stat.send_iv_ms = ms;

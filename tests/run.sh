@@ -10,6 +10,26 @@ F="-g -O1 -Wall -Wno-unused-function -Wno-unused-const-variable -fsanitize=addre
 ${CC:-cc} -g -c "$CJ/cJSON.c" -o "$T/cjson.o"
 echo "== page: firmware update check"
 node tests/ota_check.js
+echo "== firmware version: the image header says what the device reports (release, candidate, test build)"
+# After a rollback the device reports the header version of the rejected image (upd_failed); the page compares it
+# with the version it reports. tools/version.cmake (header) and main/config.h (device) must agree for every build.
+if command -v cmake >/dev/null; then
+    printf '#include "config.h"\n#include <cstdio>\nint main(){std::puts(VIBRO_VERSION);}\n' > "$T/ver.cpp"
+    for build in "" "KMTN_BUILD_TAG=-c1" "KMTN_MAG_BOOT_TEST=ON" "KMTN_MAG_BOOT_TEST=ON KMTN_BUILD_TAG=-c12"; do
+        C=(); D=()   # cmake -D as idf.py gets it; the compiler -D as main/CMakeLists.txt passes it
+        for kv in $build; do
+            C+=("-D$kv")
+            case "$kv" in KMTN_BUILD_TAG=*) D+=("-DKMTN_BUILD_TAG=\"${kv#*=}\"");; *) D+=("-D${kv%%=*}=1");; esac
+        done
+        head=$(cmake "${C[@]}" -P tools/version.cmake)
+        ${CXX:-c++} -std=gnu++17 "${D[@]}" -I tests/stubs -I main "$T/ver.cpp" -o "$T/ver"
+        dev=$("$T/ver")
+        [ "$head" = "$dev" ] || { echo "FAIL ${build:-release}: image header $head, device reports $dev"; exit 1; }
+        echo "  ${build:-release}: $dev"
+    done
+else
+    echo "  skipped: no cmake here (CI runs it)"
+fi
 echo "== page: device card"
 node tests/card_check.js
 for board in "" "-DBOARD_CARDPUTER=1"; do

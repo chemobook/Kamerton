@@ -409,6 +409,17 @@ TEST("server: live pages: the Cardputer feeds two at a time, the stick more") {
             esp_err_t e = u.handler(&r);
             CHECK(e == (board::HAS_PSRAM || fd < 52 ? ESP_OK : ESP_FAIL));
         }
+        // The page that did not fit is told so before it is closed (the page then says "too many pages" and waits 10 s).
+        if (!board::HAS_PSRAM) {
+            ws_sent.clear();
+            http.fd = 60;
+            CHECK(u.handler(&r) == ESP_FAIL);
+            CHECK(ws_sent.size() == 1 && ws_sent[0] == "{\"t\":\"busy\",\"max\":2}");
+            r.method = 0;                      // the same through its first word
+            http.fd = 61;
+            ws_in = "hi";
+            CHECK(u.handler(&r) == ESP_FAIL && ws_sent.size() == 2);
+        }
         CHECK(web::clients() == (board::HAS_PSRAM ? 4 : 2));
     }
 }

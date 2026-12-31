@@ -948,15 +948,16 @@ function showMetrics(m){
   gxVib(m);
   pumpLive();shipLive()}
 let ws=null,wsTimer=null;
+let wsBusy=0;   // the device has no room for this page ({"t":"busy"}): it says so and retries every 10 s, not every 2
 let updating=false;   // a firmware upload runs: the device needs all its memory and radio for it
 function connect(){
   clearTimeout(wsTimer);if(updating||ws&&ws.readyState<=1)return;   // one stream only: two would mix their packets
   const me=ws=new WebSocket(`ws://${location.host}/ws`);ws.binaryType='arraybuffer';
-  ws.onopen=()=>{if(ws!==me)return;ws.send('hi');ws.send(specLocal?'spec0':'spec1');ws.send('fps'+gxFps());{const k=GXF[fCur];if(k)gxBack(k,true)}$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
-  ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=T('нет связи');wsTimer=setTimeout(connect,2000)};
+  ws.onopen=()=>{if(ws!==me)return;wsBusy=0;ws.send('hi');ws.send(specLocal?'spec0':'spec1');ws.send('fps'+gxFps());{const k=GXF[fCur];if(k)gxBack(k,true)}$('dot').classList.add('on');$('conn').textContent=T('онлайн')};
+  ws.onclose=()=>{if(ws!==me)return;clearTimeout(wsTimer);$('dot').classList.remove('on');$('conn').textContent=wsBusy?T('слишком много страниц, макс. {0}',wsBusy):T('нет связи');wsTimer=setTimeout(connect,wsBusy?10000:2000)};
   ws.onerror=()=>me.close();
   ws.onmessage=e=>{if(ws!==me)return;
-    if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.t==='m'){showMetrics(m);specMode()}else if(m.t==='l')liveIn(m);return}
+    if(typeof e.data==='string'){const m=JSON.parse(e.data);if(m.t==='busy'){wsBusy=m.max||1;return}if(m.t==='m'){showMetrics(m);specMode()}else if(m.t==='l')liveIn(m);return}
     const dv=new DataView(e.data),t=String.fromCharCode(dv.getUint8(0));
     if(t==='W'){const n=dv.getUint16(2,true),rate=dv.getFloat32(4,true);
       if(!wBuf||Math.abs(rate-wRate)>5)waveInit(rate);wRate=rate;

@@ -232,6 +232,7 @@ TR = {
 'На этом приборе виброметр отключён: его трудно закрепить на насосе. Он вернётся с внешним датчиком на проводе.': ('The vibration meter is switched off on this device: it is hard to fix to a pump. It will come back with an external sensor on a wire.', 'Auf diesem Gerät ist der Schwingungsmesser abgeschaltet: Es lässt sich schwer an einer Pumpe befestigen. Er kommt mit einem externen Sensor am Kabel zurück.', 'Naka-off ang vibration meter sa device na ito: mahirap itong ikabit sa pump. Babalik ito kasama ang external sensor na may kable.'),
 'Камертон': ('Kamerton', 'Kamerton', 'Kamerton'),
 'нет связи': ('offline', 'keine Verbindung', 'walang koneksyon'),
+'слишком много страниц, макс. {0}': ('too many pages open, max {0}', 'zu viele Seiten offen, max. {0}', 'masyadong maraming bukas na pahina, max {0}'),
 'мм/с': ('mm/s', 'mm/s', 'mm/s'),
 'общая виброскорость (RMS), нормы ISO 10816': ('overall vibration velocity (RMS), ISO 10816 limits', 'Gesamt-Schwinggeschwindigkeit (RMS), Grenzwerte ISO 10816', 'kabuuang vibration velocity (RMS), limit ng ISO 10816'),
 'об/мин': ('rpm', 'U/min', 'rpm'),

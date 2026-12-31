@@ -79,6 +79,7 @@ struct WsStat {
     std::atomic<char> slow_kind{'0'};
     std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, skip_w{0}, skip_f{0}, skip_s{0}, skip_j{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
+    std::atomic<int> send_iv_ms{0}, gap_iv_ms{0};   // the same maxima for the last 30 s only: reset by the log line in stream_task
     std::atomic<int64_t> t_last_w{0};
     struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; wsgate::Gate gate; } cl[8];   // per client: last good send, slowest send
 } s_ws_stat;
@@ -380,6 +381,7 @@ void send_job(void *arg) {
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
         const int ms = int((esp_timer_get_time() - t0) / 1000);
         s_ws_stat.send_last_ms = ms;
+        if (ms > s_ws_stat.send_iv_ms) s_ws_stat.send_iv_ms = ms;
         if (ms > s_ws_stat.send_max_ms) {
             s_ws_stat.send_max_ms = ms;
             s_ws_stat.slow_len = uint32_t(f.len);          // which packet was the slowest: kind and size
@@ -434,10 +436,18 @@ bool wants_spectrum() {
 void stream_task(void *) {
     uint64_t wave_next = 0;
     uint32_t session = 0, seq = 0;
-    int ch = -1;
+    int ch = -1, log_tick = 0;
     const int MAX_WAVE = board::CARDPUTER ? 240 : 480;   // frames per packet (150 / 300 ms at 1600 Hz)
     while (true) try {
         vTaskDelay(pdMS_TO_TICKS(100));
+        if (clients() > 0 && ++log_tick >= 300) {   // every 30 s while a page is open: where does a pause come from (serial log of a long run)
+            log_tick = 0;
+            ESP_LOGI(TAG, "ws: clients %d, W gap %d ms, send %d ms (max %d), pending %u/%u, skipped W %u F %u S %u j %u, w_pend_skip %u, push_fail %u, closed %u, heap %u/%u",
+                     clients(), s_ws_stat.gap_iv_ms.exchange(0), s_ws_stat.send_iv_ms.exchange(0), s_ws_stat.send_max_ms.load(),
+                     unsigned(s_pending.load()), s_ws_stat.pending_max.load(), s_ws_stat.skip_w.load(), s_ws_stat.skip_f.load(), s_ws_stat.skip_s.load(),
+                     s_ws_stat.skip_j.load(), s_ws_stat.w_pend_skip.load(), s_ws_stat.push_fail.load(), s_ws_stat.closed.load(),
+                     unsigned(esp_get_free_heap_size()), unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+        }
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
         // The other functions: their fast figures ten times a second, the page draws them live.
@@ -517,7 +527,7 @@ void stream_task(void *) {
                 put<uint32_t>(b, 8, uint32_t(wave_next));
                 if (acq::copy(mch, wave_next, n, reinterpret_cast<float *>(b.data() + 12), session)) {
                     const int64_t tn = esp_timer_get_time(), tl = s_ws_stat.t_last_w.exchange(tn);
-                    if (tl) { int gap = int((tn - tl) / 1000); if (gap > s_ws_stat.w_gap_max_ms) s_ws_stat.w_gap_max_ms = gap; }
+                    if (tl) { int gap = int((tn - tl) / 1000); if (gap > s_ws_stat.w_gap_max_ms) s_ws_stat.w_gap_max_ms = gap; if (gap > s_ws_stat.gap_iv_ms) s_ws_stat.gap_iv_ms = gap; }
                     ++s_ws_stat.w_pushed;
                     push(HTTPD_WS_TYPE_BINARY, std::move(b));
                 }

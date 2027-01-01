@@ -19,8 +19,8 @@
   *Web interface: password brute-force protection is in place (5 wrong tries lock for 30 s). The debug build is not released.*
 
 ## Новое в 0.5.2 / New in 0.5.2
-- **Паузы живого графика на стике:** до ~1,8 с раз в несколько минут; причина не подтверждена. Расчёт замера не затронут.
-  *Live graph stalls on the stick: up to ~1.8 s every few minutes; cause not confirmed. Measurements are not affected.*
+- **Паузы живого графика на стике:** до ~1,8 с раз в несколько минут; причина не подтверждена. В 0.5.4 сокращены ожидания веб-сервера (вероятная причина, проверка на приборе: прогон 0.5.4). Расчёт замера не затронут.
+  *Live graph stalls on the stick: up to ~1.8 s every few minutes; cause not confirmed. 0.5.4 shortens the web server's waits (the likely cause; being checked on the device). Measurements are not affected.*
 - **Ожидание стика:** стик засыпает примерно через 20 минут без нажатий, даже на кабеле питания; открытая страница держит его меньше, чем можно ожидать (правка готовится в PR 39).
   *The stick goes to standby about 20 minutes after the last button press, even on USB power; an open page keeps it awake for less than one would expect (a fix is in preparation).*
 - **Память стика:** минимум свободной внутренней памяти за время работы около 15 КБ (при нескольких открытых страницах).

@@ -49,6 +49,7 @@
 #include "safe_boot.h"
 #include "sdcard.h"
 #include "settings.h"
+#include "snd_scale.h"
 #include "tacho.h"
 #include "web.h"
 
@@ -2224,10 +2225,10 @@ void page_g_vib(const acq::Status &st, const analysis::Result &r) {
     g_foot();
 }
 
-// Level colour: blue (quiet), teal, yellow, red (loud); 20..80 dB.
-uint32_t g_heat(float db) {
+// Level colour: blue (quiet), teal, yellow, red (loud) over the range lo..hi dB (main/snd_scale.h: it follows the level of the whole picture).
+uint32_t g_heat(float db, snd_scale::Range rg) {
     static const struct { float t; int r, g, b; } S[] = {{0.f, 0, 0, 100}, {0.25f, 0, 140, 170}, {0.5f, 255, 219, 0}, {1.f, 255, 36, 0}};
-    float t = std::clamp((db - 20.f) / 60.f, 0.f, 1.f);
+    float t = snd_scale::pos(db, rg);
     for (int i = 1; i < 4; ++i)
         if (t <= S[i].t) {
             float u = (t - S[i - 1].t) / (S[i].t - S[i - 1].t);
@@ -2250,11 +2251,19 @@ void page_g_snd() {
     // The frequencies stand in the letters column (right-aligned), on the axis of the bands.
     struct { float hz; const char *ru, *en; } F_[] = {{8000, "8к", "8k"}, {1000, "1к", "1k"}, {100, "100", "100"}};
     if (sc == 0) {
+        // The bars are a 60 dB window that slides up for a loud room (the old 20..80 dB until a band passes 77); the colours follow the picture.
+        snd_scale::Hist hist;
+        float mx = 0.f;
+        for (int i = 0; i < NB; ++i) { hist.add(m.band[i]); mx = std::max(mx, m.band[i]); }
+        static snd_scale::Range s_rg{0.f, 0.f};
+        s_rg = snd_scale::follow(s_rg, snd_scale::range(hist));
+        const float top = snd_scale::bar_top(mx), bot = snd_scale::bar_bottom(top);
         for (int i = 0; i < NB; ++i) {
-            float t = std::clamp((m.band[i] - 20.f) / 60.f, 0.f, 1.f);
+            float t = std::clamp((m.band[i] - bot) / (top - bot), 0.f, 1.f);
             int h = int(t * (GH - 1)), x0 = GX + i * GW / NB, x1 = GX + (i + 1) * GW / NB;
-            if (h > 0) s_c.fillRect(x0, GY + GH - h, std::max(1, x1 - x0 - 1), h, g_heat(m.band[i]));
+            if (h > 0) s_c.fillRect(x0, GY + GH - h, std::max(1, x1 - x0 - 1), h, g_heat(m.band[i], s_rg));
         }
+        if (top > snd_scale::BAR_TOP_MIN) g_row(fmt("%.0f", bot) + "…" + fmt("%.0f", top) + L(" дБ", " dB"), 120, MUTED, textdatum_t::top_center);
         g_axis(GX, GW);
         for (auto &f : F_) {   // along the band axis (left to right): 100 Hz, 1 kHz, 8 kHz
             int x = GX + int(soundmeter::band_pos(f.hz) * GW / NB);
@@ -2266,6 +2275,15 @@ void page_g_snd() {
     } else {
         const history::SndSec *sec = nullptr;
         int n = history::snd_sec(sec, G_SPAN_S[sc]);
+        // The colours cover what is on the map: the quiet part (10th percentile) to just over the loudest band.
+        snd_scale::Hist hist;
+        for (int i = 0; i < n; ++i)
+            if (sec[i].ok)
+                for (int b = 0; b < NB; ++b) hist.add(sec[i].db2[b] * 0.5f);
+        static snd_scale::Range s_rg{0.f, 0.f};
+        static int s_rg_sc = -1;
+        if (s_rg_sc != sc) s_rg = {0.f, 0.f}, s_rg_sc = sc;
+        s_rg = snd_scale::follow(s_rg, snd_scale::range(hist));
         for (int c = 0; c < GW; ++c) {
             float t0 = float(c) * n / GW, t1 = float(c + 1) * n / GW;
             int i0 = std::min(n - 1, int(t0)), i1 = std::clamp(int(std::ceil(t1)) - 1, i0, n - 1);
@@ -2273,7 +2291,7 @@ void page_g_snd() {
                 int b = row * NB / GH, v = -1;
                 for (int i = i0; i <= i1; ++i)
                     if (sec[i].ok) v = std::max<int>(v, sec[i].db2[b]);
-                if (v >= 0) s_c.drawPixel(GX + c, GY + GH - 1 - row, g_heat(v * 0.5f));
+                if (v >= 0) s_c.drawPixel(GX + c, GY + GH - 1 - row, g_heat(v * 0.5f, s_rg));
             }
         }
         g_axis(GX, GW);
@@ -2286,7 +2304,7 @@ void page_g_snd() {
                     if (dx || dy) text(t, GX + 2 + dx, ty + dy, &F14, 0x000000u, textdatum_t::top_left);
             text(t, GX + 2, ty, &F14, TEXT, textdatum_t::top_left);
         }
-        g_row(L("красный: громко", "red: loud"), 236, MUTED, textdatum_t::top_right);
+        g_row(fmt("%.0f", s_rg.lo) + "…" + fmt("%.0f", s_rg.hi) + L(" дБ: синий…красный", " dB: blue…red"), 236, MUTED, textdatum_t::top_right);
     }
     g_foot();
 }

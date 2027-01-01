@@ -79,6 +79,7 @@ struct WsStat {
     std::atomic<char> slow_kind{'0'};
     std::atomic<uint32_t> w_pushed{0}, w_pend_skip{0}, w_skipped_frames{0}, w_room_drop{0}, w_cl_skip{0}, skip_w{0}, skip_f{0}, skip_s{0}, skip_j{0}, slow_len{0}, push_fail{0}, closed{0}, pending_max{0};
     std::atomic<int> send_max_ms{0}, send_last_ms{0}, w_gap_max_ms{0};
+    std::atomic<int> send_iv_ms{0}, gap_iv_ms{0};   // the same maxima for the last 30 s only: reset by the log line in stream_task
     std::atomic<int64_t> t_last_w{0};
     struct Cl { int fd = -1; std::atomic<int64_t> t_ok{0}; std::atomic<int> max_ms{0}; wsgate::Gate gate; } cl[8];   // per client: last good send, slowest send
 } s_ws_stat;
@@ -130,9 +131,13 @@ bool read_body(httpd_req_t *r, std::string &out, size_t max) {
     if (r->content_len > max) return false;
     out.resize(r->content_len);
     size_t got = 0;
+    int silent = 0;   // a client that stops sending must not hold the only server task for good (2 x recv_wait_timeout)
     while (got < r->content_len) {
         int n = httpd_req_recv(r, out.data() + got, r->content_len - got);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) {
+            if (++silent >= 2) return false;
+            continue;
+        }
         if (n <= 0) return false;
         got += n;
     }
@@ -373,13 +378,18 @@ void send_job(void *arg) {
             }
         }
         // A client that does not read must not hold the only server task for the 10 s of
-        // send_wait_timeout: wait 0.7 s at most per send call (Wi-Fi stalls of ~0.5 s are normal), then drop it (the page reconnects).
-        struct timeval tv = {0, 700000};
+        // send_wait_timeout: wait 0.4 s at most per send call, a frame is two calls (header, payload): 1.3-1.6 s were seen in the 0.5.4 run with 0.7 s, then drop it (the page reconnects).
+        struct timeval tv = {0, 400000};
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
         bool ok = httpd_ws_get_fd_info(s_server, fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                   httpd_ws_send_frame_async(s_server, fd, &f) == ESP_OK;
+        // The server purges the least recently used connection when a new one finds the table full (lru_purge_enable). It counts
+        // only what a socket RECEIVES, and a page sends nothing after its first words: without this the live sockets looked the
+        // oldest of all and were closed by every new page load or poll, and the page reconnected (closed 5 -> 15 in 20 minutes).
+        if (ok) httpd_sess_update_lru_counter(s_server, fd);
         const int ms = int((esp_timer_get_time() - t0) / 1000);
         s_ws_stat.send_last_ms = ms;
+        if (ms > s_ws_stat.send_iv_ms) s_ws_stat.send_iv_ms = ms;
         if (ms > s_ws_stat.send_max_ms) {
             s_ws_stat.send_max_ms = ms;
             s_ws_stat.slow_len = uint32_t(f.len);          // which packet was the slowest: kind and size
@@ -434,10 +444,18 @@ bool wants_spectrum() {
 void stream_task(void *) {
     uint64_t wave_next = 0;
     uint32_t session = 0, seq = 0;
-    int ch = -1;
+    int ch = -1, log_tick = 0;
     const int MAX_WAVE = board::CARDPUTER ? 240 : 480;   // frames per packet (150 / 300 ms at 1600 Hz)
     while (true) try {
         vTaskDelay(pdMS_TO_TICKS(100));
+        if (clients() > 0 && ++log_tick >= 300) {   // every 30 s while a page is open: where does a pause come from (serial log of a long run)
+            log_tick = 0;
+            ESP_LOGI(TAG, "ws: clients %d, W gap %d ms, send %d ms (max %d), pending %u/%u, skipped W %u F %u S %u j %u, w_pend_skip %u, push_fail %u, closed %u, heap %u/%u",
+                     clients(), s_ws_stat.gap_iv_ms.exchange(0), s_ws_stat.send_iv_ms.exchange(0), s_ws_stat.send_max_ms.load(),
+                     unsigned(s_pending.load()), s_ws_stat.pending_max.load(), s_ws_stat.skip_w.load(), s_ws_stat.skip_f.load(), s_ws_stat.skip_s.load(),
+                     s_ws_stat.skip_j.load(), s_ws_stat.w_pend_skip.load(), s_ws_stat.push_fail.load(), s_ws_stat.closed.load(),
+                     unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)), unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+        }
         int mch = acq::main_ch();
         if (clients() == 0 || s_updating) { wave_next = acq::head(mch); continue; }
         // The other functions: their fast figures ten times a second, the page draws them live.
@@ -517,7 +535,7 @@ void stream_task(void *) {
                 put<uint32_t>(b, 8, uint32_t(wave_next));
                 if (acq::copy(mch, wave_next, n, reinterpret_cast<float *>(b.data() + 12), session)) {
                     const int64_t tn = esp_timer_get_time(), tl = s_ws_stat.t_last_w.exchange(tn);
-                    if (tl) { int gap = int((tn - tl) / 1000); if (gap > s_ws_stat.w_gap_max_ms) s_ws_stat.w_gap_max_ms = gap; }
+                    if (tl) { int gap = int((tn - tl) / 1000); if (gap > s_ws_stat.w_gap_max_ms) s_ws_stat.w_gap_max_ms = gap; if (gap > s_ws_stat.gap_iv_ms) s_ws_stat.gap_iv_ms = gap; }
                     ++s_ws_stat.w_pushed;
                     push(HTTPD_WS_TYPE_BINARY, std::move(b));
                 }
@@ -600,6 +618,18 @@ bool ws_add(int fd) {
     return true;
 }
 
+// A page that does not fit gets one line before the server closes it, so that it can say "too many pages"
+// (and retry slowly) instead of flashing "online" / "offline" every two seconds.
+void ws_busy(httpd_req_t *r) {
+    char js[40];
+    int n = snprintf(js, sizeof js, "{\"t\":\"busy\",\"max\":%u}", unsigned(MAX_LIVE));
+    httpd_ws_frame_t f = {};
+    f.type = HTTPD_WS_TYPE_TEXT;
+    f.payload = reinterpret_cast<uint8_t *>(js);
+    f.len = size_t(n);
+    httpd_ws_send_frame_async(r->handle, httpd_req_to_sockfd(r), &f);
+}
+
 // ESP-IDF 5.5 does not call the handler on the handshake (0.1 counted on that
 // and never streamed on the real stick): the client is registered by the
 // post-handshake callback and, as a fallback, by its first message ("hi").
@@ -609,7 +639,11 @@ esp_err_t ws_post_handshake(httpd_req_t *r) {
 }
 
 esp_err_t h_ws(httpd_req_t *r) {
-    if (r->method == HTTP_GET) return ws_add(httpd_req_to_sockfd(r)) ? ESP_OK : ESP_FAIL;   // FAIL closes it
+    if (r->method == HTTP_GET) {
+        if (ws_add(httpd_req_to_sockfd(r))) return ESP_OK;
+        ws_busy(r);
+        return ESP_FAIL;   // FAIL closes it
+    }
     httpd_ws_frame_t f = {};
     if (httpd_ws_recv_frame(r, &f, 0) != ESP_OK) return ESP_FAIL;
     if (f.len >= 256) return ESP_FAIL;   // the page sends only short words: close instead of losing the frame border
@@ -626,7 +660,10 @@ esp_err_t h_ws(httpd_req_t *r) {
             if (local) s_ws_local.push_back(fd);
         }
     }
-    if (f.type != HTTPD_WS_TYPE_CLOSE && !ws_add(httpd_req_to_sockfd(r))) return ESP_FAIL;
+    if (f.type != HTTPD_WS_TYPE_CLOSE && !ws_add(httpd_req_to_sockfd(r))) {
+        ws_busy(r);
+        return ESP_FAIL;
+    }
     return ESP_OK;
 }
 
@@ -1677,7 +1714,7 @@ esp_err_t h_ota(httpd_req_t *r) {
     while (ok && left) {
         int n = httpd_req_recv(r, buf, std::min<size_t>(left, 4096));
         if (n == HTTPD_SOCK_ERR_TIMEOUT) {
-            if (++silent < 2) continue;
+            if (++silent < 6) continue;   // 6 x 5 s of silence (recv_wait_timeout)
             ok = false;
             break;
         }
@@ -1756,8 +1793,8 @@ void start() {
     c.max_uri_handlers = 44;
     c.max_open_sockets = std::min(board::HAS_PSRAM ? 10 : 8, CONFIG_LWIP_MAX_SOCKETS - 4);   // 3 go to the server itself, 1 to DNS
     c.lru_purge_enable = true;
-    c.recv_wait_timeout = 15;
-    c.send_wait_timeout = 10;
+    c.recv_wait_timeout = 5;    // one task serves everybody: a silent client holds it at most this long (the update waits for 6 of them)
+    c.send_wait_timeout = 5;    // per send() call of a page: a phone that takes nothing for 5 s is dropped
     c.core_id = 0;
     if (httpd_start(&s_server, &c) != ESP_OK) {
         ESP_LOGE(TAG, "Web server failed to start");

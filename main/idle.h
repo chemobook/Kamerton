@@ -6,7 +6,7 @@
 #include <ctime>
 
 namespace idle {
-void keepalive();             // the open phone page is still there: the timer moves, but never past 15 minutes after the last real use; does not wake
+void keepalive();             // the open phone page is still there: the timer moves; on the battery never past 15 minutes after the last real use, on USB without a limit while the chip is under 65 C (idle_policy.h); does not wake
 void touch();                 // someone uses the device (buttons, the phone page): the timer starts again, standby ends
 bool active();                // in standby now
 bool deep();                  // the light stub (on USB, after 10 minutes): radio off, screen off, 40..80 MHz

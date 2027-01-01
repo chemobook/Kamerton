@@ -1,6 +1,6 @@
 # Известные ограничения и проблемы / Known issues
 
-Актуально для **0.5.3**. Обновляется при каждом релизе. / Current for **0.5.3**. Updated with every release.
+Актуально для **0.5.4**. Обновляется при каждом релизе. / Current for **0.5.4**. Updated with every release.
 
 ## Точность и метод / Accuracy and method
 - **Сверка с поверенным прибором ещё не проведена.** Тесты проверяют расчёт, а не датчик (его чувствительность, фильтр, крепление). См. [docs/verification.md](docs/verification.md).
@@ -21,14 +21,16 @@
 ## Новое в 0.5.2 / New in 0.5.2
 - **Паузы живого графика на стике:** до ~1,8 с раз в несколько минут; причина не подтверждена. В 0.5.4 сокращены ожидания веб-сервера (вероятная причина, проверка на приборе: прогон 0.5.4). Расчёт замера не затронут.
   *Live graph stalls on the stick: up to ~1.8 s every few minutes; cause not confirmed. 0.5.4 shortens the web server's waits (the likely cause; being checked on the device). Measurements are not affected.*
-- **Ожидание стика:** стик засыпает примерно через 20 минут без нажатий, даже на кабеле питания; открытая страница держит его меньше, чем можно ожидать (правка готовится в PR 39).
-  *The stick goes to standby about 20 minutes after the last button press, even on USB power; an open page keeps it awake for less than one would expect (a fix is in preparation).*
+- **Ожидание стика:** на батарее стик засыпает через 15 минут после последнего действия; на кабеле питания открытая и видимая страница с графиком его держит (0.5.4; проверено сутками на стике).
+  *Stick standby: on the battery the stick sleeps 15 minutes after the last action; on USB an open, visible graph page keeps it awake (0.5.4; checked for 24 hours on the stick).*
 - **Память стика:** минимум свободной внутренней памяти за время работы около 15 КБ (при нескольких открытых страницах).
   *Stick memory: the lowest free internal memory seen in use is about 15 KB (with several pages open).*
 - **Медленная страница:** большой пакет спектра (S, ~25 КБ) для медленного клиента может задержать отправку до ~0,43 с; клиент, который не читает 10 с, отключается.
   *Slow page: a large spectrum packet (S, ~25 KB) can delay sending to a slow client by up to ~0.43 s; a client that does not read for 10 s is dropped.*
-- **Обновление по воздуху** 0.5.1 → 0.5.3 на приборе не проверялось.
-  *The over-the-air update 0.5.1 → 0.5.3 has not been tried on a device.*
+- **Cardputer ADV 0.5.4 на приборе не проверялась** (сборка и тесты на компьютере проходят; проверен только стик). Обновление по воздуху 0.5.3 → 0.5.4 на приборе не проверялось.
+  *Cardputer ADV 0.5.4 has not been tried on the device (it builds and passes the computer tests; only the stick was checked). The over-the-air update 0.5.3 → 0.5.4 has not been tried on a device.*
+- **Страница иногда переподключается к стику** (примерно раз в час за сутки прогона), один сбой связи около 10 с за сутки; возвращается сама. Разбирается.
+  *The page reconnects to the stick now and then (about once an hour in a 24-hour run); one link loss of about 10 s in 24 hours, recovered on its own. Being investigated.*
 - **Версия 0.5.2 (не ставьте её): карта частот шумомера сдвинута** (исправлено в 0.5.3). Расчёт дБ(А) и полос не затронут. На Cardputer в 0.5.2 карта шумомера почти не получала кадров (исправлено в 0.5.3).
   *Version 0.5.2 (do not install): the sound level meter's frequency map is shifted; fixed in 0.5.3. dB(A) and band values are not affected. On the Cardputer the 0.5.2 map also got almost no frames (fixed in 0.5.3).*
 - **Подвисания живого графика вибрации:** в сборке 0.5.2-c8 раз в ~5 минут поток замирал на 0,7–3,9 с при чистом пинге; в последнем прогоне (0.5.2, 30 минут) не повторилось, кроме паузы, когда Chrome усыпил скрытую вкладку. Причина не доказана. Расчёт замера вибрации это не затрагивает.

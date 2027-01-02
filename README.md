@@ -24,7 +24,17 @@ Kamerton is built on a few rules. Every new feature has to agree with them.
 6. **Free and open.** MIT licence, source code here, support is voluntary. No subscriptions, no ads, no paywall.
 7. **Honest about limits.** The built-in sensor sees up to about 740 Hz. Early bearing damage at several kilohertz is out of its reach. The limits are written down in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
-### What is new in 0.5.1
+### What is new in 0.5.4
+
+* **Sound level meter**: a fixed sound-frequency-map scale is gone, so a quiet room stays cold instead of turning red; the map is now a full spectrum sent in overlapping frames (about 30 per second on the stick; the 0.5.2 frame-shift bug is fixed in 0.5.3). the wrong map of 0.5.2 is why 0.5.2 should not be installed;
+* **Vibration meter**: about 1900 spectrum lines up to ~740 Hz (professional meters use 800–1600), the page shows the line count, step and averaging time, a peak-hold mode, and an exact sampling rate;
+* **Stick on USB**: while a graph page is open and visible, the stick does not go to standby (on the battery: after 15 minutes without action as before);
+* **Web server of the stick** no longer hangs on a silent client; the live graph is steadier;
+* **Cardputer**: a third browser page gets a clear “too many pages” message instead of flickering.
+
+Checked on the stick: 0.5.4 ran 24 hours with one open page, with no restarts and no hangs (one link loss of about 10 s). **0.5.4 has not been run on the Cardputer yet**, and the over-the-air update 0.5.3 → 0.5.4 has not been tried on a device. After the update refresh the stick's page and enter the new password from the screen. The 0.5.1 changes (device card, analysis with your own AI, manual measurement, charts) are kept; see the history below.
+
+### What came in 0.5.1
 
 * a **device card**: one file (ZIP) per machine, kept by you, with the passport, notes, photos and every measurement of every sensor; the phone page opens, edits and compares it, and can measure straight into a point of the card;
 * **analysis with your own AI**: the card page has a ready instruction, so any AI assistant you already use can read the file and write the report. No server of ours is needed and nothing is paid for. AI is a helper, not a verdict;
@@ -73,7 +83,7 @@ The magnetometer and the tachometer **cannot work together**: the sensor plug an
 | KAMERTON Wi-Fi and the phone page | ✓ | ✓ |
 | Controls | two buttons | keyboard |
 
-The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Inclinometer; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.1 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+The Cardputer has had no vibration meter since 0.3.6: it is hard to fix to a pump. It is for the Wi-Fi network and for Inclinometer; the vibration meter will come back with an external sensor on a wire. The Cardputer has no 3.3 V on its connector, so the magnetometer would need a 5 V-tolerant board; this is not done yet. **0.5.4 has not been run on the Cardputer yet**: it builds and passes the computer tests, but its screens keep the old layout and the new modes above are for the stick. 0.5.3 was checked on it with trial builds of the same code. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 The phone page speaks Russian, English, German and Filipino (picked from the browser language). The stick screen is in Russian or English.
 
@@ -199,7 +209,7 @@ Code comments are in English, user-facing texts in Russian.
 * **The calculations checked against reference signals**, with tolerances and the discrepancies found: [docs/verification.md](docs/verification.md) (in Russian).
 * GitHub runs the tests and builds the firmware for both devices on every change: [![CI](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml/badge.svg)](https://github.com/chemobook/Kamerton/actions/workflows/ci.yml)
 
-**Reliability.** The load test of more than an hour (two live graph streams and constant page loads) was run on 0.3.5: no restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %), and its spare memory almost ran out. Since 0.3.6 its vibration meter is off and about 120 KB are free after start. There is no such hour-long test for 0.5.1, and a 24–72 hour run has not been done on either device: see [KNOWN-ISSUES.md](KNOWN-ISSUES.md). The sensor, update and web server tests run on GitHub on every change.
+**Reliability.** The load test of more than an hour (two live graph streams and constant page loads) was run on 0.3.5: no restarts and no crashes. The M5StickS3 answered every request (more than 18,000); the Cardputer ADV left 9 of 16,651 unanswered (0.05 %), and its spare memory almost ran out. Since 0.3.6 its vibration meter is off and about 120 KB are free after start. For 0.5.4 the stick ran 24 hours with one open page: no restarts, no hangs, one link loss of about 10 s, free memory never below about 15 KB. With three pages open at once the stick's web server used to stop answering for minutes; 0.5.4 fixes the likely cause, and we test with one page. There is no such long test for the Cardputer, and for the stick only one 24-hour run exists: see [KNOWN-ISSUES.md](KNOWN-ISSUES.md). The sensor, update and web server tests run on GitHub on every change.
 
 ### Layout
 
@@ -223,6 +233,9 @@ Code comments are in English, user-facing texts in Russian.
 
 Latest versions below; every version in full is in [docs/history.md](docs/history.md), a short list in [CHANGELOG.md](CHANGELOG.md).
 
+* **0.5.4** Stick on USB does not go to standby while a graph page is open and visible. The stick's web server no longer hangs on a silent client. The sound colour scale follows the picture (a quiet room stays cold). Cardputer: a clear message for a third page. Stick: 24-hour run passed; Cardputer not checked.
+* **0.5.3** Fixes the 0.5.2 sound map (frames were shifted, the tone looked stepped) and the lost sound stream on the Cardputer.
+* **0.5.2** (do not install, use 0.5.3 or later) Faster sound meter (about 30 frames per second on the stick), ~1900 spectrum lines in the vibration meter, exact sampling rate, a fix for a possible restart with the sound page open.
 * **0.5.1** **Device card**: one ZIP file per machine, measuring straight into a point of the card, a ready text for your own AI assistant. **Manual measurement from the stick** (hold the blue button), ten results are kept on the stick. **Charts in the browser** with 1/3/10-minute scales, a sound frequency map, microphone gain. The Telegram bot is gone from the device and the page. After the update refresh the stick's page and enter the new password from the screen. A release for the M5StickS3; on the Cardputer ADV only the page changed.
 * **0.5.0** **Guided vibration measurement** runs on the phone page, not in the stick menu. **Magnetometer** (GY-271 and similar), **charts** with time scales, **standby** (the screen dims after 5 minutes, the stick on battery switches off after 10). The **Tachometer** shows a number only for a steady signal. Function names: Tachometer, Sound level meter, Inclinometer; the ship items moved into a “Ship” profile that is off by default.
 * **0.4.4–0.4.1** the start-up hint and the Settings screen in three steps, the device address on the Wi-Fi network, picking a network from a list, rollback of a failed update, releases with SHA-256, a more exact battery level while charging.

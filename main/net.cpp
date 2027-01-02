@@ -357,7 +357,16 @@ std::string scan_json() {
         std::lock_guard<std::mutex> l(s_scan_mu);
         // Scanning is allowed while connected; while the manager is connecting
         // the cached list from its last scan is returned instead.
-        if (s_connected || s_ap_on) s_last_scan = do_scan();
+        if (s_connected || s_ap_on) {
+            // Own-network-only mode has no station interface: switch it on for the scan, then back.
+            wifi_mode_t cur = WIFI_MODE_NULL;
+            esp_wifi_get_mode(&cur);
+            bool tmp = cur == WIFI_MODE_AP && !settings::sta();
+            if (tmp) esp_wifi_set_mode(WIFI_MODE_APSTA);
+            auto r = do_scan();
+            if (tmp) esp_wifi_set_mode(WIFI_MODE_AP);
+            if (!r.empty() || !tmp) s_last_scan = r;
+        }
         seen = s_last_scan;
     }
     cJSON *arr = cJSON_CreateArray();

@@ -44,6 +44,40 @@ static void heap_guard(void *) {
 }
 #endif
 
+
+#ifdef KMTN_STRESS
+#include <esp_random.h>
+#include <vector>
+#include "soundmeter.h"
+// Night test, no browser: the stick shows the Sound level meter and a task takes the fine-spectrum frames the way the web
+// stream does (fine_pending -> buffer -> fine). Half of the rounds wait a random time between the two calls, so that new
+// frames come in between and the race that overflowed the buffer is hit at once.
+static void stress_fine(void *) {
+    vTaskDelay(pdMS_TO_TICKS(8000));
+    ui::show_func(2, true);
+    uint32_t seq = 0, rounds = 0, got = 0, over = 0;
+    while (true) {
+        soundmeter::fine_want();
+        int nf = soundmeter::fine_pending(seq), lines = soundmeter::fine_lines();
+        if (nf > 0) {
+            std::vector<uint8_t> b(size_t(8 + nf * (2 + lines)));
+            if (rounds & 1) vTaskDelay(pdMS_TO_TICKS(esp_random() % 70));
+            int h = 0;
+#ifdef KMTN_OLD_FINE
+            int n = soundmeter::fine(b.data() + 8, seq, h);
+#else
+            int n = soundmeter::fine(b.data() + 8, seq, h, nf);
+#endif
+            if (n > nf) ++over;
+            got += uint32_t(n);
+        }
+        if (++rounds % 600 == 0) ESP_LOGI("stress", "rounds %u frames %u (n>nf %u) free %u KB min %u KB", unsigned(rounds), unsigned(got), unsigned(over),
+                                          unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024), unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024));
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+#endif
+
 extern "C" void app_main(void) {
     log_ring::init();
     bool safe = safe_boot::begin();
@@ -96,6 +130,10 @@ extern "C" void app_main(void) {
 #if CONFIG_HEAP_POISONING_COMPREHENSIVE
     xTaskCreatePinnedToCore(heap_guard, "heapguard", 3072, nullptr, 2, nullptr, 0);
     ESP_LOGW(TAG, "DEBUG BUILD: heap poisoning + integrity checks");
+#endif
+#ifdef KMTN_STRESS
+    xTaskCreatePinnedToCore(stress_fine, "stress", 4096, nullptr, 3, nullptr, 1);
+    ESP_LOGW(TAG, "STRESS BUILD: the fine spectrum is taken in a loop, Sound level meter forced");
 #endif
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(1000));

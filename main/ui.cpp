@@ -31,6 +31,9 @@
 #include "guide.h"
 #include "keyboard.h"
 #include "netscan.h"
+#include "serialmon.h"
+#include <cstdlib>
+#include <deque>
 #include "orient.h"
 #include "power.h"
 #include "safe_boot.h"
@@ -55,8 +58,8 @@ const char *AXIS_NAME[3] = {"X", "Y", "Z"};
 // 10, 11: boot title and the key hint. 12, 13, 14: bridge (heel and trim, sea state, hull vibration).
 // 15: Wi-Fi QR code. 16: the directions of the vibration meter (V / H / A, the shaft).
 // 17: Network (Cardputer). 18: the step-by-step measurement (stick); it took the place of 16 in the menu.
-constexpr int PAGES = 19, PAGE_GUIDE = 18;
-constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17;
+constexpr int PAGES = 20, PAGE_GUIDE = 18;
+constexpr int PAGE_AXES = 16, PAGE_NET_WIFI = 17, PAGE_SERIAL = 19;   // 19: serial port monitor (Cardputer)
 constexpr int PAGE_TACHO = 5, PAGE_SOUND = 6, PAGE_VTEST = 7, PAGE_STEST = 8, PAGE_TTEST = 9;
 constexpr int PAGE_LINK = 3, PAGE_TITLE = 10, PAGE_KEYS = 11, PAGE_BRIDGE = 12, PAGE_SEA = 13, PAGE_HULL = 14, PAGE_WIFI_QR = 15;
 
@@ -74,9 +77,10 @@ const Func FUNCS_ALL[] = {
     {"Мостик", "Bridge", {PAGE_BRIDGE, PAGE_SEA, PAGE_HULL}, board::HAS_VIBRO ? 3 : 2},
     {"Настройки", "Settings", {PAGE_LINK, PAGE_WIFI_QR, 4}, 3},
     {"Сеть", "Network", {PAGE_NET_WIFI}, 1},   // Cardputer only
+    {"Порт", "Port", {PAGE_SERIAL}, 1},        // Cardputer only
 };
-constexpr int NFUNCS = 6;
-bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : true; }
+constexpr int NFUNCS = 7;
+bool func_on(int f) { return f == 0 ? board::HAS_VIBRO : f == 1 ? tacho::AVAILABLE : f == 5 ? netscan::AVAILABLE : f == 6 ? serialmon::AVAILABLE : true; }
 int func_of(int page) {
     for (int f = 0; f < NFUNCS; ++f)
         for (int i = 0; i < FUNCS_ALL[f].n; ++i)
@@ -887,6 +891,152 @@ void net_show(const netscan::Summary &sm) {
     text(more, 120, 93, &F14, sm.fresh > 0 && act == NA_HOSTS ? WARN : MUTED, textdatum_t::top_center);
     net_hint(L("Список — в браузере   Esc: меню", "List: in the browser   Esc: menu"));
 }
+
+// ---------- Serial port monitor (Cardputer) ----------
+// What comes in on the RS-232 line, as text or hex. Enter: pause. Up/down: back in the history. S: settings, M: text/hex,
+// C: clear, A: find the speed. Left/right/Tab change the function as everywhere.
+enum SerRow : int { SR_BAUD, SR_BITS, SR_PAR, SR_STOP, SR_PIN, SR_VIEW, SR_AUTO, SR_COUNT };
+std::atomic<bool> s_sv{false}, s_spause{false};   // settings list instead of the data; the picture is held
+std::atomic<int> s_ssel{0}, s_sscroll{0};          // the chosen row; lines (hex: rows of 8) back from the end
+std::atomic<uint32_t> s_spause_head{0};            // where the end of the data was when it was held
+int s_sdet_seen = 0;                               // the result of the speed search already told
+
+int baud_index(uint32_t b) {
+    int best = 0;
+    for (int i = 0; i < serialmon::NBAUD; ++i)
+        if (std::abs(int(serialmon::BAUDS[i]) - int(b)) < std::abs(int(serialmon::BAUDS[best]) - int(b))) best = i;
+    return best;
+}
+int pin_index(int p) {
+    for (int i = 0; i < serialmon::NPINS; ++i) if (serialmon::PINS[i] == p) return i;
+    return 0;
+}
+std::string pin_name(int p) {
+    return p == 1 ? (settings::en() ? "G1 Grove white" : "G1 Grove белый") : p == 2 ? (settings::en() ? "G2 Grove yellow" : "G2 Grove жёлтый") : "G15 EXT";
+}
+
+void serial_settings(const Config &c, const serialmon::State &st) {
+    static const char *const PAR_RU[] = {"нет", "чёт", "нечёт"}, *const PAR_EN[] = {"none", "even", "odd"};
+    const char *const name[SR_COUNT] = {L("Скорость", "Speed"), L("Биты данных", "Data bits"), L("Чётность", "Parity"), L("Стоп-биты", "Stop bits"),
+                                        L("Вход (RX)", "Input (RX)"), L("Вид", "View"), L("Найти скорость", "Find the speed")};
+    for (int i = 0; i < SR_COUNT; ++i) {
+        int y = 19 + i * 16;
+        bool on = i == s_ssel;
+        if (on) s_c.fillRoundRect(0, y, 240, 16, 4, SURF);
+        std::string v;
+        switch (i) {
+        case SR_BAUD: v = std::to_string(c.ser_baud); break;
+        case SR_BITS: v = std::to_string(c.ser_bits); break;
+        case SR_PAR: v = settings::en() ? PAR_EN[c.ser_par % 3] : PAR_RU[c.ser_par % 3]; break;
+        case SR_STOP: v = std::to_string(c.ser_stop); break;
+        case SR_PIN: v = pin_name(c.ser_pin); break;
+        case SR_VIEW: v = c.ser_hex ? "HEX" : L("текст", "text"); break;
+        default: v = st.detecting ? std::to_string(st.detect_baud) + "…" : L("Enter", "Enter"); break;
+        }
+        text(name[i], 6, y + 1, &F14, on ? ACCENT : TEXT);
+        text(v, 234, y + 1, &F14, on ? TEXT : MUTED, textdatum_t::top_right);
+    }
+}
+
+// One frame of data: the settings in the top line, then 12 rows in the small fixed font.
+void serial_view(const Config &c, const serialmon::State &st) {
+    constexpr int ROWS = 12, COLS = 40, Y0 = 35;
+    bool paused = s_spause;
+    uint32_t end = paused ? std::min(s_spause_head.load(), st.head) : st.head;   // after the data shown
+    std::string head = serialmon::format_name(c.ser_baud, c.ser_bits, c.ser_par, c.ser_stop) + " · G" + std::to_string(c.ser_pin);
+    text(head, 4, 18, &F14, ACCENT);
+    std::string right;
+    if (st.detecting) right = std::string(L("подбор ", "trying ")) + std::to_string(st.detect_baud);
+    else if (paused) right = L("пауза", "paused");
+    else right = std::to_string(st.total) + L(" Б", " B");
+    text(right, 236, 18, &F14, st.detecting || paused ? WARN : MUTED, textdatum_t::top_right);
+    if (st.errors && !st.detecting) {
+        int w = (int)s_c.textWidth(right.c_str(), &F14);
+        text(std::string(L("ош ", "err ")) + std::to_string(st.errors), 236 - w - 8, 18, &F14, BAD, textdatum_t::top_right);
+    }
+    if (st.total == 0 && !st.detecting) {
+        wrap(L("Данных нет. Проверьте провод, массу и скорость: S настройки, A найти скорость.", "No data. Check the wire, ground and speed: S settings, A find the speed."), 8, 48, 224, &F14, MUTED, 17);
+        return;
+    }
+    static uint8_t buf[2048];
+    std::vector<std::string> rows;
+    int scroll = s_sscroll;
+    if (!c.ser_hex) {
+        uint32_t pos = end > sizeof(buf) ? end - uint32_t(sizeof(buf)) : 0;
+        size_t n = serialmon::read_from(pos, buf, end - pos);   // read_from moves pos to the end of what it read
+        std::deque<std::string> lines;
+        std::string cur;
+        bool cr = false;
+        const size_t keep = ROWS + 60;
+        auto flush = [&]() {
+            lines.push_back(cur);
+            cur.clear();
+            if (lines.size() > keep) lines.pop_front();
+        };
+        for (size_t i = 0; i < n; ++i) {
+            uint8_t b = buf[i];
+            if (b == '\r') { if (cr) flush(); cr = true; continue; }
+            if (b == '\n') { flush(); cr = false; continue; }
+            if (cr) { flush(); cr = false; }
+            cur += (b >= 32 && b < 127) ? char(b) : b == '\t' ? ' ' : '.';
+            if (cur.size() >= size_t(COLS)) flush();
+        }
+        if (cr) flush();
+        if (!cur.empty()) lines.push_back(cur);
+        int total = int(lines.size());
+        scroll = std::clamp(scroll, 0, std::max(0, total - ROWS));
+        int last = total - scroll, first = std::max(0, last - ROWS);
+        for (int i = first; i < last; ++i) rows.push_back(lines[i]);
+        for (size_t i = 0; i < rows.size(); ++i) text(rows[i], 4, Y0 + int(i) * 8, &lgfx::fonts::Font0, TEXT);
+    } else {
+        int total_rows = int((end + 7) / 8);
+        uint32_t oldest = end > 4096 ? end - 4096 : 0;
+        scroll = std::clamp(scroll, 0, std::max(0, total_rows - ROWS));
+        int last_row = total_rows - scroll;                       // one past the last row shown
+        uint32_t from = uint32_t(std::max(0, last_row - ROWS)) * 8, to = std::min<uint32_t>(uint32_t(last_row) * 8, end);
+        from = std::max(from, oldest);
+        uint32_t pos = from;
+        size_t n = to > from ? serialmon::read_from(pos, buf, std::min<size_t>(to - from, sizeof(buf))) : 0;
+        uint32_t first_pos = pos - uint32_t(n);   // = from, unless the ring moved on
+        int first_row = std::max(0, last_row - ROWS);
+        for (int r = first_row; r < last_row; ++r) {
+            uint32_t rs = uint32_t(r) * 8;
+            if (rs + 8 <= first_pos) continue;
+            char hx[40], as[10];
+            int hl = 0;
+            for (int k = 0; k < 8; ++k) {
+                uint32_t p = rs + uint32_t(k);
+                if (p >= first_pos && p < first_pos + n) {
+                    uint8_t b = buf[p - first_pos];
+                    hl += snprintf(hx + hl, sizeof(hx) - hl, "%02X ", b);
+                    as[k] = (b >= 32 && b < 127) ? char(b) : '.';
+                } else {
+                    hl += snprintf(hx + hl, sizeof(hx) - hl, "   ");
+                    as[k] = ' ';
+                }
+            }
+            as[8] = 0;
+            int y = Y0 + (r - first_row) * 8;
+            text(hx, 4, y, &lgfx::fonts::Font0, TEXT);
+            text(as, 4 + 25 * 6, y, &lgfx::fonts::Font0, MUTED);
+        }
+    }
+    s_sscroll = scroll;
+}
+
+void page_serial() {
+    status_bar(L("Порт", "Port"));
+    Config c = settings::get();
+    serialmon::State st = serialmon::state();
+    if (st.detect_result != s_sdet_seen) {
+        s_sdet_seen = st.detect_result;
+        if (s_sdet_seen == 1) toast(std::string(L("Скорость: ", "Speed: ")) + std::to_string(c.ser_baud));
+        else if (s_sdet_seen == 2) toast(L("Читаемых данных нет", "Nothing readable"));
+    }
+    if (s_sv) serial_settings(c, st);
+    else serial_view(c, st);
+}
+
 void page_net_wifi() {
     status_bar(L("Сеть", "Network"));
     netscan::Summary sm = netscan::summary();
@@ -1219,9 +1369,9 @@ void page_keys() {
                                            "(Мостик: ноль, Звук: фон)", "Режимов пять, по кругу"};
     static const char *const STICK_EN[] = {"Side button: mode", "Big button: screens of the mode", "Hold it: freeze the figures",
                                            "(Bridge: zero, Sound: bg)", "Five modes, in a circle"};
-    static const char *const CP_RU[] = {"← →  режим,  1–4  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
+    static const char *const CP_RU[] = {"← →  режим,  1–5  сразу на режим", "↑ ↓  экраны режима", "Enter  Мостик: ноль, Звук: фон",
                                         "Сеть:  ↑ ↓, Enter, Esc — назад", "W  подключить Wi-Fi по имени"};
-    static const char *const CP_EN[] = {"← →  mode,  1–4  jump to a mode", "↑ ↓  screens of the mode", "Enter  Bridge: zero, Sound: bg",
+    static const char *const CP_EN[] = {"← →  mode,  1–5  jump to a mode", "↑ ↓  screens of the mode", "Enter  Bridge: zero, Sound: bg",
                                         "Network:  ↑ ↓, Enter, Esc: back", "W  join a Wi-Fi by name"};
     const char *const *l = board::CARDPUTER ? (settings::en() ? CP_EN : CP_RU) : (settings::en() ? STICK_EN : STICK_RU);
     for (int i = 0; i < 5; ++i) text(l[i], 4, 30 + i * 17, &F14, TEXT);
@@ -1443,6 +1593,7 @@ void render(const analysis::Result &r) {
     case PAGE_AXES: page_axes(st, r); break;
     case PAGE_GUIDE: page_guide(st, r); break;
     case PAGE_NET_WIFI: page_net_wifi(); break;
+    case PAGE_SERIAL: page_serial(); break;
     case 4: page_tg(); break;
     case PAGE_TACHO: page_tacho(r); break;
     case PAGE_SOUND: page_sound(); break;
@@ -1502,6 +1653,7 @@ void task(void *) {
         bool ir = (page == PAGE_TACHO || page == PAGE_TTEST) && !s_hold, mic = (page == PAGE_SOUND || page == PAGE_STEST) && !s_hold;
         if (tacho::AVAILABLE && tacho::enabled() != ir) tacho::enable(ir);
         if (tacho::AVAILABLE) tacho::test_enable(page == PAGE_TTEST);
+        if (serialmon::AVAILABLE && page == PAGE_SERIAL && !s_hold) serialmon::keep();
         if (!board::HAS_PSRAM) analysis::idle(mic || soundmeter::active());
         bridge::enable(func_of(page) == 3);   // Cardputer: the bridge only on its screens
         if (soundmeter::enabled() != mic) soundmeter::enable(mic);
@@ -1708,6 +1860,55 @@ NetKey net_key(int k, std::string &ssid) {
         break;
     }
     return NetKey::USED;
+}
+
+// The Port screen's keys (Cardputer); false: not one of them, the key does its usual job.
+bool serial_key(int k) {
+    using namespace keyboard;
+    bool up = k == UP || k == ';', down = k == DOWN || k == '.', left = k == LEFT || k == ',', right = k == RIGHT || k == '/',
+         go = k == ENTER || k == ' ', back = k == ESC || k == '`' || k == BACKSPACE;
+    ++s_rev;
+    if (s_sv) {
+        if (back) { s_sv = false; return true; }
+        if (up) s_ssel = (s_ssel + SR_COUNT - 1) % SR_COUNT;
+        if (down) s_ssel = (s_ssel + 1) % SR_COUNT;
+        int d = (right || go) ? 1 : left ? -1 : 0;
+        if (!d) return up || down;
+        int sel = s_ssel;
+        if (sel == SR_AUTO) {
+            if (right || go) { serialmon::autodetect(); s_sv = false; s_sdet_seen = 0; toast(L("Подбираю скорость…", "Looking for the speed…")); }
+            return true;
+        }
+        settings::update([sel, d](Config &x) {
+            auto step = [d](int v, int n) { return (v + d + n) % n; };
+            switch (sel) {
+            case SR_BAUD: x.ser_baud = serialmon::BAUDS[step(baud_index(x.ser_baud), serialmon::NBAUD)]; break;
+            case SR_BITS: x.ser_bits = uint8_t(5 + step(std::clamp<int>(x.ser_bits, 5, 8) - 5, 4)); break;
+            case SR_PAR: x.ser_par = uint8_t(step(x.ser_par % 3, 3)); break;
+            case SR_STOP: x.ser_stop = x.ser_stop == 2 ? 1 : 2; break;
+            case SR_PIN: x.ser_pin = serialmon::PINS[step(pin_index(x.ser_pin), serialmon::NPINS)]; break;
+            case SR_VIEW: x.ser_hex = !x.ser_hex; break;
+            }
+        });
+        return true;
+    }
+    if (k == 's' || k == 'S') { s_sv = true; return true; }
+    if (k == 'm' || k == 'M') { settings::update([](Config &x) { x.ser_hex = !x.ser_hex; }); s_sscroll = 0; return true; }
+    if (k == 'c' || k == 'C') { serialmon::clear(); s_sscroll = 0; s_spause = false; return true; }
+    if (k == 'a' || k == 'A') { serialmon::autodetect(); s_sdet_seen = 0; toast(L("Подбираю скорость…", "Looking for the speed…")); return true; }
+    if (go) {
+        if (s_spause) { s_spause = false; s_sscroll = 0; }
+        else { s_spause_head = serialmon::state().head; s_spause = true; }
+        return true;
+    }
+    if (up || down) {
+        if (up && !s_spause) { s_spause_head = serialmon::state().head; s_spause = true; }
+        s_sscroll = std::max(0, s_sscroll + (up ? 3 : -3));
+        if (down && s_sscroll == 0) s_spause = false;
+        return true;
+    }
+    (void)left; (void)right; (void)back;
+    return false;
 }
 
 void toast(const std::string &t) {

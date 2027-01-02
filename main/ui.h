@@ -32,6 +32,8 @@ int page();
 enum class NetKey { NO, USED, PASSWORD };
 NetKey net_key(int key, std::string &ssid);
 void net_join(const std::string &ssid, const std::string &pass);
+// Serial port monitor (Cardputer, function 6): a key on its screen; false = not used, the key does its usual job.
+bool serial_key(int key);
 bool boot_link();          // after a start: the phone address shows, nobody has changed the page yet
 bool intro_key();
 void show_func_key(int n);   // n-th available function (Cardputer keys 1..)               // a key on the boot title / key hint: moves on; true = the key is used up

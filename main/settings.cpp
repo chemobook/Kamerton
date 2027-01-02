@@ -148,6 +148,12 @@ cJSON *cfg_to_json(const Config &c) {
         cJSON_AddStringToObject(o, "net_watch", c.net_watch.c_str());
         cJSON_AddStringToObject(o, "net_sat", c.net_sat.c_str());
         cJSON_AddNumberToObject(o, "net_every", c.net_every);
+        cJSON_AddNumberToObject(o, "ser_baud", c.ser_baud);
+        cJSON_AddNumberToObject(o, "ser_bits", c.ser_bits);
+        cJSON_AddNumberToObject(o, "ser_par", c.ser_par);
+        cJSON_AddNumberToObject(o, "ser_stop", c.ser_stop);
+        cJSON_AddNumberToObject(o, "ser_pin", c.ser_pin);
+        cJSON_AddBoolToObject(o, "ser_hex", c.ser_hex);
     }
     return o;
 }
@@ -207,6 +213,15 @@ void apply(Config &c, cJSON *o) {
         str("net_watch", c.net_watch, 32);
         str("net_sat", c.net_sat, 15);
         if (cJSON *v = cJSON_GetObjectItem(o, "net_every"); cJSON_IsNumber(v)) c.net_every = uint16_t(std::clamp(v->valuedouble, 15.0, 3600.0));
+        // The serial monitor: a speed from the list only (the UART divider takes any, the screen offers these)
+        if (cJSON *v = cJSON_GetObjectItem(o, "ser_baud"); cJSON_IsNumber(v) && v->valuedouble >= 300 && v->valuedouble <= 921600) c.ser_baud = uint32_t(v->valuedouble);
+        num("ser_bits", c.ser_bits, 5, 8);
+        num("ser_par", c.ser_par, 0, 2);
+        num("ser_stop", c.ser_stop, 1, 2);
+        if (cJSON *v = cJSON_GetObjectItem(o, "ser_pin"); cJSON_IsNumber(v)) {
+            for (int ok : {1, 2, 15}) if (v->valueint == ok) c.ser_pin = int8_t(ok);
+        }
+        if (cJSON *v = cJSON_GetObjectItem(o, "ser_hex"); cJSON_IsBool(v)) c.ser_hex = cJSON_IsTrue(v);
     }
     if (!c.ap_pass.empty() && c.ap_pass.size() < 8) c.ap_pass.clear();   // WPA2 needs 8+
     if (c.ap_pass == OLD_AP_PASS) c.ap_pass.clear();   // everybody knows it

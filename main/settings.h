@@ -49,6 +49,12 @@ struct Config {
     // terminal to ping besides the gateway (empty: Starlink's 192.168.100.1 if it answers), Internet check every, s.
     std::string net_watch = "", net_sat = "";
     uint16_t net_every = 60;
+    // Serial port monitor (Cardputer): speed, data bits, parity (0 none, 1 even, 2 odd), stop bits, the RX pin
+    // (G1 and G2 on Grove, G15 on EXT), the view (hex or text).
+    uint32_t ser_baud = 9600;
+    uint8_t ser_bits = 8, ser_par = 0, ser_stop = 1;
+    int8_t ser_pin = 1;
+    bool ser_hex = false;
     bool en = false;              // stick screen in English (else Russian); set by the page
 };
 

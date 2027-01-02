@@ -36,6 +36,7 @@
 #include "net.h"
 #include "guide.h"
 #include "netscan.h"
+#include "serialmon.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
@@ -572,6 +573,7 @@ esp_err_t h_state(httpd_req_t *r) {
     cJSON_AddBoolToObject(o, "vibro", board::HAS_VIBRO);
     cJSON_AddBoolToObject(o, "tacho_hw", tacho::AVAILABLE);
     cJSON_AddBoolToObject(o, "net_hw", netscan::AVAILABLE);
+    cJSON_AddBoolToObject(o, "ser_hw", serialmon::AVAILABLE);
     if (tacho::AVAILABLE && tacho::enabled()) {   // tachometer screen open
         tacho::State t = tacho::state();
         cJSON *to = cJSON_AddObjectToObject(o, "tacho");
@@ -759,6 +761,45 @@ esp_err_t h_net_post(httpd_req_t *r) {
     return send_json(r, ok ? "{\"ok\":true}" : "{\"ok\":false,\"busy\":true}");
 }
 
+// Serial port monitor (Cardputer). GET ?pos=N&epoch=E: the bytes after position N as hex (the page keeps its own copy);
+// asking is what keeps the UART running. POST {"action":"clear"|"auto"}. The settings go through /api/config (ser_*).
+esp_err_t h_serial_get(httpd_req_t *r) {
+    if (!serialmon::AVAILABLE) return bad(r, "not on this device");
+    serialmon::keep();
+    char q[64], v[16];
+    uint32_t pos = 0, epoch = 0;
+    if (httpd_req_get_url_query_str(r, q, sizeof(q)) == ESP_OK) {
+        if (httpd_query_key_value(q, "pos", v, sizeof(v)) == ESP_OK) pos = uint32_t(strtoul(v, nullptr, 10));
+        if (httpd_query_key_value(q, "epoch", v, sizeof(v)) == ESP_OK) epoch = uint32_t(strtoul(v, nullptr, 10));
+    }
+    serialmon::State st = serialmon::state();
+    if (epoch != st.epoch) pos = 0;   // cleared since: start again from what is kept
+    uint8_t buf[1024];
+    size_t n = serialmon::read_from(pos, buf, sizeof(buf));
+    static const char H[] = "0123456789abcdef";
+    std::string hex;
+    hex.reserve(n * 2);
+    for (size_t i = 0; i < n; ++i) hex += H[buf[i] >> 4], hex += H[buf[i] & 15];
+    char head[200];
+    snprintf(head, sizeof(head), "{\"on\":%s,\"epoch\":%u,\"pos\":%u,\"head\":%u,\"total\":%u,\"err\":%u,\"lost\":%u,\"det\":%s,\"detb\":%u,\"detr\":%d,\"d\":\"",
+             st.running ? "true" : "false", unsigned(st.epoch), unsigned(pos), unsigned(st.head), unsigned(st.total), unsigned(st.errors),
+             unsigned(st.lost), st.detecting ? "true" : "false", unsigned(st.detect_baud), st.detect_result);
+    return send_json(r, std::string(head) + hex + "\"}");
+}
+esp_err_t h_serial_post(httpd_req_t *r) {
+    if (!serialmon::AVAILABLE) return bad(r, "not on this device");
+    std::string body;
+    if (!read_body(r, body, 128)) return bad(r, "too big");
+    Json o(cJSON_Parse(body.c_str()));
+    cJSON *a = cJSON_GetObjectItem(o, "action");
+    if (!cJSON_IsString(a)) return bad(r, "no action");
+    std::string act = a->valuestring;
+    if (act == "clear") serialmon::clear();
+    else if (act == "auto") serialmon::autodetect();
+    else return bad(r, "unknown action");
+    return send_ok(r);
+}
+
 esp_err_t h_profiles_get(httpd_req_t *r) { return send_json(r, settings::profiles()); }
 
 esp_err_t h_profiles_post(httpd_req_t *r) {
@@ -800,7 +841,7 @@ esp_err_t h_control(httpd_req_t *r) {
         if (act == "guide_reset") guide::reset();
         else if (act == "guide_point") { if (!guide::point(int(seconds))) return bad(r, "not now"); }
         else if (act == "guide_cancel") guide::cancel();
-        else if (act != "guide_take" || seconds < 0 || seconds >= guide::O_NONE || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
+        else if (act != "guide_take" || seconds < 0 || seconds >= float(int(guide::O_NONE)) || !guide::choose(guide::Opt(int(seconds)), now)) return bad(r, "not now");
         ui::show_page(18);
     }
     else if (act == "bridge_zero") bridge::zero(heel, trim);
@@ -1259,6 +1300,8 @@ void start() {
         {"/api/scan", HTTP_GET, h_scan, false, true},
         {"/api/net", HTTP_GET, h_net_get, false, true},
         {"/api/net", HTTP_POST, h_net_post, false, true},
+        {"/api/serial", HTTP_GET, h_serial_get, false, true},
+        {"/api/serial", HTTP_POST, h_serial_post, false, true},
         {"/api/profiles", HTTP_GET, h_profiles_get, false, false},
         {"/api/profiles", HTTP_POST, h_profiles_post, false, true},
         {"/api/control", HTTP_POST, h_control, false, true},

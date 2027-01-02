@@ -104,6 +104,10 @@ void front_hold() {
         net_key(keyboard::ENTER);
         return;
     }
+    if (ui::func() == 6) {    // Port (Cardputer)
+        ui::serial_key(keyboard::ENTER);
+        return;
+    }
     if (ui::page() == 18) {   // the step-by-step measurement: take the choice
         guide::hold(esp_timer_get_time());
         ui::show_page(18);
@@ -169,6 +173,7 @@ void on_key(int k) {
     }
     if (ui::intro_key()) return;   // boot title / key hint: any key moves on
     if (ui::func() == 5 && net_key(k)) return;
+    if (ui::func() == 6 && ui::serial_key(k)) return;
     switch (k) {
     case ',': case keyboard::LEFT: ui::func_step(-1); break;
     case '/': case keyboard::RIGHT: case keyboard::TAB: ui::func_step(1); break;

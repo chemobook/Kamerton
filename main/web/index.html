@@ -129,7 +129,7 @@ details.more{margin:8px 0 0}
   <button class="wake" id="wake" title="Экран телефона не гаснет" style="margin-left:auto">☀</button>
   <span class="bat" id="batt"><i id="battF"></i><b id="battN">—</b></span>
 </header>
-<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
+<nav class="ftabs" id="ftabs"><button data-f="0" class="on">Виброметр</button><button data-f="1">Оборотометр</button><button data-f="2">Звукометр</button><button data-f="3">Мостик</button><button data-f="6" class="hide">Сеть</button><button data-f="7" class="hide">Порт</button><button data-f="5">Анализ данных</button><button data-f="4">Настройки</button></nav>
 <div class="wrap">
 <div class="hint" id="fSync"></div>
 
@@ -582,6 +582,24 @@ details.more{margin:8px 0 0}
 <div class="card hide" id="nSubC"><h3>Подсети, которые отвечают через шлюз</h3><div id="nSubT"></div></div>
 </section>
 
+<section class="fsec" id="f7">
+<div class="card">
+  <h3>Монитор порта RS-232</h3>
+  <div class="hint">Только приём: прибор слушает линию и ничего в неё не отправляет. Модуль MAX3232 подключают к Grove или к разъёму EXT, схема есть на странице установки.</div>
+  <div class="two" style="margin-top:8px">
+    <div><label class="f">Скорость, бод</label><select id="sBaud"></select></div>
+    <div><label class="f">Биты данных</label><select id="sBits"><option>5</option><option>6</option><option>7</option><option selected>8</option></select></div>
+    <div><label class="f">Чётность</label><select id="sPar"><option value="0">нет</option><option value="1">чётная</option><option value="2">нечётная</option></select></div>
+    <div><label class="f">Стоп-биты</label><select id="sStop"><option>1</option><option>2</option></select></div>
+    <div><label class="f">Вход (RX)</label><select id="sPin"><option value="1">G1, Grove белый</option><option value="2">G2, Grove жёлтый</option><option value="15">G15, разъём EXT</option></select></div>
+    <div><label class="f">Вид</label><select id="sView"><option value="0">текст</option><option value="1">HEX</option></select></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="btn pri" id="sSave">Применить</button><button class="btn" id="sAuto">Найти скорость</button><button class="btn" id="sPause">Пауза</button><button class="btn" id="sClear">Очистить</button></div>
+  <div class="hint" id="sInfo"></div>
+</div>
+<div class="card"><pre id="sOut" style="margin:0;max-height:360px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all"></pre></div>
+</section>
+
 <section class="fsec" id="f4">
 <div class="card" id="p-set">
   <div class="two"><div><label class="f">Язык / Language</label><select id="cLang"><option value="auto">авто (по языку браузера)</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fil">Filipino</option></select></div></div>
@@ -959,7 +977,7 @@ async function poll1(){try{const s=await api('/api/state',undefined,8000);state=
   const si=(n,x)=>x.running?`${n}: ${FW(x.name)}, `+T('опрос {0} Гц (измерено), полоса ~{1} Гц, шаг {2} mg, потерь FIFO {3}',x.rate.toFixed(2),x.bandwidth,x.lsb_mg.toFixed(3),x.overflows):`${n}: ${FW(x.error)||T('не запущен')}`;
   $('sensInfo').innerHTML=esc(si(T('Встроенный'),s.sensors.int))+'<br>'+esc(si(T('Внешний'),s.sensors.ext))+(s.notice?`<br><span class="warn">${esc(FW(s.notice))}</span>`:'');
   $('devInfo').innerHTML=`v${esc(s.version)} · ${esc(s.ip)} ${s.ssid?'('+esc(s.ssid)+(s.rssi?', '+s.rssi+' '+T('дБм'):'')+')':''} · `+esc(T('работает {0} мин · RAM {1} КБ · PSRAM {2} КБ · перезапуск: {3}',Math.round(s.uptime/60),Math.round(s.heap/1024),Math.round(s.psram/1024),FW(s.reset)))+`${s.crash?'<br>'+T('Сбой')+': '+esc(s.crash):''}${s.safe_mode?'<br><b>'+T('Безопасный режим')+'</b>':''}`;
-  bgState(s.bg);vibroShow(s);guideShow(s);tachoShow(s);netShow(s);soundShow(s);bridgeShow(s);fFollow(s);
+  bgState(s.bg);vibroShow(s);guideShow(s);tachoShow(s);netShow(s);serShow(s);soundShow(s);bridgeShow(s);fFollow(s);
   if(!metrics&&s.metrics)showMetrics({...s.metrics,frozen:s.frozen})}catch(e){if(fCur!==0){$('dot').classList.remove('on');$('conn').textContent=T('нет связи')}}}
 
 // ---------- step-by-step measurement: the steps are the device's own (main/guide.cpp), the page shows them larger ----------
@@ -1591,13 +1609,14 @@ function fShow(n){fCur=n;for(const x of $('ftabs').children)x.classList.toggle('
   if(n===0)resize();if(!ws||ws.readyState>1)connect();liveReset()
   if(n===5){drawHist();lsOpen();aiOpen()}
   if(n===6){netPoll();netCfg()}
+  if(n===7){serCfg();serPoll()}
   clearInterval(fPollT);fPollT=setInterval(poll,1000)}
 let fPollT=setInterval(poll,1000);
 $('ftabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.f;fClick=Date.now();fShow(n);
   fStay=noVibro&&n===0;if(fStay)return;
-  if(n<=4||n===6)api('/api/control',{action:'func',seconds:n===6?5:n},0,true).catch(()=>{})};
+  if(n<=4||n===6||n===7)api('/api/control',{action:'func',seconds:n===6?5:n===7?6:n},0,true).catch(()=>{})};
 // The device's buttons change the function: follow them (not the link screens, not right after a click here).
-function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func;if((n<=4||n===6)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
+function fFollow(s){if(s.func==null||Date.now()-fClick<3000||fCur===5||fStay)return;const n=s.func===5?6:s.func===6?7:s.func;if((n<=4||n===6||n===7)&&n!==fCur&&s.page!==10&&s.page!==11)fShow(n)}
 
 // ---------- records of the tachometer and the sound meter (browser) ----------
 function recs(){try{return JSON.parse(localStorage.getItem('kam_rec')||'[]')}catch(e){return[]}}
@@ -1671,6 +1690,36 @@ $('nHosts').onclick=()=>{if(confirm(T(NWARN,netData&&netData.joined?netData.ssid
 $('nSub').onclick=()=>{if(confirm(T('Прибор пропингует адреса .1 соседних и типовых частных подсетей через шлюз. Продолжить?')))netDo('subnets')};
 $('nMon').onclick=()=>{const on=!(netData&&netData.mon&&netData.mon.on);if(!on||confirm(T('Прибор будет пинговать шлюз каждые 2 с и записывать обрывы на карту. Продолжить?')))netDo('monitor',on)};
 function netShow(s){document.querySelector('#ftabs [data-f="6"]').classList.toggle('hide',!s.net_hw)}
+// ---------- serial port monitor (Cardputer): the device sends bytes, the page keeps the last 16 KB and shows them ----------
+let sPos=0,sEpoch=0,sBuf=[],sPaused=false,sHex=false,sDetR=0,sBusy=false;
+const SBAUD=[300,600,1200,2400,4800,9600,14400,19200,28800,38400,57600,115200,230400];
+$('sBaud').innerHTML=SBAUD.map(b=>`<option>${b}</option>`).join('');
+function serShow(s){document.querySelector('#ftabs [data-f="7"]').classList.toggle('hide',!s.ser_hw)}
+async function serCfg(){try{const c=await api('/api/config');$('sBaud').value=c.ser_baud;$('sBits').value=c.ser_bits;$('sPar').value=c.ser_par;$('sStop').value=c.ser_stop;$('sPin').value=c.ser_pin;$('sView').value=c.ser_hex?1:0;sHex=!!c.ser_hex;serDraw()}catch(e){}}
+function serDraw(){const o=$('sOut');const bottom=o.scrollTop+o.clientHeight>=o.scrollHeight-8;let t='';
+  if(sHex){const L=[];for(let i=0;i<sBuf.length;i+=16){const r=sBuf.slice(i,i+16);L.push(r.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ').padEnd(47)+'  '+r.map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join(''))}t=L.join('\n')}
+  else{let cr=false;for(const b of sBuf){if(b===13){if(cr)t+='\n';cr=true;continue}if(b===10){t+='\n';cr=false;continue}if(cr){t+='\n';cr=false}t+=b>=32&&b<127?String.fromCharCode(b):b===9?' ':'.'}if(cr)t+='\n'}
+  o.textContent=t;if(bottom)o.scrollTop=o.scrollHeight}
+async function serPoll(){if(fCur!==7||sBusy)return;sBusy=true;try{const j=await api('/api/serial?pos='+sPos+'&epoch='+sEpoch,undefined,0,true);
+    if(j.epoch!==sEpoch){sEpoch=j.epoch;sBuf=[]}
+    sPos=j.pos;
+    if(j.d){for(let i=0;i<j.d.length;i+=2)sBuf.push(parseInt(j.d.substr(i,2),16));if(sBuf.length>16384)sBuf.splice(0,sBuf.length-16384)}
+    if(!sPaused)serDraw();
+    let m=T('Принято {0} байт, ошибок {1}',j.total,j.err);
+    if(j.lost)m+=', '+T('потеряно {0}',j.lost);
+    if(j.det)m=T('Подбор скорости: {0}',j.detb);
+    else if(j.total===0)m+='. '+T('Данных нет: проверьте провод, массу и скорость.');
+    else if(j.err>0)m+='. '+T('Ошибки обычно значат неверные скорость, биты или чётность.');
+    $('sInfo').textContent=m;
+    if(j.detr&&j.detr!==sDetR){sDetR=j.detr;serCfg();toast(j.detr===1?T('Скорость найдена'):T('Читаемых данных нет'))}
+  }catch(e){}sBusy=false}
+setInterval(serPoll,800);
+$('sSave').onclick=async()=>{try{await api('/api/config',{ser_baud:+$('sBaud').value,ser_bits:+$('sBits').value,ser_par:+$('sPar').value,ser_stop:+$('sStop').value,ser_pin:+$('sPin').value,ser_hex:$('sView').value==='1'});
+  sHex=$('sView').value==='1';toast(T('Сохранено'));serDraw()}catch(e){toast(T('Ошибка')+': '+e.message)}};
+$('sAuto').onclick=async()=>{try{sDetR=0;await api('/api/serial',{action:'auto'})}catch(e){toast(T('Ошибка')+': '+e.message)}};
+$('sClear').onclick=async()=>{try{await api('/api/serial',{action:'clear'});sBuf=[];sPos=0;serDraw()}catch(e){toast(T('Ошибка')+': '+e.message)}};
+$('sPause').onclick=()=>{sPaused=!sPaused;$('sPause').textContent=sPaused?T('Продолжить'):T('Пауза');if(!sPaused)serDraw()};
+
 function tachoShow(s){$('tNoHw').classList.toggle('hide',s.tacho_hw!==false);document.querySelector('#ftabs [data-f="1"]').classList.toggle('hide',s.tacho_hw===false);const t=s.tacho;
   if(!t){$('tRpm').textContent='—';return}
   if(Date.now()-liveAt>1500)$('tRpm').textContent=t.rpm>0?f(t.rpm,t.rpm<100?1:0):'—';$('tAvg').textContent=t.avg>0?f(t.avg,t.avg<100?1:0):'—';$('tSpread').textContent=t.avg>0?f(t.spread,1):'—';

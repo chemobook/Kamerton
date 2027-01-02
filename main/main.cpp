@@ -18,6 +18,7 @@
 #include "log_ring.h"
 #include "net.h"
 #include "netscan.h"
+#include "serialmon.h"
 #include "power.h"
 #include "safe_boot.h"
 #include "sdcard.h"
@@ -85,6 +86,7 @@ extern "C" void app_main(void) {
     input::start();
     web::start();
     netscan::start();                      // Cardputer: the Network mode
+    serialmon::start();                    // Cardputer: the serial port monitor (the UART runs only while its screen is open)
     ESP_LOGI(TAG, "Started on %s, free internal %u KB (largest block %u KB), PSRAM %u KB", BOARD_NAME,
              unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              unsigned(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),

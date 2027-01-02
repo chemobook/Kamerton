@@ -25,7 +25,7 @@ idf_component_register(
         "settings.cpp"
         "orient.cpp"
         "guide.cpp"
-        "netscan.cpp" "oui.cpp"
+        "netscan.cpp" "oui.cpp" "serialmon.cpp"
         "safe_boot.cpp"
         "power.cpp"
         "net.cpp"
@@ -48,7 +48,7 @@ idf_component_register(
     REQUIRES
         m5unified m5gfx
         esp_wifi esp_netif esp_event nvs_flash esp_http_server
-        app_update esp_app_format bootloader_support mbedtls esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_usb_serial_jtag esp_driver_rmt fatfs sdmmc esp_driver_sdspi
+        app_update esp_app_format bootloader_support mbedtls esp_timer json lwip espcoredump mdns esp_driver_spi esp_driver_gpio esp_driver_uart esp_driver_usb_serial_jtag esp_driver_rmt fatfs sdmmc esp_driver_sdspi
 )
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-missing-field-initializers)
 
